@@ -1,0 +1,74 @@
+{
+  "id": "WS-265",
+  "title": "أمر المالك 30/12/2026 — «مواعيد الدفع» وربح الشهر (د1 إلى د6) على feat/payment-dates",
+  "status": "MERGED_UNVERIFIED",
+  "items": [
+    "DOC-067"
+  ],
+  "branch": "feat/payment-dates",
+  "base_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/paymentSchedules.ts",
+    "apps/prototype-web/worker/application/manage/paymentDatesRead.ts",
+    "apps/prototype-web/client/src/application/manage/api/",
+    "apps/prototype-web/client/src/application/manage/strings/",
+    "apps/prototype-web/client/src/pages/manage/PaymentDatesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalanceLinePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/navigationContract.ts",
+    "apps/prototype-web/client/src/app/routeClassifier.ts",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/payment-dates.md"
+  ],
+  "contracts": [
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — payment dates agent (sole implementer under the owner's order 30/12/2026)",
+  "pr": 496,
+  "started_at": "2026-12-30",
+  "updated_at": "2026-12-31",
+  "next_action": "التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج 15a6edbe — عندها فقط الانتقال إلى VERIFIED.",
+  "notes": [
+    "الرقمان DOC-065 وDOC-066 وDOC-068 وWS-263 وWS-264 وWS-266 محجوزة لفروع أخرى (نص الأمر).",
+    "لا رسالة نجاح ولا «تراجع» هنا — وكيل feat/save-undo يبنيها (نص الأمر).",
+    "بلا ترحيل وبلا محرك مالي جديد ولا نوع عملية أو قيد جديد.",
+    "WS-261 سُوّيت VERIFIED قبل المطالبة (PR #492 مدموج وشجرته مطابقة للمُختبرة).",
+    "أمر التصحيحات بعد المراجعة (docs/system/orders/payment-dates-fixes-2026-12-30.md — ص1 إلى ص5) منفّذ على الفرع والـPR نفسيهما بcommitsها: ص1 00e9fcc4 وص2 bfa90b17 وص3 a92d1534 وص4 0723b5dd وص5 9dd4f435 — التقرير docs/system/reports/payment-dates.md يوثق كل تصحيح واسم اختباره وحلوله المختلفة عن النص."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: أول رقم WS غير محجوز بعد 263/264/266."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "د1 منفذة ومرفوعة؛ المتابعة د2–د6."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "البنود د1–د6 كلها منفّذة والإغلاق كامل — PR #496 مفتوح إلى main بآخر commit 3545b525؛ VERIFIED بعد الدمج واخضرار main فقط."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #496 دُمج في main عند 15a6edbe (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر)؛ VERIFIED ينتظر اخضرار checks على main عند ذلك الالتزام."
+    }
+  ],
+  "migration_baseline": false,
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/496",
+    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+  ],
+  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+}

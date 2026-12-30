@@ -100,6 +100,10 @@ export interface PaymentDatesResponse {
    * الاستحقاق بثلاثة أيام فأقل) أو فاته وبقيت مفتوحة — تبقى حتى تُدفع
    * أو تُتخطى؛ مصدرها «schedule» وحده (الديون بلا تخطٍّ فلا تدخل). */
   needsYou: PaymentDatesRow[];
+  /** أمر «مواعيد الدفع» 30/12/2026 (د2): يوجد موعد نشط (لم يُوقف قبل
+   * اليوم) — الحقل الواحد الذي يميّز «دفعت كل مواعيد هذا الشهر» (مواعيد
+   * موجودة ولا شيء يستحق حتى آخر الشهر) عن «لا مواعيد دفع» (§3.4). */
+  hasSchedules: boolean;
 }
 
 function bucketOf(dueOn: string, today: string, weekEnd: string, monthEnd: string): PaymentDatesBucket {
@@ -280,7 +284,15 @@ export async function readPaymentDates(
     unknownBalance,
   };
 
-  return { header, rows, overdueScheduleGroups, needsYou };
+  /* د2: موعد نشط واحد يكفي لتمييز «دفعت كل مواعيد هذا الشهر» — والموقوف
+   * (في اليوم أو قبله) ليس موعداً قائماً: إيقاف آخر موعد اليوم يظهر
+   * «لا مواعيد دفع» الصادقة لا «دفعت كل مواعيد هذا الشهر». ما دُفع منه
+   * باقٍ في الصفوف كما هو (PS-10). */
+  const hasSchedules = schedules.some(
+    schedule => schedule.stopped_on === null || schedule.stopped_on > today,
+  );
+
+  return { header, rows, overdueScheduleGroups, needsYou, hasSchedules };
 }
 
 function pushScheduleRow(

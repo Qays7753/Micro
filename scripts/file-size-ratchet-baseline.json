@@ -590,12 +590,20 @@
       "nbLoc": 976,
       "band": "SPLIT_CANDIDATE"
     },
+    "apps/prototype-web/client/src/pages/manage/PaymentDatesPage.tsx": {
+      "nbLoc": 625,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
       "nbLoc": 490,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
       "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx": {
+      "nbLoc": 451,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {

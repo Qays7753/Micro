@@ -708,6 +708,9 @@ describe("M5.6 — P-45 تفاصيل المستحق", () => {
         outstandingText: "18.000 د",
         overdue: true,
         saleId: "sale-1",
+        /* د5 (أمر «مواعيد الدفع» 30/12/2026): أُضيف dueOn لجواب تفاصيل
+         * الخط بأمر صريح — هذه التعبئة تُعدَّل معه. */
+        dueOn: null,
       },
       movements: [
         singleRow({ operationId: "op-9", kind: "OP-DELIVER", name: null, category: null, amountText: null }),
@@ -743,6 +746,8 @@ describe("M5.6 — P-45 تفاصيل المستحق", () => {
         outstandingText: "25.000 د",
         overdue: false,
         saleId: null,
+        /* د5: حقل التاريخ الجديد بأمر صريح — التعبئة تُعدَّل معه. */
+        dueOn: null,
       },
       movements: [],
     });

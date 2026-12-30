@@ -4,7 +4,9 @@
  *
  * المحتوى بالترتيب الحرفي: الرأس (الاسم + الإعدادات) · بطاقة العودة بعد
  * الانقطاع (§7.2 — أول عنصر، تبقى حتى إكمال التدفق، لا فتح تلقائي لأي
- * صفحة) · تنبيه الرصيد السالب · الرصيد · المستحقات · الالتزامات · تذكير
+ * صفحة) · تنبيه الرصيد السالب · الرصيد · [د5: زرّا «راجع فلوسك»
+ * و«مواعيد الدفع» تحت البطاقة] · [د6: سطر ربح الشهر] · المستحقات ·
+ * الالتزامات · [د5: قسم «مواعيد الدفع» — دفعات يحتاجك] · تذكير
  * المطابقة (R-8 — مخفي عند ظهور التنبيه السالب؛ «لاحقاً» يخفيه للجلسة
  * G-10) · طلبات اليوم والغد · الطلبات المتأخرة · المستحقات المتأخرة ·
  * الأزرار السريعة C-07.
@@ -26,19 +28,23 @@ import { t } from "@/application/manage/strings";
 import {
   ageTextR19,
   fill,
+  formatDateR21,
   jodDashboardAmount,
   nextLocalDate,
   manageErrorText,
 } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
+import { paidTarget } from "@/pages/manage/PaymentDatesPage";
 import {
   detectAbsence,
   fetchManageFigures,
   fetchManageProject,
   fetchManageSaleRows,
+  fetchPaymentDates,
   fetchReconciliationLog,
   classifyManageLoadFailure,
   type ManageFiguresResponse,
+  type PaymentDatesRow,
   type ProjectStateResponse,
   type ReconciliationLogResponse,
   type SaleRow,
@@ -56,6 +62,8 @@ interface ReadyData {
   figures: ManageFiguresResponse;
   log: ReconciliationLogResponse;
   rows: SaleRow[];
+  /** د5: دفعات «يحتاجك» — قراءة مستقلة يخفي فشلها القسم وحده. */
+  needsYou: PaymentDatesRow[];
 }
 
 export default function NowPage() {
@@ -78,15 +86,25 @@ export default function NowPage() {
       /* honest: the reads below will tell the truth about connectivity */
     }
     try {
-      const [project, figures, log, rowsResponse] = await Promise.all([
+      /* د5: قراءة «يحتاجك» مستقلة — فشلها وحده لا يُسقط الصفحة (القسم يختفي
+       * بصمت كبقية القراءات الثانوية). ص5 (تصحيحات 30/12/2026): تُطلب مع
+       * القراءات الأربع بالتوازي لا بعدها — انتظارها بعد اكتمالهن كان يبطئ
+       * الرئيسية؛ ومع بطاقة العودة لا يظهر القسم أصلاً (المراجعة تسأل عنها)
+       * وإن أُجريت القراءة، فالانقطاع لا يُعرف إلا من قراءة المشروع. */
+      const [project, figures, log, rowsResponse, needsYouRead] = await Promise.all([
         fetchManageProject(),
         fetchManageFigures(),
         fetchReconciliationLog(),
         fetchManageSaleRows(),
+        fetchPaymentDates().then(
+          response => response.needsYou,
+          () => null,
+        ),
       ]);
+      const needsYou = project.openAbsence === null && needsYouRead !== null ? needsYouRead : [];
       setState({
         phase: "ready",
-        data: { project, figures, log, rows: rowsResponse.sales },
+        data: { project, figures, log, rows: rowsResponse.sales, needsYou },
       });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
@@ -131,7 +149,7 @@ export default function NowPage() {
     );
   }
 
-  const { project, figures, rows } = state.data;
+  const { project, figures, rows, needsYou } = state.data;
   const today = todayInAmman();
   const tomorrow = nextLocalDate(today);
 
@@ -229,6 +247,34 @@ export default function NowPage() {
         ) : null}
       </button>
 
+      {/* د5 (أمر «مواعيد الدفع» 30/12/2026): زران تحت بطاقة الرصيد — راجع
+       * فلوسك ومواعيد الدفع؛ البطاقة نفسها تبقى تفتح الصناديق. */}
+      <div className="micro-manage-card__actions" data-testid="now-money-buttons">
+        <Button action="secondary" onClick={() => navigate("/manage/review")}>
+          {t("s.money_review")}
+        </Button>
+        <Button action="secondary" onClick={() => navigate("/manage/payment-dates")}>
+          {t("s.payment_dates")}
+        </Button>
+      </div>
+
+      {/* د6: ربح الشهر بسطر واحد — الرقم نفسه في «المالية» لفترة الشهر
+       * (figures.netProfit.textDashboard)، والضغط يفتح قائمة الدخل الشهرية.
+       * شهر بلا مبيعات ولا مصاريف: السطر لا يظهر. */}
+      {figures.sales.fils !== 0 || figures.expenses.fils !== 0 ? (
+        <button
+          type="button"
+          className="micro-manage-card micro-manage-card--clickable"
+          data-testid="now-month-profit"
+          onClick={() => navigate("/manage/finance/income?period=month")}
+        >
+          <p className="micro-manage-card__line">
+            <span>{t("f.this_month")}</span>
+            <span>{fill("c.profit", { amount: visibleMoneyText(figures.netProfit.textDashboard) })}</span>
+          </p>
+        </button>
+      ) : null}
+
       {/* ٥. المستحقات لك — تخفى عند الصفر. */}
       {figures.receivables.fils !== 0 ? (
         <button
@@ -258,6 +304,48 @@ export default function NowPage() {
                 })}
           </p>
         </button>
+      ) : null}
+
+      {/* د5: «مواعيد الدفع» — دفعات يحتاجك صاحب المشروع (حتى 3) بزُر
+       * «دفعت» لكل صف، و«عرض الكل» إلى الشاشة عند الفائض. لا تظهر مع بطاقة
+       * العودة (المراجعة تسأل عنها)، وفشل قراءتها وحدها لا يُسقط الصفحة. */}
+      {needsYou.length > 0 ? (
+        <section className="micro-manage-section" data-testid="now-needs-you">
+          <h2 className="micro-manage-section__title">{t("s.payment_dates")}</h2>
+          <div className="micro-manage-rows">
+            {needsYou.slice(0, 3).map(row => (
+              <div
+                className="micro-manage-row"
+                key={`${row.source}:${row.scheduleId ?? row.lineId}:${row.dueOn}`}
+                data-testid={`now-needs-you-${row.scheduleId ?? row.lineId}`}
+              >
+                <div className="micro-manage-row__main">
+                  <span className="micro-manage-row__title">
+                    {row.name.length > 0 ? row.name : t("l.no_name")}
+                  </span>
+                </div>
+                <div className="micro-manage-row__meta">
+                  <span>{formatDateR21(row.dueOn)}</span>
+                  <span>{visibleMoneyText(row.amountText)}</span>
+                </div>
+                <div className="micro-manage-row__actions">
+                  <Button action="secondary" onClick={() => navigate(paidTarget("/", row))}>
+                    {t("a.paid")}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {needsYou.length > 3 ? (
+            <button
+              type="button"
+              className="micro-manage-link"
+              onClick={() => navigate("/manage/payment-dates")}
+            >
+              {t("a.view_all")}
+            </button>
+          ) : null}
+        </section>
       ) : null}
 
       {/* ٧. تذكير المطابقة (R-8) — يختفي مع التنبيه السالب؛ «لاحقاً» G-10. */}

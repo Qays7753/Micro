@@ -337,6 +337,9 @@ const fixtures: Array<{ match: string; response: unknown }> = [
   {
     match: "/api/manage-v2/payment-dates",
     response: {
+      /* د2 (أمر «مواعيد الدفع» 30/12/2026): الحقل الواحد الذي يميّز
+       * حالتي §3.4 — الصفوف موجودة هنا فلا يظهر نص الحالات. */
+      hasSchedules: true,
       header: {
         today: "2026-12-27",
         monthEnd: "2026-12-31",
