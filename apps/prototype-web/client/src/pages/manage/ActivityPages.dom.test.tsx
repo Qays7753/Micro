@@ -1123,7 +1123,9 @@ describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «ا
     /* وصل الرد: صفوف موجودة فالحقل باقٍ بقيمته. */
     resolveAfterClear({ rows: [singleRow()] });
     await waitFor(() =>
-      expect(screen.getAllByText((_, element) => (element?.textContent ?? "").includes("غاز")).length).toBeGreaterThan(0),
+      expect(
+        screen.getAllByText((_, element) => (element?.textContent ?? "").includes("غاز")).length,
+      ).toBeGreaterThan(0),
     );
     expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("غاز");
     view.unmount();
