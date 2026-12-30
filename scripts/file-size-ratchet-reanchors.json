@@ -24921,6 +24921,44 @@
       }
     },
     {
+      "id": "MINIMATCH-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/validate.py",
+      "from": {
+        "nbLoc": 368,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 385,
+        "band": "NORMAL"
+      },
+      "reason": "PR #494: تصحيح حارس Operations Control ليقبل MERGED_UNVERIFIED كحالة قانونية وسيطة في فحص PR metadata (الـPR مدموج بالتعريف) — تصحيح منطق لا تضعيف؛ اختبار الوحدة يثبت أن IN_REVIEW مع PR مدموج تبقى محجوبة.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (إصلاح ثغرة minimatch GHSA-p9q2-3w37-w9wr — PR #494)",
+        "trigger": "PR #494 — فحص PR metadata وتسوية WS-261/DOC-063",
+        "ocRef": "WS-261"
+      }
+    },
+    {
+      "id": "MINIMATCH-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/test_operations_control.py",
+      "from": {
+        "nbLoc": 99,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 135,
+        "band": "NORMAL"
+      },
+      "reason": "PR #494: اختبار وحدة جديد يثبت قبول MERGED_UNVERIFIED مع PR مدموج وحجب IN_REVIEW معه — تثبيت سلوك الحارس المصحح.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (إصلاح ثغرة minimatch GHSA-p9q2-3w37-w9wr — PR #494)",
+        "trigger": "PR #494 — فحص PR metadata وتسوية WS-261/DOC-063",
+        "ocRef": "WS-261"
+      }
+    },
+    {
       "id": "SAVE-UNDO-2026-12-30-01",
       "date": "2026-12-30",
       "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
@@ -24948,10 +24986,10 @@
         "band": "NORMAL"
       },
       "to": {
-        "nbLoc": 366,
+        "nbLoc": 394,
         "band": "NORMAL"
       },
-      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): مكوّن SaveNoticeBar ومنطق «تراجع» وإعادة تركيب main بعد النجاح.",
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): مكوّن SaveNoticeBar ومنطق «تراجع» وإعادة تركيب main بعد النجاح وإخفاؤها على مسارات النماذج.",
       "authorization": {
         "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
         "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
@@ -24967,10 +25005,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 909,
+        "nbLoc": 933,
         "band": "SPLIT_CANDIDATE"
       },
-      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة الحفظ (ت2) للتحصيل والسداد قبل الانتقال.",
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة الحفظ (ت2) للتحصيل والسداد قبل الانتقال ورسالة شاشة الزيادة المحصَّلة.",
       "authorization": {
         "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
         "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
@@ -24986,10 +25024,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 473,
+        "nbLoc": 498,
         "band": "WATCH"
       },
-      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة التسليم (ت2) قبل الانتقال.",
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة التسليم (ت2) قبل الانتقال ورسالة شاشة الزيادة المحصَّلة.",
       "authorization": {
         "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
         "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
@@ -25043,10 +25081,10 @@
         "band": "SPLIT_CANDIDATE"
       },
       "to": {
-        "nbLoc": 1108,
+        "nbLoc": 1140,
         "band": "SPLIT_CANDIDATE"
       },
-      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة حفظ البيع (ت2/ت3) بمعرّفات طلبات الحفظ.",
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة حفظ البيع (ت2/ت3) بمعرّفات طلبات الحفظ ورسالة شاشة الزيادة المحصَّلة.",
       "authorization": {
         "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
         "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
