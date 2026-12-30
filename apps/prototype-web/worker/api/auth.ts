@@ -54,8 +54,36 @@ function cookieToken(request: Request): string | undefined {
   return parseCookies(request.headers.get("cookie")).get(SESSION_COOKIE);
 }
 
-/** حد فحص القاعدة في health — لا يعلّق النبضة على قاعدة متعطلة. */
-const HEALTH_DB_PROBE_TIMEOUT_MS = 1500;
+/** حد فحص القاعدة في health — لا يعلّق النبضة على قاعدة متعطلة.
+ * أمر دفعة السيرفر 30/12/2026 (س7): محاولتان — الأولى بمهلة 1.5 ثانية،
+ * ثم محاولة ثانية واحدة بمهلة 5 ثوانٍ، ثم 503 (قاعدة نائمة تعود بعد
+ * إقامة أول بطيئة فلم تعد تُرجع 503 كاذبة). */
+const HEALTH_DB_PROBE_FIRST_TIMEOUT_MS = 1500;
+const HEALTH_DB_PROBE_SECOND_TIMEOUT_MS = 5000;
+
+/** محاولة واحدة بمهلة: الاستعلام يعود حيًا (true) أو تتجاوز المهلة
+ * (false). رفض الاستعلام يُتلقى هنا (then الثانية) — فالمحاولة الأولى
+ * المتأخرة عن مهلتها لا تترك خطأ غير معالج أبدًا. */
+function probeDbOnce(env: RuntimeEnv<Env>, timeoutMs: number): Promise<boolean> {
+  const query = env.DB.prepare("SELECT 1 AS ok")
+    .first()
+    .then(
+      () => true,
+      () => false,
+    );
+  const timeout = new Promise<boolean>(resolve => {
+    setTimeout(() => resolve(false), timeoutMs);
+  });
+  return Promise.race([query, timeout]);
+}
+
+/** فحص القاعدة بمحاولتين (س7): الأولى بمهلة 1.5 ثانية، ثم محاولة ثانية
+ * واحدة بمهلة 5 ثوانٍ — ثم يُقرر 503 عند فشلهما. */
+async function probeDb(env: RuntimeEnv<Env>): Promise<boolean> {
+  if (!Boolean(env.DB)) return false;
+  if (await probeDbOnce(env, HEALTH_DB_PROBE_FIRST_TIMEOUT_MS)) return true;
+  return probeDbOnce(env, HEALTH_DB_PROBE_SECOND_TIMEOUT_MS);
+}
 
 /** GET /api/health — honest configuration state (no resource claims).
  * أمر ما قبل الإطلاق 4.5 (SYS-77): مؤشر إقلاع أول مدير — هل ضُبط بريد
@@ -71,12 +99,7 @@ export async function health(env: RuntimeEnv<Env>): Promise<Response> {
   let dbAlive = false;
   if (Boolean(env.DB)) {
     try {
-      dbAlive = await Promise.race([
-        env.DB.prepare("SELECT 1 AS ok")
-          .first()
-          .then(() => true),
-        new Promise<boolean>(resolve => setTimeout(() => resolve(false), HEALTH_DB_PROBE_TIMEOUT_MS)),
-      ]);
+      dbAlive = await probeDb(env);
     } catch {
       dbAlive = false;
     }

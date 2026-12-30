@@ -60,8 +60,7 @@ describe("س7 — فحص /api/health بمحاولتين", () => {
         calls += 1;
         /* الأولى معلقة (تتجاوز 1.5) والثانية ترفض فوراً — 503 سريع ضمن 7. */
         return {
-          first: () =>
-            calls === 1 ? new Promise(() => undefined) : Promise.reject(new Error("down")),
+          first: () => (calls === 1 ? new Promise(() => undefined) : Promise.reject(new Error("down"))),
         };
       }),
     );
