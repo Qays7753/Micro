@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 6 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 90 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 6 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 90 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -48,4 +48,4 @@ python3 scripts/operations-control/validate.py
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-261 | MERGED_UNVERIFIED | `feat/money-review` | 492 | DOC-063 | التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج beaeb0b1 — عندها فقط الانتقال إلى VERIFIED. |
-| WS-268 | IN_PROGRESS | `feat/server-batch` | — | DOC-070 | تنفيذ س1 ← س8 بالترتيب ثم الإغلاق وPR واحد إلى main بلا دمج. |
+| WS-268 | IN_REVIEW | `feat/server-batch` | — | DOC-070 | مراجعة الـPR ودمجه ثم التحقق على main. |

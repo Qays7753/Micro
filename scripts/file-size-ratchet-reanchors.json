@@ -25280,6 +25280,82 @@
         "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
         "ocRef": "DOC-068"
       }
+    },
+    {
+      "id": "SERVER-BATCH-2026-12-30-Settingstsx",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 997,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر المالك 30/12/2026 «دفعة السيرفر» (DOC-070/WS-268): شاشة «امسح بيانات المشروع» الجديدة داخل قسم البيانات (س1: المراحل الثلاث والزر والنصوص وإعادة محاولة تنظيف الهاتف).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/server-batch-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 3 في الأمر: نسخة origin/main وأضف مدخلاتك وحدها في آخر المصفوفة",
+        "ocRef": "DOC-070"
+      }
+    },
+    {
+      "id": "SERVER-BATCH-2026-12-30-authts",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 746,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «دفعة السيرفر» (DOC-070/WS-268): مسار «أخرج الأجهزة الأخرى» signout-others (س2) وفحص health بمحاولتين (س7).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/server-batch-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 3 في الأمر: نسخة origin/main وأضف مدخلاتك وحدها في آخر المصفوفة",
+        "ocRef": "DOC-070"
+      }
+    },
+    {
+      "id": "SERVER-BATCH-2026-12-30-marketQueryts",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 747,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «دفعة السيرفر» (DOC-070/WS-268): «الأكثر تواصلاً» بعدد الأشخاص COUNT(DISTINCT) (س3).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/server-batch-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 3 في الأمر: نسخة origin/main وأضف مدخلاتك وحدها في آخر المصفوفة",
+        "ocRef": "DOC-070"
+      }
+    },
+    {
+      "id": "SERVER-BATCH-2026-12-30-routests",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 603,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «دفعة السيرفر» (DOC-070/WS-268): تسجيل مسار signout-others (س2).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/server-batch-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 3 في الأمر: نسخة origin/main وأضف مدخلاتك وحدها في آخر المصفوفة",
+        "ocRef": "DOC-070"
+      }
     }
   ]
 }

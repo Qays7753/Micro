@@ -1,7 +1,7 @@
 {
   "id": "WS-268",
   "title": "أمر المالك 30/12/2026 — دفعة السيرفر (س1–س8) على feat/server-batch",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-070"
   ],
@@ -45,7 +45,7 @@
   "pr": null,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "تنفيذ س1 ← س8 بالترتيب ثم الإغلاق وPR واحد إلى main بلا دمج.",
+  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main.",
   "notes": [
     "الفرع feat/server-batch موجود ومبني على main — لا فرع آخر.",
     "الرقمان DOC-069 وWS-267 محجوزان لفرع آخر (نص الأمر يخص DOC-070/WS-268).",
@@ -64,6 +64,12 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "التنفيذ جارٍ بالترتيب س1 ← س8."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر دفعة السيرفر (س1–س8) على feat/server-batch مع الإغلاق (التقرير وإرساءات الحجم وأسطح الأبواب والحزمة والغولدن وكل الفحوص خضراء) — يُفتح PR واحد إلى main."
     }
   ],
   "migration_baseline": false
