@@ -1,0 +1,115 @@
+{
+  "id": "DOC-073",
+  "title": "أمر المالك 31/12/2026 (saved-components): «المكونات المحفوظة» — م1 إلى م4 ومعها النقل والحذف على feat/saved-components — PR واحد بلا دمج وبلا ترحيل على الإنتاج",
+  "type": "FEATURE",
+  "priority": "P2",
+  "stage": "saved-components-20261231",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 31/12/2026) / ZAI (sole implementer under the order)",
+  "status": "IN_PROGRESS",
+  "summary": "تنفيذ أمر المالك docs/system/orders/saved-components-2026-12-31.md بالترتيب م1←م2←م3←م4 ومعها قسم النقل والحذف: ترحيل محض 0059 (جدول saved_component بمعرّف العميل وتطبيع الاسم الفريد بين الفعّالة، وثلاثة أعمدة اختيارية في product_component إما كلها أو لا شيء بقيد في القاعدة، وcost_minor يبقى تكلفة الصف كاملة) ومسارات الخادم (قائمة مع عدد المنتجات المستعملة، وحفظ idempotent، وأرشفة وإلغاؤها، واختيار المكوّن داخل المنتج بخادم يقرأ التكلفة بنفسه، وتغيّر السعر بخيارَي «عدّل المكوّن وحده» و«عدّله وحدّث المنتجات» في معاملة واحدة مع التعارض بين الأجهزة) وشاشة «مكوناتي» من «منتجاتي» بالحالات الأربع، والتصدير والاستيراد يشملان الجدول والأعمدة الجديدة مع قبول الملف القديم كما هو، والمسح وحذف الحساب يحذفان المكونات المحفوظة. الطلبات القديمة لا تتغير أبداً (INV-7).",
+  "root_cause": "صاحب المشروع يكتب المكوّن نفسه في كل منتج من جديد (الاسم والتكلفة)، وحين يتغير سعره يفتش عنه في كل منتج يدوياً — لا مصدر واحد للمكوّن ولا قرار محدد لتحديث المنتجات.",
+  "source": {
+    "report": "docs/system/orders/saved-components-2026-12-31.md",
+    "discovered_at_sha": "200842fb",
+    "evidence": [
+      "docs/system/orders/saved-components-2026-12-31.md",
+      "docs/system/reports/saved-components.md"
+    ]
+  },
+  "acceptance": [
+    "م1: منتجات قديمة بلا الأعمدة الجديدة: التكلفة والقائمة وإنشاء الطلب كما كانت بالفلس؛ ومشروع لا يرى مكونات مشروع آخر ولا يربطها بمنتجه؛ وإعادة إرسال المعرّف نفسه لا تنشئ نسخة ثانية؛ والاسم نفسه بعد التطبيع العربي لا يتكرر بين الفعّالة بخطأ واضح على حقل الاسم محمي من طلبين متزامنين.",
+    "م2: اختبار DOM لكل سطر في قائمة «مكوناتي» (الاسم والتكلفة والوحدة و«مستعمل في {N} منتجات») مع الحالات الأربع وتأكيد الأرشفة وقسم المؤرشف المطوي.",
+    "م3: علبة 0.250 بعدد 3 تعطي 0.750 في الصف وفي تكلفة الوحدة وفي تكلفة طلب جديد؛ وعميل يرسل تكلفة مزيّفة لصف مربوط تُهمل؛ والصف المربوط الموجود يحتفظ بتكلفته المخزنة عند حفظ المنتج لسبب آخر.",
+    "م4: 0.250 إلى 0.300 مع التحديث: منتج فيه 3 يصير 0.900، وبلا تحديث يبقى 0.750؛ وطلب أُنشئ قبل التغيير تكلفته وربحه كما هما في الحالتين؛ وفشل في منتصف التحديث لا يغيّر المكوّن ولا أي منتج؛ وتغيّر المكوّن من جهاز آخر أثناء التعديل رسالة واضحة وإعادة تحميل بلا كتابة فوقه.",
+    "النقل والحذف: تصدير ثم استيراد يعيد الروابط والأعداد والتكاليف نفسها؛ وملف قديم بلا الجدول يُستورد كما اليوم؛ وبعد المسح لا يبقى صف في الجدول.",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج — ولا يُدمج قبل تطبيق 0059 على الإنتاج."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/db/migrations-pg/0059_saved_components.sql",
+    "apps/prototype-web/worker/application/manage/savedComponents.ts",
+    "apps/prototype-web/worker/api/manageV2SavedComponents.ts",
+    "apps/prototype-web/worker/application/manage/products.ts",
+    "apps/prototype-web/worker/application/manage/productDraftRead.ts",
+    "apps/prototype-web/worker/application/manage/exportDelete.ts",
+    "apps/prototype-web/worker/application/manage/importTransfer.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/manage.v2.savedComponents.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.exportDelete.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.importTransfer.test.ts",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.0046.name-unification.test.mjs",
+    "src/domain/manage/savedComponents.ts",
+    "src/domain/manage/products.ts",
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.dom.test.tsx",
+    "apps/prototype-web/client/src/application/manage/api/reads.ts",
+    "apps/prototype-web/client/src/application/manage/api/writes.ts",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/routeKnowledgeSync.test.ts",
+    "scripts/application-door-surfaces-baseline.json",
+    "scripts/file-size-ratchet-reanchors.json",
+    "scripts/check-diagnostics-storage.test.mjs",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/saved-components.md",
+    "docs/operations/current-state.md",
+    "docs/operations/current-state-log.md",
+    "docs/operations/control/workstreams/WS-271.json"
+  ],
+  "contracts": [
+    "docs/system/orders/saved-components-2026-12-31.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [
+    "docs/system/orders/saved-components-2026-12-31.md",
+    "docs/system/reports/saved-components.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-069"
+  ],
+  "owner_decision": "",
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-31",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 31/12/2026 («المكونات المحفوظة»): أول رقم بند غير محجوز بعد DOC-070 (DOC-071 وDOC-072 محجوزان لفروع أخرى بنص الأمر حيث الرقم 072 محجوز لفرس آخر) — نطاق م1 إلى م4 مع النقل والحذف على feat/saved-components مع بند المتابعة هذا ومطالبة WS-271."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ م1 (الترحيل 0059 ومسارات الخادم) ثم النقل والحذف ثم م2 (شاشة مكوناتي) ثم م3 (اختيار المكوّن) ثم م4 (تغيّر السعر) على الفرع."
+    }
+  ],
+  "tests_required": [
+    "apps/prototype-web/worker/tests/manage.v2.savedComponents.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.exportDelete.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.importTransfer.test.ts",
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.dom.test.tsx",
+    "apps/prototype-web/scripts/db-migrate.test.mjs"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "domain"
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ م1 إلى م4 بالترتيب مع النقل والحذف على الفرع ثم PR واحد إلى main بلا دمج وبلا ترحيل على الإنتاج — لا يُدمج قبل تطبيق 0059 على الإنتاج."
+}

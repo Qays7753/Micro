@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 93 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 93 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -48,3 +48,4 @@ python3 scripts/operations-control/validate.py
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-267 | IN_REVIEW | `feat/report-problem` | 497 | DOC-069 | مراجعة الـPR #497 ودمجه — الترحيل 0058 طُبّق على الإنتاج بيد المالك في 30/12/2026 (سجل الترحيلات عند 58) فلم يبق مانع الدمج؛ لا دمج من الوكيل. |
+| WS-271 | IN_PROGRESS | `feat/saved-components` | — | DOC-073 | تنفيذ م1←النقل والحذف←م2←م3←م4 على الفرع (لكل بند اختبار يفشل قبله وينجح بعده ثم typecheck ثم commit وpush) ثم PR واحد إلى main — لا يُدمج قبل تطبيق الترحيل 0059 على الإنتاج ولا دمج من الوكيل. |
