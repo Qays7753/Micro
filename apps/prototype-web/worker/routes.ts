@@ -79,6 +79,9 @@ import { registerDeliveryV2Part4aRoutes } from "./api/deliveryV2Part4a.ts";
 import { registerManageRoutes } from "./routes.manage.ts";
 import { registerManageV2Routes } from "./api/manageV2.ts";
 import { registerManageV2ProductRoutes } from "./api/manageV2Products.ts";
+/* أمر «المكونات المحفوظة» (31/12/2026): مسارات المكوّنات المحفوظة — قائمة
+ * مع عدد المنتجات المستعملة، وحفظ، وأرشفة وإلغاء — كتابات مباشرة (R-17). */
+import { registerManageV2SavedComponentRoutes } from "./api/manageV2SavedComponents.ts";
 import { registerManageV2SaleRoutes } from "./api/manageV2Sales.ts";
 import { registerManageV2BoxRoutes } from "./api/manageV2Boxes.ts";
 import { registerManageV2ProjectRoutes } from "./api/manageV2Project.ts";
@@ -620,6 +623,7 @@ export function buildRouter(): ApiRouter {
   registerAdminAuditRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);
+  registerManageV2SavedComponentRoutes(router);
   registerManageV2SaleRoutes(router);
   registerManageV2BoxRoutes(router);
   registerManageV2ProjectRoutes(router);
