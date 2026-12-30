@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
+        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1332483,
-        "lazyGzipNormTotal": 406029,
-        "precacheBytesTotal": 2441965,
-        "swRuntimeRawTotal": 34481
+        "lazyRawTotal": 1341082,
+        "lazyGzipNormTotal": 408662,
+        "precacheBytesTotal": 2453293,
+        "swRuntimeRawTotal": 33753
       },
       "counts": {
-        "lazyJsCount": 182,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 113,
-        "precacheEntryCount": 238,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,58 +44,58 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
+        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1332483,
-        "lazyGzipNormTotal": 406029,
-        "precacheBytesTotal": 2442055,
-        "swRuntimeRawTotal": 34481
+        "lazyRawTotal": 1341082,
+        "lazyGzipNormTotal": 408662,
+        "precacheBytesTotal": 2453383,
+        "swRuntimeRawTotal": 33753
       },
       "counts": {
-        "lazyJsCount": 182,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 113,
-        "precacheEntryCount": 238,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.24.0",
         "zlib": "1.4-02826db",
         "platform": "linux/x64",
-        "identityMode": "github-actions"
+        "identityMode": "env"
       }
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
+        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1332483,
-        "lazyGzipNormTotal": 406029,
-        "precacheBytesTotal": 2442055,
-        "swRuntimeRawTotal": 34481
+        "lazyRawTotal": 1341082,
+        "lazyGzipNormTotal": 408662,
+        "precacheBytesTotal": 2453383,
+        "swRuntimeRawTotal": 33753
       },
       "counts": {
-        "lazyJsCount": 182,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 113,
-        "precacheEntryCount": 238,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.24.0",
         "zlib": "1.4-02826db",
         "platform": "linux/x64",
-        "identityMode": "cloudflare-pages"
+        "identityMode": "env"
       }
     }
   },
@@ -137,6 +137,8 @@
     "DOC-056 (أمر باقي السوق 27/12/2026، بنفس-الـPR): إعادة إرساء على بنايات مقيسة مباشرة (محلي بلا هوية + هويّتا CI محاكاتان 40-hex) — النمو المقصود من بنود الأمر (سوق-44..70): lazy 1293956 خاماً و395318 gzipNorm عند 176 شظية و232 مدخلاً؛ لا سقف ولا تسامح رُفع.",
     "DOC-056 أمر المتابعة (27/12/2026): إرساء ثلاثي بعد دمج العموم والتمويل — lazy 1306380 عند 178 شظية و234 مدخلاً وswRuntime 33422؛ لا سقف ولا تسامح رُفع.",
     "PR-486-CRASH-REPORTER (29/12/2026 — «أكمل PR #486 حتى يخضرّ»، DOC-059/WS-257): إرساء ثلاثي من الكود النهائي بعد إصلاحَي ح3 (آثار Safari/Firefox، ومستمع error بالتقاط مع vite:preloadError ببلاغ واحد): شظية كسولة 182→183 وجذر 112→113 ومدخل مخزن 238→239؛ lazy 1326877→1331065 (+4188) و404806→406363 gzipNorm؛ precache 2433705→2440588 محلياً و2433795→2440678 ببيئتي الهوية؛ swRuntime 33646→33703؛ مدخل +150 خاماً/+73 gzip من الإصلاحين؛ لا سقف ولا تسامح رُفع.",
-    "MERGE-MAIN-BUNDLE-SURFACES (30/12/2026 — دمج main (1c4f8e0d) في fix/pre-trial-hardening بأمر المالك، DOC-059/WS-257): إرساء ثلاثي من الكود النهائي المدموج على رأس الدمج 1a62f3e2 (بناء محلي طازج identity=null وبناء هوية 40-hex لبيئتي CI) — القائمة اكتملت 57 هجرة (0054 من الفرع و0055–0057 من main): lazy 1330451→1334639 خاماً و405704→407260 gzipNorm (نمو ح3 +4188 من الفرع ونمو س1–س5 من main)؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33646→33703 (مدخل sw.js لح3 وحده)؛ الشظايا 183 والجذور 113 ومداخل المخزن 239؛ المدخل 165254/49395 تحت السقفين؛ لا سقف ولا تسامح رُفع."
+    "MERGE-MAIN-BUNDLE-SURFACES (30/12/2026 — دمج main (1c4f8e0d) في fix/pre-trial-hardening بأمر المالك، DOC-059/WS-257): إرساء ثلاثي من الكود النهائي المدموج على رأس الدمج 1a62f3e2 (بناء محلي طازج identity=null وبناء هوية 40-hex لبيئتي CI) — القائمة اكتملت 57 هجرة (0054 من الفرع و0055–0057 من main): lazy 1330451→1334639 خاماً و405704→407260 gzipNorm (نمو ح3 +4188 من الفرع ونمو س1–س5 من main)؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33646→33703 (مدخل sw.js لح3 وحده)؛ الشظايا 183 والجذور 113 ومداخل المخزن 239؛ المدخل 165254/49395 تحت السقفين؛ لا سقف ولا تسامح رُفع.",
+    "MONEY-REVIEW (أمر «راجع فلوسك» 29/12/2026، DOC-063، same-PR 30/12/2026): إرساء ثلاثي من الكود النهائي المدموج على رأس dfca0da0 — النمو المقصود من البنود ر1–ر6: شظية كسولة جديدة للشاشة الواحدة (184) وجذر ديناميكي (114) ومدخل مخزن (240)، lazy 1337262→1341182 خاماً و408037→408685 gzipNorm، precache 2447843→2453393 محلياً و2453483 ببيئتي الهوية، swRuntime 33703→33753؛ initial 223645/71048 والمدخل 166896/49858 تحت السقفين؛ لا سقف ولا تسامح رُفع.",
+    "MONEY-REVIEW-MERGE-490 (30/12/2026): إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main عند 91af3873 (PR #490) على رأس الدمج 2448d4f1 — انكماش طفيف من إصلاح السباق فوق نمو المراجعة: lazy 1341182→1341082 خاماً و408685→408662 gzipNorm؛ precache 2453393→2453293 محلياً و2453383 ببيئتي الهوية (+90 كالمعتاد)؛ الأعداد كما هي (184/2/114/240/3)؛ لا سقف ولا تسامح رُفع."
   ]
 }

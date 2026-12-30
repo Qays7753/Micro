@@ -139,7 +139,11 @@ export default function NowPage() {
   const activeBoxes = figures.boxes.filter(box => box.status === "active");
   const negativeKnown = activeBoxes.some(box => box.openingStatus === "known" && (box.balanceFils ?? 0) < 0);
   const unknownBalance = figures.flags.unknownBalance;
-  const showReminder = state.data.log.due && !negativeKnown && !reminderDismissedThisSession;
+  /* أمر «راجع فلوسك» 29/12/2026 (ر5): الحالتان تفتحان «راجع فلوسك» نفسها
+   * (بطاقة العودة وتذكير R-8 — المراجعة تجمع الخطوات) فلا يتنافسان على
+   * الانتباه: عند ظهور بطاقة العودة يختفي التذكير. */
+  const showReminder =
+    state.data.log.due && !negativeKnown && !reminderDismissedThisSession && project.openAbsence === null;
 
   /* G-06: طلبات اليوم والغد — غير المسلَّم وغير الملغى بتاريخ التخطيط، بغض
    * النظر عن المتتبّع؛ التجميع مقارنة نص تاريخ الخادم (لا حساب مالي). */
@@ -186,14 +190,15 @@ export default function NowPage() {
             {fill("r.absence_intro", { days: String(project.openAbsence.daysSinceLastRecord) })}
           </p>
           <div className="micro-manage-card__actions">
-            <Button action="create" onClick={() => navigate("/manage/return/orders")}>
+            <Button action="create" onClick={() => navigate("/manage/review")}>
               {t("a.start")}
             </Button>
           </div>
         </section>
       ) : null}
 
-      {/* ٣. تنبيه الرصيد السالب (صندوق معروف أقل من صفر — §7.3). */}
+      {/* ٣. تنبيه الرصيد السالب (صندوق معروف أقل من صفر — §7.3) — ر5: يبقى
+       * يفتح المطابقة مباشرة (نص الأمر). */}
       {negativeKnown ? (
         <section className="micro-manage-card">
           <p className="micro-manage-card__line">{t("w.negative_box")}</p>
@@ -269,7 +274,9 @@ export default function NowPage() {
             </p>
           )}
           <div className="micro-manage-card__actions">
-            <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2F")}>
+            {/* ر5 (أمر «راجع فلوسك» 29/12/2026): التذكير الأسبوعي يفتح
+             * «راجع فلوسك» — وجهة العدّ فيها. */}
+            <Button action="create" onClick={() => navigate("/manage/review")}>
               {t("a.start_recon")}
             </Button>
             <Button

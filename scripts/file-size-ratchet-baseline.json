@@ -562,6 +562,10 @@
       "nbLoc": 407,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/pages/manage/MoneyReviewPage.tsx": {
+      "nbLoc": 579,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/manage/NowPage.tsx": {
       "nbLoc": 402,
       "band": "WATCH"

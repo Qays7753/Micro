@@ -287,6 +287,22 @@ export const MANAGE_STRING_KEYS = [
   "s.balance_unknown",
   "l.currency",
   "rep.income_open",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): نصوص شاشة المراجعة. */
+  "s.money_review",
+  "r.last_review",
+  "a.count_money",
+  "r.step_overdue_orders",
+  "r.step_overdue_payments",
+  "r.step_open_debts",
+  "a.paid",
+  "r.paid_all",
+  "r.paid_some",
+  "r.not_paid",
+  "r.pay_skip",
+  "r.overdue_group",
+  "a.undo",
+  "r.payment_recorded",
+  "l.total",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",
@@ -317,6 +333,10 @@ export const MANAGE_STRING_KEYS = [
   "E-UNIT-PRICE-REQUIRED",
   "E-NO-OPEN-BALANCE",
   "E-OFFLINE",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): رموز «تراجع» المراجعة الثلاثة. */
+  "E-UNDO-ANSWER-EXPIRED",
+  "E-UNDO-ANSWER-BLOCKED",
+  "E-UNDO-ANSWER-INVALID",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

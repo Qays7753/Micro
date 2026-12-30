@@ -237,6 +237,7 @@
 | `docs/system/reports/parts/{coherence,delivery,identity,market,platform}.md` | تقارير مسودة الوكلاء الخمسة | مسودات جولات التدقيق الموازية — مدمجة بتوفيق موثق في التقرير الرئيسي |
 | `docs/system/reports/pre-launch-fixes.md` | CURRENT / تقرير تنفيذ | تقرير أمر ما قبل الإطلاق: لكل بند SYS معالَج الالتزام والملفات والاختبارات وحالة الحراس وما لم يُمس |
 | `docs/system/TRACKER.md` | CURRENT / COORDINATION | تراكر مراجعة النظام ككل — صف لكل أمر بحالته ورأس SHA |
+| `docs/system/after-launch-plan.md` | CURRENT / خطة مؤجلة | خطة «بعد الإطلاق» بقرار المالك 29/12/2026 — ثمانية أعمال متفق عليها، ولا يبدأ أي منها إلا بأمر مستقل |
 | `docs/system/agents/*.md` | CURRENT / وثائق مهام | وثائق مهام وكلاء التدقيق الخمسة (قراءة فقط) |
 | `docs/delivery/reports/ops-log.md` | CURRENT / تشغيلي | سجل العمليات التشغيلية لديليفري (OP-NN) |
 | `docs/delivery/reports/neon-password-rotation.md` | مؤجل بقرار D-007 | خطوات المالك لتدوير كلمة سر Neon — لا علاقة له بالتجربة ولا بالسائقين، ولا يُطرح حاجزًا |

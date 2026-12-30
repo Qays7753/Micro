@@ -25,6 +25,7 @@ import {
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
+import { withSavedOperations } from "@/application/manage/returnFlow";
 import {
   correctOperation,
   fetchManageFigures,
@@ -61,6 +62,14 @@ export default function OpExpensePage() {
   const params = new URLSearchParams(search);
   const today = todayInAmman();
   const reconMode = params.get("recon") === "1";
+  /* أمر «راجع فلوسك» 29/12/2026 (ر4): وضع المراجعة — «دفعت» من دفعة موعد
+   * فاتت: النموذج معبّأً (المبلغ والتصنيف من القراءة) ومربوطاً بالدفعة
+   * (paymentOccurrence) فلا يُسجَّل شيء قبل «حفظ» (L2). */
+  const reviewMode = params.get("review") === "1";
+  const reviewScheduleId = params.get("schedule");
+  const reviewDueOn = params.get("dueOn");
+  const reviewAmountFils = Number.parseInt(params.get("amountFils") ?? "", 10);
+  const reviewCategory = params.get("category");
   const correctId = params.get("correct");
   const reconBox = params.get("box") === "account" ? "account" : "cash";
   const reconAmountText = (params.get("amount") ?? "").replace(/[^\d.,]/g, "");
@@ -70,8 +79,18 @@ export default function OpExpensePage() {
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
-  const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
-  const [category, setCategory] = useState<ManageStringKey | null>(null);
+  const [amountText, setAmountText] = useState(
+    reconMode
+      ? reconAmountText
+      : reviewMode && Number.isSafeInteger(reviewAmountFils) && reviewAmountFils > 0
+        ? jodInputText(reviewAmountFils)
+        : "",
+  );
+  const [category, setCategory] = useState<ManageStringKey | null>(
+    reviewMode && reviewCategory !== null && CATEGORIES.includes(reviewCategory as ManageStringKey)
+      ? (reviewCategory as ManageStringKey)
+      : null,
+  );
   const [deliveryText, setDeliveryText] = useState("");
   const [payment, setPayment] = useState<PaymentChoice>("full");
   const [paidText, setPaidText] = useState("");
@@ -304,8 +323,17 @@ export default function OpExpensePage() {
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       }
-      await recordExpense(body);
-      navigate(reconMode ? reconBackTo : backTo);
+      /* ر4: الربط بالدفعة في وضع المراجعة — إغلاقها داخل معاملة الحفظ
+       * نفسها (PS-3/PS-4 كما في مسار /expense). */
+      const outcome = await recordExpense({
+        ...body,
+        ...(reviewMode && reviewScheduleId !== null && reviewDueOn !== null
+          ? { paymentOccurrence: { scheduleId: reviewScheduleId, dueOn: reviewDueOn } }
+          : {}),
+      });
+      navigate(
+        withSavedOperations(reconMode ? reconBackTo : backTo, [outcome.result.operationId], "payment"),
+      );
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن

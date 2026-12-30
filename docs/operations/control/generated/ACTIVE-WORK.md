@@ -17,5 +17,5 @@
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-262 | IN_REVIEW | `fix/sale-money-choice-race` | — | DOC-064 | مراجعة الـPR ودمجه ثم التحقق على main. |
+| WS-261 | MERGED_UNVERIFIED | `feat/money-review` | 492 | DOC-063 | التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج beaeb0b1 — عندها فقط الانتقال إلى VERIFIED. |
 | WS-263 | IN_REVIEW | `feat/notifications-center` | — | DOC-065 | اكتملت البنود ش1..ش5 مع بند المتابعة DOC-065 والإغلاق الكامل (التوثيق والتقرير ودمج origin/main 91af3873 وتسوية WS-260 إلى VERIFIED والفحوص وإرساء أسطح الحزمة الثلاثي) — بانتظار مراجعة الـPR ودمجه ثم التحقق على main. |

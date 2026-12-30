@@ -44,6 +44,7 @@ import {
   parseJodInputToFils,
 } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
+import { withSavedOperations } from "@/application/manage/returnFlow";
 import {
   collectPayment,
   correctOperation,
@@ -77,6 +78,11 @@ export default function OpCollectPage() {
   const saleParam = params.get("sale");
   const refundParam = params.get("refund");
   const reconMode = params.get("recon") === "1";
+  /* أمر «راجع فلوسك» 29/12/2026 (ر4): وضع المراجعة — «دفعت» من دين له
+   * تاريخ فات: نموذج السداد معبّأً (المبلغ من القراءة) والمبلغ قابل
+   * للتعديل، فلا يُسجَّل شيء قبل «حفظ» (L2). */
+  const reviewMode = params.get("review") === "1";
+  const reviewAmountFils = Number.parseInt(params.get("amountFils") ?? "", 10);
   const correctId = params.get("correct");
   const payLock = params.get("pay") === "1" || refundParam !== null;
   const reconBox = params.get("box") === "account" ? "account" : "cash";
@@ -95,7 +101,13 @@ export default function OpCollectPage() {
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string | null>(null);
   const [prior, setPrior] = useState(false);
-  const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
+  const [amountText, setAmountText] = useState(
+    reconMode
+      ? reconAmountText
+      : reviewMode && Number.isSafeInteger(reviewAmountFils) && reviewAmountFils > 0
+        ? jodInputText(reviewAmountFils)
+        : "",
+  );
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [dateText, setDateText] = useState("");
   /* P-63 بند 7 (تدقيق M2): «إظهار المزيد» ← «ملاحظة». */
@@ -453,6 +465,9 @@ export default function OpCollectPage() {
   }
 
   async function doSave(shortfall?: "write_off"): Promise<void> {
+    /* أمر «راجع فلوسك» (ر4): معرّفات العملية التي سجّلها الجواب — ترجع مع
+     * رابط المراجعة لتشغيل رسالة «تراجع» (ر3). */
+    let savedOperationIds: string[] = [];
     setBusy(true);
     setFormError(null);
     try {
@@ -528,8 +543,9 @@ export default function OpCollectPage() {
           setBusy(false);
           return;
         }
+        savedOperationIds = [outcome.result.operationId];
       } else {
-        await payDebt({
+        const outcome = await payDebt({
           ...common,
           ...(locked && lockedLineId !== null
             ? { balanceLineId: lockedLineId }
@@ -539,8 +555,11 @@ export default function OpCollectPage() {
           ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
           ...(prior ? { priorBalance: true } : {}),
         });
+        savedOperationIds = [outcome.result.operationId];
       }
-      navigate(reconMode ? reconBackTo : backTo);
+      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة (سداد دين مؤرَّخ)
+       * يرجع إليها حاملاً معرّف العملية فتعرض رسالة «تراجع» (ر3). */
+      navigate(withSavedOperations(reconMode ? reconBackTo : backTo, savedOperationIds, "payment"));
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (وضع التصحيح: إلى أقل
        * فعاد الفرق ديناً على بيع بلا اسم) — الحقل في الشاشة نفسها

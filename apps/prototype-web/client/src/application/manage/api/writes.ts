@@ -509,6 +509,52 @@ export function skipPaymentOccurrence(
   );
 }
 
+/** أمر «راجع فلوسك» — ر2 («دفعتها كلها»/«دفعت بعضها»، §2.6): مسار واحد
+ * يستقبل الموعد وقائمة تواريخ دفعاته والصندوق — معاملة واحدة وrequest_id
+ * واحد وعملية مصروف لكل دفعة بمبلغ السيرفر؛ رد التراجع (ر3) يحمل
+ * معرّفات العمليات التي أنشأها الجواب. */
+export function payScheduleOccurrences(input: {
+  requestId: string;
+  scheduleId: string;
+  dueOns: string[];
+  box: "cash" | "account";
+}): Promise<{
+  outcome: "applied" | "replay";
+  result: {
+    operations: Array<{ operationId: string; kind: string }>;
+    warnings?: string[];
+  };
+}> {
+  return manageWrite(
+    "/api/manage-v2/pay-schedule-occurrences",
+    {
+      requestId: input.requestId,
+      scheduleId: input.scheduleId,
+      dueOns: input.dueOns,
+      box: input.box,
+    },
+    input.requestId,
+  );
+}
+
+/** أمر «راجع فلوسك» — ر3 («تراجع» عن جواب): مسار واحد يستقبل العمليات
+ * التي أنشأها جواب واحد ويعكسها كلها في معاملة واحدة — خلال 60 ثانية
+ * بساعة السيرفر وعلى عمليات طلب واحد لا لمستها حركة أحدث؛ مفتاح الطلب
+ * نفسه يعيد الرد المخزون فلا تعكس الضغطة الثانية شيئاً. */
+export function undoReviewAnswer(input: { requestId: string; operationIds: string[] }): Promise<{
+  outcome: "applied" | "replay";
+  result: {
+    operations: Array<{ operationId: string; kind: string }>;
+    undone: Array<{ operationId: string; kind: string }>;
+  };
+}> {
+  return manageWrite(
+    "/api/manage-v2/review-answer-undo",
+    { requestId: input.requestId, operationIds: input.operationIds },
+    input.requestId,
+  );
+}
+
 /** §2.2 — تاريخ استحقاق خط «عليك» (تعديل مباشر لا عملية — R-17).
  * dueOn = null يمسح التاريخ (الدين يبقى في «لمين عليك» وحده). */
 export function setBalanceLineDueOn(

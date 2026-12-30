@@ -20,11 +20,7 @@
     "apps/prototype-web/client/src/pages/market/MarketNotifications.tsx",
     "apps/prototype-web/client/src/pages/delivery/DeliveryNotificationsPage.tsx",
     "apps/prototype-web/client/src/pages/delivery/DriverStatusPage.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.tsx",
-    "apps/prototype-web/client/src/app/navigation.ts",
-    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
     "apps/prototype-web/client/public/sw-push.js",
-    "docs/system/TRACKER.md",
     "docs/delivery/TRACKER.md",
     "docs/system/reports/notifications-center.md",
     "docs/operations/control/workstreams/WS-263.json"
@@ -43,7 +39,8 @@
     "بلا أي ترحيل ولا نقل بيانات بين الجداول ولا إسقاط نوع ولا حذف ملفات ولا تغيير من يستقبل أي إشعار ولا متى يُرسل.",
     "لا git add -A ولا force-push ولا لمس فرع آخر ولا ملفات مانج (عليها فرعان مفتوحان).",
     "المسارات القديمة api/notifications وapi/market/v2/notifications تبقى كما هي للنسخ القديمة من التطبيق.",
-    "حل موثق مخالف لحرفية الأمر في ش3: وجهة النوعين الأخيرين /v2/bookings/{معرّف الحجز} لا {رقم الحجز} — صفحة التفاصيل تفتح بمعرّف الصف (getBookingDetail يبحث بـ b.id) حسب قاعدة 3 («أقرب حل يحقق القبول»)."
+    "حل موثق مخالف لحرفية الأمر في ش3: وجهة النوعين الأخيرين /v2/bookings/{معرّف الحجز} لا {رقم الحجز} — صفحة التفاصيل تفتح بمعرّف الصف (getBookingDetail يبحث بـ b.id) حسب قاعدة 3 («أقرب حل يحقق القبول»).",
+    "تضييق المساحات بأمر المالك 30/12/2026: الملفات المشتركة مع WS-261 (MicroRouter.tsx وnavigation.ts وrouteTemplate.ts وdocs/system/TRACKER.md) حُذفت من areas لتفادي التداخل مع مطالبة «راجع فلوسك» (PR #492 مدموج وMERGED_UNVERIFIED)؛ تعديلات هذا الفرع عليها مقتصرة على ش5 (الروابط القديمة) والإغلاق، وموثقة في التقرير والالتزامات."
   ],
   "status_history": [
     {
