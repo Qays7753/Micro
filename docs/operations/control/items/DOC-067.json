@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order)",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "summary": "د1 إصلاح تعديل التاريخ/التكرار (الدفعة القديمة تنتقل أو تثبَّت)، ود2 شاشة /manage/payment-dates من القراءة القائمة بمجموعاتها وحالاتها، ود3 إضافة موعد وتفاصيله، ود4 «دفعت» واقتراح الموعد PS-11، ود5 المداخل (زرّا البطاقة، ويحتاجك، وتاريخ الدين)، ود6 ربح الشهر في الرئيسية.",
   "root_cause": "",
   "source": {
@@ -50,7 +50,8 @@
   ],
   "evidence": [
     "https://github.com/Qays7753/Micro/pull/496",
-    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+    "https://github.com/Qays7753/Micro/actions/runs/52820880406 (فحص checks أخضر على main عند 15a6edbe)"
   ],
   "dependencies": [],
   "related_items": [
@@ -68,7 +69,7 @@
     "operations-control"
   ],
   "updated_at": "2026-12-31",
-  "next_action": "التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج 15a6edbe — عندها فقط الانتقال إلى VERIFIED.",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #496).",
   "status_history": [
     {
       "status": "CLAIMED",
@@ -93,8 +94,15 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "PR #496 دُمج في main عند 15a6edbe والمطالبة WS-265 سُوّيت إلى MERGED_UNVERIFIED — تسوية بالانتقال القانوني (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3)؛ VERIFIED ينتظر اخضرار checks على main عند ذلك الالتزام."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 15a6edbe (checks success — التشغيل 52820880406) — الانتقال القانوني إلى VERIFIED بعد الدمج (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 بنمط db28d0d6/7ffbbeaf)."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+  "verified_on_main_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
 }

@@ -1,7 +1,7 @@
 {
   "id": "WS-265",
   "title": "أمر المالك 30/12/2026 — «مواعيد الدفع» وربح الشهر (د1 إلى د6) على feat/payment-dates",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "items": [
     "DOC-067"
   ],
@@ -31,7 +31,7 @@
   "pr": 496,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-31",
-  "next_action": "التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج 15a6edbe — عندها فقط الانتقال إلى VERIFIED.",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #496).",
   "notes": [
     "الرقمان DOC-065 وDOC-066 وDOC-068 وWS-263 وWS-264 وWS-266 محجوزة لفروع أخرى (نص الأمر).",
     "لا رسالة نجاح ولا «تراجع» هنا — وكيل feat/save-undo يبنيها (نص الأمر).",
@@ -63,12 +63,20 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "PR #496 دُمج في main عند 15a6edbe (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر)؛ VERIFIED ينتظر اخضرار checks على main عند ذلك الالتزام."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 15a6edbe (checks success — التشغيل 52820880406) — الانتقال القانوني إلى VERIFIED بعد الدمج (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 بنمط db28d0d6/7ffbbeaf)."
     }
   ],
   "migration_baseline": false,
   "evidence": [
     "https://github.com/Qays7753/Micro/pull/496",
-    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+    "https://github.com/Qays7753/Micro/actions/runs/52820880406 (فحص checks أخضر على main عند 15a6edbe)"
   ],
-  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+  "verified_on_main_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
 }

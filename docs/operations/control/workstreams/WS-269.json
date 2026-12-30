@@ -1,7 +1,7 @@
 {
   "id": "WS-269",
   "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-071"
   ],
@@ -33,10 +33,10 @@
     "docs/system/orders/page-search-2026-12-30.md"
   ],
   "agent": "ZAI — page-search agent (sole implementer under the owner's order 30/12/2026)",
-  "pr": null,
+  "pr": 499,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "تنفيذ ش2 ← ش3 ← ش4 ثم الإغلاق، ولكل بند اختباره وtypecheck وcommit/push.",
+  "next_action": "مراجعة الـPR #499 ودمجه ثم التحقق على main.",
   "notes": [
     "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
     "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
@@ -56,8 +56,16 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push (ش1 منفّذ)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-31",
+      "actor": "pr:499",
+      "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
     }
   ],
   "migration_baseline": false,
-  "evidence": []
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/499"
+  ]
 }
