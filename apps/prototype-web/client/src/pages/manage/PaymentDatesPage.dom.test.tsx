@@ -28,10 +28,18 @@ vi.mock("@/application/manage/api", async importOriginal => {
   return {
     ...actual,
     fetchPaymentDates: vi.fn(),
+    createPaymentSchedule: vi.fn(),
+    updatePaymentSchedule: vi.fn(),
+    skipPaymentOccurrence: vi.fn(),
+    stopPaymentSchedule: vi.fn(),
   };
 });
 
 const datesApi = vi.mocked(api.fetchPaymentDates);
+const createApi = vi.mocked(api.createPaymentSchedule);
+const updateApi = vi.mocked(api.updatePaymentSchedule);
+const skipApi = vi.mocked(api.skipPaymentOccurrence);
+const stopApi = vi.mocked(api.stopPaymentSchedule);
 
 function headerWith(overrides: Partial<PaymentDatesHeader> = {}): PaymentDatesHeader {
   return {
@@ -81,6 +89,10 @@ function datesWith(overrides: Partial<PaymentDatesResponse> = {}): PaymentDatesR
 beforeEach(() => {
   navigate.mockReset();
   datesApi.mockReset();
+  createApi.mockReset();
+  updateApi.mockReset();
+  skipApi.mockReset();
+  stopApi.mockReset();
   searchValue = "";
 });
 
@@ -241,5 +253,241 @@ describe("د2 — الحالات", () => {
     await screen.findByTestId("payment-dates-header");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] }));
     expect(navigate).toHaveBeenCalledWith("/manage/boxes");
+  });
+});
+
+describe("د3 — ورقة «أضف موعداً»", () => {
+  /** فتح الورقة من زر «أضف موعداً» في القائمة. */
+  async function openAddSheet() {
+    datesApi.mockResolvedValue(datesWith());
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.add_schedule"] }));
+    await screen.findByTestId("payment-dates-sheet-name");
+  }
+
+  /** تعبئة الاسم والمبلغ والتاريخ كما يكتبها صاحب المشروع. */
+  function fillSheet(name: string, amount: string, date: string) {
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-name"), { target: { value: name } });
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-amount"), { target: { value: amount } });
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-date"), { target: { value: date } });
+  }
+
+  it("الحقول: الاسم والمبلغ وتاريخ الدفع و«يتكرر كل شهر» مغلق والتصنيف افتراضه «أخرى»", async () => {
+    await openAddSheet();
+    expect(screen.getByTestId("payment-dates-sheet-amount").getAttribute("value")).toBe("");
+    expect(screen.getByTestId("payment-dates-sheet-date").getAttribute("value")).toBe("");
+    expect(
+      (screen.getByTestId("payment-dates-sheet-repeat").querySelector("input") as HTMLInputElement).checked,
+    ).toBe(false);
+    expect((screen.getByTestId("payment-dates-sheet-category-other") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("حقل ناقص: الخطأ عنده وما كُتب يبقى — التاريخ الناقص وحده", async () => {
+    await openAddSheet();
+    fillSheet("كهرباء", "45", "");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    expect((await screen.findByTestId("payment-dates-sheet-date-error")).textContent).toBe(
+      MANAGE_STRINGS_AR["E-DATE-REQUIRED"],
+    );
+    /* ما كُتب باقٍ — لا يمسح الخطأ المدخلات (C-08). */
+    expect((screen.getByTestId("payment-dates-sheet-name") as HTMLInputElement).value).toBe("كهرباء");
+    expect((screen.getByTestId("payment-dates-sheet-amount") as HTMLInputElement).value).toBe("45");
+    expect(createApi).not.toHaveBeenCalled();
+  });
+
+  it("الاسم الناقص والمبلغ الناقص: الخطأ عند حقلَيهما، وما كُتب يبقى", async () => {
+    await openAddSheet();
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-amount"), { target: { value: "45" } });
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    expect((await screen.findByTestId("payment-dates-sheet-name-error")).textContent).toBe(
+      MANAGE_STRINGS_AR["E-NAME-REQUIRED"],
+    );
+    expect(screen.getByTestId("payment-dates-sheet-amount").textContent).not.toContain(
+      MANAGE_STRINGS_AR["E-AMOUNT"],
+    );
+    expect((await screen.findByTestId("payment-dates-sheet-date-error")).textContent).toBe(
+      MANAGE_STRINGS_AR["E-DATE-REQUIRED"],
+    );
+    expect((screen.getByTestId("payment-dates-sheet-amount") as HTMLInputElement).value).toBe("45");
+    expect(createApi).not.toHaveBeenCalled();
+  });
+
+  it("الحفظ يرسل القيم كما كُتبت — ويتكرر الشهري والتصنيف المختار", async () => {
+    await openAddSheet();
+    fillSheet("كهرباء", "45", "2027-01-05");
+    fireEvent.click(
+      screen.getByTestId("payment-dates-sheet-repeat").querySelector("input") as HTMLInputElement,
+    );
+    fireEvent.click(screen.getByTestId("payment-dates-sheet-category-utilities") as HTMLInputElement);
+    createApi.mockResolvedValueOnce({
+      schedule: {
+        scheduleId: "x",
+        name: "كهرباء",
+        amountFils: 45_000,
+        firstDueOn: "2027-01-05",
+        repeat: "monthly",
+        category: "utilities",
+        stoppedOn: null,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    const call = createApi.mock.calls[0]?.[0];
+    expect(call?.name).toBe("كهرباء");
+    expect(call?.amountFils).toBe(45_000);
+    expect(call?.firstDueOn).toBe("2027-01-05");
+    expect(call?.repeat).toBe("monthly");
+    expect(call?.category).toBe("utilities");
+    expect(typeof call?.scheduleId).toBe("string");
+    /* النجاح يعيد تحميل القائمة. */
+    await waitFor(() => expect(datesApi).toHaveBeenCalledTimes(2));
+  });
+
+  it("فشل الحفظ يبقي النموذج كما كُتب، وإعادة المحاولة تكرر المعرّف نفسه", async () => {
+    await openAddSheet();
+    fillSheet("إيجار", "250", "2027-01-01");
+    createApi.mockRejectedValueOnce(new Error("E-NO"));
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    expect(await screen.findByTestId("payment-dates-sheet-error")).toBeTruthy();
+    /* النموذج كما كُتب. */
+    expect((screen.getByTestId("payment-dates-sheet-name") as HTMLInputElement).value).toBe("إيجار");
+    expect((screen.getByTestId("payment-dates-sheet-amount") as HTMLInputElement).value).toBe("250");
+    /* إعادة المحاولة: المعرّف نفسه — لا موعدان. */
+    createApi.mockResolvedValueOnce({
+      schedule: {
+        scheduleId: "x",
+        name: "إيجار",
+        amountFils: 250_000,
+        firstDueOn: "2027-01-01",
+        repeat: "none",
+        category: "other",
+        stoppedOn: null,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(2));
+    expect(createApi.mock.calls[1]?.[0]?.scheduleId).toBe(createApi.mock.calls[0]?.[0]?.scheduleId);
+  });
+});
+
+describe("د3 — تفاصيل الموعد وصف الدين", () => {
+  /** شهري فاتت منه دفعة (5/12) وبقيت قادمتها (5/1) — «عدّل» يعرض القادمة. */
+  function monthlyWithOverdue(): PaymentDatesResponse {
+    return datesWith({
+      rows: [
+        rowWith({
+          name: "إيجار المحل",
+          dueOn: "2026-12-05",
+          bucket: "overdue",
+          scheduleId: "schM",
+          repeat: "monthly",
+          category: "rent",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+        }),
+        rowWith({
+          name: "إيجار المحل",
+          dueOn: "2027-01-05",
+          bucket: "next_month",
+          scheduleId: "schM",
+          repeat: "monthly",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+        }),
+      ],
+    });
+  }
+
+  async function openDetailsOf(testId: string) {
+    datesApi.mockResolvedValue(monthlyWithOverdue());
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(screen.getByTestId(testId).querySelector(".micro-manage-row__title") as HTMLElement);
+    await screen.findByTestId("payment-dates-details");
+  }
+
+  it("ضغط صف الموعد يفتح تفاصيله: «عدّل»، و«لن أدفعه هذه المرة»، و«أوقف الموعد»", async () => {
+    await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
+    expect(screen.getByTestId("payment-dates-details-edit").textContent).toBe(
+      MANAGE_STRINGS_AR["a.edit_schedule"],
+    );
+    expect(screen.getByTestId("payment-dates-details-skip").textContent).toBe(
+      MANAGE_STRINGS_AR["r.pay_skip"],
+    );
+    expect(screen.getByTestId("payment-dates-details-stop").textContent).toBe(
+      MANAGE_STRINGS_AR["a.stop_schedule"],
+    );
+  });
+
+  it("«لن أدفعه هذه المرة» يزيل هذه الدفعة وحدها: نداء التخطي بتاريخها ثم إعادة التحميل", async () => {
+    await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
+    skipApi.mockResolvedValueOnce({ occurrence: { occurrenceId: "o1", status: "skipped" } });
+    fireEvent.click(screen.getByTestId("payment-dates-details-skip"));
+    await waitFor(() => expect(skipApi).toHaveBeenCalledWith("schM", "2026-12-05"));
+    await waitFor(() => expect(datesApi).toHaveBeenCalledTimes(2));
+  });
+
+  it("«أوقف الموعد» بسؤال تأكيد: لا نداء قبل التأكيد، والنداء بيوم القراءة", async () => {
+    await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
+    fireEvent.click(screen.getByTestId("payment-dates-details-stop"));
+    expect(await screen.findByTestId("payment-dates-stop-question")).toBeTruthy();
+    expect(stopApi).not.toHaveBeenCalled();
+    stopApi.mockResolvedValueOnce({
+      schedule: {
+        scheduleId: "schM",
+        name: "إيجار المحل",
+        amountFils: 250_000,
+        firstDueOn: "2026-12-05",
+        repeat: "monthly",
+        category: "rent",
+        stoppedOn: "2026-12-30",
+      },
+    });
+    fireEvent.click(screen.getByTestId("payment-dates-stop-confirm"));
+    await waitFor(() => expect(stopApi).toHaveBeenCalledWith("schM", "2026-12-30"));
+    await waitFor(() => expect(datesApi).toHaveBeenCalledTimes(2));
+  });
+
+  it("«عدّل» للشهري يعرض تاريخ أقرب دفعة لم يفت موعدها لا تاريخ الفائتة", async () => {
+    await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
+    fireEvent.click(screen.getByTestId("payment-dates-details-edit"));
+    expect(((await screen.findByTestId("payment-dates-sheet-date")) as HTMLInputElement).value).toBe(
+      "2027-01-05",
+    );
+    /* الحفظ يرسل التعديل بمعرّف الموعد وتاريخ القادمة. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    await waitFor(() => expect(updateApi).toHaveBeenCalledTimes(1));
+    expect(updateApi.mock.calls[0]?.[0]).toEqual({
+      scheduleId: "schM",
+      name: "إيجار المحل",
+      amountFils: 250_000,
+      firstDueOn: "2027-01-05",
+      repeat: "monthly",
+      category: "rent",
+    });
+  });
+
+  it("ضغط صف الدين يفتح صفحته في «لمين عليك»", async () => {
+    datesApi.mockResolvedValue(
+      datesWith({
+        rows: [
+          rowWith({
+            source: "debt",
+            name: "مطبعة النور",
+            dueOn: "2026-12-28",
+            bucket: "later_this_month",
+            lineId: "l1",
+            kind: "supplier",
+          }),
+        ],
+      }),
+    );
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(
+      screen.getByTestId("payment-dates-row-d:l1").querySelector(".micro-manage-row__title") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenCalledWith("/manage/balances/l1");
   });
 });

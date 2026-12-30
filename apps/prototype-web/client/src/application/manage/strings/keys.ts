@@ -317,6 +317,14 @@ export const MANAGE_STRING_KEYS = [
   "a.add_schedule",
   "e.no_payment_dates",
   "e.paid_all_month",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د3): ورقتا الإضافة
+   * والتفاصيل — نصوص الأمر والمرجع §3.1/§3.2 كما هي. */
+  "f.due_date",
+  "f.repeats_monthly",
+  "E-DATE-REQUIRED",
+  "a.edit_schedule",
+  "a.stop_schedule",
+  "d.stop_schedule_q",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",

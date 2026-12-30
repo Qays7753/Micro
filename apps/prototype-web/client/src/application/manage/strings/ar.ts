@@ -328,6 +328,14 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.add_schedule": "أضف موعداً",
   "e.no_payment_dates": "لا مواعيد دفع. أضف الإيجار أو الكهرباء لتعرف كم يبقى معك بعدها.",
   "e.paid_all_month": "دفعت كل مواعيد هذا الشهر.",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د3): ورقتا الإضافة
+   * والتفاصيل — نصوص الأمر والمرجع §3.1/§3.2 كما هي. */
+  "f.due_date": "تاريخ الدفع",
+  "f.repeats_monthly": "يتكرر كل شهر",
+  "E-DATE-REQUIRED": "أدخل تاريخ الدفعة",
+  "a.edit_schedule": "عدّل",
+  "a.stop_schedule": "أوقف الموعد",
+  "d.stop_schedule_q": "أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.",
   "E-NO-LINES": "أضف بنداً واحداً على الأقل",
   "E-QTY": "الكمية يجب أن تكون أكبر من صفر",
   "E-AMOUNT": "المبلغ يجب أن يكون أكبر من صفر",

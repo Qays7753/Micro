@@ -1030,6 +1030,12 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | a.add_schedule     | أضف موعداً                                                      |
 | e.no_payment_dates | لا مواعيد دفع. أضف الإيجار أو الكهرباء لتعرف كم يبقى معك بعدها. |
 | e.paid_all_month   | دفعت كل مواعيد هذا الشهر.                                       |
+| f.due_date         | تاريخ الدفع                                                     |
+| f.repeats_monthly  | يتكرر كل شهر                                                    |
+| E-DATE-REQUIRED    | أدخل تاريخ الدفعة                                               |
+| a.edit_schedule    | عدّل                                                            |
+| a.stop_schedule    | أوقف الموعد                                                     |
+| d.stop_schedule_q  | أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.      |
 
 ## 11. Error messages (Arabic, use verbatim)
 
