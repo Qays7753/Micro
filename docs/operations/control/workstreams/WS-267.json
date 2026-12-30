@@ -49,10 +49,10 @@
     "docs/system/orders/report-problem-2026-12-30.md"
   ],
   "agent": "ZAI — report-problem agent (sole implementer under the owner's order 30/12/2026)",
-  "pr": null,
+  "pr": 497,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "مراجعة الـPR الواحد إلى main ودمجه بعد تطبيق الترحيل 0058 على الإنتاج بيد المالك — لا دمج من الوكيل.",
+  "next_action": "مراجعة الـPR #497 ودمجه بعد تطبيق الترحيل 0058 على الإنتاج بيد المالك — لا دمج من الوكيل.",
   "notes": [
     "الفرع feat/report-problem مبني على رأس feat/notifications-center عند e2dcd95a (PR #493) وفيه ملف الأمر نفسه.",
     "الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى (نص الأمر).",
