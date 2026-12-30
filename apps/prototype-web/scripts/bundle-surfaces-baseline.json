@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "a62aa5824f04305aab7d5c733a82af5eafcebd0d",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «مواعيد الدفع» وربح الشهر (DOC-067) على feat/payment-dates عند رأس a62aa582 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو كود د2–د6 — شظية كسولة 185 (+1 شاشة المواعيد) وجذر ديناميكي 115 ومدخل 241؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453293,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1356922,
+        "lazyGzipNormTotal": 413001,
+        "precacheBytesTotal": 2471763,
+        "swRuntimeRawTotal": 33811
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 185,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 241,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "a62aa5824f04305aab7d5c733a82af5eafcebd0d",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «مواعيد الدفع» وربح الشهر (DOC-067) على feat/payment-dates عند رأس a62aa582 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو كود د2–د6 — شظية كسولة 185 (+1 شاشة المواعيد) وجذر ديناميكي 115 ومدخل 241؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453383,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1356922,
+        "lazyGzipNormTotal": 413001,
+        "precacheBytesTotal": 2471853,
+        "swRuntimeRawTotal": 33811
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 185,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 241,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "a62aa5824f04305aab7d5c733a82af5eafcebd0d",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «مواعيد الدفع» وربح الشهر (DOC-067) على feat/payment-dates عند رأس a62aa582 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو كود د2–د6 — شظية كسولة 185 (+1 شاشة المواعيد) وجذر ديناميكي 115 ومدخل 241؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453383,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1356922,
+        "lazyGzipNormTotal": 413001,
+        "precacheBytesTotal": 2471853,
+        "swRuntimeRawTotal": 33811
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 185,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 241,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
