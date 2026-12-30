@@ -596,6 +596,9 @@ describe("ص3 (تصحيحات 30/12/2026) — ورقة التعديل ترسل �
   });
 });
 
+/* ص4 (تصحيحات 30/12/2026): «دفعت» من هذه الشاشة يعود إليها بعد الحفظ —
+ * from هو الشاشة نفسها (/manage/payment-dates) لا originPath الذي كان يرجع
+ * إلى الرئيسية. الاختبارات الثلاثة أدناه ثبتت القديم وعُدِّلت لهذا السبب. */
 describe("د4 — «دفعت» من الشاشة", () => {
   it("موعد: يفتح نموذج المصروف بمعاملات الدفعة المفردة كما في شاشة المراجعة، وfrom هذه الشاشة", async () => {
     datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
@@ -607,7 +610,7 @@ describe("د4 — «دفعت» من الشاشة", () => {
         .querySelector("button.micro-prim-button") as HTMLElement,
     );
     expect(navigate).toHaveBeenCalledWith(
-      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2F",
+      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fpayment-dates",
     );
   });
 
@@ -634,11 +637,11 @@ describe("د4 — «دفعت» من الشاشة", () => {
       screen.getByTestId("payment-dates-row-d:l1").querySelector("button.micro-prim-button") as HTMLElement,
     );
     expect(navigate).toHaveBeenCalledWith(
-      "/manage/op/collect?review=1&pay=1&line=l1&amountFils=205000&from=%2F",
+      "/manage/op/collect?review=1&pay=1&line=l1&amountFils=205000&from=%2Fmanage%2Fpayment-dates",
     );
   });
 
-  it("from يحمل المصدر الداخلي: الرجوع بعد الحفظ إلى ما قبل الشاشة", async () => {
+  it("«دفعت» يعود إلى شاشة المواعيد ولو فُتحت من مصدر آخر: from الشاشة لا مصدرها (زر الرجوع وحده يتبع المصدر)", async () => {
     searchValue = "?from=%2Fmanage%2Fboxes";
     datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
     render(<PaymentDatesPage />);
@@ -649,7 +652,10 @@ describe("د4 — «دفعت» من الشاشة", () => {
         .querySelector("button.micro-prim-button") as HTMLElement,
     );
     expect(navigate).toHaveBeenCalledWith(
-      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fboxes",
+      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fpayment-dates",
     );
+    /* وزر الرجوع في الشاشة نفسها يبقى يعود إلى المصدر الداخلي. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] }));
+    expect(navigate).toHaveBeenLastCalledWith("/manage/boxes");
   });
 });

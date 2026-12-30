@@ -627,7 +627,13 @@ export default function PaymentDatesPage() {
                   </div>
                   <div className="micro-manage-row__actions">
                     <span>{visibleMoneyText(row.amountText)}</span>
-                    <Button action="secondary" onClick={() => navigate(paidTarget(originPath, row))}>
+                    {/* ص4 (تصحيحات 30/12/2026): after save the user returns to this
+                     * screen — so `from` is this screen itself, never the screen's own
+                     * origin (that sent the user back to the home page). */}
+                    <Button
+                      action="secondary"
+                      onClick={() => navigate(paidTarget("/manage/payment-dates", row))}
+                    >
                       {t("a.paid")}
                     </Button>
                   </div>

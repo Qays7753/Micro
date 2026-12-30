@@ -1348,6 +1348,38 @@ describe("#42 (المرحلة 2-ج) — العودة إلى المصدر بعد 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
   });
 
+  /* ص4 (تصحيحات «مواعيد الدفع» 30/12/2026): قبول «بعد حفظ المصروف أو السداد من
+   * شاشة المواعيد يعود المستخدم إليها» — الشاشة ترسل from=/manage/payment-dates
+   * (اختبارات PaymentDatesPage) وهنا يثبت النموذج أن الحفظ يعود إليها. */
+  it("ص4: «دفعت» موعداً من شاشة المواعيد — حفظ المصروف يعود إلى شاشة المواعيد لا إلى الرئيسية", async () => {
+    searchValue =
+      "?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fpayment-dates";
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("45.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/payment-dates"));
+  });
+
+  it("ص4: «دفعت» ديناً من شاشة المواعيد — حفظ السداد يعود إلى شاشة المواعيد لا إلى الرئيسية", async () => {
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "مطبعة النور", remainingFils: 205_000, remainingText: "205.000 د" },
+      }),
+    );
+    searchValue = "?review=1&pay=1&line=line-1&amountFils=205000&from=%2Fmanage%2Fpayment-dates";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* pay=1 سداد (عليك) — مسار payDebt لا collectPayment. */
+    await waitFor(() =>
+      expect(payApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/payment-dates"));
+  });
+
   it("إيداع من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية", async () => {
     searchValue = "?from=%2Fmanage%2Ffinance";
     render(<OpOwnerPage />);
