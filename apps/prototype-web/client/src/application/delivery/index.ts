@@ -15,13 +15,10 @@ export {
   type DeliveryV2Settings,
   type DeliveryV2State,
   type DeliveryV2Project,
-  type DeliveryNotification,
   type TestNotificationResult,
   fetchDeliveryV2State,
   fetchDeliveryV2Projects,
   createDeliveryV2Project,
-  fetchDeliveryNotifications,
-  markDeliveryNotificationsRead,
   sendDeliveryTestNotification,
   isDeliveryV2Closed,
 } from "./deliveryV2Service";

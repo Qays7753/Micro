@@ -159,8 +159,12 @@ const MarketSearchPanel = lazy(() => import("@/pages/market/MarketSearchPanel"))
  * لمالك المشروع وطابور مراجعة الوثائق حُذفت مع مساراتها الخادمية كاملة —
  * المسارات السبعة القديمة تبقى إحالات صادقة إلى بدائلها v2 الحية حتى لا
  * ينكسر أي رابط قديم محفوظ (نمط /setup و/finance/more نفسه). */
-/* ديليفري v2 (خطة التسليم 2أ): G-03/G-05 خلف بوابة المفتاح delivery_v2
- * (مغلق حتى 4ج) وبوابة الجلسة — الإشعارات تُطلب بجلسة موثّقة. */
+/* ديليفري v2 (خطة التسليم 2أ): G-05 تفعيل الإشعارات خلف بوابة المفتاح
+ * delivery_v2 وبوابة الجلسة؛ أما G-03 /v2/notifications فقد صارت بش5
+ * (أمر مركز إشعارات واحد 29/12/2026) إحالة بديلة إلى /notifications
+ * بلا بوابة مفتاح — لكنها تبقى محمية بـrequireSession كالمركز الواحد
+ * نفسه (إصلاح اختبار RequireNetworkSession.routes: الإحالة وحدها لا
+ * تكشف وجهة محمية لزائر بلا جلسة). */
 const DeliveryNotificationsPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsPage"));
 const DeliveryNotificationsSetupPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsSetupPage"));
 
@@ -225,15 +229,9 @@ const AdminSuspendDriverPage = lazy(() => import("@/pages/delivery/AdminSuspendD
 const DeliveryV2GateLazy = lazy(() =>
   import("@/pages/delivery/DeliveryV2Gate").then(mod => ({ default: mod.DeliveryV2Gate })),
 );
-/* مسارات G-03/G-05 مركّبة عند مستوى الوحدة (مراجع مستقرة للموجه):
- * البوابة الصادقة للمفتاح ثم الصفحة. */
-function DeliveryNotificationsRoute() {
-  return (
-    <DeliveryV2GateLazy>
-      <DeliveryNotificationsPage />
-    </DeliveryV2GateLazy>
-  );
-}
+/* مسارات G-05 مركّبة عند مستوى الوحدة (مراجع مستقرة للموجه): البوابة
+ * الصادقة للمفتاح ثم الصفحة — أما G-03 فقد صارت إحالة بش5 (المكوّن
+ * المحمّل نفسه يرجع إلى /notifications). */
 function DeliveryNotificationsSetupRoute() {
   return (
     <DeliveryV2GateLazy>
@@ -328,8 +326,10 @@ const GatedManageBoxAddPage = requireSession(ManageBoxAddPage);
 const GatedManageBoxMergePage = requireSession(ManageBoxMergePage);
 const GatedManageBoxSplitPage = requireSession(ManageBoxSplitPage);
 const GatedManageBoxesPage = requireSession(ManageBoxesPage);
-const GatedDeliveryNotificationsRoute = requireSession(DeliveryNotificationsRoute);
 const GatedDeliveryNotificationsSetupRoute = requireSession(DeliveryNotificationsSetupRoute);
+/* ش5 + إصلاح RequireNetworkSession.routes (أمر مركز إشعارات واحد 29/12/2026):
+ * إحالة /v2/notifications تبقى خلف بوابة الجلسة بلا بوابة مفتاح التوصيل. */
+const GatedDeliveryNotificationsPage = requireSession(DeliveryNotificationsPage);
 const GatedDriverChooseRolePage = requireSession(DeliveryV2GateLazyWrapped(DriverChooseRolePage));
 const GatedDriverApplyIntroPage = requireSession(DeliveryV2GateLazyWrapped(DriverApplyIntroPage));
 const GatedDriverApplicationPage = requireSession(DeliveryV2GateLazyWrapped(DriverApplicationPage));
@@ -515,8 +515,9 @@ export function MicroRouter() {
                 <Redirect to="/market/vendor" />
               </Route>
               <Route path="/market/listing/:id" component={MarketListing} />
-              {/* الموجة 6 (أمر wave-6.md الخطوة 3): المحفوظة M-11 ومركز
-                تنبيهات السوق — فرعيتان بشريط سفلي من M-01. */}
+              {/* الموجة 6 ثم ش5 (أمر مركز إشعارات واحد 29/12/2026): المحفوظة
+                M-11 بشريط سفلي، ومركز تنبيهات السوق القديم صار إحالة
+                بديلة إلى المركز الواحد /notifications. */}
               <Route path="/market/saved" component={MarketSaved} />
               <Route path="/market/notifications" component={MarketNotifications} />
               {/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): التبديل — طابور
@@ -551,10 +552,12 @@ export function MicroRouter() {
                 <Redirect to="/v2/driver/requests" />
               </Route>
               <Route path="/driver/booking/:id" component={LegacyDriverBookingParamRedirect} />
-              {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
-                وG-05 تفعيل الإشعارات وتجربتها — خلف بوابة المفتاح الصادقة
-                وببوابة الجلسة؛ 4ب: القديم أُزيل والإحالات أعلاه تحمله. */}
-              <Route path="/v2/notifications" component={GatedDeliveryNotificationsRoute} />
+              {/* ش5 (أمر مركز إشعارات واحد 29/12/2026): الروابط القديمة
+                تصل الصفحة الواحدة — /v2/notifications إحالة بديلة خلف
+                بوابة الجلسة وبلا بوابة مفتاح التوصيل، و/v2/notifications/setup
+                تبقى كما هي خلف بوابة المفتاح والجلسة، والمركز الواحد
+                /notifications خلف الجلسة. */}
+              <Route path="/v2/notifications" component={GatedDeliveryNotificationsPage} />
               <Route path="/v2/notifications/setup" component={GatedDeliveryNotificationsSetupRoute} />
               {/* 3أ — G-01 اختيار الدور وD-01…D-16 أسطح السائق */}
               <Route path="/v2/choose-role" component={GatedDriverChooseRolePage} />

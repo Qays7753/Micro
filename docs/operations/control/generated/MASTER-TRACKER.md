@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 89 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 89 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@ BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG
 | OPS-010 | IN_REVIEW | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | neon-db-repair-pg18-2026-12-01 | تصليح سكربت إصلاح قاعدة Neon — استقلال المقارنة عن نسخة PostgreSQL (17/18) ودعم حالة A2 (0001+0002+0018+0019) | ZAI — sole writer under the owner's unified prompt of 2026-12-01 (Part 1: تصليح سكربت القاعدة لـ PG18 + A2), branch fix/db-repair-pg18 | scripts, tests | — |
 | DOC-045 | IN_REVIEW | GOVERNANCE | NOT_APPLICABLE | P2 | image-policy-20261223 | أمر المالك 23/12/2026: سياسة الصور — استثناء صور المرجع التطويري داخل مجلدات المواصفات من قرار 01/10/2026 (D-042): استعادة الصور الثماني المحذوفة، تقييد الحارس واختباره، وتوثيق القرار | Qays7753 (owner decision 23/12/2026) / ZAI (sole implementer) / Manus (review and sign-off) | documentation, testing, operations-control | — |
 | DOC-062 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P2 | live-trial-round2-20261229 | أمر المالك 29/12/2026 (live-trial-round2): مشاكل السوق والإدارة من التجربة الحية — ص7 إلى ص13 على fix/live-trial-round2 — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo) | worker, client, documentation, operations-control | — |
+| DOC-065 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P2 | notifications-center-20261229 | أمر المالك 29/12/2026 (notifications-center): مركز إشعارات واحد — ش1 إلى ش5 على feat/notifications-center — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo) | worker, client | — |
 | DOC-042 | MERGED_UNVERIFIED | HARDENING | NOT_APPLICABLE | P1 | pr386-ci-remediation-20261123 | PR #386 — إصلاح مهلة اختبار CI وعزل قراءة حالة PR بصلاحية محدودة | Qays (owner authorization) / Manus (sole CI writer and integrator) | ci, test-tooling, operations-control | — |
 | DOC-058 | MERGED_UNVERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | live-trial-round1-20261228 | أمر المالك 28/12/2026 (live-trial-round1): إصلاحات التجربة الحية الدفعة الأولى (8 بنود + الجزء الثاني) على fix/live-trial-round1 — PR واحد بلا دمج | Qays7753 (owner order 28/12/2026) / ZAI (sole agent on the repo) | domain, worker, client, scripts, documentation, operations-control | — |
 | DOC-060 | MERGED_UNVERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | manage-batch-a-20261228 | أمر المالك 28/12/2026 (manage-batch-a): منطق مانج قبل نقل الشاشات — نق11 ونق12 ونق1 ونق2 و3 ترحيلات على fix/manage-batch-a — PR واحد بلا دمج | Qays7753 (owner order 28/12/2026) / ZAI (sole agent on the repo) | domain, worker, client, migration, documentation, operations-control | — |
