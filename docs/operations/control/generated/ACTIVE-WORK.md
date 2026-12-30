@@ -17,7 +17,5 @@
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-261 | MERGED_UNVERIFIED | `feat/money-review` | 492 | DOC-063 | التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج beaeb0b1 — عندها فقط الانتقال إلى VERIFIED. |
-| WS-263 | MERGED_UNVERIFIED | `feat/notifications-center` | — | DOC-065 | التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج e8ec7cae — عندها فقط الانتقال إلى VERIFIED. |
 | WS-266 | IN_REVIEW | `feat/save-undo` | 495 | DOC-068 | مراجعة الـPR #495 ودمجه ثم التحقق على main. |
 | WS-267 | IN_REVIEW | `feat/report-problem` | 497 | DOC-069 | مراجعة الـPR #497 ودمجه بعد تطبيق الترحيل 0058 على الإنتاج بيد المالك — لا دمج من الوكيل. |

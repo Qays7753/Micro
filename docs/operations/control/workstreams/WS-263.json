@@ -1,7 +1,7 @@
 {
   "id": "WS-263",
   "title": "أمر المالك 29/12/2026 — مركز إشعارات واحد (ش1..ش5) على feat/notifications-center",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "items": [
     "DOC-065"
   ],
@@ -31,7 +31,7 @@
   "pr": null,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج e8ec7cae — عندها فقط الانتقال إلى VERIFIED.",
+  "next_action": "لا عمل باقٍ — التحقق على main موثق.",
   "notes": [
     "Claim يبدأ من c61a1b89 (رأس الفرع الحامل للأمر). الأرقام DOC-063/064 وWS-261/262 محجوزة لفرعين آخرين حسب الأمر — لم تُستعمل هنا.",
     "المصدر جدولان لا ثلاثة: mk_notification (السوق) وnetwork_notification (التوصيل والأمان) — /notifications هي الأساس المُكمل، و/v2/notifications/setup تبقى كما هي.",
@@ -66,11 +66,17 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent (reconciliation on PR #493 merge)",
       "reason": "PR #493 دُمج في main عند e8ec7cae والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED؛ لا يُكتب VERIFIED حتى يخضرّ فحص checks على main على SHA الدمج نفسه."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "فحص checks على main أخضر على SHA الدمج نفسه e8ec7cae (Merge pull request #493) والشجرة مطابقة — التحقق على main موثق بمرجع الدمج."
     }
   ],
   "migration_baseline": false,
   "merge_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
-  "verified_on_main_sha": "",
+  "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "evidence": [
     "docs/system/reports/notifications-center.md"
   ]

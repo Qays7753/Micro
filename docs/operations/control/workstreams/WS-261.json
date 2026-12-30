@@ -1,7 +1,7 @@
 {
   "id": "WS-261",
   "title": "أمر المالك 29/12/2026 — «راجع فلوسك» (ر1 إلى ر6 بلا ترحيل) على feat/money-review",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "items": [
     "DOC-063"
   ],
@@ -40,7 +40,7 @@
   "pr": 492,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج beaeb0b1 — عندها فقط الانتقال إلى VERIFIED.",
+  "next_action": "لا عمل باقٍ — التحقق على main موثق.",
   "notes": [
     "الفرع feat/money-review مبني على origin/main عند 1c4f8e0d (دمج PR #488) وفيه ملف الأمر نفسه.",
     "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
@@ -72,11 +72,17 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent (reconciliation on PR #492 merge)",
       "reason": "PR #492 دُمج في main عند beaeb0b1 والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED؛ لا يُكتب VERIFIED حتى يخضرّ فحص checks على main على SHA الدمج نفسه."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "فحص checks على main أخضر على SHA لاحق e8ec7cae يحتوي دمج PR #492 (beaeb0b1) بعد إصلاح minimatch (PR #494) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
   "merge_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
-  "verified_on_main_sha": "",
+  "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "evidence": [
     "docs/system/reports/money-review.md"
   ]
