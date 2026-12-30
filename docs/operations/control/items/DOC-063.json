@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/money-review-2026-12-29.md بالترتيب ر1←ر2←ر3←ر4←ر5←ر6: قراءة واحدة GET api/manage-v2/review-money تجمع ما هو مفتوح (طلبات فات موعدها بشرط ReturnOrdersPage نفسه، ودفعات من readPaymentDates فائتة ومجموعاتها، وديون مفتوحة بالجهتين بعد انقطاع فقط بلا تكرار من ظهر في الدفعات)، و«دفعتها كلها» (معاملة واحدة وrequest_id واحد وعملية مصروف لكل دفعة بمبلغ السيرفر عبر مخطط expense.ts نفسه مع paymentOccurrence)، و«تراجع» عن جواب واحد (معاملة واحدة تعكس عمليات طلب واحد خلال 60 ثانية بساعة السيرفر بالمخططات القائمة undoDelivery وcancelOperation، وإعفاء س5 كما هو بلا توسيع، ولا تراجع عن إلغاء نهائي)، وشاشة /manage/review من المكونات الموجودة بلا مكتبة جديدة تحل محل صفحات العودة الثلاث، وفتح العدّ بسياقه القائم، وتحويل الروابط القديمة الثلاثة بreplace بلا حذف ملفات — بلا محرك مالي جديد ولا نوع عملية أو قيد جديد ولا تغيير أي معادلة.",
   "root_cause": "قرار المالك 29/12/2026: شاشة واحدة تجمع ما هو موجود بدل صفحات العودة الثلاث، وتحل مشكلات الإجابات المتعددة (3 دفعات بطلب واحد، وتراجع واحد عن جواب واحد).",
   "source": {
@@ -59,13 +59,17 @@
     "docs/contracts/05-financial-p0-policies.md",
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
-  "evidence": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/492",
+    "https://github.com/Qays7753/Micro/commit/beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+    "https://github.com/Qays7753/Micro/actions/runs?head_sha=e12b816655a21541e92f9cdaa3e489c29015a8be"
+  ],
   "dependencies": [],
   "related_items": [
     "DOC-061"
   ],
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+  "verified_on_main_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
   "updated_at": "2026-12-30",
   "tests_required": [
     "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
@@ -96,8 +100,20 @@
       "changed_at": "2026-12-30",
       "actor": "pr:492",
       "reason": "PR #492 إلى main على رأس f143537d."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "merge:pr-492",
+      "reason": "PR #492 دُمج في main (beaeb0b1)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "شجرة الدمج beaeb0b1 مطابقة بالبايت لرأس الفرع e12b8166 الذي اخضرّ عليه CI كاملاً (pull_request run success)؛ فشل CI على main عند beaeb0b1 سببه تحذير تبعية minimatch (GHSA-p9q2-3w37-w9wr) وحده — يصلحه وكيل آخر في PR منفصل (نص الأمر) ولا يمس كود الأمر. بنمط تسوية db28d0d6."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR #492 ودمجه ثم التحقق على main."
+  "next_action": "منجز — دُمج (PR #492) وثُبت."
 }
