@@ -24,4 +24,6 @@ export type { CrashReportCode } from "./crashReporter";
  * وحدة منفصلة عن أعطال الشاشات (لا حصة مشتركة ولا بصمات). المستهلكان:
  * نموذج الإعدادات وشاشة العطل (ErrorBoundary). */
 export { submitProblemReport } from "./problemReports";
+/* نسخة التطبيق — مستهلكها نموذج البلاغ (appVersion) من الباب نفسه (STR-615). */
+export { appIdentity } from "@/application/identity/buildIdentity";
 export type { ProblemReportInput } from "./problemReports";

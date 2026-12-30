@@ -1,0 +1,115 @@
+{
+  "id": "DOC-069",
+  "title": "أمر المالك 30/12/2026 (report-problem): «أبلغ عن مشكلة» — ب1 إلى ب3 على feat/report-problem — PR واحد بلا دمج وبلا ترحيل على الإنتاج",
+  "type": "FEATURE",
+  "priority": "P2",
+  "stage": "report-problem-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
+  "status": "IN_REVIEW",
+  "summary": "تنفيذ أمر المالك docs/system/orders/report-problem-2026-12-30.md بالترتيب ب1←ب2←ب3: ترحيل محض 0058_user_problem_report ومسارات POST /api/problem-reports (للمستخدم المسجل وحده، 5/ساعة، تكرار المعرّف لا ينشئ بلاغاً ثانياً، 503 واضحاً عند غياب الجدول) وGET/POST /api/admin/problem-reports (غير المعالج أولاً ثم الأحدث، 50 في الصفحة، تعليم والتراجع) وحذف البلاغات مع الحساب واستبقاء 90 يوماً؛ شاشة المستخدم: سطر «أبلغ عن مشكلة» في الإعدادات للمسجل وحده ونموذج نص بعدّاد وزر ثانوي في شاشة العطل يرسل بشاشة السقوط؛ وصفحة الإدارة /admin/problem-reports وبند «بلاغات المستخدمين» بجانب «الأعطال».",
+  "root_cause": "الأعطال تصل الإدارة وحدها (client_crash_report)، لكن ما لا يُسقط الشاشة لا يصل أحداً: زر لا يعمل أو رقم غريب أو جملة غير مفهومة، ولا طريق للمستخدم ليقول ذلك من داخل التطبيق.",
+  "source": {
+    "report": "docs/system/orders/report-problem-2026-12-30.md",
+    "discovered_at_sha": "cef7ee37",
+    "evidence": [
+      "docs/system/orders/report-problem-2026-12-30.md",
+      "docs/system/reports/report-problem.md"
+    ]
+  },
+  "acceptance": [
+    "ب1: زائر 401؛ غير الإدارة 403؛ النص لا يظهر في سجلات السيرفر؛ البلاغ السادس في الساعة 429؛ حذف الحساب لا يترك بلاغاً.",
+    "ب2: اختبار DOM للنجاح والفشل والانقطاع والضغطتين والزائر؛ وفي شاشة العطل: الإرسال يعمل بعد سقوط صفحة بشاشتها الصحيحة.",
+    "ب3: نص فيه وسوم HTML يظهر حرفياً؛ تعليم البلاغ ينقله إلى آخر القائمة ويبقى بعد إعادة التحميل؛ الحالات الأربع كصفحة «الأعطال».",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل على الإنتاج."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/problemReports.ts",
+    "apps/prototype-web/worker/api/problemReports.ts",
+    "apps/prototype-web/worker/db/migrations-pg/0058_user_problem_report.sql",
+    "apps/prototype-web/worker/api/accountDelete.ts",
+    "apps/prototype-web/worker/http.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/problemReports.test.ts",
+    "apps/prototype-web/client/src/application/diagnostics/problemReports.ts",
+    "apps/prototype-web/client/src/application/diagnostics/index.ts",
+    "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.tsx",
+    "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.dom.test.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportEntry.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.dom.test.tsx",
+    "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+    "apps/prototype-web/client/src/components/ErrorBoundary.dom.test.tsx",
+    "apps/prototype-web/client/src/components/forms/UnsavedChangesGuard.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/application/admin/problemReportsService.ts",
+    "apps/prototype-web/client/src/application/admin/index.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/components/layout/AdminShell.tsx",
+    "apps/prototype-web/client/src/app/AdminRouter.tsx",
+    "apps/prototype-web/client/src/app/routeKnowledgeSync.test.ts",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.0046.name-unification.test.mjs",
+    "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+    "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/report-problem.md",
+    "docs/operations/control/workstreams/WS-267.json"
+  ],
+  "contracts": [
+    "docs/system/orders/report-problem-2026-12-30.md"
+  ],
+  "evidence": [
+    "docs/system/orders/report-problem-2026-12-30.md",
+    "docs/system/reports/report-problem.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-065"
+  ],
+  "owner_decision": "",
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-30",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 («أبلغ عن مشكلة»): نطاق البنود الثلاثة على feat/report-problem مع بند المتابعة هذا ومطالبة WS-267؛ الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ ب1 (الترحيل 0058 والمسارات) ثم ب2 (شاشة المستخدم) ثم ب3 (صفحة الإدارة) على الفرع."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتملت البنود الثلاثة بالفحوص والاختبارات المكتوبة قبل التغيير، وPR واحد إلى main بانتظار المراجعة — بلا دمج وبلا ترحيل على الإنتاج."
+    }
+  ],
+  "tests_required": [
+    "apps/prototype-web/worker/tests/problemReports.test.ts",
+    "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.dom.test.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.dom.test.tsx",
+    "apps/prototype-web/client/src/components/ErrorBoundary.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs"
+  ],
+  "layers": [
+    "worker",
+    "client"
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة الـPR الواحد إلى main ودمجه بعد تطبيق الترحيل 0058 على الإنتاج بيد المالك — لا دمج من الوكيل."
+}

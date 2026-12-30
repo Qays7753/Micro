@@ -15,9 +15,8 @@
  *  - لا تخزين محلي إطلاقاً — النص في الحالة وحدها.
  */
 import { useCallback, useRef, useState } from "react";
-import { submitProblemReport } from "@/application/diagnostics";
+import { appIdentity, submitProblemReport } from "@/application/diagnostics";
 import { ApiError } from "@/application/network";
-import { appIdentity } from "@/application/identity/buildIdentity";
 import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { useUnsavedChangesGuardIfAvailable } from "@/components/forms/UnsavedChangesGuard";
 import { Button } from "@/components/primitives";

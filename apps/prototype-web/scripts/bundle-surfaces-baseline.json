@@ -16,22 +16,22 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
+        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1336403,
-        "lazyGzipNormTotal": 406707,
-        "precacheBytesTotal": 2447534,
-        "swRuntimeRawTotal": 34531
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1342123,
+        "lazyGzipNormTotal": 408648,
+        "precacheBytesTotal": 2456410,
+        "swRuntimeRawTotal": 34534
       },
       "counts": {
         "lazyJsCount": 183,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
+        "dynamicRootsCount": 115,
         "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
@@ -44,22 +44,22 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
+        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1336403,
-        "lazyGzipNormTotal": 406707,
-        "precacheBytesTotal": 2447624,
-        "swRuntimeRawTotal": 34531
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1342123,
+        "lazyGzipNormTotal": 408648,
+        "precacheBytesTotal": 2456500,
+        "swRuntimeRawTotal": 34534
       },
       "counts": {
         "lazyJsCount": 183,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
+        "dynamicRootsCount": 115,
         "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
@@ -72,22 +72,22 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
+        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1336403,
-        "lazyGzipNormTotal": 406707,
-        "precacheBytesTotal": 2447624,
-        "swRuntimeRawTotal": 34531
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1342123,
+        "lazyGzipNormTotal": 408648,
+        "precacheBytesTotal": 2456500,
+        "swRuntimeRawTotal": 34534
       },
       "counts": {
         "lazyJsCount": 183,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
+        "dynamicRootsCount": 115,
         "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },

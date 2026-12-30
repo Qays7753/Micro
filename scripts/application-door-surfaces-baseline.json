@@ -21,6 +21,7 @@
         "fetchAdminListingDetail",
         "fetchAdminListings",
         "fetchAdminPerson",
+        "fetchAdminProblemReports",
         "fetchAdminReportDetail",
         "fetchAdminReports",
         "fetchAdminSearch",
@@ -39,6 +40,7 @@
         "postAdminListingUnsuspend",
         "postAdminReportDecision",
         "postAdminVerificationDecision",
+        "setAdminProblemReportHandled",
         "suspendAdminIdentity",
         "updateAdminSetting"
       ],
@@ -57,6 +59,9 @@
         "AdminListingPhone",
         "AdminListingPreview",
         "AdminPersonResponse",
+        "AdminProblemReportHandledResponse",
+        "AdminProblemReportRow",
+        "AdminProblemReportsResponse",
         "AdminReportDetail",
         "AdminReportRow",
         "AdminSearchBookingRow",
@@ -248,13 +253,16 @@
     },
     "diagnostics": {
       "value": [
+        "appIdentity",
         "installCrashReportListeners",
         "localDiagnostics",
         "reportClientCrash",
-        "routeTemplateFor"
+        "routeTemplateFor",
+        "submitProblemReport"
       ],
       "type": [
-        "CrashReportCode"
+        "CrashReportCode",
+        "ProblemReportInput"
       ]
     },
     "estimates": {
