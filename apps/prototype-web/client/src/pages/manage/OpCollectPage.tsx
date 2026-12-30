@@ -581,7 +581,9 @@ export default function OpCollectPage() {
        * التحصيل والسداد «تم الحفظ» مع «تراجع» (ت1) للعملية المفردة؛
        * وحفظ المطابقة والرجوع للمراجعة بلا رسالة هنا (لها رسالتها). */
       announceSave({
-        text: "saved",
+        /* تصحيح المالك: السداد المفتوح من موعد دفع (review=1 وpay=1) نصه
+         * «سُجّل الدفع» لا «تم الحفظ» — أما التحصيل فـ«تم الحفظ». */
+        text: reviewMode && payLock ? "payment" : "saved",
         undo: { type: "operations", operationIds: savedOperationIds },
         target: reconMode ? reconBackTo : backTo,
         silent: reconMode,

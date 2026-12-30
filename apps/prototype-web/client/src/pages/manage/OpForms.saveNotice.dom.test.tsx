@@ -518,6 +518,23 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
   });
 });
 
+describe("تصحيح المالك — السداد المفتوح من موعد دفع نصه «سُجّل الدفع»", () => {
+  it("OpCollectPage بـreview=1 وpay=1: الرسالة «سُجّل الدفع» لا «تم الحفظ»", async () => {
+    searchValue = "?review=1&pay=1&line=line-1&amountFils=30000&from=%2Fmanage%2Fbalances";
+    collectCtxApi.mockResolvedValue({
+      ...collectContext(),
+      locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+    });
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(payApi).toHaveBeenCalledTimes(1));
+    const notice = readSaveNotice();
+    expect(notice!.text).toBe("payment");
+    expect(notice!.undo).toEqual({ type: "operations", operationIds: ["op-OP-PAY"] });
+  });
+});
+
 describe("تصحيح المالك — شاشة «زيادة محصَّلة» تعلن الرسالة عند الإغلاق", () => {
   it("OpSalePage: «حفظ وتم التسليم» بزيادة محصَّلة — لا رسالة قبل الإغلاق ثم «تم التسليم» مع «تراجع» البيع", async () => {
     saveDeliveredApi.mockResolvedValue({
