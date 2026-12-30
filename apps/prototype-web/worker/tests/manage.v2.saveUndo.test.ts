@@ -11,7 +11,7 @@
  */
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { startWorker, type WorkerInstance } from "./harness.ts";
+import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import {
   accountTotal,
   boxBalance,
@@ -36,6 +36,9 @@ import { planTransfer } from "../../../../src/domain/manage/operations/transfer.
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 import { readSaleRows } from "../application/manage/saleRows.js";
 import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.js";
+import { saleSaveUndo } from "../application/manage/saleSaveUndo.js";
+import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.js";
+import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -426,5 +429,469 @@ describe("ت1 — «تراجع» عن العمليات المفردة (الأن�
       undoAnswer(ctx, { requestId: `su-undo-x-${crypto.randomUUID()}`, operationIds: [depositId] }),
     ).rejects.toThrowError("E-UNDO-ANSWER-BLOCKED");
     expect(await snapshotOf(ctx)).toEqual(before);
+  });
+});
+
+/* ── ت3: «تراجع» عن بيع أو طلب كامل ──────────────────────────────────── */
+
+/** «حفظ وتم التسليم» بمدخلاته — الفعل القائم نفسه الذي تستعمله الشاشة. */
+async function saveDelivered(
+  ctx: Ctx,
+  input: {
+    requestId: string;
+    customerName?: string;
+    collectFils?: number;
+    shortfall?: "write_off";
+    deliveryCost?: { amountFils: number; source: "cash" | "account" | "personal" };
+  },
+) {
+  return withSql(sql =>
+    saveDeliveredSale(sql, {
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.owner,
+      requestId: input.requestId,
+      today: TODAY,
+      lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 500_000 }],
+      plannedDeliveryOn: TODAY,
+      finalPriceFils: 500_000,
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      deliver:
+        input.collectFils === undefined
+          ? {}
+          : {
+              collection: {
+                amountFils: input.collectFils,
+                box: "cash" as const,
+                ...(input.shortfall === undefined ? {} : { shortfall: input.shortfall }),
+              },
+            },
+      ...(input.deliveryCost === undefined ? {} : { deliveryCost: input.deliveryCost }),
+    }),
+  );
+}
+
+/** معرّف البيع من نتيجة «حفظ وتم التسليم» — التعارض خطأ اختبار صريح. */
+function saleIdOfSaved(outcome: Awaited<ReturnType<typeof saveDelivered>>): string {
+  if (outcome.outcome === "conflict") throw new Error(`save conflict: ${outcome.reason}`);
+  return outcome.result.saleId;
+}
+
+/** لقطة المال وحده (بلا حالة الطلب): الصناديق وكل الحسابات والديون
+ *  والدفعات المقدمة — فالبيع يبقى ملغياً في السجل بعد «تراجع». */
+async function moneyOf(ctx: Ctx): Promise<{
+  boxCash: number;
+  boxAccount: number;
+  accounts: Record<string, number>;
+  lines: Array<{ id: string; outstanding: number }>;
+  prepayments: Array<{ saleId: string; fils: number }>;
+}> {
+  const full = await snapshotOf(ctx);
+  return {
+    boxCash: full.boxCash,
+    boxAccount: full.boxAccount,
+    accounts: full.accounts,
+    lines: full.lines,
+    prepayments: full.prepayments,
+  };
+}
+
+/** «تراجع» البيع (ت3) بمدخلاته. */
+async function undoSaleSaveCall(
+  ctx: Ctx,
+  input: { requestId: string; saleId: string; requestIds: string[]; nowMs?: number },
+) {
+  return withSql(sql =>
+    saleSaveUndo(sql, {
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.owner,
+      requestId: input.requestId,
+      today: TODAY,
+      saleId: input.saleId,
+      requestIds: input.requestIds,
+      ...(input.nowMs === undefined ? {} : { nowMs: input.nowMs }),
+    }),
+  );
+}
+
+async function saleStatusOf(ctx: Ctx, saleId: string): Promise<string> {
+  return withSql(async sql => {
+    const rows = await readSaleRows(sql, ctx.projectId, TODAY);
+    return String(rows.find(row => row.id === saleId)?.status);
+  });
+}
+
+describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
+  it("بيع 5 نقداً ثم «تراجع»: الصندوق والمبيعات والربح والديون كما كانت بالضبط", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const requestId = `su3-sd1-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    expect(saved.outcome).toBe("applied");
+    const saleId = saleIdOfSaved(saved);
+    expect(await moneyOf(ctx)).not.toEqual(before);
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u1-${crypto.randomUUID()}`,
+      saleId,
+      requestIds: [requestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+    expect(await saleStatusOf(ctx, saleId)).toBe("cancelled");
+    const invariants = await withSql(sql => ledgerStateOf(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("بيع بقبض جزئي مع اسم وبشطب الباقي ثم «تراجع»: كل شيء كما كان", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const requestId = `su3-sd2-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 200_000,
+      shortfall: "write_off",
+      customerName: "أبو أحمد",
+    });
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u2-${crypto.randomUUID()}`,
+      saleId: saleIdOfSaved(saved),
+      requestIds: [requestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+    expect(await saleStatusOf(ctx, saleIdOfSaved(saved))).toBe("cancelled");
+  });
+
+  it("مع تكلفة توصيل من الصندوق ثم «تراجع»: كل شيء كما كان", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const requestId = `su3-sd3-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+      deliveryCost: { amountFils: 30_000, source: "cash" },
+    });
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u3-${crypto.randomUUID()}`,
+      saleId: saleIdOfSaved(saved),
+      requestIds: [requestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("مع تكلفة توصيل من المال الشخصي ثم «تراجع»: كل شيء كما كان", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const requestId = `su3-sd4-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+      deliveryCost: { amountFils: 30_000, source: "personal" },
+    });
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u4-${crypto.randomUUID()}`,
+      saleId: saleIdOfSaved(saved),
+      requestIds: [requestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("طلب بدفعة مقدمة («حفظ فقط» بطلبَي إنشاء ودفعة) ثم «تراجع»: كل شيء كما كان", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const createRequestId = `su3-c1-${crypto.randomUUID()}`;
+    const moneyRequestId = `su3-m1-${crypto.randomUUID()}`;
+    const saleId = await withSql(async sql => {
+      const created = await runPlan(sql, () =>
+        planSaleCreate({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: createRequestId,
+          today: TODAY,
+          lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 300_000 }],
+          plannedDeliveryOn: "2026-12-28",
+          finalPriceFils: 300_000,
+          customerName: "أبو أحمد",
+        }),
+      );
+      const id = String((resultOf(created, "applied").data as { saleId: string }).saleId);
+      await runPlan(sql, () =>
+        planPrepayment({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: moneyRequestId,
+          today: TODAY,
+          saleId: id,
+          amountFils: 120_000,
+          box: "cash",
+        }),
+      );
+      return id;
+    });
+    expect(await moneyOf(ctx)).not.toEqual(before);
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u5-${crypto.randomUUID()}`,
+      saleId,
+      requestIds: [createRequestId, moneyRequestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+    expect(await saleStatusOf(ctx, saleId)).toBe("cancelled");
+  });
+
+  it("بيع بلا سعر («حفظ فقط») ثم «تراجع»: كل شيء كما كان", async () => {
+    const ctx = await newProject();
+    const before = await moneyOf(ctx);
+    const createRequestId = `su3-c2-${crypto.randomUUID()}`;
+    const saleId = await withSql(async sql => {
+      const created = await runPlan(sql, () =>
+        planSaleCreate({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: createRequestId,
+          today: TODAY,
+          lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 0 }],
+          plannedDeliveryOn: "2026-12-28",
+          customerName: "أبو أحمد",
+        }),
+      );
+      return String((resultOf(created, "applied").data as { saleId: string }).saleId);
+    });
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su3-u6-${crypto.randomUUID()}`,
+      saleId,
+      requestIds: [createRequestId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await moneyOf(ctx)).toEqual(before);
+    expect(await saleStatusOf(ctx, saleId)).toBe("cancelled");
+  });
+
+  it("فشل في منتصف العكس لا يترك أثراً: المعاملة كلها والحجز يرجعان", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd5-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    const saleId = saleIdOfSaved(saved);
+    /* فساد مقصود في الحالة: قيد تسليم ثانٍ فعّال على عملية التسليم نفسها —
+     * يمرّ عبر فحوص الأنواع والمهلة والتماس، ثم يرفض إلغاء الإنشاء الأخير
+     * (E-CANCEL-DELIVERED) بعد أن انعكست التحصيلات والتسليم داخل المعاملة. */
+    await withSql(async sql => {
+      const deliver = (
+        await sql`SELECT id FROM operation
+                  WHERE project_id = ${ctx.projectId} AND sale_id = ${saleId} AND kind = 'OP-DELIVER'`
+      )[0] as { id: string };
+      const line = (
+        await sql`SELECT id FROM balance_line
+                  WHERE project_id = ${ctx.projectId} AND sale_id = ${saleId} AND kind = 'sale_remainder'`
+      )[0] as { id: string };
+      /* قيد Q5 صالح الشكل (REV = AR — معادلة §3.8) لكنه ثانٍ على التسليم. */
+      const entryId = crypto.randomUUID();
+      await sql`INSERT INTO ledger_entry (id, project_id, operation_id, entry_type, effective_on, created_at)
+                VALUES (${entryId}, ${ctx.projectId}, ${deliver.id}, 'Q5', ${TODAY}, now())`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, rev_kind, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${ctx.projectId}, ${entryId}, 'REV', ${saleId}, 'delivery', ${1})`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${ctx.projectId}, ${entryId}, 'AR', ${line.id}, ${1})`;
+    });
+    const before = await moneyOf(ctx);
+    const undoRequestId = `su3-u7-${crypto.randomUUID()}`;
+    await expect(
+      undoSaleSaveCall(ctx, { requestId: undoRequestId, saleId, requestIds: [requestId] }),
+    ).rejects.toThrowError("E-CANCEL-DELIVERED");
+    expect(await moneyOf(ctx)).toEqual(before);
+    /* ولا أثر للحجز: الطلب نفسه قابل لأن يُحجز من جديد بعد الفشل. */
+    const reservations = await withSql(async sql => {
+      const rows = await sql`SELECT request_id FROM manage_v2_idempotency
+                             WHERE project_id = ${ctx.projectId} AND request_id = ${undoRequestId}`;
+      return rows.length;
+    });
+    expect(reservations).toBe(0);
+  });
+
+  it("ضغطتان لا تعكسان مرتين: الإرسال نفسه بالمفتاح نفسه يعيد الرد المخزون", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd6-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    const undoRequestId = `su3-u8-${crypto.randomUUID()}`;
+    const input = { requestId: undoRequestId, saleId: saleIdOfSaved(saved), requestIds: [requestId] };
+    const first = await undoSaleSaveCall(ctx, input);
+    const second = await undoSaleSaveCall(ctx, input);
+    expect(first.outcome).toBe("applied");
+    expect(second.outcome).toBe("replay");
+    const invariants = await withSql(sql => ledgerStateOf(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("بيع أُضيف له تحصيل بعد الحفظ: رفض ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd7-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 200_000,
+      customerName: "أبو أحمد",
+    });
+    const saleId = saleIdOfSaved(saved);
+    /* تحصيل لاحق على متبقي الطلب — طلب مستقل ليس من حفظ البيع. */
+    await withSql(async sql => {
+      const line = (
+        await sql`SELECT id FROM balance_line
+                  WHERE project_id = ${ctx.projectId} AND sale_id = ${saleId} AND kind = 'sale_remainder'`
+      )[0] as { id: string };
+      await runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `su3-c3-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 100_000,
+          box: "cash",
+          balanceLineId: line.id,
+        }),
+      );
+    });
+    const before = await moneyOf(ctx);
+    await expect(
+      undoSaleSaveCall(ctx, {
+        requestId: `su3-u9-${crypto.randomUUID()}`,
+        saleId,
+        requestIds: [requestId],
+      }),
+    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("بيع أُضيف له مرتجع بعد الحفظ: رفض ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd8-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    const saleId = saleIdOfSaved(saved);
+    await withSql(sql =>
+      runPlan(sql, () =>
+        planReturn({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `su3-r1-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          amountFils: 50_000,
+          refund: { mode: "now", box: "cash" },
+        }),
+      ),
+    );
+    const before = await moneyOf(ctx);
+    await expect(
+      undoSaleSaveCall(ctx, {
+        requestId: `su3-u10-${crypto.randomUUID()}`,
+        saleId,
+        requestIds: [requestId],
+      }),
+    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("بعد 60 ثانية: رفض ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd9-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    const before = await moneyOf(ctx);
+    await expect(
+      undoSaleSaveCall(ctx, {
+        requestId: `su3-u11-${crypto.randomUUID()}`,
+        saleId: saleIdOfSaved(saved),
+        requestIds: [requestId],
+        nowMs: Date.now() + 61_000,
+      }),
+    ).rejects.toThrowError("E-UNDO-SALE-EXPIRED");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("بيع عُدّل بعد حفظه (تعديل الحقول بلا عملية): رفض ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd10-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    const saleId = saleIdOfSaved(saved);
+    /* تعديل لاحق لأحد حقول البيع (R-17 بلا عملية) — يُؤرَّخ بعد الحفظ. */
+    await withSql(sql => sql`UPDATE sale SET updated_at = now() + interval '1 hour' WHERE id = ${saleId}`);
+    const before = await moneyOf(ctx);
+    await expect(
+      undoSaleSaveCall(ctx, {
+        requestId: `su3-u12-${crypto.randomUUID()}`,
+        saleId,
+        requestIds: [requestId],
+      }),
+    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("المسار: بيع حساب آخر 404، وبيع المشروع نفسه يعمل عبر المسار", async () => {
+    const sub = `su3-route-${suffix()}`;
+    const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
+    const setup = await apiPost(worker, session.cookieHeader, "/api/manage-v2/setup", {
+      requestId: `su3-setup-${crypto.randomUUID()}`,
+      projectName: "مشروع الطريق",
+      boxes: [{ kind: "cash", opening: { openingFils: 1_000_000 } }],
+    });
+    expect(setup.status).toBe(200);
+    const saveRequestId = `su3-route-sd-${crypto.randomUUID()}`;
+    const saved = await apiPost(worker, session.cookieHeader, "/api/manage-v2/sale-deliver", {
+      requestId: saveRequestId,
+      lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 500_000 }],
+      plannedDeliveryOn: TODAY,
+      finalPriceFils: 500_000,
+      customerName: "أبو أحمد",
+      collection: { amountFils: 500_000, box: "cash" },
+    });
+    expect(saved.status).toBe(200);
+    const saleId = String(((await saved.json()) as { result: { saleId: string } }).result.saleId);
+    /* حساب آخر له مشروع خاص به: بيع غير متاح لحسابه = 404 الموحد. */
+    const otherSub = `su3-other-${suffix()}`;
+    const other = await signInAs(worker, { sub: otherSub, email: `${otherSub}@example.com` });
+    const otherSetup = await apiPost(worker, other.cookieHeader, "/api/manage-v2/setup", {
+      requestId: `su3-setup2-${crypto.randomUUID()}`,
+      projectName: "مشروع آخر",
+      boxes: [{ kind: "cash", opening: { openingFils: 1_000_000 } }],
+    });
+    expect(otherSetup.status).toBe(200);
+    const foreign = await apiPost(worker, other.cookieHeader, "/api/manage-v2/sale-save-undo", {
+      requestId: `su3-u13-${crypto.randomUUID()}`,
+      saleId,
+      requestIds: [saveRequestId],
+    });
+    expect(foreign.status).toBe(404);
+    /* وبيع المشروع نفسه يعمل عبر المسار فيُلغى البيع. */
+    const own = await apiPost(worker, session.cookieHeader, "/api/manage-v2/sale-save-undo", {
+      requestId: `su3-u14-${crypto.randomUUID()}`,
+      saleId,
+      requestIds: [saveRequestId],
+    });
+    expect(own.status).toBe(200);
+    expect(((await own.json()) as { outcome: string }).outcome).toBe("applied");
   });
 });
