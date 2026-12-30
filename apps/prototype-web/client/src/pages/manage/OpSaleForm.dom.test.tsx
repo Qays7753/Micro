@@ -677,6 +677,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
         lastEditOn: null,
         prepaymentFullFils: 25_000,
         prepaymentFullText: "25.000 د",
+        remainingFils: null,
+        remainingText: null,
       },
       boxesCount: 2,
       lines: [
@@ -759,6 +761,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
         lastEditOn: null,
         prepaymentFullFils: 25_000,
         prepaymentFullText: "25.000 د",
+        remainingFils: null,
+        remainingText: null,
       },
       boxesCount: 2,
       lines: [

@@ -386,6 +386,16 @@ export const MANAGE_STRING_KEYS = [
   "w.remind_hello",
   "w.remind_with_sale",
   "w.remind_no_sale",
+  /* نفس الأمر (و3): إجراء «شارك الملخص» وقالب ملخص الطلب سطراً سطراً. */
+  "w.share_summary",
+  "w.summary_title",
+  "w.summary_order_no",
+  "w.summary_price",
+  "w.summary_paid",
+  "w.summary_remaining",
+  "w.summary_delivery_time",
+  "w.summary_delivery",
+  "w.summary_delivered",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

@@ -404,4 +404,16 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "w.remind_hello": "مرحباً،",
   "w.remind_with_sale": "تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك.",
   "w.remind_no_sale": "تذكير بالمبلغ الباقي: {due}. شكراً لك.",
+  /* نفس الأمر (و3): إجراء «شارك الملخص» وسطور القالب — سطر البند
+   * «- {البند}: {الكمية} {الوحدة}» يُبنى بلا نص عربي في buildSaleSummary،
+   * والسطر بلا قيمة يُحذف كاملاً. */
+  "w.share_summary": "شارك الملخص",
+  "w.summary_title": "ملخص طلبك من {project}",
+  "w.summary_order_no": "رقم الطلب: {no}",
+  "w.summary_price": "السعر: {price}",
+  "w.summary_paid": "المدفوع: {paid}",
+  "w.summary_remaining": "الباقي: {remaining}",
+  "w.summary_delivery_time": "موعد التسليم: {date}، {time}",
+  "w.summary_delivery": "موعد التسليم: {date}",
+  "w.summary_delivered": "تم التسليم: {date}",
 };

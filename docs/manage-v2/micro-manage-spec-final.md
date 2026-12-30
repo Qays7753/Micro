@@ -1079,6 +1079,15 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | w.remind_hello          | مرحباً،                                                 |
 | w.remind_with_sale      | تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك. |
 | w.remind_no_sale        | تذكير بالمبلغ الباقي: {due}. شكراً لك.                  |
+| w.share_summary         | شارك الملخص                                             |
+| w.summary_title         | ملخص طلبك من {project}                                  |
+| w.summary_order_no      | رقم الطلب: {no}                                         |
+| w.summary_price         | السعر: {price}                                          |
+| w.summary_paid          | المدفوع: {paid}                                         |
+| w.summary_remaining     | الباقي: {remaining}                                     |
+| w.summary_delivery_time | موعد التسليم: {date}، {time}                            |
+| w.summary_delivery      | موعد التسليم: {date}                                    |
+| w.summary_delivered     | تم التسليم: {date}                                      |
 
 ## 11. Error messages (Arabic, use verbatim)
 
