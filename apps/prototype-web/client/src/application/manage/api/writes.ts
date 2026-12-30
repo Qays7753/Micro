@@ -127,13 +127,17 @@ export function addSaleToTracker(saleId: string): Promise<{ sale: unknown }> {
   return manageWrite("/api/manage-v2/tracker-add", { saleId }, freshRequestId("add"));
 }
 
-/** M5.3 — حفظ منتج (إنشاء/تحديث — P-23، تحديث مباشر نمط المنتجات). */
+/** M5.3 — حفظ منتج (إنشاء/تحديث — P-23، تحديث مباشر نمط المنتجات).
+ * م3 (أمر «المكونات المحفوظة»): الصف المربوط يرسل المعرّف والعدد فقط —
+ * التكلفة يقرأها الخادم من المكوّن نفسه (لا يثق بمبلغ من العميل). */
 export function saveManageProduct(input: {
   productId: string;
   name: string;
   unitLabel?: string;
   unitPriceFils: number;
-  components?: Array<{ name: string; costFils: number }>;
+  components?: Array<
+    { name: string; costFils: number } | { savedComponentId: string; quantityMilli: number }
+  >;
 }): Promise<{
   product: {
     productId: string;
@@ -163,6 +167,22 @@ export function saveSavedComponent(input: {
   costFils: number;
 }): Promise<{ savedComponent: SavedComponentItem }> {
   return manageWrite("/api/manage-v2/saved-components", { ...input }, freshRequestId("saved-component"));
+}
+
+/** م3 (أمر «المكونات المحفوظة»): «احفظه في مكوناتي» من الصف الحر داخل
+ * محرر المنتج — اعثر-أو-أنشئ بالاسم: الموجود الفعّال (بعد التطبيع
+ * العربي) يُرجع كما هو ولا يُنشأ ثانٍ، والجديد يُنشئ بقيم الصف. */
+export function findOrCreateSavedComponent(input: {
+  savedComponentId: string;
+  name: string;
+  unitLabel?: string;
+  costFils: number;
+}): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite(
+    "/api/manage-v2/saved-components/find-or-create",
+    { ...input },
+    freshRequestId("saved-component-find"),
+  );
 }
 
 /** أمر «المكونات المحفوظة» (31/12/2026 — م2): أرشفة/إلغاء أرشفة (لا

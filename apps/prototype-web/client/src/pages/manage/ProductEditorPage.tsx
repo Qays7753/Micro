@@ -9,6 +9,16 @@
  * R-17: حفظ المنتج تحديث مباشر بلا عملية ولا قيد — ما يغيّر ولا طلب سابق
  * (INV-7). الأرشفة (P-24): بطاقة تأكيد داخل الورقة (نافذة غير معلنة
  * الحوارية — بلا دور حواري)؛ إلغاء الأرشفة فوري.
+ *
+ * م3 (أمر «المكونات المحفوظة» 31/12/2026): «اختر من مكوناتي» بجانب «أضف
+ * مكوّن» — الاختيار يضيف صفاً مربوطاً باسم المكوّن وتكلفة الواحد وحقل
+ * «العدد» (الافتراضي 1، كسور حتى 3 منازل، أرقام عربية-هندية تُطبَّع)
+ * وتكلفة الصف — كلها أرقام خادمية من قراءة product-draft (لا حساب في
+ * الواجهة). عند الحفظ يرسل العميل معرّف المكوّن والعدد فقط — التكلفة يقرأها
+ * الخادم بنفسه. الصف الحر يبقى كما هو وعليه «احفظه في مكوناتي»: ينشئ
+ * المكوّن المحفوظ ويربط الصف بعدد 1، وإن وُجد الاسم نفسه ربطه بالموجود
+ * ولا ينشئ ثانياً. والمكوّن نفسه مرتين في المنتج يزيد العدد في الصف
+ * الموجود.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -24,13 +34,19 @@ import {
   archiveManageProduct,
   fetchManageProducts,
   fetchProductDraft,
+  fetchSavedComponents,
+  findOrCreateSavedComponent,
   saveManageProduct,
   type ProductItem,
+  type SavedComponentItem,
 } from "@/application/manage/api";
 
 interface ComponentDraft {
   name: string;
   costText: string;
+  /** م3: الصف مربوط بمكوّن محفوظ — العدد نص (الافتراضي «1»). */
+  savedComponentId?: string;
+  quantityText?: string;
 }
 
 interface ProductDraft {
@@ -70,6 +86,25 @@ function prefilledDraft(search: string): ProductDraft {
   };
 }
 
+/** م3: نص العدد من المِلّي — «3000» → «3»، «1500» → «1.5»، «333» → «0.333». */
+function quantityTextOf(quantityMilli: number): string {
+  return String(quantityMilli / 1000);
+}
+
+/** م3: العدد نصاً → مِلّي صحيح > 0 (نفس مقياس الفلس 1000 — القيم غير
+ * الصحيحة أو الصفر/السالب تُرفض). */
+function parseQuantityMilli(text: string): number | null {
+  const parsed = parseJodInputToFils(text);
+  return parsed !== null && parsed > 0 ? parsed : null;
+}
+
+/** الأرقام الحية للصف المربوط كما أجابت قراءة product-draft (خادمية حصراً). */
+interface BoundRowFigures {
+  name: string;
+  unitCostFils: number;
+  rowCostText: string;
+}
+
 export default function ProductEditorPage() {
   const [, navigate] = useLocation();
   /* المرحلة 1 (ع2 — أمر 25/12/2026): الصفحة تُعرض من مسارين فقط — الحرفي
@@ -91,6 +126,11 @@ export default function ProductEditorPage() {
    * موجود: من قائمة المنتجات نفسها؛ وبعدها من قراءة product-draft). */
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
+  /* م3: قائمة «اختر من مكوناتي» (مفتوحة عند الطلب) وأرقام الصفوف المربوطة
+   * من قراءة الخادم. */
+  const [showPicker, setShowPicker] = useState(false);
+  const [savedComponents, setSavedComponents] = useState<SavedComponentItem[] | null>(null);
+  const [boundFigures, setBoundFigures] = useState<Record<string, BoundRowFigures>>({});
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
@@ -114,10 +154,17 @@ export default function ProductEditorPage() {
         name: product.name,
         unitLabel: product.unitLabel ?? "",
         priceText: jodInputText(product.unitPriceFils),
-        components: product.components.map(c => ({
-          name: c.name,
-          costText: jodInputText(c.costFils),
-        })),
+        /* م3: الصف المربوط يُحمَّل بمعرّفه وعدده وتكلفة الواحد المخزنة. */
+        components: product.components.map(c =>
+          c.savedComponentId === null
+            ? { name: c.name, costText: jodInputText(c.costFils) }
+            : {
+                name: c.name,
+                costText: jodInputText(c.unitCostFils ?? c.costFils),
+                savedComponentId: c.savedComponentId,
+                quantityText: quantityTextOf(c.quantityMilli ?? 1000),
+              },
+        ),
         nameError: null,
         priceError: null,
       });
@@ -132,26 +179,56 @@ export default function ProductEditorPage() {
     void load();
   }, [load]);
 
+  /* م3: فتح «اختر من مكوناتي» يحمل الفعّالة مرة واحدة (كل فتح). */
+  useEffect(() => {
+    if (!showPicker || savedComponents !== null) return;
+    fetchSavedComponents()
+      .then(listing => setSavedComponents(listing.active))
+      .catch(() => setSavedComponents([]));
+  }, [showPicker, savedComponents]);
+
   /* R-23 (تدقيق ما بعد التنفيذ V1): كل تغيير بالمكوّنات يطلب Σ الخادم
    * (قراءة بجسم) بعد مهلة قصيرة — نمط sale-draft نفسه؛ فشل القراءة يعني
    * «غير معروفة» (لا رقم قديم مضلل). العميل يرسل النص مفروساً (تحليل
-   * فقط) والخادم يقرر أي صف كامل. */
+   * فقط) والخادم يقرر أي صف كامل؛ والصف المربوط يرسل معرّفه وعدده فقط —
+   * التكلفة يقرأها الخادم من المكوّن نفسه (م3). */
   useEffect(() => {
     if (draft === null) return;
     const components = draft.components;
     const timer = setTimeout(() => {
       const request = ++draftRequest.current;
       fetchProductDraft({
-        components: components.map(component => ({
-          name: component.name,
-          costFils: parseJodInputToFils(component.costText),
-        })),
+        components: components.map(component =>
+          component.savedComponentId === undefined
+            ? {
+                name: component.name,
+                costFils: parseJodInputToFils(component.costText),
+              }
+            : {
+                name: component.name,
+                costFils: null,
+                savedComponentId: component.savedComponentId,
+                quantityMilli: parseQuantityMilli(component.quantityText ?? "") ?? undefined,
+              },
+        ),
       })
         .then(result => {
-          if (request === draftRequest.current) setUnitCostText(result.unitCostText);
+          if (request !== draftRequest.current) return;
+          setUnitCostText(result.unitCostText);
+          const figures: Record<string, BoundRowFigures> = {};
+          for (const row of result.boundRows) {
+            figures[row.savedComponentId] = {
+              name: row.name,
+              unitCostFils: row.unitCostFils,
+              rowCostText: row.rowCostText,
+            };
+          }
+          setBoundFigures(figures);
         })
         .catch(() => {
-          if (request === draftRequest.current) setUnitCostText(null);
+          if (request !== draftRequest.current) return;
+          setUnitCostText(null);
+          setBoundFigures({});
         });
     }, 250);
     return () => clearTimeout(timer);
@@ -186,26 +263,108 @@ export default function ProductEditorPage() {
       setDraft({ ...draft, priceError: t("E-UNIT-PRICE-REQUIRED") });
       return;
     }
+    /* م3: العدد غير الصحيح لصف مربوط يمنع الحفظ برسالة واضحة — لا إسقاط
+     * بصمت لصف ربطه المستخدم بيده (تغيّر التكلفة خفيةً). */
+    for (const component of draft.components) {
+      if (component.savedComponentId === undefined) continue;
+      if (parseQuantityMilli(component.quantityText ?? "") === null) {
+        setFormError(t("E-AMOUNT"));
+        return;
+      }
+    }
     setSaving(true);
     try {
+      /* الصف الحر الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23)؛ والصف
+       * المربوط يرسل المعرّف والعدد فقط — التكلفة من الخادم (م3). */
+      const components: Array<
+        { name: string; costFils: number } | { savedComponentId: string; quantityMilli: number }
+      > = [];
+      for (const component of draft.components) {
+        if (component.savedComponentId !== undefined) {
+          components.push({
+            savedComponentId: component.savedComponentId,
+            quantityMilli: parseQuantityMilli(component.quantityText ?? "")!,
+          });
+          continue;
+        }
+        const costFils = parseJodInputToFils(component.costText);
+        if (component.name.trim().length === 0 || costFils === null) continue;
+        components.push({ name: component.name.trim(), costFils });
+      }
       await saveManageProduct({
         productId: draft.productId ?? globalThis.crypto.randomUUID(),
         name: draft.name.trim(),
         ...(draft.unitLabel.trim().length > 0 ? { unitLabel: draft.unitLabel.trim() } : {}),
         unitPriceFils: priceFils,
-        /* الصف الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23). */
-        components: draft.components.flatMap(c => {
-          const costFils = parseJodInputToFils(c.costText);
-          /* الصف الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23). */
-          if (c.name.trim().length === 0 || costFils === null) return [];
-          return [{ name: c.name.trim(), costFils }];
-        }),
+        components,
       });
       /* بعد الحفظ: رجوع لقائمة منتجاتي — بلا رسالة نجاح (قاعدة عامة). */
       navigate("/manage/products");
     } catch (error) {
       setFormError(manageErrorText(error));
       setSaving(false);
+    }
+  }
+
+  /** م3: اختيار مكوّن من «مكوناتي» — المكوّن نفسه مرتين في المنتج يزيد
+   * العدد في الصف الموجود؛ والجديد صف مربوط بعدد 1 وتكلفة الواحد المعروضة. */
+  function chooseComponent(component: SavedComponentItem) {
+    setDraft(current => {
+      if (current === null) return current;
+      const existing = current.components.findIndex(
+        row => row.savedComponentId === component.savedComponentId,
+      );
+      if (existing >= 0) {
+        const quantity = parseQuantityMilli(current.components[existing]!.quantityText ?? "1") ?? 1000;
+        const components = [...current.components];
+        components[existing] = {
+          ...components[existing]!,
+          quantityText: quantityTextOf(quantity + 1000),
+        };
+        return { ...current, components };
+      }
+      return {
+        ...current,
+        components: [
+          ...current.components,
+          {
+            name: component.name,
+            costText: jodInputText(component.costFils),
+            savedComponentId: component.savedComponentId,
+            quantityText: "1",
+          },
+        ],
+      };
+    });
+  }
+
+  /** م3: «احفظه في مكوناتي» على الصف الحر الكامل — ينشئ المكوّن المحفوظ
+   * ويربط الصف بعدد 1؛ وإن وُجد الاسم نفسه ربطه بالموجود ولا ينشئ ثانياً. */
+  async function saveRowAsSavedComponent(index: number) {
+    if (draft === null) return;
+    const component = draft.components[index]!;
+    const costFils = parseJodInputToFils(component.costText);
+    if (component.name.trim().length === 0 || costFils === null) return;
+    try {
+      const { savedComponent } = await findOrCreateSavedComponent({
+        savedComponentId: globalThis.crypto.randomUUID(),
+        name: component.name.trim(),
+        costFils,
+      });
+      setSavedComponents(null); /* القائمة تُعاد عند الفتح التالي */
+      setDraft(current => {
+        if (current === null) return current;
+        const components = [...current.components];
+        components[index] = {
+          name: savedComponent.name,
+          costText: jodInputText(savedComponent.costFils),
+          savedComponentId: savedComponent.savedComponentId,
+          quantityText: "1",
+        };
+        return { ...current, components };
+      });
+    } catch (error) {
+      setFormError(manageErrorText(error));
     }
   }
 
@@ -252,72 +411,167 @@ export default function ProductEditorPage() {
           onTextChange={text => setDraft({ ...draft, priceText: text, priceError: null })}
         />
 
-        {/* المكوّنات: صفوف «المكوّن» + «التكلفة» مع حذف لكل صف. */}
+        {/* المكوّنات: صفوف «المكوّن» + «التكلفة» مع حذف لكل صف — والصف
+         * المربوط (م3) اسمه وعدده وتكلفة صفه أرقام خادمية. */}
         <section className="micro-manage-section">
           <h2 className="micro-manage-section__title">{t("f.component_name")}</h2>
-          {draft.components.map((component, index) => (
-            <div key={index} className="micro-manage-row">
-              <input
-                type="text"
-                value={component.name}
-                placeholder={t("f.component_name")}
-                aria-label={t("f.component_name")}
-                onChange={event => {
-                  const components = [...draft.components];
-                  components[index] = { ...component, name: event.target.value };
-                  setDraft({ ...draft, components });
-                }}
-                className="micro-manage-field__input"
-              />
-              <span className="micro-manage-amount">
+          {draft.components.map((component, index) =>
+            component.savedComponentId === undefined ? (
+              <div key={index} className="micro-manage-row">
                 <input
                   type="text"
-                  inputMode="decimal"
-                  dir="ltr"
-                  lang="en"
-                  autoComplete="off"
-                  value={component.costText}
-                  placeholder={t("f.component_cost")}
-                  aria-label={t("f.component_cost")}
+                  value={component.name}
+                  placeholder={t("f.component_name")}
+                  aria-label={t("f.component_name")}
                   onChange={event => {
                     const components = [...draft.components];
-                    /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام العربية-
-                     * الهندية والفواصل فوراً عند الكتابة. */
-                    components[index] = {
-                      ...component,
-                      costText: normalizeAsciiNumericInput(event.target.value),
-                    };
+                    components[index] = { ...component, name: event.target.value };
                     setDraft({ ...draft, components });
                   }}
-                  className="micro-manage-amount__input"
+                  className="micro-manage-field__input"
                 />
-                <span className="micro-manage-amount__suffix" aria-hidden="true">
-                  {t("l.currency")}
+                <span className="micro-manage-amount">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    dir="ltr"
+                    lang="en"
+                    autoComplete="off"
+                    value={component.costText}
+                    placeholder={t("f.component_cost")}
+                    aria-label={t("f.component_cost")}
+                    onChange={event => {
+                      const components = [...draft.components];
+                      /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام العربية-
+                       * الهندية والفواصل فوراً عند الكتابة. */
+                      components[index] = {
+                        ...component,
+                        costText: normalizeAsciiNumericInput(event.target.value),
+                      };
+                      setDraft({ ...draft, components });
+                    }}
+                    className="micro-manage-amount__input"
+                  />
+                  <span className="micro-manage-amount__suffix" aria-hidden="true">
+                    {t("l.currency")}
+                  </span>
                 </span>
-              </span>
-              <button
-                type="button"
-                className="micro-manage-icon-button"
-                aria-label={t("a.delete_line")}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    components: draft.components.filter((_, i) => i !== index),
-                  })
-                }
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </button>
+                <button
+                  type="button"
+                  className="micro-manage-icon-button"
+                  aria-label={t("a.delete_line")}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      components: draft.components.filter((_, i) => i !== index),
+                    })
+                  }
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+                {/* م3: «احفظه في مكوناتي» — للصف الحر الكامل وحده. */}
+                {component.name.trim().length > 0 && parseJodInputToFils(component.costText) !== null ? (
+                  <Button action="secondary" onClick={() => void saveRowAsSavedComponent(index)}>
+                    {t("a.save_to_saved_components")}
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <div key={index} className="micro-manage-row">
+                <span className="micro-manage-row__main">
+                  <span className="micro-manage-row__title">
+                    {boundFigures[component.savedComponentId]?.name ?? component.name}
+                  </span>
+                  <span className="micro-manage-row__amount">
+                    {t("f.row_cost")}: {boundFigures[component.savedComponentId]?.rowCostText ?? "—"}{" "}
+                    {t("l.currency")}
+                  </span>
+                </span>
+                <span className="micro-manage-row__meta">
+                  {`${t("f.component_cost")}: ${
+                    component.costText
+                  } ${t("l.currency")} · ${t("f.saved_component_quantity")}: `}
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    dir="ltr"
+                    lang="en"
+                    autoComplete="off"
+                    data-testid="manage-component-quantity"
+                    aria-label={t("f.saved_component_quantity")}
+                    value={component.quantityText ?? ""}
+                    onChange={event => {
+                      const components = [...draft.components];
+                      /* م3: أرقام عربية-هندية تُطبَّع فوراً عند الكتابة (ت5). */
+                      components[index] = {
+                        ...component,
+                        quantityText: normalizeAsciiNumericInput(event.target.value),
+                      };
+                      setDraft({ ...draft, components });
+                    }}
+                    className="micro-manage-amount__input"
+                  />
+                </span>
+                <button
+                  type="button"
+                  className="micro-manage-icon-button"
+                  aria-label={t("a.delete_line")}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      components: draft.components.filter((_, i) => i !== index),
+                    })
+                  }
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ),
+          )}
+          <div className="micro-manage-card__actions">
+            <Button
+              action="secondary"
+              onClick={() =>
+                setDraft({ ...draft, components: [...draft.components, { name: "", costText: "" }] })
+              }
+            >
+              {t("a.add_component")}
+            </Button>
+            {/* م3: «اختر من مكوناتي» بجانب «أضف مكوّن». */}
+            <Button action="secondary" onClick={() => setShowPicker(open => !open)}>
+              {t("a.choose_from_saved_components")}
+            </Button>
+          </div>
+          {/* م3: قائمة المكوّنات المحفوظة الفعّالة للاختيار — كبسة تضيف صف
+           * مربوطاً (أو تزيد العدد للموجود)، وتبقى مفتوحة لاختيار آخر. */}
+          {showPicker ? (
+            <div className="micro-manage-rows" data-testid="saved-components-picker">
+              {savedComponents === null ? (
+                <span className="micro-manage-page__loading" />
+              ) : savedComponents.length === 0 ? (
+                <p className="micro-manage-card__line micro-manage-card__line--secondary">
+                  {t("l.saved_components_empty_short")}
+                </p>
+              ) : (
+                savedComponents.map(component => (
+                  <button
+                    key={component.savedComponentId}
+                    type="button"
+                    className="micro-manage-row"
+                    onClick={() => chooseComponent(component)}
+                  >
+                    <span className="micro-manage-row__main">
+                      <span className="micro-manage-row__title">{component.name}</span>
+                      <span className="micro-manage-row__amount">
+                        {jodInputText(component.costFils)} {t("l.currency")}
+                      </span>
+                    </span>
+                    <span className="micro-manage-row__meta">{component.unitLabel ?? ""}</span>
+                  </button>
+                ))
+              )}
             </div>
-          ))}
-          <Button
-            action="secondary"
-            onClick={() =>
-              setDraft({ ...draft, components: [...draft.components, { name: "", costText: "" }] })
-            }
-          >
-            {t("a.add_component")}
-          </Button>
+          ) : null}
           {/* «تكلفة الوحدة» تتحدث مع الكتابة (§8.2) — نص الخادم حصراً (R-23). */}
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
             {t("f.unit_cost")}:{" "}

@@ -171,6 +171,68 @@ export async function saveSavedComponent(
   return withUsage(sql, input.projectId, saved);
 }
 
+/** م3 (أمر «المكونات المحفوظة» 31/12/2026): «احفظه في مكوناتي» من الصف
+ * الحر داخل المنتج — اعثر-أو-أنشئ بالاسم بعد التطبيع العربي: إن وُجد مكوّن
+ * فعّال بالاسم نفسه رُجع هو نفسه بلا تعديل وبلا إنشاء ثانٍ («يعرض ربطه
+ * بالموجود ولا ينشئ ثانياً»)؛ وإلا أُنشئ بقيم الصف. الطلبان المتزامنان
+ * بالاسم نفسه: الفهرس الفريد الجزئي يمنع الثاني، والخاسر يُعاد قراءته
+ * ويُرجَع الفائز. */
+export async function findOrCreateSavedComponent(
+  sql: postgres.Sql,
+  input: SavedComponentSaveInput,
+): Promise<SavedComponentListItem> {
+  const savedComponentId = requireSavedComponentId(input.savedComponentId);
+  const form = validateSavedComponentForm({
+    name: input.name,
+    unitLabel: input.unitLabel,
+    costFils: input.costFils,
+  });
+  const nameNorm = normalizeSavedComponentName(form.name);
+  const activeByName = async (client: postgres.Sql) =>
+    (await client`
+      SELECT id, name, unit, cost_minor, archived, updated_at FROM saved_component
+      WHERE project_id = ${input.projectId} AND name_norm = ${nameNorm} AND archived = false
+      ORDER BY created_at, id LIMIT 1`) as SavedComponentRow[];
+  const existing = await activeByName(sql);
+  if (existing.length > 0) {
+    return withUsage(sql, input.projectId, {
+      savedComponentId: String(existing[0]!.id),
+      name: String(existing[0]!.name),
+      unitLabel: existing[0]!.unit === null ? null : String(existing[0]!.unit),
+      costFils: Number(existing[0]!.cost_minor),
+      archived: Boolean(existing[0]!.archived),
+      usageCount: 0,
+      updatedAt: new Date(existing[0]!.updated_at).toISOString(),
+    });
+  }
+  const now = new Date().toISOString();
+  try {
+    await sql`
+      INSERT INTO saved_component (id, project_id, name, name_norm, unit, cost_minor, archived, created_at, updated_at)
+      VALUES (${savedComponentId}, ${input.projectId}, ${form.name}, ${nameNorm},
+              ${form.unitLabel ?? null}, ${form.costFils}, ${false}, ${now}, ${now})`;
+  } catch (error) {
+    /* طلب متزامن بالاسم نفسه سبق بالفهرس الفريد الجزئي — رجّع الفائز. */
+    if (isDuplicateActiveName(error)) {
+      const winner = await activeByName(sql);
+      if (winner.length > 0) {
+        return withUsage(sql, input.projectId, {
+          savedComponentId: String(winner[0]!.id),
+          name: String(winner[0]!.name),
+          unitLabel: winner[0]!.unit === null ? null : String(winner[0]!.unit),
+          costFils: Number(winner[0]!.cost_minor),
+          archived: Boolean(winner[0]!.archived),
+          usageCount: 0,
+          updatedAt: new Date(winner[0]!.updated_at).toISOString(),
+        });
+      }
+    }
+    throw error;
+  }
+  const saved = await savedComponentOf(sql, input.projectId, savedComponentId);
+  return withUsage(sql, input.projectId, saved);
+}
+
 /** أرشفة أو إلغاء أرشفة مكوّن محفوظ (R-17: تحديث مباشر — لا يغيّر أي منتج
  * ولا أي طلب). */
 export async function setSavedComponentArchived(

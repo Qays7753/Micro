@@ -197,7 +197,14 @@ export function fetchSavedComponents(): Promise<{
  * تحليل فقط) والخادم يجيب بالـΣ بنصه الجاهز (عقد «الصف الكامل» نفسه
  * الذي يطبقه الحفظ). */
 export function fetchProductDraft(input: {
-  components: Array<{ name: string; costFils: number | null }>;
+  components: Array<{
+    name: string;
+    costFils: number | null;
+    /* م3: الصف المربوط يرسل معرّف المكوّن والعدد — بلا أي مبلغ يُثق به
+     * (الخادم يقرأ التكلفة من المكوّن نفسه). */
+    savedComponentId?: string;
+    quantityMilli?: number;
+  }>;
 }): Promise<ProductDraftResponse> {
   return apiFetch("/api/manage-v2/product-draft", {
     method: "POST",

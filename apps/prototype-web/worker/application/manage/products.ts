@@ -33,6 +33,7 @@ import {
   validateProductForm,
   type ProductComponentInput,
 } from "../../../../../src/domain/manage/products.js";
+import { mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
 import { OperationRejected } from "../../../../../src/domain/manage/operations/support.js";
 
 /** A product row as the save's caller provides it (route body or test). */
@@ -46,10 +47,16 @@ export interface ProductSaveInput {
   components?: readonly ProductComponentInput[];
 }
 
-/** One component row as P-23's filled editor reads it (§3.3). */
+/** One component row as P-23's filled editor reads it (§3.3). م3: صف مربوط
+ * (savedComponentId ≠ null) يحمل تكلفة الواحد والعدد — costFils تبقى
+ * تكلفة الصف كاملة (العدد × تكلفة الواحد) فلا يتغير أي قارئ ولا أي
+ * معادلة. */
 export interface ProductComponentView {
   name: string;
   costFils: number;
+  savedComponentId: string | null;
+  quantityMilli: number | null;
+  unitCostFils: number | null;
 }
 
 /** One listed product (the P-22 source): every figure computed here. */
@@ -115,7 +122,13 @@ async function productOf(
 /** Save (create or update) one product with its components — R-17: a plain
  * in-place update; components are replaced wholesale (the catalog is not a
  * financial record; R-11's append-only rule is the LEDGER's). One
- * transaction: the product row and its component rows commit together. */
+ * transaction: the product row and its component rows commit together.
+ * م3 (أمر «المكونات المحفوظة» 31/12/2026): الصف المربوط يُقرأ تكلفته من
+ * المكوّن نفسه داخل المعاملة (لا ثقة بمبلغ العميل — "عميل يرسل تكلفة
+ * مزيّفة لصف مربوط: تُهمل")؛ والصف المربوط الموجود مسبقاً يحتفظ بتكلفته
+ * المخزنة (التحديث من م4 وحده أو بحذف الصف واختياره من جديد)؛ والمكوّن
+ * نفسه مرتين في المنتج يُدمج بجمع العدد؛ ومعرّف مكوّن من مشروع آخر أو
+ * مجهول = رفض صريح (لا ربط خافتًا). */
 export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): Promise<ProductSaveResult> {
   const productId = requireProductId(input.productId);
   const form = validateProductForm({
@@ -125,7 +138,7 @@ export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): P
     components: input.components as unknown,
   });
   const now = new Date().toISOString();
-  await sql.begin(async tx => {
+  const enriched = await sql.begin(async tx => {
     // Upsert scoped to THIS project: a foreign project's id never matches
     // (the WHERE on the conflict arm), and the read-back below then fails
     // honestly with ProductNotFound.
@@ -145,15 +158,91 @@ export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): P
       // confirm it — same answer as "no such product".
       throw new ProductNotFound();
     }
+    /* م3: الروابط القائمة قبل الحذف — الصف المربوط الموجود مسبقاً يحتفظ
+     * بتكلفته المخزنة عند إعادة الحفظ (لو تغيّر سعر المكوّن المحفوظ). */
+    const existingBound = new Map<string, number>();
+    const existingRows = (await tx`
+      SELECT saved_component_id, unit_cost_minor FROM product_component
+      WHERE project_id = ${input.projectId} AND product_id = ${productId}
+        AND saved_component_id IS NOT NULL`) as Array<{
+      saved_component_id: string;
+      unit_cost_minor: string | number;
+    }>;
+    for (const row of existingRows) {
+      existingBound.set(String(row.saved_component_id), Number(row.unit_cost_minor));
+    }
+    /* م3: دمج الصفوف المربوطة للمكوّن نفسه — جمع الأعداد في صف واحد. */
+    const freeRows = form.components.filter(c => c.savedComponentId === undefined);
+    const boundMerged = new Map<string, number>();
+    for (const row of form.components) {
+      if (row.savedComponentId === undefined) continue;
+      boundMerged.set(
+        row.savedComponentId,
+        (boundMerged.get(row.savedComponentId) ?? 0) + (row.quantityMilli ?? 0),
+      );
+    }
+    /* م3: قراءة المكوّنات المحفوظة المشروعية نفسها — كل صف مربوط يجب أن
+     * يكون لمشروع المتصل (معرّف من مشروع آخر = رفض، لا ربط خافتًا). */
+    const boundIds = [...boundMerged.keys()];
+    const components = boundIds.length
+      ? ((await tx`
+          SELECT id, name, cost_minor FROM saved_component
+          WHERE project_id = ${input.projectId} AND id IN ${tx(boundIds)}`) as Array<{
+          id: string;
+          name: string;
+          cost_minor: string | number;
+        }>)
+      : [];
+    const componentOf = new Map(components.map(c => [String(c.id), c]));
+    for (const id of boundIds) {
+      if (!componentOf.has(id)) {
+        /* مجهول أو من مشروع آخر — لا يُربط ولا يُشال بصمت. */
+        throw new OperationRejected("E-AMOUNT");
+      }
+    }
+    /* الصف الغني: الاسم من المكوّن (يتبعه)، وتكلفة الواحد المخزنة للربط
+     * القائم أو تكلفة المكوّن الحالية للربط الجديد، وتكلفة الصف =
+     * mulFilsByQuantityMilli(الواحد، العدد) — الضرب بالدالة الموجودة وحدها. */
+    const enrichedRows: Array<{
+      name: string;
+      costFils: number;
+      savedComponentId?: string;
+      quantityMilli?: number;
+      unitCostFils: number | null;
+    }> = [
+      ...freeRows.map(c => ({
+        name: c.name,
+        costFils: c.costFils,
+        savedComponentId: undefined,
+        quantityMilli: undefined,
+        unitCostFils: null,
+      })),
+      ...boundIds.map(id => {
+        const component = componentOf.get(id)!;
+        const unitCostFils = existingBound.has(id) ? existingBound.get(id)! : Number(component.cost_minor);
+        const quantityMilli = boundMerged.get(id)!;
+        return {
+          name: String(component.name),
+          costFils: mulFilsByQuantityMilli(unitCostFils, quantityMilli),
+          savedComponentId: id,
+          quantityMilli,
+          unitCostFils,
+        };
+      }),
+    ];
     // Components are replaced wholesale: delete then re-insert, both inside
     // the same transaction (a product save is all-or-nothing).
     await tx`DELETE FROM product_component WHERE product_id = ${productId} AND project_id = ${input.projectId}`;
-    for (const [index, component] of form.components.entries()) {
+    for (const [index, component] of enrichedRows.entries()) {
       await tx`
-        INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position)
+        INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position,
+                                        saved_component_id, quantity_milli, unit_cost_minor)
         VALUES (${crypto.randomUUID()}, ${input.projectId}, ${productId}, ${component.name},
-                ${component.costFils}, ${index + 1})`;
+                ${component.costFils}, ${index + 1},
+                ${component.savedComponentId ?? null}, ${component.quantityMilli ?? null},
+                ${component.unitCostFils})`;
     }
+    return enrichedRows;
   });
   const row = await productOf(sql, input.projectId, productId);
   return {
@@ -161,9 +250,15 @@ export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): P
     name: String(row.name),
     unitLabel: row.unit_label === null ? null : String(row.unit_label),
     unitPriceFils: Number(row.unit_price_minor),
-    unitCostFils: productUnitCostFils(form.components),
+    unitCostFils: productUnitCostFils(enriched),
     archived: Boolean(row.archived),
-    components: form.components.map(c => ({ name: c.name, costFils: c.costFils })),
+    components: enriched.map(c => ({
+      name: c.name,
+      costFils: c.costFils,
+      savedComponentId: c.savedComponentId ?? null,
+      quantityMilli: c.quantityMilli ?? null,
+      unitCostFils: c.unitCostFils,
+    })),
   };
 }
 
@@ -175,10 +270,22 @@ async function componentsOfProduct(
   productId: string,
 ): Promise<ProductComponentView[]> {
   const rows = (await sql`
-    SELECT name, cost_minor FROM product_component
+    SELECT name, cost_minor, saved_component_id, quantity_milli, unit_cost_minor FROM product_component
     WHERE project_id = ${projectId} AND product_id = ${productId}
-    ORDER BY position, id`) as Array<{ name: string; cost_minor: string | number }>;
-  return rows.map(r => ({ name: String(r.name), costFils: Number(r.cost_minor) }));
+    ORDER BY position, id`) as Array<{
+    name: string;
+    cost_minor: string | number;
+    saved_component_id: string | null;
+    quantity_milli: number | null;
+    unit_cost_minor: string | number | null;
+  }>;
+  return rows.map(r => ({
+    name: String(r.name),
+    costFils: Number(r.cost_minor),
+    savedComponentId: r.saved_component_id === null ? null : String(r.saved_component_id),
+    quantityMilli: r.quantity_milli === null ? null : Number(r.quantity_milli),
+    unitCostFils: r.unit_cost_minor === null ? null : Number(r.unit_cost_minor),
+  }));
 }
 
 /** The §3.3 unit cost of one product: Σ components, or null when it has
@@ -245,18 +352,28 @@ export async function listProducts(
   // M5.3: the component rows themselves (position order) — P-23's filled
   // editor source; the cost above stays the server's Σ (D-5).
   const componentRows = (await sql`
-    SELECT product_id, name, cost_minor FROM product_component
+    SELECT product_id, name, cost_minor, saved_component_id, quantity_milli, unit_cost_minor
+    FROM product_component
     WHERE project_id = ${projectId}
     ORDER BY product_id, position, id`) as Array<{
     product_id: string;
     name: string;
     cost_minor: string | number;
+    saved_component_id: string | null;
+    quantity_milli: number | null;
+    unit_cost_minor: string | number | null;
   }>;
   const componentsOf = new Map<string, ProductComponentView[]>();
   for (const row of componentRows) {
     const key = String(row.product_id);
     const list = componentsOf.get(key) ?? [];
-    list.push({ name: String(row.name), costFils: Number(row.cost_minor) });
+    list.push({
+      name: String(row.name),
+      costFils: Number(row.cost_minor),
+      savedComponentId: row.saved_component_id === null ? null : String(row.saved_component_id),
+      quantityMilli: row.quantity_milli === null ? null : Number(row.quantity_milli),
+      unitCostFils: row.unit_cost_minor === null ? null : Number(row.unit_cost_minor),
+    });
     componentsOf.set(key, list);
   }
   const toListItem = (p: (typeof products)[number]): ProductListItem => ({

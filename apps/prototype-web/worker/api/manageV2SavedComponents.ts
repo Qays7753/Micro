@@ -13,6 +13,7 @@ import { HttpError } from "../http.ts";
 import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
 import {
+  findOrCreateSavedComponent,
   listSavedComponents,
   saveSavedComponent,
   setSavedComponentArchived,
@@ -29,6 +30,31 @@ export function registerManageV2SavedComponentRoutes(router: ApiRouter): void {
       const { sql, projectId, body } = await projectWrite(ctx, auth);
       try {
         const savedComponent = await saveSavedComponent(sql, {
+          projectId,
+          savedComponentId: body.savedComponentId,
+          name: body.name,
+          ...(body.unitLabel === undefined ? {} : { unitLabel: body.unitLabel }),
+          costFils: body.costFils,
+        });
+        return jsonResponse({ savedComponent });
+      } catch (error) {
+        if (error instanceof SavedComponentNotFound) {
+          throw new HttpError(404, "not_found", { surface: "manage_v2_saved_component" });
+        }
+        toHttpError(error);
+      }
+    }),
+  );
+
+  // م3 (أمر «المكونات المحفوظة»): «احفظه في مكوناتي» من الصف الحر داخل
+  // محرر المنتج — find-or-create بالاسم: الموجود الفعّال يُرجع كما هو (لا
+  // يُنشأ ثانٍ)، والجديد يُنشئ بقيم الصف. نفس حدود الثقة (R-24).
+  router.post(
+    "api/manage-v2/saved-components/find-or-create",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body } = await projectWrite(ctx, auth);
+      try {
+        const savedComponent = await findOrCreateSavedComponent(sql, {
           projectId,
           savedComponentId: body.savedComponentId,
           name: body.name,

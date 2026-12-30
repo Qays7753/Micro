@@ -25,6 +25,7 @@ export {
   archiveManageProduct,
   saveSavedComponent,
   archiveSavedComponent,
+  findOrCreateSavedComponent,
   addManageBox,
   mergeManageBoxes,
   splitManageBoxes,

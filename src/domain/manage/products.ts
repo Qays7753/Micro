@@ -35,16 +35,29 @@ import { mulFilsByQuantityMilli } from "./money/index.js";
 import { reject, requireName } from "./operations/support.js";
 
 /** A component row as it arrives from the route layer — every field
- * `unknown` until validated. */
+ * `unknown` until validated. A FREE row carries the name and cost (§3.3);
+ * a BOUND row (أمر «المكونات المحفوظة» 31/12/2026 — م3) carries the
+ * saved component's id and the quantity in milli — the SERVER reads the
+ * name and cost from the component itself («الخادم يقرأ التكلفة بنفسه
+ * ولا يثق بمبلغ من العميل لصف مربوط»). */
 export interface ProductComponentInput {
   name?: unknown;
   costFils?: unknown;
+  savedComponentId?: unknown;
+  quantityMilli?: unknown;
 }
 
-/** A validated component row (§3.3): both the name and the cost provided. */
+/** A validated component row (§3.3): a free row needs BOTH the name and the
+ * cost; a bound row carries the component id + quantity (its name/costFils
+ * are placeholders the worker fills from the saved component — the pure
+ * `productUnitCostFils` keeps summing the ROW costs either way). */
 export interface ProductComponentForm {
   name: string;
   costFils: number;
+  /** م3: معرّف المكوّن المحفوظ المربوط (موجود ⇔ صف مربوط). */
+  savedComponentId?: string;
+  /** م3: العدد بالألف (milli) — صحيح آمن > 0 للصف المربوط. */
+  quantityMilli?: number;
 }
 
 /** The unvalidated product form as it arrives from the route layer. */
@@ -71,18 +84,41 @@ function providedCost(value: unknown): number | undefined {
   return value;
 }
 
-/** One component row: kept only when BOTH the trimmed name and the cost are
- * provided (§3.3: "a component row needs both name and cost or is
- * discarded"). An explicit cost of 0 IS provided — a free ingredient is a
- * value; a missing or fractional/negative one is not. */
+/** One component row: a FREE row is kept only when BOTH the trimmed name
+ * and the cost are provided (§3.3 verbatim — a partial row is removed at
+ * save, never an error; an explicit cost of 0 IS provided — a free
+ * ingredient is a value; a missing or fractional/negative one is not).
+ * A BOUND row (م3) needs the component id and a quantity > 0 — a malformed
+ * bound row is a REJECTION (`E-AMOUNT`), never a silent discard: dropping
+ * a row the user explicitly bound would change the product's cost
+ * silently. */
 function componentForm(row: unknown): ProductComponentForm | null {
   if (row === null || typeof row !== "object") return null;
-  const { name, costFils } = row as { name?: unknown; costFils?: unknown };
+  const { name, costFils, savedComponentId, quantityMilli } = row as {
+    name?: unknown;
+    costFils?: unknown;
+    savedComponentId?: unknown;
+    quantityMilli?: unknown;
+  };
+  if (savedComponentId !== undefined && savedComponentId !== null) {
+    return boundComponentForm(savedComponentId, quantityMilli);
+  }
   if (typeof name !== "string") return null;
   const trimmed = name.trim();
   const cost = providedCost(costFils);
   if (trimmed.length === 0 || cost === undefined) return null;
   return { name: trimmed, costFils: cost };
+}
+
+/** م3: صف مربوط صالح — معرّف نصي غير فارغ وعدد صحيح آمن > 0؛ تعثر أيٍّ
+ * منهما رفض E-AMOUNT (لا إسقاطاً بصمت — إسقاط الصف يغيّر تكلفة المنتج
+ * خفيةً). الاسم والتكلفة placeholders يملأها الخادم من المكوّن المحفوظ. */
+function boundComponentForm(savedComponentId: unknown, quantityMilli: unknown): ProductComponentForm {
+  if (typeof savedComponentId !== "string" || savedComponentId.length === 0) reject("E-AMOUNT");
+  if (typeof quantityMilli !== "number" || !Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
+    reject("E-AMOUNT");
+  }
+  return { name: "", costFils: 0, savedComponentId, quantityMilli };
 }
 
 /** The §3.3 unit price: required, a non-negative integer fils amount

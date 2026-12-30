@@ -52,7 +52,9 @@ function product(overrides: Partial<ProductItem> = {}): ProductItem {
     unitPriceFils: 25_000,
     unitCostFils: 18_000,
     archived: false,
-    components: [{ name: "لحم", costFils: 18_000 }],
+    components: [
+      { name: "لحم", costFils: 18_000, savedComponentId: null, quantityMilli: null, unitCostFils: null },
+    ],
     ...overrides,
   };
 }
