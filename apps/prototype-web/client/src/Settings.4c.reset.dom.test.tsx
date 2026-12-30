@@ -302,7 +302,12 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
   });
 
-  it("س1: حساب بلا مشروع على الخادم — مسح الهاتف وحده متاح كما هو اليوم", async () => {
+  /* تعديل موثق (تصحيح ت4 — أمر التصحيحات 31/12/2026): هذا الاختبار كان
+   * يثبت أن مسح الهاتف بلا مشروع خادمي يقبل اسم المشروع كأي نص — والأمر
+   * غيّر التأكيد في هذه الحالة وحدها إلى العبارة الثابتة «امسح بيانات
+   * الهاتف». عُدّل ليكتب العبارة، وبقي توكيده الجوهري (لا نداء مسح خادمي
+   * ومسح الجهاز وحده) كما هو. */
+  it("س1/ت4: حساب بلا مشروع على الخادم — العبارة الثابتة تمسح الهاتف وحده (لا نداء مسح خادمي)", async () => {
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     vi.stubGlobal(
       "fetch",
@@ -324,11 +329,80 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     fireEvent.click(await screen.findByTestId("settings-group-data"));
     fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
     await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
-    fireEvent.change(screen.getByPlaceholderText("اسم المشروع"), { target: { value: "ورشة اختبار" } });
+    /* تسمية الحقل وشرحه في حالة بلا مشروع خادمي تطلبان العبارة الثابتة. */
+    const input = screen.getByPlaceholderText("امسح بيانات الهاتف");
+    expect(screen.getByText("اكتب «امسح بيانات الهاتف» للتأكيد")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "امسح بيانات الهاتف" } });
     fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
     /* لا نداء مسح خادمي أصلاً — مسح الجهاز وحده. */
     await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(1));
     expect(mangeResetBodies).toHaveLength(0);
     await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("تصحيح ت4: بلا مشروع على الخادم — نص مختلف لا يفعّل الزر ولا يمسح شيئاً، والعبارة الصحيحة تمسح الهاتف", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/account/mange/export") {
+          return new Response(JSON.stringify({ exists: false }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "غير موجود" } }), {
+          status: 404,
+        });
+      }),
+    );
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    const wipeButton = () => screen.getByRole("button", { name: "امسح بيانات المشروع" }) as HTMLButtonElement;
+    const input = screen.getByPlaceholderText("امسح بيانات الهاتف");
+    /* الزر لا يعمل قبل كتابة العبارة. */
+    expect(wipeButton().disabled).toBe(true);
+    /* نص مختلف (اسم المشروع — الذي كان يُقبل قبل التصحيح) لا يفعّل الزر. */
+    fireEvent.change(input, { target: { value: "ورشة اختبار" } });
+    expect(wipeButton().disabled).toBe(true);
+    /* نص قريب لكنه ليس العبارة (كلمة ناقصة) لا يفعّله كذلك — والفراغ في
+     * الطرفين يُقص كما في تأكيد الاسم (resetNameConfirmation.trim()). */
+    fireEvent.change(input, { target: { value: "امسح بيانات" } });
+    expect(wipeButton().disabled).toBe(true);
+    /* العبارة الصحيحة تفعّله وتمسح الهاتف — ولا نداء مسح خادمي. */
+    fireEvent.change(input, { target: { value: "امسح بيانات الهاتف" } });
+    await waitFor(() => expect(wipeButton().disabled).toBe(false));
+    fireEvent.click(wipeButton());
+    await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(1));
+    expect(mangeResetBodies).toHaveLength(0);
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("تصحيح ت4: مع مشروع على الخادم — التأكيد يبقى باسم المشروع والسيرفر يتحقق منه كما هو", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    /* الحقل باسم المشروع (لا عبارة ثابتة) والزر مقفول حتى يُكتب. */
+    const input = screen.getByPlaceholderText("اسم المشروع");
+    expect(screen.queryByPlaceholderText("امسح بيانات الهاتف")).toBeNull();
+    const wipeButton = () => screen.getByRole("button", { name: "امسح بيانات المشروع" }) as HTMLButtonElement;
+    expect(wipeButton().disabled).toBe(true);
+    /* أي نص غير فارغ يفعّل الزر — التحقق من الاسم مسؤولية الخادم لا
+     * العميل (كما كان): النداء يحمل الاسم المكتوب كما هو. */
+    fireEvent.change(input, { target: { value: "اسم مختلف تماماً" } });
+    expect(wipeButton().disabled).toBe(false);
+    fireEvent.click(wipeButton());
+    await waitFor(() => expect(mangeResetBodies).toHaveLength(1));
+    expect(mangeResetBodies[0]).toMatchObject({ confirmName: "اسم مختلف تماماً", exportDigest: DIGEST });
   });
 });

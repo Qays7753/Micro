@@ -37,7 +37,10 @@ import { exportAccountMange, resetAccountMange } from "@/application/network";
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
 import { fetchManageProject } from "@/application/manage/api";
 
-import { SettingsDataProtectionSection } from "@/components/settings/SettingsDataProtectionSection";
+import {
+  PHONE_WIPE_CONFIRM_PHRASE,
+  SettingsDataProtectionSection,
+} from "@/components/settings/SettingsDataProtectionSection";
 import {
   SettingsOperatingModeSection,
   modeOptions,
@@ -612,6 +615,19 @@ export default function SettingsPage() {
     /* س1 (أمر دفعة السيرفر): مسح الخادم يتأكد باسم المشروع المكتوب (يتحقق
      * منه الخادم داخل قفل الصف) + هضم النسخة إن كان للجلسة مشروع خادمي.
      * alreadyClean = نظيف سابقاً فلا يُعاد مسحه. فشل الرفض يوقف البوابة. */
+    /* تصحيح ت4 (31/12/2026): لا مشروع على السيرفر — المسح محصور في هذا
+     * الهاتف ولا اسم مشروع يتحقق منه الخادم، فالبوابة العبارة الثابتة
+     * نفسها (زر معطّل قبلها — وهذا حارس ثانٍ لا يمس شيئاً إن تسلل نداء). */
+    if (
+      mangeResetDigest === null &&
+      serverManageProject !== "yes" &&
+      resetNameConfirmation.trim() !== PHONE_WIPE_CONFIRM_PHRASE
+    ) {
+      setIsWorking(false);
+      setResetFlow({ phase: "idle" });
+      setStorageNotice("error", `اكتب العبارة «${PHONE_WIPE_CONFIRM_PHRASE}» حرفياً للتأكيد — لم يُمس شيء.`);
+      return;
+    }
     let serverCleaned = false;
     if (mangeResetDigest !== null || serverManageProject === "yes") {
       try {
@@ -998,6 +1014,7 @@ export default function SettingsPage() {
               copyDiagnosticReport={copyDiagnosticReport}
               exportLocal={exportLocal}
               hasServerManageProject={serverManageProject === "yes"}
+              phoneOnlyReset={mangeResetDigest === null && serverManageProject !== "yes"}
               downloadManageServerCopy={() => void downloadManageServerCopy()}
               startResetFlow={startResetFlow}
               chooseImport={chooseImport}

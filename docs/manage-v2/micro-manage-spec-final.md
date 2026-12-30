@@ -913,7 +913,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | t.settings          | الإعدادات                                                                                              |
 | t.archived_section  | المنتجات المؤرشفة                                                                                      |
 | t.description       | وصف نصي                                                                                                |
-| t.search            | بحث بالاسم                                                                                             |
+| t.search            | بحث                                                                                                    |
 | t.filter_type       | النوع                                                                                                  |
 | t.filter_period     | الفترة                                                                                                 |
 | t.prepayments_group | الدفعات المقدمة لطلبات قادمة                                                                           |
@@ -1059,6 +1059,19 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | -------- | ---------- |
 | a.saved  | تم الحفظ   |
 | a.undone | تم التراجع |
+
+> توسيع مؤرخ (30/12/2026 — أمر المالك 30/12/2026 «البحث داخل الصفحات»، DOC-071): نص `t.search` صار «بحث» بدل «بحث بالاسم» (البحث صار يشمل الملاحظة وأسماء البنود ورقم الطلب)؛ وزر التبويب الآخر تحت «لا توجد نتائج» في «لمين عليك» بنص الأمر (زر باسم التبويب الآخر وعدد نتائجه) بصيغة تجتنب صيغ الجمع.
+
+| Key                | Arabic                  |
+| ------------------ | ----------------------- |
+| a.search_other_tab | {tab} — عدد النتائج: {n} |
+
+> توسيع مؤرخ (30/12/2026 — أمر المالك 30/12/2026 «البحث داخل الصفحات»، DOC-071 ش4): زر المسح باسمه من نص الأمر («امسح البحث»)، وإعلان عدد النتائج لقارئ الشاشة بـ`role="status"` بصيغة تجتنب صيغ الجمع.
+
+| Key            | Arabic           |
+| -------------- | ---------------- |
+| a.clear_search | امسح البحث       |
+| l.search_count | عدد النتائج: {n} |
 
 ## 11. Error messages (Arabic, use verbatim)
 

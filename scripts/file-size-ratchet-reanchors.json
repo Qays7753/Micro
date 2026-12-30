@@ -25698,6 +25698,82 @@
         "trigger": "الدمج الثالث لmain (4f6af2f5 — PR #498 «دفعة السيرفر») في feat/report-problem: نمو الملف من أمرين معاً على القيمة المدموجة النهائية",
         "ocRef": "DOC-069"
       }
+    },
+    {
+      "id": "PAGE-SEARCH-2026-12-31-01",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 738,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «البحث داخل الصفحات» (DOC-071/WS-269): شكل SaleRow يضم orderNo وlineDescriptions (أوصاف كل بنود الطلب) للبحث المحلي في «طلباتي» (ش2).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/page-search-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-071",
+        "ocRef": "DOC-071"
+      }
+    },
+    {
+      "id": "PAGE-SEARCH-2026-12-31-02",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «البحث داخل الصفحات» (DOC-071/WS-269): حقل البحث في «طلباتي» ونتائجه قائمة واحدة من كل الأيام بصفوف OrderRow وأزرارها وتاريخ كل طلب (ش2) بالحقل المشترك (ش4).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/page-search-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-071",
+        "ocRef": "DOC-071"
+      }
+    },
+    {
+      "id": "PAGE-SEARCH-2026-12-31-03",
+      "date": "2026-12-31",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «البحث داخل الصفحات» (DOC-071/WS-269): تصنيف ملف جذر التطبيق المشترك searchText.ts في جسم القراءة بتعليقه الموثق (ش1) — القيمة النهائية 609 فوق شجرة «أبلغ عن مشكلة» المدموجة (606) بعد دمج origin/main الثالث.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/page-search-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-071",
+        "ocRef": "DOC-071"
+      }
+    },
+    {
+      "id": "PAGE-SEARCH-2026-12-31-04",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1023,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» (DOC-071/WS-269 — ت4): بوابة مسح الهاتف بلا مشروع خادمي تطلب العبارة الثابتة — شرط القفل في performReset وحارس العبارة وتسمية الحقل وشرحه في الواجهة؛ نمو مدموج من أمرين بقيمة الشجرة النهائية فوق إرساء SERVER-BATCH 704→997 ثم «أبلغ عن مشكلة» 704→1006 (شاشات البلاغ) — القيمة النهائية 1023 مقيسة من الشجرة المدموجة.",
+      "authorization": {
+        "ownerReview": "أمر المالك (التصحيحات على PR #499) 31/12/2026 — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق في الأمر: الإرساءات بلا رفع سقف بمرجع DOC-071",
+        "ocRef": "DOC-071"
+      }
     }
   ]
 }

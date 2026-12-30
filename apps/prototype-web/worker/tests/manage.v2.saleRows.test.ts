@@ -211,6 +211,28 @@ describe("M5.2 — the sale rows (C-09's fields)", () => {
       assertLedgerCoreInvariants(invariant);
     });
   });
+
+  it("أمر «البحث داخل الصفحات» ش2: صف الطلب يحمل أوصاف كل بنوده بترتيبها ورقمه (للبحث المحلي في «طلباتي»)", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      await addSale(sql, ctx, {
+        lines: [
+          { description: "مقلوبة", unitPriceFils: 18_000 },
+          { description: "ورق عنب", unitPriceFils: 12_000 },
+        ],
+        plannedDeliveryOn: AMMAN_TODAY,
+        customerName: "أبو أحمد",
+        finalPriceFils: 36_000,
+      });
+      const rows = await readSaleRows(sql, ctx.projectId, AMMAN_TODAY);
+      expect(rows).toHaveLength(1);
+      /* أول بند كما كان (وصف أول بند للعرض) + كل الأوصاف بترتيبها للبحث. */
+      expect(rows[0]!.firstLineDescription).toBe("مقلوبة");
+      expect(rows[0]!.lineDescriptions).toEqual(["مقلوبة", "ورق عنب"]);
+      /* رقم الطلب القصير يصل الصف كما في الخادم (1001 أول طلب في مشروع جديد). */
+      expect(rows[0]!.orderNo).toBe(1001);
+    });
+  });
 });
 
 /* ── The route (R-24) ──────────────────────────────────────────────────── */

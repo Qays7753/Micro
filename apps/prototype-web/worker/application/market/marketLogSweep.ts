@@ -13,6 +13,12 @@
  * 90 يوماً تُستعمل الأطول لجدول المشاهدات — فلا يُحذف عدّاد ما زال يُعدّ
  * في النافذة المعروضة.
  *
+ * تصحيح ت3 (أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» DOC-071 —
+ * تصحيح لما دخل مع PR #498): القيمة تُمرَّر من قارئ إعدادات السوق نفسه في
+ * مدخلَي التشغيل (scheduledRun وindex.ts) عبر sweepMarketLogsWithSettings —
+ * وإن فشلت قراءة الإعداد فلا يُحذف من جدولي المشاهدات في هذه الدورة (لا
+ * يُعرف ما زال داخل النافذة) ويُنظّف الباقي.
+ *
  * mk_notification فيه dedupe_key يمنع تكرار التنبيه — حذف القديم لا يعيد
  * إرسال تنبيه قديم: المنتِجات الدورية (الحداثة) تختار الإعلانات المنشورة
  * وحدها، والإعلان صاحب التنبيهات القديمة صار مخفياً (يوم 60) فلا يُعاد
@@ -20,6 +26,7 @@
  * إداري واحد لا يعود بذاته. يُثبت ذلك في marketLogSweep.test.ts.
  */
 import type { Db } from "../../db/db.ts";
+import { readMarketSettings } from "../../domain/marketSettings.ts";
 
 /** مدة الاحتفاظ — 90 يوماً (قرار المالك). */
 export const MARKET_LOG_RETENTION_DAYS = 90;
@@ -31,13 +38,16 @@ const SWEEP_BATCH_LIMIT = 500;
 /** إعدادات النافذة إن وُجدت — يمررها المستدعي من readMarketSettings. */
 export interface MarketLogSweepInput {
   viewCountWindowDays?: number;
+  /** تصحيح ت3: تعذّرت قراءة الإعداد — لا يُمسّ جدولا المشاهدات هذه الدورة. */
+  skipViewTables?: boolean;
 }
 
 export interface MarketLogSweepSummary {
   /** ما حُذف من كل جدول في هذه الدفعة. */
   deleted: Record<"notification" | "contactEvent" | "listingView" | "listingViewIdentity", number>;
-  /** مدة الاحتفاظ الفعلية لجدول المشاهدات (الأطول: 90 أو نافذة الإعداد). */
-  viewRetentionDays: number;
+  /** مدة الاحتفاظ الفعلية لجدول المشاهدات (الأطول: 90 أو نافذة الإعداد) —
+   *  أو null حين تعذّرت قراءة الإعداد فحُفظ جدولا المشاهدات هذه الدورة. */
+  viewRetentionDays: number | null;
   processedAt: number;
 }
 
@@ -59,10 +69,14 @@ export async function sweepMarketLogs(
   input: MarketLogSweepInput = {},
 ): Promise<MarketLogSweepSummary> {
   const baseCutoff = now - MARKET_LOG_RETENTION_DAYS * DAY_MS;
-  /* نافذة عدّ المشاهدات: الأطول تُستعمل لجدول المشاهدات — فلا يُحذف عدّاد
-   * ما زال داخل النافذة المعروضة (المالك: «تُستعمل الأطول لذلك الجدول»). */
-  const viewRetentionDays = Math.max(MARKET_LOG_RETENTION_DAYS, input.viewCountWindowDays ?? 0);
-  const viewCutoff = now - viewRetentionDays * DAY_MS;
+  /* تصحيح ت3: تعذّرت قراءة الإعداد — جدولا المشاهدات لا يُمسّان هذه الدورة
+   * (لا يُعرف ما زال داخل النافذة)؛ وإلا فالنافذة الأطول تُستعمل لجدول
+   * المشاهدات — فلا يُحذف عدّاد ما زال داخل النافذة المعروضة. */
+  const skipViews = input.skipViewTables === true;
+  const viewRetentionDays = skipViews
+    ? null
+    : Math.max(MARKET_LOG_RETENTION_DAYS, input.viewCountWindowDays ?? 0);
+  const viewCutoff = viewRetentionDays === null ? 0 : now - viewRetentionDays * DAY_MS;
   const deleted = {
     notification: 0,
     contactEvent: 0,
@@ -73,8 +87,12 @@ export async function sweepMarketLogs(
   const steps: Array<[keyof typeof deleted, string, string, number]> = [
     ["notification", "mk_notification", "created_at", baseCutoff],
     ["contactEvent", "mk_contact_event", "created_at", baseCutoff],
-    ["listingView", "mk_listing_view", "day", viewCutoff],
-    ["listingViewIdentity", "mk_listing_view_identity", "day", viewCutoff],
+    ...(skipViews
+      ? []
+      : ([
+          ["listingView", "mk_listing_view", "day", viewCutoff],
+          ["listingViewIdentity", "mk_listing_view_identity", "day", viewCutoff],
+        ] as Array<[keyof typeof deleted, string, string, number]>)),
   ];
   for (const [key, table, column, cutoff] of steps) {
     try {
@@ -107,4 +125,23 @@ async function sweepDayTable(db: Db, table: string, cutoffMs: number): Promise<n
 /** هل الخطأ «الجدول غير موجود» (42P01)؟ — الكود يعمل بدونه. */
 function isMissingTable(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "42P01";
+}
+
+/**
+ * تصحيح ت3 (أمر التصحيحات 31/12/2026): التنفيذ بقراءة نافذة عدّ المشاهدات
+ * من قارئ إعدادات السوق نفسه (readMarketSettings) — مدخل واحد يستعمله
+ * مدخلا التشغيل (scheduledRun وindex.ts) فلا تُمرَّر قيمة ثابتة. وإن فشلت
+ * قراءة الإعداد (صف مفقود أو قيمة غير صالحة أو خطأ قاعدة) فلا يُحذف من
+ * جدولي المشاهدات في هذه الدورة ويُنظّف الباقي — فشل القراءة لا يوقف
+ * التنظيف ولا يحذف عدّاداً قد يكون داخل النافذة.
+ */
+export async function sweepMarketLogsWithSettings(db: Db, now: number): Promise<MarketLogSweepSummary> {
+  let input: MarketLogSweepInput;
+  try {
+    const settings = await readMarketSettings(db);
+    input = { viewCountWindowDays: settings.viewCountWindowDays };
+  } catch {
+    input = { skipViewTables: true };
+  }
+  return sweepMarketLogs(db, now, input);
 }

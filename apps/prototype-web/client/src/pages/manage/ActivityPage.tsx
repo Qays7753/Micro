@@ -1,16 +1,22 @@
 /**
- * M5.6 (UX P-41 «الحركات» + ج-١ + R-28): السجل الكامل — بحث بالاسم وفلتر
+ * M5.6 (UX P-41 «الحركات» + ج-١ + R-28): السجل الكامل — البحث (الاسم
+ * والملاحظة وأسماء البنود ورقم الطلب — أمر «البحث داخل الصفحات» ش1) وفلتر
  * النوع وفلتر الفترة (C-06)، والقائمة الأحدث أولًا صفوف C-10 مع الصفوف
  * المجمّعة (R-28: مبلغها حسب القاعدة وتطابق فلتر أي جزء من أجزائها).
  *
  * سطح قراءة يبقي الشريط (U-005). الفلاتر تُطبق في الخادم والاستجابة
- * تُستهلك كما هي — لا بحث ولا تصنيف في العميل.
+ * تُستهلك كما هي — لا بحث ولا تصنيف في العميل. الحقل من مكوّن ش4 المشترك
+ * (SearchField)؛ ونص البحث هنا في الرابط كما كان (بقية الصفحات في ذاكرتها).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
+/* ش4 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): حقل البحث المشترك
+ * (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد) — «الحركات»
+ * تبقى كما هي في الرابط: النص حالة محلية بتأخير كما كان. */
+import { SearchField } from "@/components/manage/SearchField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
@@ -78,6 +84,15 @@ export default function ActivityPage() {
    * الحقل والنتائج؛ والرد القديم يُتجاهل (رقم طلب متسلسل). */
   const hasLoadedRef = useRef(false);
   const requestSeqRef = useRef(0);
+  /* تصحيح ت2 (31/12/2026): ما الفلاتر التي تطابقها الصفوف المعروضة الآن —
+   * حين تغالف الفلاتر الحالية تكون النتائج متقادمة وطلبٌ جارٍ إليها، فلا
+   * يختفي حقل البحث في تلك الفجوة (بين تنقّل الوصل وبدء الطلب) وإلا تفكّك
+   * الحقل فضاع التركيز ولوحة المفاتيح. */
+  const [loadedWith, setLoadedWith] = useState<{
+    search: string;
+    type: ManageStringKey;
+    period: ManagePeriod;
+  } | null>(null);
   /* #13 (المرحلة 2-ج): حقل البحث حالة محلية بتأخير ~300ms — الكتابة لا
    * تفكك الصفحة ولا ترسل طلباً لكل حرف، والوصل يُستبدل (replace) لا
    * يُضاف، فرجوع المتصفح يخرج من الصفحة بضغطة واحدة. */
@@ -100,6 +115,7 @@ export default function ActivityPage() {
       /* رد قديم وصل متأخراً — لا يغيّر النتائج. */
       if (seq !== requestSeqRef.current) return;
       hasLoadedRef.current = true;
+      setLoadedWith({ search: filters.search, type: filters.type, period: filters.period });
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       setState({ phase: "ready", rows: log.rows, twoBoxes });
     } catch (error) {
@@ -203,6 +219,19 @@ export default function ActivityPage() {
 
   const hasSearch = filters.search.trim().length > 0;
   const emptyText = hasSearch ? "e.empty_search" : "e.empty_activity";
+  /* تصحيح ت2 (31/12/2026): يبقى الحقل ما دام فيه نص، أو كانت النتائج
+   * متقادمة (طلبٌ جارٍ أو تغيير معلّق بعد الوصل — loadedWith يخالف الفلاتر
+   * الحالية)، أو كان فلتر النوع أو الفترة مفعّلاً — ويختفي فقط حين يثبت
+   * أن السجل فارغ بلا بحث ولا فلتر؛ وإلا تفكّك الحقل بعد مسح بحثٍ بلا
+   * نتائج فضاع التركيز ولوحة المفاتيح. */
+  const resultsStale =
+    loadedWith === null ||
+    loadedWith.search !== filters.search ||
+    loadedWith.type !== filters.type ||
+    loadedWith.period !== filters.period;
+  const filterActive = filters.type !== "t.all" || filters.period !== "since_start";
+  const fieldVisible =
+    searchText.length > 0 || hasSearch || resultsStale || filterActive || state.rows.length > 0;
 
   return (
     <div className="micro-manage-page">
@@ -210,17 +239,17 @@ export default function ActivityPage() {
         <h1 className="micro-manage-head__title">{t("s.activity")}</h1>
       </header>
 
-      {/* 2. بحث بالاسم. */}
-      <div className="micro-manage-field">
-        <input
-          type="text"
+      {/* 2. البحث (الاسم والملاحظة والبنود ورقم الطلب — ش1) بحقل ش4 المشترك؛
+          وظهوره محسوب فوق (تصحيح ت2). */}
+      {fieldVisible ? (
+        <SearchField
           value={searchText}
-          placeholder={t("t.search")}
-          className="micro-manage-field__input"
-          data-testid="manage-activity-search"
-          onChange={event => onSearchChange(event.target.value)}
+          onChange={onSearchChange}
+          label={t("t.search")}
+          testId="manage-activity-search"
+          resultCount={hasSearch ? state.rows.length : undefined}
         />
-      </div>
+      ) : null}
 
       {/* 3. فلتر النوع: «الكل» + مجموعات ج-١. */}
       <div className="micro-manage-activity-filters" role="group" aria-label={t("t.filter_type")}>

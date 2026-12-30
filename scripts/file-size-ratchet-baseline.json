@@ -602,6 +602,10 @@
       "nbLoc": 402,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx": {
+      "nbLoc": 451,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {
       "nbLoc": 482,
       "band": "WATCH"
