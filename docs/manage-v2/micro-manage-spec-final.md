@@ -609,6 +609,15 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 6. A `by_me` debt's page (except `customer_refund`) offers «تاريخ الدفع» — set, change or remove via `setBalanceLineDueOn` (R-17 direct update, no operation); the page response carries the current `dueOn`. A dated supplier debt appears in this screen with no second entry, removing the date hides it.
 7. Month profit on the home (د6): one line under the two buttons — «هذا الشهر:» then the standing `c.profit` text, the figure `figures.netProfit.textDashboard` for the month period (identical to «المالية»); tapping opens `/manage/finance/income?period=month`; a month with no sales and no expenses shows no line; hiding is respected.
 
+### 7.5 WhatsApp share — the debt reminder and the sale summary (30/12/2026, DOC-072)
+
+> Added (30/12/2026 — owner order «تذكير الدين وملخص الطلب على واتساب», DOC-072): ONE shared message sheet with two entry points; no new financial engine or operation, no migration, no customer phone number anywhere.
+
+1. The shared sheet (`MessageSheet`, a manage component): a title and an initial text whose every amount is a ready server text. The text is editable for this time only — closing the sheet discards the edit; the text is never stored on the device or the server and never enters a log or crash report. [افتح واتساب] is a real link to `https://wa.me/?text=` + `encodeURIComponent(text)` taken from the field at press time (`target="_blank"`, `rel="noopener noreferrer"`); [مشاركة أخرى] calls `navigator.share({ text })` and is hidden where the device does not support it — cancelling it is neither an error nor a copy; [انسخ النص] announces «تم النسخ» with `role="status"`, and on failure an honest message while the text stays for a manual copy. Empty or whitespace-only text disables the three actions. With amounts hidden the text is not shown directly: «المبالغ مخفية، والرسالة فيها مبالغ.» and [اعرض الرسالة]; «•••» is never sent and the hiding preference never changes. The sheet is a declared dialog: focus enters it, Escape closes it and focus returns to the button that opened it; touch targets stay at the 48px control height. Opening WhatsApp never means the message was sent — no ledger entry and no «reminded»/«sent» state.
+2. The balance-line page (P-45): a secondary [ذكّره] after [تحصيل] and before [لن يُحصَّل], only for a `to_me` line whose outstanding is greater than zero, opens the sheet with «مرحباً {الاسم}، تذكير بالمبلغ الباقي: {المبلغ} من طلب «{عنوان الطلب}». شكراً لك.» and then the project name on its own line. Without a name: «مرحباً، …» (never «بدون اسم»); a debt without a sale (a prior receivable or a loan you gave) or an empty sale title drops «من طلب …»; the amount is the server's `outstandingText` with one currency. A `by_me` line or a settled line has no button.
+3. The sale-details page (P-21): [شارك الملخص] in the ⋯ menu for every non-cancelled sale — the menu shows even when this is the only action. The text, line by line, and a line without a value is dropped entirely: «ملخص طلبك من {اسم المشروع}» · «رقم الطلب: {الرقم}» · «- {البند}: {الكمية} {الوحدة}» per line · «السعر: {السعر النهائي}» · «المدفوع: {المدفوع}» · «الباقي: {الباقي}» · «موعد التسليم: {التاريخ}، {الوقت}» (a delivered sale: «تم التسليم: {التاريخ الفعلي}» instead). No price: no «السعر» and no «الباقي» line and never «0»; paid zero: its line is dropped. Never in the text: cost, line components, profit, the note, the delivery cost you paid, the box, the activity log, any link or internal id; never the word «فاتورة». The builder is pure and receives the allowed fields only, never the sale object.
+4. The remaining — ONE read field on the sale-details response (fils + text), computed in the sale-details read from the standing financial read with no new formula: an undelivered sale = final price − prepayments; a delivered sale = the outstanding of its open debt line (the very figure the balance-line page shows). Null when there is no price, no remaining, or a customer refund is due (or the sale is cancelled).
+
 ## 8. Computed figures (exact formulas)
 
 `f` = selected period (week, month, year, since start). "in f" = postings whose entry `effective_on` ∈ f. Only active entries and their reversals both count (a reversal nets its original to zero).
@@ -1072,6 +1081,35 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | -------------- | ---------------- |
 | a.clear_search | امسح البحث       |
 | l.search_count | عدد النتائج: {n} |
+
+> توسيع مؤرخ (30/12/2026 — أمر المالك 30/12/2026 «تذكير الدين وملخص الطلب على واتساب»، DOC-072): نصوص ورقة الرسالة المشتركة (و1) — من نص الأمر كما هي؛ قوالب الرسالتين وزرّا «ذكّره» و«شارك الملخص» تُضاف مع بنودهما في الجدول نفسه.
+
+| Key                     | Arabic                                                  |
+| ----------------------- | ------------------------------------------------------- |
+| w.message_text          | نص الرسالة                                              |
+| w.open_whatsapp         | افتح واتساب                                             |
+| w.share_other           | مشاركة أخرى                                             |
+| w.copy_text             | انسخ النص                                               |
+| w.copied                | تم النسخ                                                |
+| w.copy_failed           | تعذّر النسخ. حدّد النص وانسخه يدوياً.                   |
+| w.share_failed          | لم تتم المشاركة. يمكنك نسخ النص بدلاً منها.             |
+| w.amounts_hidden_notice | المبالغ مخفية، والرسالة فيها مبالغ.                     |
+| w.show_message          | اعرض الرسالة                                            |
+| w.close                 | إغلاق                                                   |
+| w.remind                | ذكّره                                                   |
+| w.remind_named          | مرحباً {name}،                                          |
+| w.remind_hello          | مرحباً،                                                 |
+| w.remind_with_sale      | تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك. |
+| w.remind_no_sale        | تذكير بالمبلغ الباقي: {due}. شكراً لك.                  |
+| w.share_summary         | شارك الملخص                                             |
+| w.summary_title         | ملخص طلبك من {project}                                  |
+| w.summary_order_no      | رقم الطلب: {no}                                         |
+| w.summary_price         | السعر: {price}                                          |
+| w.summary_paid          | المدفوع: {paid}                                         |
+| w.summary_remaining     | الباقي: {remaining}                                     |
+| w.summary_delivery_time | موعد التسليم: {date}، {time}                            |
+| w.summary_delivery      | موعد التسليم: {date}                                    |
+| w.summary_delivered     | تم التسليم: {date}                                      |
 
 ## 11. Error messages (Arabic, use verbatim)
 

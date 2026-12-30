@@ -9,6 +9,12 @@
  *
  * كل رقم من استجابة الخادم كما هي (صفر حساب)؛ أزرار الحالات توجّه لنماذجها
  * (M5.8/M5.9) وروابطها القانونية.
+ *
+ * و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): إجراء «شارك
+ * الملخص» في قائمة ⋯ لكل طلب غير ملغى — القائمة تظهر حتى لو كان هو
+ * الإجراء الوحيد — يفتح ورقة الرسالة المشتركة بملخص من الحقول المسموحة
+ * وحدها (دالة بناء نقية) وبالباقي نص الخادم الجديد؛ لا إرسال تلقائي ولا
+ * حفظ للنص.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -17,6 +23,8 @@ import { Edit, MoreHorizontal, Plus } from "lucide-react";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { manageFormLink } from "@/components/manage/formLinks";
+import { MessageSheet } from "@/components/manage/MessageSheet";
+import { buildSaleSummary } from "@/application/manage";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import {
   fill,
@@ -30,6 +38,7 @@ import {
   addSaleToTracker,
   classifyManageLoadFailure,
   fetchManageProducts,
+  fetchManageProject,
   fetchSaleDetails,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
@@ -82,6 +91,10 @@ export default function SaleDetailPage() {
   /* #26/#27: فشل التحميل ليس «غير موجود» — رسالة الخطأ مع إعادة المحاولة. */
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  /* و3: نص ملخص الطلب المعروض في الورقة — null = لا ورقة؛ إغلاقها يلغيه.
+   * واسم المشروع لسطر «ملخص طلبك من …» — قراءة ثانوية لا تُسقط الصفحة. */
+  const [summary, setSummary] = useState<string | null>(null);
+  const [projectName, setProjectName] = useState("");
   /* مق2 (27/12/2026): فشل قراءة المنتجات عند «احفظه كمنتج» — رسالة بلا
    * انتقال (التحقق من الاسم نفسه يتعذّر بلا القراءة، فلا فتح للمحرر). */
   const [saveAsProductError, setSaveAsProductError] = useState<string | null>(null);
@@ -116,6 +129,12 @@ export default function SaleDetailPage() {
     if (saleId.length > 0) void load();
     else setMissing(true);
   }, [load, saleId]);
+  useEffect(() => {
+    void fetchManageProject().then(
+      project => setProjectName(project.name),
+      () => setProjectName(""),
+    );
+  }, []);
 
   if (missing) {
     return (
@@ -228,6 +247,8 @@ export default function SaleDetailPage() {
   }
   const primaryActions = actions.filter(action => action.primary);
   const secondaryActions = actions.filter(action => !action.primary);
+  /* و3: «شارك الملخص» لكل طلب غير ملغى — والقائمة تظهر حتى لو كان وحده. */
+  const canShareSummary = status !== "cancelled";
 
   return (
     <div className="micro-manage-page">
@@ -263,8 +284,9 @@ export default function SaleDetailPage() {
         </button>
       </header>
 
-      {/* قائمة ⋯: الإجراءات الثانوية وحدها (الأساسي بشريط الإجراءات). */}
-      {menuOpen && secondaryActions.length > 0 ? (
+      {/* قائمة ⋯: الإجراءات الثانوية (الأساسي بشريط الإجراءات) و«شارك الملخص»
+          (و3) لكل طلب غير ملغى — تظهر حتى لو كان الإجراء الوحيد. */}
+      {menuOpen && (secondaryActions.length > 0 || canShareSummary) ? (
         <div className="micro-manage-rows">
           {secondaryActions.map(action => (
             <button
@@ -276,6 +298,34 @@ export default function SaleDetailPage() {
               <span className="micro-manage-row__title">{t(action.key)}</span>
             </button>
           ))}
+          {canShareSummary ? (
+            <button
+              type="button"
+              className="micro-manage-row"
+              data-testid="manage-sale-share-summary"
+              onClick={() =>
+                setSummary(
+                  buildSaleSummary({
+                    projectName,
+                    orderNo: sale.orderNo,
+                    lines: details.lines.map(line => ({
+                      description: line.description,
+                      quantityMilli: line.quantityMilli,
+                      unitLabel: line.unitLabel,
+                    })),
+                    finalPriceText: sale.finalPriceText,
+                    paidFils: sale.paidFils,
+                    remainingText: sale.remainingText,
+                    deliveredOn: sale.deliveredOn,
+                    plannedDeliveryOn: sale.plannedDeliveryOn,
+                    plannedTimeMinutes: sale.plannedTimeMinutes,
+                  }),
+                )
+              }
+            >
+              <span className="micro-manage-row__title">{t("w.share_summary")}</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -470,6 +520,11 @@ export default function SaleDetailPage() {
             </Button>
           ))}
         </div>
+      ) : null}
+
+      {/* و3: ورقة ملخص الطلب — لا تُفتح إلا بضغط «شارك الملخص» وإغلاقها يلغي التعديل. */}
+      {summary !== null ? (
+        <MessageSheet title={t("w.share_summary")} initialText={summary} onClose={() => setSummary(null)} />
       ) : null}
     </div>
   );

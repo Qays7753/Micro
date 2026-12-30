@@ -89,6 +89,8 @@ function details(
       lastEditOn: null,
       prepaymentFullFils: null,
       prepaymentFullText: null,
+      remainingFils: null,
+      remainingText: null,
       ...saleOverrides,
     },
     boxesCount: 1,

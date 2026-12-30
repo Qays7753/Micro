@@ -1,0 +1,79 @@
+{
+ "id": "WS-270",
+ "title": "أمر المالك 30/12/2026 — «تذكير الدين وملخص الطلب على واتساب» (و1 إلى و3) على feat/whatsapp-share",
+ "status": "IN_REVIEW",
+ "items": [
+  "DOC-072"
+ ],
+ "branch": "feat/whatsapp-share",
+ "base_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+ "areas": [
+  "apps/prototype-web/client/src/components/manage/MessageSheet.tsx",
+  "apps/prototype-web/client/src/components/manage/MessageSheet.dom.test.tsx",
+  "apps/prototype-web/client/src/application/manage/whatsappMessage.ts",
+  "apps/prototype-web/client/src/application/manage/whatsappMessage.test.ts",
+  "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+  "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+  "apps/prototype-web/client/src/lib/moneyVisibility.ts",
+  "apps/prototype-web/client/src/pages/manage/BalanceLinePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/BalanceLinePage.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/SaleDetailPage.dom.test.tsx",
+  "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+  "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/worker/application/manage/saleDetails.ts",
+  "apps/prototype-web/worker/tests/manage.v2.saleDetails.test.ts",
+  "scripts/check-a11y-dialog-surfaces.mjs",
+  "scripts/file-size-ratchet-reanchors.json",
+  "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+  "docs/manage-v2/micro-manage-spec-final.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/system/reports/whatsapp-share.md",
+  "docs/operations/control/items/DOC-072.json",
+  "docs/operations/control/workstreams/WS-270.json"
+ ],
+ "contracts": [
+  "docs/system/orders/whatsapp-share-2026-12-30.md",
+  "docs/manage-v2/micro-manage-spec-final.md"
+ ],
+ "agent": "ZAI — whatsapp-share agent (sole implementer under the owner's order 30/12/2026)",
+ "pr": 500,
+ "started_at": "2026-12-30",
+ "updated_at": "2026-12-30",
+ "next_action": "مراجعة المالك للـPR #500 ثم الدمج؛ VERIFIED بعد اخضرار main فقط.",
+ "notes": [
+  "الفرع feat/whatsapp-share وفيه ملف الأمر؛ دُمج فيه آخر origin/main (200842fb) بmerge قبل البدء.",
+  "الأرقام DOC-071 وWS-269 محجوزة لفروع أخرى (نص الأمر).",
+  "لا إرسال تلقائي ولا قيد مالي ولا رقم زبون؛ نص الرسالة لا يُحفظ على الجهاز ولا على السيرفر.",
+  "بلا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 30/12/2026 (واتساب): أول رقم WS غير محجوز بعد 269 — «تذكير الدين وملخص الطلب» على feat/whatsapp-share مع بند المتابعة DOC-072."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "بدء تنفيذ البنود الثلاثة على الفرع."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "البنود و1–و3 منفّذة والإغلاق كامل وPR #500 مفتوح إلى main — لا دمج من الوكيل؛ VERIFIED بعد الدمج واخضرار main فقط."
+  }
+ ],
+ "migration_baseline": false,
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "evidence": [
+  "docs/system/orders/whatsapp-share-2026-12-30.md",
+  "PR #500 (feat/whatsapp-share ← main) مفتوح 30/12/2026 — و1 db6f934a وو2 06d9e31e وو3 023b9840 والإغلاق d7153731 و8454b6ce.",
+  "التقرير docs/system/reports/whatsapp-share.md — لكل بند ما تغيّر واسم اختباره ونص الرسالتين وحلوله الموثقة وفحوص الإغلاق."
+ ]
+}

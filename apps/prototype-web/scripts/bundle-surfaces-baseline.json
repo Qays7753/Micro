@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "705c5b030d6b394623a500c0a430f5e361be2969",
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الكود النهائي بعد تصحيحات المالك الأربعة (أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» DOC-071/WS-269 — ت1–ت4) عند رأس الكود 705c5b03 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI)، فوق إرساء الدمج الثالث (200842fb): نمو مقصود صغير من التصحيحات — ت1 وت2 في صفحتي «لمين عليك» و«الحركات» وت4 في بوابة الإعدادات (عبارة التأكيد الثابتة وحارسها) — lazy 1352574→1353973 خاماً و410667→411042 gzipNorm، وprecache 2481760→2483159 محلياً و→2483249 ببيئتي الهوية (+90 كما هو)؛ المدخل وعامل الخدمة والأعداد كما كانت (223856/71102 و34438 و181/2/116/237/3)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483159→2491606؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1353973,
-        "lazyGzipNormTotal": 411042,
-        "precacheBytesTotal": 2483159,
-        "swRuntimeRawTotal": 34438
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491606,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 181,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 237,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "705c5b030d6b394623a500c0a430f5e361be2969",
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الكود النهائي بعد تصحيحات المالك الأربعة (أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» DOC-071/WS-269 — ت1–ت4) عند رأس الكود 705c5b03 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI)، فوق إرساء الدمج الثالث (200842fb): نمو مقصود صغير من التصحيحات — ت1 وت2 في صفحتي «لمين عليك» و«الحركات» وت4 في بوابة الإعدادات (عبارة التأكيد الثابتة وحارسها) — lazy 1352574→1353973 خاماً و410667→411042 gzipNorm، وprecache 2481760→2483159 محلياً و→2483249 ببيئتي الهوية (+90 كما هو)؛ المدخل وعامل الخدمة والأعداد كما كانت (223856/71102 و34438 و181/2/116/237/3)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1353973,
-        "lazyGzipNormTotal": 411042,
-        "precacheBytesTotal": 2483249,
-        "swRuntimeRawTotal": 34438
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491696,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 181,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 237,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "705c5b030d6b394623a500c0a430f5e361be2969",
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الكود النهائي بعد تصحيحات المالك الأربعة (أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» DOC-071/WS-269 — ت1–ت4) عند رأس الكود 705c5b03 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI)، فوق إرساء الدمج الثالث (200842fb): نمو مقصود صغير من التصحيحات — ت1 وت2 في صفحتي «لمين عليك» و«الحركات» وت4 في بوابة الإعدادات (عبارة التأكيد الثابتة وحارسها) — lazy 1352574→1353973 خاماً و410667→411042 gzipNorm، وprecache 2481760→2483159 محلياً و→2483249 ببيئتي الهوية (+90 كما هو)؛ المدخل وعامل الخدمة والأعداد كما كانت (223856/71102 و34438 و181/2/116/237/3)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1353973,
-        "lazyGzipNormTotal": 411042,
-        "precacheBytesTotal": 2483249,
-        "swRuntimeRawTotal": 34438
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491696,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 181,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 237,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {

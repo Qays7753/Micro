@@ -25774,6 +25774,139 @@
         "trigger": "قاعدة الإغلاق في الأمر: الإرساءات بلا رفع سقف بمرجع DOC-071",
         "ocRef": "DOC-071"
       }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 744,
+        "band": "WATCH"
+      },
+      "reason": "و3: حقل الباقي في استجابة تفاصيل الطلب (remainingFils وremainingText مع تعليقهما) فوق نمو سابق موثق من أوامر أخرى — القيمة النهائية على الشجرة الحالية. دمج origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق هذا الفرع: القيمة النهائية المقيسة 744 (كانت 740 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: نمو shapes.ts من قيمة الأساس 421 إلى 744 nbLOC",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 510,
+        "band": "WATCH"
+      },
+      "reason": "و3: إجراء «شارك الملخص» في قائمة ⋯ (يظهر لكل طلب غير ملغى) وورقة الرسالة وقراءة اسم المشروع فوق نمو سابق موثق — نمو مقصود من البند؛ لا صعيد شريط.",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: نمو SaleDetailPage.tsx من قيمة الأساس 402 إلى 510 nbLOC",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-03",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 24 قيمة نص جديدة لأمر واتساب (ورقة الرسالة وقالبا التذكير والملخص) — الملف دخل شريط WATCH بذلك؛ صفا الجرد أُضيف للأساس في نفس الـPR. دمج origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق هذا الفرع: القيمة النهائية المقيسة 426 (كانت 418 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: ar.ts يدخل WATCH عند 426 nbLOC — صف جرد جديد في الأساس",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-04",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 24 مفتاحاً جديداً لأمر واتساب — الملف دخل شريط WATCH بذلك؛ صفا الجرد أُضيف للأساس في نفس الـPR. دمج origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق هذا الفرع: القيمة النهائية المقيسة 406 (كانت 401 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: keys.ts يدخل WATCH عند 406 nbLOC — صف جرد جديد في الأساس",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-05",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/application/manage/saleDetails.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 410,
+        "band": "WATCH"
+      },
+      "reason": "و3: حقل الباقي (remainingFils وremainingText) المحسوب من وحدة القراءة المالية القائمة — الملف دخل شريط WATCH بذلك؛ صفا الجرد أُضيف للأساس في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: saleDetails.ts يدخل WATCH عند 410 nbLOC — صف جرد جديد في الأساس",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-30-06",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 615,
+        "band": "WATCH"
+      },
+      "reason": "تصنيف موثق: manage/whatsappMessage.ts أُضيف إلى جسم القراءة في الحارس بتعليقه (قاعدة D-04/R10A-F-019 — الملف الجديد يُصنف في نفس الـPR) فوق نمو سابق موثق من أوامر أخرى. دمج origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق هذا الفرع: القيمة النهائية المقيسة 615 (كانت 608 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: نمو الحارس من قيمة الأساس 557 إلى 615 nbLOC",
+        "ocRef": "DOC-072"
+      }
+    },
+    {
+      "id": "WHATSAPP-SHARE-2026-12-31-07",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/styles/manage.css",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (4ea70727 — PR #499 «البحث داخل الصفحات»): قواعد حقل البحث من main وقواعد ورقة الرسالة من هذا الفرع تجمعت في الملف نفسه فدخل شريط WATCH عند 405 — صف جرد جديد في الأساس.",
+      "authorization": {
+        "ownerReview": "أمر المالك «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072/WS-270) — تنفيذ البنود و1–و3 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: manage.css يدخل WATCH عند 405 nbLOC بعد الدمج — صف جرد جديد في الأساس",
+        "ocRef": "DOC-072"
+      }
     }
   ]
 }

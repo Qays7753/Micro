@@ -1,7 +1,7 @@
 {
   "id": "WS-269",
   "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "items": [
     "DOC-071"
   ],
@@ -43,7 +43,7 @@
   "pr": 499,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "مراجعة الـPR #499 (بعد التصحيحات ت1–ت4) ودمجه ثم التحقق على main.",
+  "next_action": "لا عمل تنفيذي باقٍ — يبقى تثبيت التحقق على main (PR #499).",
   "notes": [
     "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
     "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
@@ -70,10 +70,18 @@
       "changed_at": "2026-12-31",
       "actor": "pr:499",
       "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
     }
   ],
   "migration_baseline": false,
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/499"
-  ]
+    "https://github.com/Qays7753/Micro/pull/499",
+    "https://github.com/Qays7753/Micro/commit/4ea707279e92779e563efd2db611b07bce447040"
+  ],
+  "merge_sha": "4ea707279e92779e563efd2db611b07bce447040"
 }

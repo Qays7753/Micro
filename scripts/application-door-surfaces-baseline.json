@@ -829,6 +829,8 @@
         "SAVE_NOTICE_MS",
         "announceSave",
         "beginSaveNoticeUndo",
+        "buildDebtReminder",
+        "buildSaleSummary",
         "clearSaveNotice",
         "readSaveNotice",
         "resolveSaveNoticeUndo",
