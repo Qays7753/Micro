@@ -8,7 +8,6 @@
   "branch": "feat/save-undo",
   "base_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
   "areas": [
-    "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts",
     "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
     "apps/prototype-web/worker/application/manage/undoShared.ts",
     "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
@@ -16,21 +15,14 @@
     "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
     "apps/prototype-web/client/src/application/manage/index.ts",
     "apps/prototype-web/client/src/application/manage/saveNotice.ts",
-    "apps/prototype-web/client/src/application/manage/api/index.ts",
-    "apps/prototype-web/client/src/application/manage/api/writes.ts",
-    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
-    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
     "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
@@ -45,16 +37,12 @@
     "scripts/check-application-readwrite.mjs",
     "scripts/file-size-ratchet-reanchors.json",
     "scripts/bundle-surfaces-baseline.json",
-    "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md",
-    "docs/manage-v2/TRACKER.md",
-    "docs/system/TRACKER.md",
     "docs/system/reports/save-undo.md",
     "docs/operations/current-state.md",
     "docs/operations/current-state-log.md"
   ],
   "contracts": [
-    "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
   "agent": "ZAI — save-undo agent (sole implementer under the owner's order 30/12/2026)",
@@ -66,7 +54,8 @@
     "الفرع feat/save-undo موجود ومبني على main عند beaeb0b1 — لا فرع آخر.",
     "الرقمان DOC-065 وDOC-066 وDOC-067 وWS-263 وWS-264 وWS-265 محجوزة لفروع أخرى (نص الأمر).",
     "وكيل آخر يعمل على feat/payment-dates ويلمس NowPage.tsx وBalanceLinePage.tsx وحقل التصنيف في OpExpensePage.tsx وMicroRouter.tsx — هنا تُغيَّر أسطر ما بعد نجاح الحفظ وحدها في النماذج.",
-    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A."
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A.",
+    "تضييق مؤرخ (تصحيح المالك 30/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: reviewAnswerUndo.ts (ت1) وapi/index.ts وapi/writes.ts (undoSaleSave) وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج) وOpCollectPage.tsx وOpDeliverPage.tsx وOpExpensePage.tsx (أسطر ما بعد نجاح الحفظ) وmicro-manage-spec-final.md (توسيع §10) وTRACKERs (الإغلاق)."
   ],
   "status_history": [
     {

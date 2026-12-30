@@ -27,7 +27,6 @@
     "الإغلاق: TRACKERs وتقرير docs/system/reports/save-undo.md، ودمج آخر origin/main (merge لا rebase)، وPR واحد إلى main بلا دمج، وCI أخضر على آخر commit"
   ],
   "areas": [
-    "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts",
     "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
     "apps/prototype-web/worker/application/manage/undoShared.ts",
     "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
@@ -35,21 +34,14 @@
     "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
     "apps/prototype-web/client/src/application/manage/index.ts",
     "apps/prototype-web/client/src/application/manage/saveNotice.ts",
-    "apps/prototype-web/client/src/application/manage/api/index.ts",
-    "apps/prototype-web/client/src/application/manage/api/writes.ts",
-    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
-    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
     "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
@@ -64,16 +56,12 @@
     "scripts/check-application-readwrite.mjs",
     "scripts/file-size-ratchet-reanchors.json",
     "scripts/bundle-surfaces-baseline.json",
-    "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md",
-    "docs/manage-v2/TRACKER.md",
-    "docs/system/TRACKER.md",
     "docs/system/reports/save-undo.md",
     "docs/operations/current-state.md",
     "docs/operations/current-state-log.md"
   ],
   "contracts": [
-    "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
   "evidence": [
