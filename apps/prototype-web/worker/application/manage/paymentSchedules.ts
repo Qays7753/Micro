@@ -30,6 +30,7 @@
  */
 import type postgres from "postgres";
 import {
+  scheduleDueDatesThrough,
   validatePaymentScheduleForm,
   type PaymentRepeat,
 } from "../../../../../src/domain/manage/payments.js";
@@ -148,7 +149,18 @@ export async function createPaymentSchedule(
 }
 
 /** تعديل موعد (PS-9): يسري على الدفعات المفتوحة القادمة وحدها — صفوف
- * المفتوحة ذات due_on في المستقبل تأخذ المبلغ الجديد؛ المدفوع لا يتغير. */
+ * المفتوحة ذات due_on في المستقبل تأخذ المبلغ الجديد؛ المدفوع لا يتغير.
+ *
+ * أمر «مواعيد الدفع» 30/12/2026 (د1): تغيّر التاريخ أو التكرار يعالج صفوف
+ * الدفعات داخل المعاملة نفسها حتى لا تظهر الدفعة مرتين بالتاريخ القديم
+ * والجديد ولا يُحسب مبلغها مرتين في «عليك حتى»:
+ *  - الموعد لمرة واحدة: دفعته المفتوحة تنتقل إلى التاريخ الجديد، حتى لو
+ *    فات موعدها — دفعة واحدة مفتوحة لا اثنتان.
+ *  - الشهري: ما فات موعده وبقي مفتوحاً يبقى مفتوحاً بتاريخه ومبلغه (الفائتة
+ *    المشتقّة تثبَّت صفاً — تغيّر الاشتقاق لا يمسها)، وما لم يأتِ بعد يتبع
+ *    التاريخ الجديد: لا يبقى صف مفتوح بالتاريخ القديم.
+ *  - المدفوع والمتخطّى لا يتغيران أبداً. تعديل الاسم أو المبلغ وحده (بلا
+ *    تاريخ ولا تكرار) يعمل كما اليوم — مسار PS-9 وحده. */
 export async function updatePaymentSchedule(
   sql: postgres.Sql,
   input: { projectId: string; scheduleId: unknown; today: string } & Record<string, unknown>,
@@ -162,6 +174,7 @@ export async function updatePaymentSchedule(
     repeat: input.repeat === undefined ? existing.repeat : input.repeat,
     category: input.category === undefined ? existing.category : input.category,
   });
+  const dateOrRepeatChanged = form.firstDueOn !== existing.firstDueOn || form.repeat !== existing.repeat;
   const now = new Date().toISOString();
   await sql.begin(async tx => {
     const updated = await tx`
@@ -170,6 +183,57 @@ export async function updatePaymentSchedule(
       WHERE id = ${scheduleId} AND project_id = ${input.projectId}
       RETURNING id`;
     if (updated.length === 0) throw new PaymentScheduleNotFound();
+
+    if (dateOrRepeatChanged) {
+      /* (١) ما فات موعده من التعريف القديم وبقي مفتوحاً يثبَّت صفاً بمبلغه
+       * القديم — كان مشتقّاً فيُجسَّد قبل أن يتبدل الاشتقاق (ON CONFLICT
+       * يترك المجسَّدة كما هي: المدفوعة مدفوعة والمفتوحة بمبلغها المخزن). */
+      for (const dueOn of scheduleDueDatesThrough(existing.firstDueOn, existing.repeat, input.today)) {
+        if (dueOn >= input.today) continue;
+        await tx`
+          INSERT INTO payment_occurrence (id, schedule_id, project_id, due_on, amount_minor, status)
+          VALUES (${crypto.randomUUID()}, ${scheduleId}, ${input.projectId}, ${dueOn}, ${existing.amountFils}, 'open')
+          ON CONFLICT (schedule_id, due_on) DO NOTHING`;
+      }
+
+      /* (٢) الموعد لمرة واحدة: دفعته المفتوحة تنتقل إلى التاريخ الجديد —
+       * إن وُجد صف هناك (أي حالته) فلا نقل كي لا ينكسر مفتاح التفرد. */
+      if (form.repeat === "none") {
+        const atNewDate = await tx`
+          SELECT id FROM payment_occurrence
+          WHERE schedule_id = ${scheduleId} AND due_on = ${form.firstDueOn} LIMIT 1`;
+        if (atNewDate.length === 0) {
+          const earliest = await tx`
+            SELECT id FROM payment_occurrence
+            WHERE schedule_id = ${scheduleId} AND project_id = ${input.projectId} AND status = 'open'
+            ORDER BY due_on LIMIT 1`;
+          if (earliest.length > 0) {
+            await tx`
+              UPDATE payment_occurrence SET due_on = ${form.firstDueOn} WHERE id = ${earliest[0]!.id}`;
+          }
+        }
+      }
+
+      /* (٣) ما لم يأتِ بعد يتبع التاريخ الجديد: المفتوحة المستقبلية خارج
+       * اشتقاق التعريف الجديد تُحذف (تُشتق من جديد من الموعد) — فلا يبقى
+       * صف مفتوح بالتاريخ القديم؛ المدفوع والمتخطّى لا يُمسّان أبداً. */
+      const futureOpen = (await tx`
+        SELECT id, due_on::text AS due_on FROM payment_occurrence
+        WHERE schedule_id = ${scheduleId} AND project_id = ${input.projectId}
+          AND status = 'open' AND due_on > ${input.today}`) as Array<{
+        id: string;
+        due_on: string;
+      }>;
+      if (futureOpen.length > 0) {
+        const maxDueOn = futureOpen.reduce((max, row) => (row.due_on > max ? row.due_on : max), input.today);
+        const newDerived = new Set(scheduleDueDatesThrough(form.firstDueOn, form.repeat, maxDueOn));
+        for (const row of futureOpen) {
+          if (newDerived.has(row.due_on)) continue;
+          await tx`DELETE FROM payment_occurrence WHERE id = ${row.id}`;
+        }
+      }
+    }
+
     /* PS-9: الدفعات المفتوحة القادمة وحدها — المفتوحة بتاريخ مستقبلي
      * تأخذ المبلغ الجديد؛ المدفوعة والمتخطاة والفات موعدها كما هي. */
     await tx`
