@@ -24919,6 +24919,177 @@
         "trigger": "owner order 30/12/2026 — fix/sale-money-choice-race",
         "ocRef": "DOC-064"
       }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 753,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): إضافة undoSaleSave (عميل ت3) فوق النمو السابق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 366,
+        "band": "NORMAL"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): مكوّن SaveNoticeBar ومنطق «تراجع» وإعادة تركيب main بعد النجاح.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-03",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 909,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة الحفظ (ت2) للتحصيل والسداد قبل الانتقال.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-04",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 473,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة التسليم (ت2) قبل الانتقال.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-05",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+      "from": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 511,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة الحفظ (ت2) للمصروف قبل الانتقال.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-06",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+      "from": {
+        "nbLoc": 410,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة الإيداع والسحب (ت2) قبل الانتقال.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-07",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1108,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسليم نتيجة حفظ البيع (ت2/ت3) بمعرّفات طلبات الحفظ.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-08",
+      "date": "2026-12-30",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 858,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تسجيل باب manage الجديد وتوسيع سطح manage/api بـundoSaleSave.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
+    },
+    {
+      "id": "SAVE-UNDO-2026-12-30-09",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 591,
+        "band": "WATCH"
+      },
+      "reason": "أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع» (DOC-068/WS-266): تصنيف باب manage/index.ts في جسم القراءة بتعليقه الموثق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (docs/system/orders/save-undo-2026-12-30.md) — هذا المدخل ضمن diff الـPR نفسه",
+        "trigger": "قاعدة الإغلاق 2 في الأمر: إرساءات الحجم من الكود النهائي بمرجع DOC-068",
+        "ocRef": "DOC-068"
+      }
     }
   ]
 }

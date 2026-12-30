@@ -49,11 +49,7 @@ import {
   requestHashOfBasis,
   storeReservedResponse,
 } from "./operationHandler.ts";
-import {
-  activeRefsOfOperations,
-  laterToucherExists,
-  operationIdsOfStoredResponse,
-} from "./undoShared.ts";
+import { activeRefsOfOperations, laterToucherExists, operationIdsOfStoredResponse } from "./undoShared.ts";
 
 /** الأنواع المقبولة حصراً للعكس: عمليات جواب المراجعة الأربع + العمليات
  *  المفردة الأربع من ت1. إلغاء الطلب نهائي (OP-CANCEL-SALE) لا تراجع عنه. */

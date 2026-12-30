@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "summary": "بعد الحفظ ترجع الشاشة بلا أي إشارة ولا طريق سريع للرجوع عن خطأ. أمر المالك: رسالة واحدة «تم الحفظ» (ولتسليم «تم التسليم»، ولمصروف أو سداد مربوط بموعد دفع «سُجّل الدفع») مع زر «تراجع» خمس ثوانٍ، لكل النماذج؛ و«تراجع» العمليات المفردة (ت1) بتوسيع UNDOABLE_KINDS في reviewAnswerUndo.ts إلى OP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT؛ و«تراجع» بيع أو طلب كامل (ت3) بملف جديد saleSaveUndo.ts ومسار POST api/manage-v2/sale-save-undo يعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة السيرفر؛ والنصوص والتوثيق (ت4). قرار المالك يلغي عبارة «ما في رسالة نجاح (ولا نص جديد)» في micro-manage-ux-final.md سطر 107 وباقي السطر يبقى.",
   "root_cause": "غياب قناة تغذية راجعة موحدة بعد الحفظ، وغياب فعل واحد يعكس عمليات البيع المحفوظة معاً (undo-delivery وحده يبقي المال دفعة مقدمة).",
   "source": {
@@ -30,14 +30,19 @@
     "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts",
     "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
     "apps/prototype-web/worker/application/manage/undoShared.ts",
+    "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
     "apps/prototype-web/worker/api/manageV2Sales.ts",
     "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
+    "apps/prototype-web/client/src/application/manage/index.ts",
     "apps/prototype-web/client/src/application/manage/saveNotice.ts",
+    "apps/prototype-web/client/src/application/manage/api/index.ts",
     "apps/prototype-web/client/src/application/manage/api/writes.ts",
     "apps/prototype-web/client/src/application/manage/strings/ar.ts",
     "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
     "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
@@ -54,16 +59,26 @@
     "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
     "apps/prototype-web/client/src/pages/manage/AddPriorPage.tsx",
     "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
-    "apps/prototype-web/client/src/styles/manage.css",
+    "apps/prototype-web/client/src/index.css",
+    "scripts/application-door-surfaces-baseline.json",
+    "scripts/check-application-readwrite.mjs",
+    "scripts/file-size-ratchet-reanchors.json",
+    "scripts/bundle-surfaces-baseline.json",
     "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md",
-    "docs/system/reports/save-undo.md"
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/save-undo.md",
+    "docs/operations/current-state.md",
+    "docs/operations/current-state-log.md"
   ],
   "contracts": [
     "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
-  "evidence": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/495"
+  ],
   "dependencies": [],
   "related_items": [
     "DOC-063"
@@ -91,8 +106,14 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "بدء التنفيذ بالترتيب ت1 ← ت2 ← ت3 ← ت4، ولكل بند اختباره وtypecheck وcommit/push."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "pr:495",
+      "reason": "PR #495 إلى main على رأس الفرع بعد الإغلاق الكامل."
     }
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ ت1 (توسيع «تراجع» للعمليات المفردة) باختبار يفشل قبل التغيير."
+  "next_action": "مراجعة الـPR #495 ودمجه ثم التحقق على main."
 }
