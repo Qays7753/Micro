@@ -84,6 +84,15 @@ export default function ActivityPage() {
    * الحقل والنتائج؛ والرد القديم يُتجاهل (رقم طلب متسلسل). */
   const hasLoadedRef = useRef(false);
   const requestSeqRef = useRef(0);
+  /* تصحيح ت2 (31/12/2026): ما الفلاتر التي تطابقها الصفوف المعروضة الآن —
+   * حين تغالف الفلاتر الحالية تكون النتائج متقادمة وطلبٌ جارٍ إليها، فلا
+   * يختفي حقل البحث في تلك الفجوة (بين تنقّل الوصل وبدء الطلب) وإلا تفكّك
+   * الحقل فضاع التركيز ولوحة المفاتيح. */
+  const [loadedWith, setLoadedWith] = useState<{
+    search: string;
+    type: ManageStringKey;
+    period: ManagePeriod;
+  } | null>(null);
   /* #13 (المرحلة 2-ج): حقل البحث حالة محلية بتأخير ~300ms — الكتابة لا
    * تفكك الصفحة ولا ترسل طلباً لكل حرف، والوصل يُستبدل (replace) لا
    * يُضاف، فرجوع المتصفح يخرج من الصفحة بضغطة واحدة. */
@@ -106,6 +115,7 @@ export default function ActivityPage() {
       /* رد قديم وصل متأخراً — لا يغيّر النتائج. */
       if (seq !== requestSeqRef.current) return;
       hasLoadedRef.current = true;
+      setLoadedWith({ search: filters.search, type: filters.type, period: filters.period });
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       setState({ phase: "ready", rows: log.rows, twoBoxes });
     } catch (error) {
@@ -209,6 +219,19 @@ export default function ActivityPage() {
 
   const hasSearch = filters.search.trim().length > 0;
   const emptyText = hasSearch ? "e.empty_search" : "e.empty_activity";
+  /* تصحيح ت2 (31/12/2026): يبقى الحقل ما دام فيه نص، أو كانت النتائج
+   * متقادمة (طلبٌ جارٍ أو تغيير معلّق بعد الوصل — loadedWith يخالف الفلاتر
+   * الحالية)، أو كان فلتر النوع أو الفترة مفعّلاً — ويختفي فقط حين يثبت
+   * أن السجل فارغ بلا بحث ولا فلتر؛ وإلا تفكّك الحقل بعد مسح بحثٍ بلا
+   * نتائج فضاع التركيز ولوحة المفاتيح. */
+  const resultsStale =
+    loadedWith === null ||
+    loadedWith.search !== filters.search ||
+    loadedWith.type !== filters.type ||
+    loadedWith.period !== filters.period;
+  const filterActive = filters.type !== "t.all" || filters.period !== "since_start";
+  const fieldVisible =
+    searchText.length > 0 || hasSearch || resultsStale || filterActive || state.rows.length > 0;
 
   return (
     <div className="micro-manage-page">
@@ -217,9 +240,8 @@ export default function ActivityPage() {
       </header>
 
       {/* 2. البحث (الاسم والملاحظة والبنود ورقم الطلب — ش1) بحقل ش4 المشترك؛
-          ولا يظهر إن كانت الصفحة بلا أي صف وبلا نص بحث قائم (وإلا تعذّر
-          مسح نص بلا نتائج). */}
-      {state.rows.length > 0 || hasSearch ? (
+          وظهوره محسوب فوق (تصحيح ت2). */}
+      {fieldVisible ? (
         <SearchField
           value={searchText}
           onChange={onSearchChange}

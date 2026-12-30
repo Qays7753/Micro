@@ -1087,6 +1087,65 @@ describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «ا
     view.unmount();
   });
 
+  it("تصحيح ت2 (31/12/2026): مسح بحثٍ بلا نتائج والرد متأخر — الحقل نفسه باقٍ بتركيزه، وكتابة نص جديد قبله لا تضيع", async () => {
+    currentPath = "/manage/activity";
+    /* الفتح الأول: صف واحد فيظهر الحقل. */
+    logApi.mockResolvedValueOnce({ rows: [singleRow()] });
+    const view = render(<ActivityPage />);
+    const input = (await screen.findByTestId("manage-activity-search")) as HTMLInputElement;
+    /* بحث بلا نتائج: «لا توجد نتائج» والحقل باقٍ (فيه نص). */
+    logApi.mockResolvedValueOnce({ rows: [] });
+    fireEvent.change(input, { target: { value: "لا شيء البتة" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy());
+    /* المسح والرد المتأخر: طلب ما بعد المسح لا يُحل بعد. */
+    let resolveAfterClear!: (value: { rows: unknown[] }) => void;
+    logApi.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveAfterClear = resolve as typeof resolveAfterClear;
+        }),
+    );
+    const fieldElement = input; /* العنصر نفسه — لا يُفكك إثناء انتظار الرد. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(resolveAfterClear).toBeTruthy());
+    /* الحقل نفسه باقٍ في DOM وعليه التركيز (لوحة المفاتيح لا تسقط). */
+    expect(fieldElement.isConnected).toBe(true);
+    expect(document.activeElement).toBe(fieldElement);
+    expect((fieldElement as HTMLInputElement).value).toBe("");
+    /* كتابة نص جديد قبل وصول الرد: الحقل يحمله ولا يُفكك ولا يضيع. */
+    fireEvent.change(fieldElement, { target: { value: "غاز" } });
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("غاز");
+    expect(screen.getByTestId("manage-activity-search")).toBe(fieldElement);
+    /* وصل الرد: صفوف موجودة فالحقل باقٍ بقيمته. */
+    resolveAfterClear({ rows: [singleRow()] });
+    await waitFor(() =>
+      expect(screen.getAllByText((_, element) => (element?.textContent ?? "").includes("غاز")).length).toBeGreaterThan(0),
+    );
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("غاز");
+    view.unmount();
+  });
+
+  it("تصحيح ت2 (31/12/2026): الحقل يظهر مع فلتر النوع أو الفترة حتى لو كانت النتائج فارغة، ويختفي فقط بإثبات السجل فارغاً بلا بحث ولا فلتر", async () => {
+    currentPath = "/manage/activity?type=op.expense";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    /* فلتر النوع مفعّل من الوصل: الحقل ظاهر رغم الفراغ. */
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    /* رابط بلا فلتر ولا بحث ونتائج فارغة: الحقل مخفي. */
+    currentPath = "/manage/activity";
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.queryByTestId("manage-activity-search")).toBeNull());
+    /* فلتر الفترة (غير الافتراضي «منذ البداية») كذلك يبقي الحقل. */
+    currentPath = "/manage/activity?period=week";
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    view.unmount();
+  });
+
   it("ش4: زر «امسح البحث» يمسح الحقل ويخرج البحث من الوصل، وrole=status يعلن عدد نتائج الخادم، والحقل type=search", async () => {
     currentPath = "/manage/activity";
     logApi.mockResolvedValue({ rows: [singleRow()] });
