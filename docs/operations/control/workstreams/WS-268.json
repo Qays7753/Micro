@@ -42,7 +42,7 @@
   ],
   "contracts": [],
   "agent": "ZAI — server-batch agent (sole implementer under the owner's order 30/12/2026)",
-  "pr": null,
+  "pr": 498,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
   "next_action": "مراجعة الـPR ودمجه ثم التحقق على main.",
@@ -72,5 +72,8 @@
       "reason": "اكتمل أمر دفعة السيرفر (س1–س8) على feat/server-batch مع الإغلاق (التقرير وإرساءات الحجم وأسطح الأبواب والحزمة والغولدن وكل الفحوص خضراء) — يُفتح PR واحد إلى main."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/498"
+  ]
 }
