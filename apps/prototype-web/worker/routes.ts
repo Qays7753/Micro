@@ -16,6 +16,7 @@ import {
   sessionInfo,
   signOut,
   signOutAll,
+  signOutOthers,
 } from "./api/auth.ts";
 import { readMedia, removeMedia, uploadMedia } from "./api/media.ts";
 import {
@@ -181,6 +182,12 @@ export function buildRouter(): ApiRouter {
   router.post(
     "api/auth/signout-all",
     command("signout-all", async ctx => signOutAll(ctx.env.DB, ctx)),
+  );
+  // أمر دفعة السيرفر 30/12/2026 (س2): «أخرج الأجهزة الأخرى كلها» — نفس
+  // حماية signout-all، ويُبقي الهاتف الحالي داخلاً.
+  router.post(
+    "api/auth/signout-others",
+    command("signout-others", async ctx => signOutOthers(ctx.env.DB, ctx)),
   );
   // Post-Group 6 Wave 3 (G09 د-6 — القرار النهائي): Web Push أفضل جهد —
   // تسجيل اشتراك الجهاز وإلغاؤه فقط؛ لا مزود مهيأ ولا ضمان وصول أبدًا

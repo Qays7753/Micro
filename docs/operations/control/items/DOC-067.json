@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order)",
-  "status": "IN_PROGRESS",
+  "status": "VERIFIED",
   "summary": "د1 إصلاح تعديل التاريخ/التكرار (الدفعة القديمة تنتقل أو تثبَّت)، ود2 شاشة /manage/payment-dates من القراءة القائمة بمجموعاتها وحالاتها، ود3 إضافة موعد وتفاصيله، ود4 «دفعت» واقتراح الموعد PS-11، ود5 المداخل (زرّا البطاقة، ويحتاجك، وتاريخ الدين)، ود6 ربح الشهر في الرئيسية.",
   "root_cause": "",
   "source": {
@@ -48,7 +48,11 @@
   "contracts": [
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
-  "evidence": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/496",
+    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+    "https://github.com/Qays7753/Micro/actions/runs/52820880406"
+  ],
   "dependencies": [],
   "related_items": [
     "DOC-063"
@@ -65,7 +69,7 @@
     "operations-control"
   ],
   "updated_at": "2026-12-30",
-  "next_action": "د2 الشاشة ثم د3–د6 ثم الإغلاق والـPR.",
+  "next_action": "منجز — PR #496 دُمج (15a6edbe) وثُبت على main.",
   "status_history": [
     {
       "status": "CLAIMED",
@@ -78,7 +82,27 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "د1 منفذة ومرفوعة على feat/payment-dates؛ المتابعة د2."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "pr:496",
+      "reason": "PR #496 إلى main على رأس الفرع بعد الإغلاق."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch CI)",
+      "reason": "PR #496 دُمج في main بـ15a6edbe والحالة كانت IN_REVIEW فتوقفت خطوة PR metadata في CI — تسوية موثقة بالانتقال القانوني (قاعدة الإغلاق 2 في أمر server-batch: إن بقيت IN_REVIEW على main فسوّها بالانتقال القانوني)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 15a6edbe (run 52820880406) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+  "verified_on_main_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
 }

@@ -35,8 +35,17 @@ beforeAll(async () => {
   const db = await rawDb(worker);
   await db
     .prepare(
+      /* أمر دفعة السيرفر 30/12/2026 (س3 — SYS-07): «الأكثر تواصلاً» صار بعدد
+       * الأشخاص (COUNT(DISTINCT identity_id)) لا بعدد الأحداث، فالحدث في
+       * هذا الاختبار صار لكل حدث هوية خاصة به (idt_ev_0…) ليبقى تثبيت
+       * ترتيب «عدد الأحداث» القائم صحيحاً كما كان — والسلوك الجديد يُثبت
+       * في market.mostContactedPeople.test.ts بلا خلط. */
       "INSERT INTO network_identity (id, google_sub, email, display_name, created_at, last_seen_at) VALUES " +
-        "('idt_1','gs_1','a@b.c','مؤسسة الخالد',1,1), ('idt_2','gs_2','d@e.f','شركة الشرق',1,1)",
+        "('idt_1','gs_1','a@b.c','مؤسسة الخالد',1,1), ('idt_2','gs_2','d@e.f','شركة الشرق',1,1), " +
+        Array.from(
+          { length: 16 },
+          (_, index) => `('idt_ev_${index}','gs_ev_${index}','ev${index}@b.c','حدث ${index}',1,1)`,
+        ).join(", "),
     )
     .run();
   await db
@@ -337,12 +346,13 @@ beforeAll(async () => {
     ["lst_h", now - 33 * DAY],
     ["lst_h", now - 34 * DAY],
   ];
-  for (const [listingId, createdAt] of events) {
+  for (const [index, [listingId, createdAt]] of events.entries()) {
+    /* كل حدث بهوية خاصة (انظر الملاحظة أعلاه — تثبيت عدد الأحداث). */
     await db
       .prepare(
-        "INSERT INTO mk_contact_event (identity_id, listing_id, channel, created_at) VALUES ('idt_2', ?, 'call', ?)",
+        "INSERT INTO mk_contact_event (identity_id, listing_id, channel, created_at) VALUES (?, ?, 'call', ?)",
       )
-      .bind(listingId, createdAt)
+      .bind(`idt_ev_${index}`, listingId, createdAt)
       .run();
   }
 }, 60_000);

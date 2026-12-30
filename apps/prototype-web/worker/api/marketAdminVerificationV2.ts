@@ -24,6 +24,7 @@ import {
 } from "../domain/marketAdminVerification.ts";
 import { pushMarketNoticeAfterInsert } from "../application/market/noticePush.ts";
 import { db, pathId, readBody } from "./marketAdminShared.ts";
+import { documentSigningKey } from "../domain/docSigningKey.ts";
 
 /** GET /verification — قائمة التوثيق (قيد المراجعة أولاً). */
 export async function adminMarketVerification(
@@ -40,7 +41,15 @@ export async function adminMarketVerificationDetail(
   auth: AuthenticatedContext,
 ): Promise<Response> {
   requireAdmin(auth);
-  return jsonResponse(await adminVerificationDetail(db(ctx), pathId(ctx, "vendorId"), nowMs()));
+  return jsonResponse(
+    await adminVerificationDetail(
+      db(ctx),
+      pathId(ctx, "vendorId"),
+      nowMs(),
+      /* س4 (SYS-08): مفتاح التوقيع المستقل إن وُجد — لا قيمة تُطبع. */
+      documentSigningKey(ctx.env),
+    ),
+  );
 }
 
 /**
@@ -56,7 +65,7 @@ export async function adminMarketVerificationDocument(
   const mediaId = pathId(ctx, "mediaId");
   const exp = Number(ctx.url.searchParams.get("exp") ?? "");
   const sig = ctx.url.searchParams.get("sig") ?? "";
-  const valid = await verifyDocumentLink(db(ctx), mediaId, exp, sig, nowMs());
+  const valid = await verifyDocumentLink(db(ctx), mediaId, exp, sig, nowMs(), documentSigningKey(ctx.env));
   if (!valid) throw new HttpError(404, "not_found");
   const media = await findMedia(db(ctx), mediaId);
   if (media === null) throw new HttpError(404, "not_found");

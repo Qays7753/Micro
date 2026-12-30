@@ -156,6 +156,32 @@ export async function fetchSecurityLog(signal?: AbortSignal): Promise<SecurityLo
 }
 
 /**
+ * أمر دفعة السيرفر 30/12/2026 — س2: «أخرج الأجهزة الأخرى كلها» — إبطال
+ * خادمي لكل جلسات الحساب **إلا الحالية** (الهاتف الحالي يبقى داخلاً)،
+ * وحذف اشتراكات الإشعارات إلا عنوان هذا الهاتف إن وُجد فيُرسل مع الطلب.
+ * بلا عنوان (أو تعذّر قراءته) تُحذف الاشتراكات كلها ثم يُعيد هذا الهاتف
+ * تسجيل اشتراكه إن كان الإشعار مفعّلاً (محاولة أفضل جهد — لا يُدّعى وصول).
+ */
+export async function signOutOtherDevices(): Promise<number> {
+  /* عنوان اشتراك هذا الهاتف — يُقرأ قبل النداء ليبقاه الخادم. */
+  const subscription = await currentDevicePushSubscription();
+  const pushEndpoint = subscription?.endpoint ?? null;
+  const body = await apiFetch<{ ok: boolean; revoked: number }>("/api/auth/signout-others", {
+    method: "POST",
+    body: JSON.stringify(pushEndpoint === null ? {} : { pushEndpoint }),
+  });
+  /* بلا عنوان مُرسل: الخادم حذف الاشتراكات كلها — يُعاد تسجيل اشتراك هذا
+   * الهاتف إن كان الإشعار مفعّلاً (المتصفح احتفظ باشتراكه المحلي). */
+  if (pushEndpoint === null && subscription !== null) {
+    await registerPushSubscription({
+      endpoint: subscription.endpoint,
+      keys: subscription.keys,
+    }).catch(() => undefined);
+  }
+  return body.revoked;
+}
+
+/**
  * «تسجيل الخروج من كل الأجهزة» — إبطال خادمي لكل جلسات الحساب بما فيها
  * الحالية؛ بعد النجاح يعاد تحميل حالة الجلسة (غير مسجل).
  */
@@ -233,13 +259,19 @@ export function startGoogleSignIn(returnTo: string): void {
  */
 async function currentDevicePushSubscription(): Promise<{
   endpoint: string;
+  keys: Record<string, unknown>;
   unsubscribe: () => Promise<boolean>;
 } | null> {
   const serviceWorker = (globalThis as { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
   try {
     const registration = (await serviceWorker?.getRegistration?.()) ?? undefined;
     const subscription = (await registration?.pushManager?.getSubscription?.()) as
-      { endpoint?: unknown; unsubscribe?: () => Promise<boolean> } | undefined;
+      | {
+          endpoint?: unknown;
+          unsubscribe?: () => Promise<boolean>;
+          toJSON?: () => { keys?: Record<string, unknown> };
+        }
+      | undefined;
     if (
       subscription === undefined ||
       typeof subscription.endpoint !== "string" ||
@@ -247,7 +279,11 @@ async function currentDevicePushSubscription(): Promise<{
     ) {
       return null;
     }
-    return subscription as { endpoint: string; unsubscribe: () => Promise<boolean> };
+    return {
+      endpoint: subscription.endpoint,
+      keys: subscription.toJSON?.().keys ?? {},
+      unsubscribe: subscription.unsubscribe.bind(subscription),
+    };
   } catch {
     return null;
   }

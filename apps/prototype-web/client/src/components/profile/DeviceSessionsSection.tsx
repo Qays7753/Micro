@@ -21,6 +21,7 @@ import {
   fetchDeviceSessions,
   revokeDeviceSession,
   signOutAllDevices,
+  signOutOtherDevices,
   type DeviceSession,
 } from "@/application/network";
 import {
@@ -82,6 +83,21 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       setError(
         cause instanceof ApiError ? cause.message : "تعذر تسجيل الخروج من الأجهزة الآن — أعد المحاولة.",
       );
+    }
+  }
+
+  /* أمر دفعة السيرفر 30/12/2026 (س2): «أخرج الأجهزة الأخرى كلها» — يُبقي
+   * هذا الهاتف داخلاً (الكوكي لا يتغير)، ثم يُعاد قراءة القائمة. */
+  async function revokeOthers(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      await signOutOtherDevices();
+      setBusy(false);
+      await load();
+    } catch (cause) {
+      setBusy(false);
+      setError(cause instanceof ApiError ? cause.message : "تعذر إخراج الأجهزة الأخرى الآن — أعد المحاولة.");
     }
   }
 
@@ -161,6 +177,11 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
           </ul>
           {state.sessions.length > 0 ? (
             <div className="micro-form-actions">
+              {state.sessions.some(session => !session.current) ? (
+                <Button action="secondary" disabled={busy} onClick={() => void revokeOthers()}>
+                  {t("pf.sessions.signout_others")}
+                </Button>
+              ) : null}
               <Button action="secondary" disabled={busy} onClick={() => void revokeAll()}>
                 {busy ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج من كل الأجهزة"}
               </Button>
