@@ -35,6 +35,7 @@ import { planOwnerWithdrawal } from "../../../../src/domain/manage/operations/ow
 import { planTransfer } from "../../../../src/domain/manage/operations/transfer.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 import { readSaleRows } from "../application/manage/saleRows.js";
+import { MANAGE_STRINGS_AR } from "../../client/src/application/manage/strings/index.js";
 import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.js";
 import { saleSaveUndo } from "../application/manage/saleSaveUndo.js";
 import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.js";
@@ -771,7 +772,7 @@ describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
         saleId,
         requestIds: [requestId],
       }),
-    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    ).rejects.toThrowError("E-UNDO-ANSWER-INVALID");
     expect(await moneyOf(ctx)).toEqual(before);
   });
 
@@ -804,7 +805,7 @@ describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
         saleId,
         requestIds: [requestId],
       }),
-    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    ).rejects.toThrowError("E-UNDO-ANSWER-INVALID");
     expect(await moneyOf(ctx)).toEqual(before);
   });
 
@@ -824,8 +825,33 @@ describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
         requestIds: [requestId],
         nowMs: Date.now() + 61_000,
       }),
-    ).rejects.toThrowError("E-UNDO-SALE-EXPIRED");
+    ).rejects.toThrowError("E-UNDO-ANSWER-EXPIRED");
     expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("رفض «تراجع» عن بيع يعرض نصاً عربياً من الكتالوج (رمزه من نصوص §11)", async () => {
+    const ctx = await newProject();
+    const requestId = `su3-sd11-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId,
+      collectFils: 500_000,
+      customerName: "أبو أحمد",
+    });
+    let code: unknown;
+    try {
+      await undoSaleSaveCall(ctx, {
+        requestId: `su3-u15-${crypto.randomUUID()}`,
+        saleId: saleIdOfSaved(saved),
+        requestIds: [requestId],
+        nowMs: Date.now() + 61_000,
+      });
+    } catch (error) {
+      code = (error as { code?: unknown }).code;
+    }
+    /* رمز الرفض مفتاح كتالوج له نص عربي — فالشاشة تعرض نصاً عربياً لا رمزاً. */
+    expect(typeof code).toBe("string");
+    expect(Object.keys(MANAGE_STRINGS_AR)).toContain(code);
+    expect(MANAGE_STRINGS_AR[code as keyof typeof MANAGE_STRINGS_AR]).toMatch(/[\u0600-\u06FF]/);
   });
 
   it("بيع عُدّل بعد حفظه (تعديل الحقول بلا عملية): رفض ولا يتغير شيء", async () => {
@@ -846,7 +872,7 @@ describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
         saleId,
         requestIds: [requestId],
       }),
-    ).rejects.toThrowError("E-UNDO-SALE-INVALID");
+    ).rejects.toThrowError("E-UNDO-ANSWER-INVALID");
     expect(await moneyOf(ctx)).toEqual(before);
   });
 

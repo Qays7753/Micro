@@ -17,7 +17,10 @@
  * بساعة السيرفر، ولا عملية أحدث لمست البيع أو الدين (فحص التماس
  * المشترك)، ولم يُعدَّل البيع بعد حفظه (updated_at بعد آخر عملية حفظ
  * بهامش ثانية واحدة لفارق ساعة قاعدة البيانات عن ساعة العامل). غير ذلك
- * يُرفض ولا يتغير شيء (رفضُه يرجع المعاملة كلها بما فيها الحجز).
+ * يُرفض ولا يتغير شيء (رفضُه يرجع المعاملة كلها بما فيها الحجز). رموز الرفض
+ * هي رموز «تراجع» جواب المراجعة القائمة نفسها (E-UNDO-ANSWER-EXPIRED /
+ * BLOCKED / INVALID) — نصوصها العربية في الكتالوج مناسبة لهذا الفعل، فلا
+ * رمز جديد بلا نص.
  *
  * ترتيب العكس (نص الأمر — والترتيب جوهري): التحصيل والشطب وتكلفة التوصيل
  * أولاً (planCancelOperation) حتى لا يجد undoDelivery تحصيلات فعّالة
@@ -103,12 +106,12 @@ interface LoadedOperation {
 /** المدخلات المتحققة: معرّفات طلبات حفظ فريدة غير فارغة. */
 function validatedRequestIds(input: SaleSaveUndoInput): string[] {
   if (!Array.isArray(input.requestIds) || input.requestIds.length === 0) {
-    reject("E-UNDO-SALE-INVALID");
+    reject("E-UNDO-ANSWER-INVALID");
   }
   const seen = new Set<string>();
   for (const id of input.requestIds) {
-    if (typeof id !== "string" || id.length === 0) reject("E-UNDO-SALE-INVALID");
-    if (seen.has(id)) reject("E-UNDO-SALE-INVALID");
+    if (typeof id !== "string" || id.length === 0) reject("E-UNDO-ANSWER-INVALID");
+    if (seen.has(id)) reject("E-UNDO-ANSWER-INVALID");
     seen.add(id);
   }
   return [...seen];
@@ -122,7 +125,7 @@ export async function saleSaveUndo(
 ): Promise<SaleSaveUndoOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف. */
   const ctx = requireContext(input);
-  if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-UNDO-SALE-INVALID");
+  if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-UNDO-ANSWER-INVALID");
   const saleId = input.saleId;
   const requestIds = validatedRequestIds(input);
   const nowMs = typeof input.nowMs === "number" && Number.isSafeInteger(input.nowMs) ? input.nowMs : 0;
@@ -164,7 +167,7 @@ export async function saleSaveUndo(
     const sale = saleRows[0];
     if (sale === undefined) throw new SaleNotFound();
     /* بيع ملغٍ لا يُتراجع عنه مرتين (الإلغاء من السجل قائم وخارج الأمر). */
-    if (sale.cancelled_on !== null) reject("E-UNDO-SALE-INVALID");
+    if (sale.cancelled_on !== null) reject("E-UNDO-ANSWER-INVALID");
 
     /* ١. كل العمليات الفعّالة على البيع — أنواعها من أنواع الحفظ حصراً. */
     const loaded = (await tx`
@@ -177,9 +180,9 @@ export async function saleSaveUndo(
       balance_line_id: string | null;
       created_at: string | number | Date;
     }>;
-    if (loaded.length === 0) reject("E-UNDO-SALE-INVALID");
+    if (loaded.length === 0) reject("E-UNDO-ANSWER-INVALID");
     for (const op of loaded) {
-      if (!UNDOABLE_KINDS.includes(String(op.kind))) reject("E-UNDO-SALE-INVALID");
+      if (!UNDOABLE_KINDS.includes(String(op.kind))) reject("E-UNDO-ANSWER-INVALID");
     }
     const setOperations: LoadedOperation[] = loaded.map(op => ({
       operationId: String(op.id),
@@ -195,7 +198,7 @@ export async function saleSaveUndo(
       Number.POSITIVE_INFINITY,
     );
     const maxCreatedAtMs = setOperations.reduce((max, op) => Math.max(max, op.createdAtMs), 0);
-    if (nowMs !== 0 && nowMs - minCreatedAtMs > WINDOW_MS) reject("E-UNDO-SALE-EXPIRED");
+    if (nowMs !== 0 && nowMs - minCreatedAtMs > WINDOW_MS) reject("E-UNDO-ANSWER-EXPIRED");
 
     /* ٣. من الحفظ نفسه: كل عملية من حجوزات معرّفات الطلبات التي أرسلتها
      * الشاشة (جسم الرد المخزون يحمل معرّفات العمليات). */
@@ -209,11 +212,11 @@ export async function saleSaveUndo(
     for (const stored of reservations) {
       for (const id of operationIdsOfStoredResponse(stored.response_body)) fromSave.add(id);
     }
-    if (!operationIds.every(id => fromSave.has(id))) reject("E-UNDO-SALE-INVALID");
+    if (!operationIds.every(id => fromSave.has(id))) reject("E-UNDO-ANSWER-INVALID");
 
     /* ٤. لم يُعدَّل البيع بعد حفظه (تعديل الحقول بلا عملية — R-17). */
     if (epochMsOf(sale.updated_at) > maxCreatedAtMs + EDIT_TOLERANCE_MS) {
-      reject("E-UNDO-SALE-INVALID");
+      reject("E-UNDO-ANSWER-INVALID");
     }
 
     /* ٥. لا حركة أحدث لمست البيع أو الدين أو الدفعة بعده (الفحص المشترك). */
@@ -228,7 +231,7 @@ export async function saleSaveUndo(
       lineIds,
       refs: await activeRefsOfOperations(tx, ctx.projectId, operationIds),
     });
-    if (touched) reject("E-UNDO-SALE-BLOCKED");
+    if (touched) reject("E-UNDO-ANSWER-BLOCKED");
 
     /* ٦. العكس بالترتيب الجوهري: التحصيل والشطب وتكلفة التوصيل أولاً
      * (فلا يبقى تحصيل فعّال فيترك undoDelivery ماله دفعة مقدمة)، ثم
