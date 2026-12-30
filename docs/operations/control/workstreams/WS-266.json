@@ -1,7 +1,7 @@
 {
   "id": "WS-266",
   "title": "أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-068"
   ],
@@ -49,7 +49,7 @@
   "pr": 495,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "مراجعة الـPR #495 ودمجه ثم التحقق على main.",
+  "next_action": "منجز — دُمج وثُبت على main.",
   "notes": [
     "الفرع feat/save-undo موجود ومبني على main عند beaeb0b1 — لا فرع آخر.",
     "الرقمان DOC-065 وDOC-066 وDOC-067 وWS-263 وWS-264 وWS-265 محجوزة لفروع أخرى (نص الأمر).",
@@ -75,10 +75,25 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتمل أمر «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo مع الإغلاق (TRACKERs والتقرير ودمج origin/main beaeb0b1 وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات) — PR #495 إلى main مفتوح بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #495 دُمج في main بـaffa79e2 والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (أمر server-batch: الإغلاق 2)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه affa79e2 (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/495"
-  ]
+    "https://github.com/Qays7753/Micro/pull/495",
+    "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a"
+  ],
+  "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
 }

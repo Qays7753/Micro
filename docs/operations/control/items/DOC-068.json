@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "بعد الحفظ ترجع الشاشة بلا أي إشارة ولا طريق سريع للرجوع عن خطأ. أمر المالك: رسالة واحدة «تم الحفظ» (ولتسليم «تم التسليم»، ولمصروف أو سداد مربوط بموعد دفع «سُجّل الدفع») مع زر «تراجع» خمس ثوانٍ، لكل النماذج؛ و«تراجع» العمليات المفردة (ت1) بتوسيع UNDOABLE_KINDS في reviewAnswerUndo.ts إلى OP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT؛ و«تراجع» بيع أو طلب كامل (ت3) بملف جديد saleSaveUndo.ts ومسار POST api/manage-v2/sale-save-undo يعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة السيرفر؛ والنصوص والتوثيق (ت4). قرار المالك يلغي عبارة «ما في رسالة نجاح (ولا نص جديد)» في micro-manage-ux-final.md سطر 107 وباقي السطر يبقى.",
   "root_cause": "غياب قناة تغذية راجعة موحدة بعد الحفظ، وغياب فعل واحد يعكس عمليات البيع المحفوظة معاً (undo-delivery وحده يبقي المال دفعة مقدمة).",
   "source": {
@@ -65,7 +65,8 @@
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/495"
+    "https://github.com/Qays7753/Micro/pull/495",
+    "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a"
   ],
   "dependencies": [],
   "related_items": [
@@ -100,8 +101,22 @@
       "changed_at": "2026-12-30",
       "actor": "pr:495",
       "reason": "PR #495 إلى main على رأس الفرع بعد الإغلاق الكامل."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #495 دُمج في main بـaffa79e2 والبند كان IN_REVIEW — تسوية موثقة بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه affa79e2 (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR #495 ودمجه ثم التحقق على main."
+  "next_action": "منجز — دُمج وثُبت على main.",
+  "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
 }

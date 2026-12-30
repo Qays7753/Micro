@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/notifications-center-2026-12-29.md بالترتيب ش1←ش5: قراءة واحدة من السيرفر تجمع mk_notification وnetwork_notification بترقيم المؤشر والعدّين من دالة واحدة (ش1)؛ «مقروء» في مصدره بنوعيه items وupTo داخل معاملة واحدة وحساب الإدارة بقواعده (ش2)؛ نص عربي لكل إشعار بربط الأنواع التسعة بمفاتيح الكتالوج والجملتين البديلتين للحمولة الناقصة (ش3)؛ الصفحة والجرس يقرآن من المركز وحده بالتجميع اليومي و«علّم الكل» بـupTo والعدّ الفوري للجرس (ش4)؛ الروابط القديمة /market/notifications و/v2/notifications إحالتان إلى /notifications بـreplace بلا بوابة مفتاح التوصيل مع إصلاح مقارنة sw-push (ش5). بند المتابعة DOC-065 وWS-263 — الأرقام 063 و064 و261 و262 محجوزة لفرعين آخرين.",
   "root_cause": "مصدر الإشعارات جدولان يقرؤهما نداءان منفصلان تعطّل أحدهما فتسقط الصفحة، وتسعة أنواع بلا نص عربي مربوط في العارض، وعدّاد الجرس يبحث عن نوع غير مرسل ولا يتحدث عند القراءة — كما موثق في الوضع اليوم للأمر.",
   "source": {
@@ -43,8 +43,8 @@
     "docs/market/spec/micro-market-ux-spec-v1.md"
   ],
   "evidence": [
-    "docs/system/orders/notifications-center-2026-12-29.md",
-    "docs/system/reports/notifications-center.md"
+    "https://github.com/Qays7753/Micro/pull/493",
+    "https://github.com/Qays7753/Micro/commit/e8ec7cae110d945020fdff2d416ea73049a48dbd"
   ],
   "dependencies": [],
   "related_items": [
@@ -82,8 +82,22 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "البنود ش1..ش5 منفذة بالفحوص الكاملة خضراء محلياً والتقرير موثق — بانتظار مراجعة الـPR والدمج ثم التحقق على main."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #493 دُمج في main بـe8ec7cae والبند كان IN_REVIEW — تسوية موثقة بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه e8ec7cae (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR الواحد إلى main ثم الدمج والتحقق على main — لا دمج من الوكيل."
+  "next_action": "منجز — دُمج وثُبت على main.",
+  "merge_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
+  "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd"
 }
