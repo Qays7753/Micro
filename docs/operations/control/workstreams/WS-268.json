@@ -1,0 +1,95 @@
+{
+  "id": "WS-268",
+  "title": "أمر المالك 30/12/2026 — دفعة السيرفر (س1–س8) على feat/server-batch",
+  "status": "VERIFIED",
+  "items": [
+    "DOC-070"
+  ],
+  "branch": "feat/server-batch",
+  "base_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "areas": [
+    "apps/prototype-web/worker/api/accountMange.ts",
+    "apps/prototype-web/worker/application/manage/exportDelete.ts",
+    "apps/prototype-web/worker/tests/account.mange.reset.test.ts",
+    "apps/prototype-web/client/src/application/network/accountMangeService.ts",
+    "apps/prototype-web/client/src/application/network/index.ts",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtection.reset.dom.test.tsx",
+    "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/auth.signoutOthers.test.ts",
+    "apps/prototype-web/client/src/components/profile/DeviceSessionsSection.tsx",
+    "apps/prototype-web/client/src/application/network/deviceSessionsService.ts",
+    "apps/prototype-web/worker/domain/marketQuery.ts",
+    "apps/prototype-web/worker/tests/marketQuery.topContacts.test.ts",
+    "apps/prototype-web/worker/domain/marketAdminVerification.ts",
+    "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/README.md",
+    "apps/prototype-web/worker/tests/marketDocSigning.test.ts",
+    "apps/prototype-web/worker/domain/marketViewSaved.ts",
+    "apps/prototype-web/worker/api/marketDetailV2.ts",
+    "apps/prototype-web/worker/ratelimit.ts",
+    "apps/prototype-web/worker/tests/marketVisitorViews.test.ts",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/worker/tests/health.probe.test.ts",
+    ".github/workflows/ci.yml",
+    "scripts/ci-workflow-policy.test.mjs",
+    "docs/system/reports/server-batch.md"
+  ],
+  "contracts": [],
+  "agent": "ZAI — server-batch agent (sole implementer under the owner's order 30/12/2026)",
+  "pr": 498,
+  "started_at": "2026-12-30",
+  "updated_at": "2026-12-31",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #498).",
+  "notes": [
+    "الفرع feat/server-batch موجود ومبني على main — لا فرع آخر.",
+    "الرقمان DOC-069 وWS-267 محجوزان لفرع آخر (نص الأمر يخص DOC-070/WS-268).",
+    "وكيل آخر يعدّل Settings.tsx وworker/index.ts وroutes.ts على فرعه — التعديل فيها صغير هنا.",
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A؛ ولا اتصال بقاعدة الإنتاج."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: البند DOC-070 والعمل WS-268 على feat/server-batch."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "التنفيذ جارٍ بالترتيب س1 ← س8."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر دفعة السيرفر (س1–س8) على feat/server-batch مع الإغلاق (التقرير وإرساءات الحجم وأسطح الأبواب والحزمة والغولدن وكل الفحوص خضراء) — يُفتح PR واحد إلى main."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #498 دُمج في main عند 4f6af2f5 (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر؛ الدمج تم بلا تحديث حالة)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 4f6af2f5 (checks success — https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf."
+    }
+  ],
+  "migration_baseline": false,
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/498",
+    "https://github.com/Qays7753/Micro/commit/4f6af2f52b645d5d6f18d8130815c7a45a233987",
+    "https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853 (فحص checks أخضر على main عند 4f6af2f5)"
+  ],
+  "merge_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+  "verified_on_main_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987"
+}

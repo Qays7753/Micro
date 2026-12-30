@@ -20,6 +20,7 @@ const serviceMocks = vi.hoisted(() => ({
   fetchDeviceSessions: vi.fn(),
   revokeDeviceSession: vi.fn(),
   signOutAllDevices: vi.fn(),
+  signOutOtherDevices: vi.fn(),
   fetchSecurityLog: vi.fn(),
 }));
 
@@ -31,6 +32,7 @@ vi.mock("@/application/network", async importOriginal => {
     fetchDeviceSessions: serviceMocks.fetchDeviceSessions,
     revokeDeviceSession: serviceMocks.revokeDeviceSession,
     signOutAllDevices: serviceMocks.signOutAllDevices,
+    signOutOtherDevices: serviceMocks.signOutOtherDevices,
     fetchSecurityLog: serviceMocks.fetchSecurityLog,
   };
 });
@@ -41,6 +43,7 @@ beforeEach(() => {
   serviceMocks.fetchDeviceSessions.mockReset();
   serviceMocks.revokeDeviceSession.mockReset();
   serviceMocks.signOutAllDevices.mockReset();
+  serviceMocks.signOutOtherDevices.mockReset();
   serviceMocks.fetchSecurityLog.mockReset();
 });
 
@@ -91,6 +94,38 @@ describe("أمر ما قبل الإطلاق 4.6 — قسم جلسات الأجه
     await waitFor(() => {
       expect(serviceMocks.fetchDeviceSessions.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
+  });
+
+  it("أمر دفعة السيرفر س2: زر «أخرج الأجهزة الأخرى كلها» يظهر حين توجد أجهزة أخرى، ويُبقي هذا الهاتف داخلاً ويعيد القراءة", async () => {
+    serviceMocks.fetchDeviceSessions.mockResolvedValue([
+      { id: "ses_current", createdAt: NOW, expiresAt: NOW + 1000, current: true, device: "Chrome · Windows" },
+      { id: "ses_other", createdAt: NOW - 86400000, expiresAt: NOW + 1000, current: false, device: null },
+    ]);
+    serviceMocks.signOutOtherDevices.mockResolvedValue(1);
+    const onSignedOut = vi.fn();
+    render(<DeviceSessionsSection onSignedOut={onSignedOut} />);
+    expect(await screen.findByText("Chrome · Windows")).toBeDefined();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "أخرج الأجهزة الأخرى كلها" }));
+    await waitFor(() => expect(serviceMocks.signOutOtherDevices).toHaveBeenCalledTimes(1));
+    /* هذا الهاتف يبقى داخلاً: لا خروج ولا onSignedOut، ويعاد قراءة القائمة. */
+    expect(onSignedOut).not.toHaveBeenCalled();
+    expect(screen.queryByText(/تم تسجيل الخروج من كل الأجهزة/)).toBeNull();
+    await waitFor(() => {
+      expect(serviceMocks.fetchDeviceSessions.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+    /* الزر القديم باقٍ كما هو. */
+    expect(screen.getByRole("button", { name: "تسجيل الخروج من كل الأجهزة" })).toBeDefined();
+  });
+
+  it("أمر دفعة السيرفر س2: لا زر «أخرج الأجهزة الأخرى» حين توجد الجلسة الحالية وحدها", async () => {
+    serviceMocks.fetchDeviceSessions.mockResolvedValue([
+      { id: "ses_current", createdAt: NOW, expiresAt: NOW + 1000, current: true, device: null },
+    ]);
+    render(<DeviceSessionsSection onSignedOut={() => undefined} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "اخرج من هذا الجهاز" })).toBeDefined());
+    expect(screen.queryByRole("button", { name: "أخرج الأجهزة الأخرى كلها" })).toBeNull();
   });
 
   it("سحب الجلسة الحالية يحوّل القسم إلى حالة الخروج ويستدعي onSignedOut", async () => {

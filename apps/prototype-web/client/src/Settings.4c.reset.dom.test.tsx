@@ -1,11 +1,15 @@
 /** @vitest-environment jsdom */
-/* 4ج — قبول شرط الإطلاق (خطة التنفيذ §الجزء 4ج): زر «ابدأ من جديد» يمسح
- * بيانات مانج **على الخادم** — مسار البوابة كاملاً في الإعدادات: بدء
- * المسار يصدّر المحلي المُتحقق **ويصدّر بيانات مانج الخادمية ويُنزّلها**
- * (لا يبدأ المسح قبل تصدير ناجح لكلتيهما)، ثم التأكيد المكتوب «ابدأ من
- * جديد» يمسح الخادم أولاً (الكلمة الحرفية + الهضم الذي قفل المسح على
- * الحالة المُصدَّرة) ثم مسح الجهاز — وفشل الخادم يوقف كل شيء صادقاً
- * فلا يُمس الجهاز. */
+/* 4ج — قبول شرط الإطلاق (خطة التنفيذ §الجزء 4ج) ثم أمر دفعة السيرفر
+ * 30/12/2026 — س1: «امسح بيانات المشروع» يمسح بيانات المشروع **على
+ * الخادم** ويُبقي المشروع واسمه. مسار البوابة كاملاً في الإعدادات: بدء
+ * المسار يصدّر المحلي المُتحقق **ويصدّر بيانات المشروع الخادمية ويُنزّلها**
+ * (لا يبدأ المسح قبل تصدير ناجح لكلتيهما)، ثم التأكيد باسم المشروع
+ * المكتوب (يتحقق منه الخادم داخل قفل الصف) + الهضم يمسح الخادم أولاً ثم
+ * الجهاز — وفشل الخادم يوقف كل شيء صادقاً فلا يُمس الجهاز.
+ *
+ * تعديل موثق (قاعدة الأمر 5): الاختبار القديم كان يثبت تأكيد عبارة
+ * «ابدأ من جديد» الثابتة — وقرار المالك في أمر دفعة السيرفر غيّر التأكيد
+ * إلى اسم المشروع المكتوب، فعدُّلت الحالتان المعنيتان وذكر سببه هنا. */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -125,7 +129,7 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     wouterMocks.navigate.mockReset();
   });
 
-  it("الدورة الكاملة: تصدير الخادم يُنزّل، والتأكيد المكتوب يمسح الخادم (الكلمة+الهضم) ثم الجهاز", async () => {
+  it("الدورة الكاملة: تصدير الخادم يُنزّل، والتأكيد باسم المشروع يمسح الخادم (الاسم+الهضم) ثم الجهاز", async () => {
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
@@ -140,14 +144,17 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     expect(transfersMock.createVerifiedExport).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(fetchCalls).toContain("/api/account/mange/export"));
 
-    /* التأكيد المكتوب حرفياً — الكلمة نفسها التي يقفل بها الخادم المسح. */
-    const confirmInput = screen.getByPlaceholderText("ابدأ من جديد");
-    fireEvent.change(confirmInput, { target: { value: "ابدأ من جديد" } });
-    fireEvent.click(screen.getByRole("button", { name: "امسح وابدأ من جديد" }));
+    /* التأكيد باسم المشروع المكتوب — والزر لا يعمل قبل كتابته. */
+    const confirmInput = screen.getByPlaceholderText("اسم المشروع");
+    expect((screen.getByRole("button", { name: "امسح بيانات المشروع" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.change(confirmInput, { target: { value: "ورشة اختبار" } });
+    fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
 
-    /* مسح الخادم أولاً: الكلمة والهضم الحرفيان. */
+    /* مسح الخادم أولاً: الاسم والهضم. */
     await waitFor(() => expect(mangeResetBodies).toHaveLength(1));
-    expect(mangeResetBodies[0]).toEqual({ confirm: "ابدأ من جديد", exportDigest: DIGEST });
+    expect(mangeResetBodies[0]).toEqual({ confirmName: "ورشة اختبار", exportDigest: DIGEST });
 
     /* ثم مسح الجهاز — بعد نظافة الخادم. */
     await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(1));
@@ -194,9 +201,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       }),
     );
 
-    const confirmInput = screen.getByPlaceholderText("ابدأ من جديد");
-    fireEvent.change(confirmInput, { target: { value: "ابدأ من جديد" } });
-    fireEvent.click(screen.getByRole("button", { name: "امسح وابدأ من جديد" }));
+    const confirmInput = screen.getByPlaceholderText("اسم المشروع");
+    fireEvent.change(confirmInput, { target: { value: "ورشة اختبار" } });
+    fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
 
     await waitFor(() => expect(mangeResetBodies).toHaveLength(1));
     /* لا مسح للجهاز إطلاقاً — البوابة توقفت عند رفض الخادم. */
@@ -204,5 +211,124 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     expect(clearAll).not.toHaveBeenCalled();
     expect(wouterMocks.navigate).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText(/بيانات جهازك كما هي ولم يُمس شيء منها/)).toBeTruthy());
+  });
+
+  it("س1: النص يذكر أن المشروع واسمه يبقيان، وأن المسح لا يشمل السوق ولا التوصيل، وأن البيانات لا يمكن استعادتها داخل مايكرو", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    expect(screen.getByRole("heading", { name: "امسح بيانات المشروع" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    const panel = screen.getByText(/المشروع واسمه يبقيان/);
+    expect(panel.textContent).toContain("المشروع واسمه يبقيان");
+    expect(panel.textContent).toContain("لا يشمل المسح السوق ولا التوصيل");
+    expect(panel.textContent).toContain("لا يمكن استعادة البيانات داخل مايكرو");
+  });
+
+  it("س1: changed_since_export يعرض نصّه الحرفي ولا يمسح الجهاز", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/account/mange/export") {
+          return new Response(JSON.stringify({ exists: true, digest: DIGEST, envelope: {} }), {
+            status: 200,
+          });
+        }
+        if (url === "/api/account/mange/reset") {
+          void init;
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: "conflict",
+                message: "سُجّلت عملية بعد النسخة. نزّل نسخة جديدة ثم أعد المسح.",
+                details: { reason: "changed_since_export" },
+              },
+            }),
+            { status: 409 },
+          );
+        }
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "غير موجود" } }), {
+          status: 404,
+        });
+      }),
+    );
+    fireEvent.change(screen.getByPlaceholderText("اسم المشروع"), { target: { value: "ورشة اختبار" } });
+    fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText(/سُجّلت عملية بعد النسخة/)).toBeTruthy());
+    expect(transfersMock.resetAll).not.toHaveBeenCalled();
+    expect(wouterMocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("س1: نجح مسح الخادم وفشل تنظيف الهاتف — رسالة صادقة وزر إعادة محاولة لا يُعيد مسح الخادم", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    transfersMock.resetAll.mockResolvedValueOnce({ ok: false, message: "تعذر مسح بيانات الجهاز." } as never);
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText("اسم المشروع"), { target: { value: "ورشة اختبار" } });
+    fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
+    await waitFor(() => expect(mangeResetBodies).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف." }),
+      ).toBeTruthy(),
+    );
+    expect(screen.getAllByText("مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.")).toHaveLength(2);
+
+    /* إعادة المحاولة تعيد تنظيف الهاتف وحده — الخادم لا يُمسح مرتين. */
+    fireEvent.click(screen.getByRole("button", { name: "أعد محاولة تنظيف هذا الهاتف" }));
+    await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(2));
+    expect(mangeResetBodies).toHaveLength(1);
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("س1: حساب بلا مشروع على الخادم — مسح الهاتف وحده متاح كما هو اليوم", async () => {
+    await new ProfileService(store, () => NOW).create("ورشة اختبار");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/account/mange/export") {
+          return new Response(JSON.stringify({ exists: false }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "غير موجود" } }), {
+          status: 404,
+        });
+      }),
+    );
+    render(
+      <ThemeProvider defaultTheme="system" switchable>
+        <Settings />
+      </ThemeProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("settings-group-data"));
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText("اسم المشروع"), { target: { value: "ورشة اختبار" } });
+    fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
+    /* لا نداء مسح خادمي أصلاً — مسح الجهاز وحده. */
+    await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(1));
+    expect(mangeResetBodies).toHaveLength(0);
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
   });
 });

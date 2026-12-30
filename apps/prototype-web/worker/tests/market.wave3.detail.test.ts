@@ -356,13 +356,19 @@ describe("الموجة 3 — عرض المالك وإحصاءاته 7/30", () =>
 
 describe("الموجة 3 — المشاهدات والحداثة", () => {
   it("POST view يزيد عدّاد اليوم ويعيد مجموع النافذة للزائر كذلك", async () => {
+    /* تعديل موثق (أمر دفعة السيرفر 30/12/2026 — س5/SYS-64): كان الاختبار
+     * يثبت أن ضغطتين من الزائر نفسه تزيدان العدد اثنين، وقرار المالك صار
+     * «الزائر يُحسب مرة واحدة لكل إعلان في 24 ساعة» — فالضغطة الثانية من
+     * الزائر نفسه تعيد العدد نفسه (والسلوك الجديد كامل يُثبت في
+     * marketVisitorViews.test.ts: عشرة طلبات = 1، وزائران = 2، ونافذة
+     * جديدة تُحسب من جديد). */
     const first = await apiPost(worker, null, "/api/market/v2/listing/lst_y/view", {});
     expect(first.status).toBe(200);
     const firstBody = (await first.json()) as { views: number };
     expect(firstBody.views).toBe(1);
     const second = await apiPost(worker, null, "/api/market/v2/listing/lst_y/view", {});
     const secondBody = (await second.json()) as { views: number };
-    expect(secondBody.views).toBe(2);
+    expect(secondBody.views).toBe(1);
   });
 });
 

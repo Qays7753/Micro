@@ -88,6 +88,12 @@ export interface Env {
   PUSH_VAPID_PUBLIC_KEY?: string;
   /** Optional VAPID contact (`mailto:` or `https:`) — RFC 8292 `sub`. */
   PUSH_VAPID_SUBJECT?: string;
+  /** أمر دفعة السيرفر 30/12/2026 (س4 — SYS-08): مفتاح توقيع مستقل لرابط
+   * وثيقة توثيق المورد (Cloudflare secret storage only). إن وُجد فالتوقيع
+   * HMAC-SHA256 به على `mediaId` و`exp` والتحقق به وحده (فلا يمكن تبديله
+   * بمفتاح التخزين)؛ وإن غاب فالطريقة القائمة (مشتقة من r2_key) مع
+   * تحذير بلا أي قيمة. القيمة لا تُسجَّل ولا تُطبع ولا تعيش في المستودع. */
+  MARKET_DOC_SIGNING_KEY?: string;
   /** Shared secret for the INTERNAL scheduled-run endpoint
    * (`POST /api/internal/delivery-v2/scheduled/run`): the separate cron
    * Worker sends it in the `X-Scheduled-Token` header and the endpoint

@@ -16,6 +16,27 @@
 import { ammanDateString } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
+import { consumeRate } from "../ratelimit.ts";
+import { sha256Hex } from "../crypto.ts";
+
+/** أمر دفعة السيرفر 30/12/2026 (س5 — SYS-64): نافذة عدّ الزائر ومفتاحه —
+ * نوع خاص + تجزئة عنوان الاتصال مع User-Agent (لا خام أبداً) + معرّف
+ * الإعلان + رقم النافذة، فوق الجدول القائم rate_counter عبر consumeRate. */
+const VISITOR_VIEW_WINDOW_MS = 24 * 60 * 60 * 1000;
+const VISITOR_VIEW_KIND = "market-visitor-view";
+
+/** مفتاح عدّ الزائر: التجزئة تُشتق من العنوان وUser-Agent معاً — فلا
+ * يُحفظ أي منهما خاماً في الجدول (نمط SRV-06 نفسه). */
+async function visitorViewBucket(
+  ip: string,
+  userAgent: string,
+  listingId: string,
+  now: number,
+): Promise<string> {
+  const digest = (await sha256Hex(`${ip}|${userAgent}`)).slice(0, 24);
+  const window = Math.floor(now / VISITOR_VIEW_WINDOW_MS);
+  return `${VISITOR_VIEW_KIND}:${digest}:${listingId}:${window}`;
+}
 
 /** يزيد عدّاد اليوم ويعيد مجموع النافذة — الإعلان غير العام يُرفض 410. */
 export async function registerListingView(
@@ -24,6 +45,7 @@ export async function registerListingView(
   listingId: string,
   now: number,
   windowDays: number,
+  visitor?: { ip: string; userAgent: string } | null,
 ): Promise<number> {
   const listing = await db
     .prepare("SELECT l.status FROM mk_listing l WHERE l.id = ?")
@@ -34,6 +56,19 @@ export async function registerListingView(
     throw new HttpError(410, "gone", { reason: "listing_unavailable" });
   }
   const day = ammanDateString(now);
+  /* س5 (SYS-64 — قرار المالك): الزائر يُحسب مرة واحدة لكل إعلان في 24
+   * ساعة — consumeRate يبني العدّ ذرّياً، والتكرار يرجع العدد الحالي
+   * بنجاح لا 429 (فهو عدّ لا حدّ). */
+  if (identityId === null && visitor !== null && visitor !== undefined) {
+    const decision = await consumeRate(
+      db,
+      await visitorViewBucket(visitor.ip, visitor.userAgent, listingId, now),
+      1,
+      VISITOR_VIEW_WINDOW_MS,
+      now,
+    );
+    if (!decision.allowed) return viewsSum(db, listingId, now, windowDays);
+  }
   /* سوق-32 (أمر market-part1): صاحب الإعلان لا يُحتسب، والمسجل مرة واحدة
    * لكل إعلان في اليوم (mk_listing_view_identity بلا تعارض = زيادة واحدة) —
    * كان ستة طلبات من الحساب نفسه تزيد العدد ستاً؛ للزائر لا يتغير شيء. */

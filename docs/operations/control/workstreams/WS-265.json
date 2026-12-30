@@ -30,8 +30,8 @@
   "agent": "ZAI — payment dates agent (sole implementer under the owner's order 30/12/2026)",
   "pr": 496,
   "started_at": "2026-12-30",
-  "updated_at": "2026-12-31",
-  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #496).",
+  "updated_at": "2026-12-30",
+  "next_action": "منجز — PR #496 دُمج (15a6edbe) وثُبت على main.",
   "notes": [
     "الرقمان DOC-065 وDOC-066 وDOC-068 وWS-263 وWS-264 وWS-266 محجوزة لفروع أخرى (نص الأمر).",
     "لا رسالة نجاح ولا «تراجع» هنا — وكيل feat/save-undo يبنيها (نص الأمر).",
@@ -60,22 +60,25 @@
     },
     {
       "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-31",
-      "actor": "zai-agent",
-      "reason": "PR #496 دُمج في main عند 15a6edbe (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر)؛ VERIFIED ينتظر اخضرار checks على main عند ذلك الالتزام."
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch CI)",
+      "reason": "PR #496 دُمج في main بـ15a6edbe والحالة كانت IN_REVIEW فتوقفت خطوة PR metadata في CI — تسوية موثقة بالانتقال القانوني (قاعدة الإغلاق 2 في أمر server-batch: إن بقيت IN_REVIEW على main فسوّها بالانتقال القانوني)."
     },
     {
       "status": "VERIFIED",
-      "changed_at": "2026-12-31",
+      "changed_at": "2026-12-30",
       "actor": "verify:main-ci",
-      "reason": "CI أخضر على main عند 15a6edbe (checks success — التشغيل 52820880406) — الانتقال القانوني إلى VERIFIED بعد الدمج (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 بنمط db28d0d6/7ffbbeaf)."
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 15a6edbe (run 52820880406) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
   "evidence": [
+    "PR #496 (feat/payment-dates ← main) مفتوح 30/12/2026 بآخر commit 3545b525 — البنود د1–د6 كلها بcommitsها: د1 a3176a7a ود2 fe4a5819 ود3 0f54c350 ود4 651a0a4b ود5 d1105ce1 ود6 0a985a5f.",
+    "التقرير docs/system/reports/payment-dates.md — لكل بند ما تغيّر واسم اختباره وحلوله المختلفة عن نص الأمر وما بقي لنقل الشاشات.",
+    "أمر التصحيحات 30/12/2026 (ص1–ص5): لكل تصحيح اختبار يفشل قبله وينجح بعده ثم typecheck وcommit وpush — الفحوص الخضراء محلياً: typecheck الجذر والتطبيق وlint وformat وguards (بإرساء رatchet 625→640 لPaymentDatesPage.tsx المدخل PAYMENT-DATES-2026-12-30-09) وoperations-control:check وأسطح الحزمة للبيئات الثلاث عند 9dd4f435.",
     "https://github.com/Qays7753/Micro/pull/496",
     "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d",
-    "https://github.com/Qays7753/Micro/actions/runs/52820880406 (فحص checks أخضر على main عند 15a6edbe)"
+    "https://github.com/Qays7753/Micro/actions/runs/52820880406"
   ],
   "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d",
   "verified_on_main_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"

@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 92 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 93 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -112,6 +112,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG
 | DOC-064 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | sale-money-choice-race-20261230 | سباق اختيار الفلوس في «بيع جديد» (فحص main الفاشل مرة واحدة run 52604644705) — أثر الافتراضي يستبدل اختيار المستخدم — على fix/sale-money-choice-race | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | client, documentation, operations-control | — |
 | DOC-067 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | payment-dates-20261230 | أمر المالك 30/12/2026 (payment-dates): «مواعيد الدفع» وربح الشهر — د1 إلى د6 على feat/payment-dates — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order) | worker, client, documentation, operations-control | — |
 | DOC-068 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | save-undo-20261230 | أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» بعد الحفظ (ت1–ت4) على feat/save-undo | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | client, worker, documentation, operations-control | — |
+| DOC-070 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | server-batch-20261230 | أمر المالك 30/12/2026 — دفعة السيرفر: مسح بيانات المشروع والأجهزة الأخرى وستة تحسينات (س1–س8) على feat/server-batch | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | worker, client, documentation, operations-control | — |
 | FIN-001 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | تسجيل اقتراض داخل المشروع | Product owner / Manus coordination | Layer 3, domain, application, presentation | CTRL-001 |
 | FIN-003 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | مقارنة الفترات وجسر الربح إلى الكاش | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-001 |
 | FIN-004 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | حد السحب الآمن للمالك | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-003, FIN-005 |

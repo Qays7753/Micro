@@ -18,6 +18,7 @@ import { sweepDeletedAccountMedia } from "./application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "./application/account/sessionCleanup.ts";
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): استبقاء سطور أعطال الشاشات. */
 import { purgeStaleClientCrashes } from "./application/clientCrashes.ts";
+import { sweepMarketLogs } from "./application/market/marketLogSweep.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -126,6 +127,9 @@ export default {
        * آخر مرة لها 30 يوماً تُحذف — دفعة محدودة كل نبضة من المهمة المجدولة
        * الموجودة نفسها؛ وغاب الجدول (لم يُطبَّق الترحيل بعد) فلا أثر. */
       await purgeStaleClientCrashes(db, Date.now());
+      /* أمر دفعة السيرفر 30/12/2026 (س6 — SYS-65): سجلات السوق بعد 90
+       * يوماً تغادر — دفعة محدودة كل نبضة، وكل جدول بمعزل عن فشل غيره. */
+      await sweepMarketLogs(db, Date.now());
     } finally {
       await endDb(db);
     }

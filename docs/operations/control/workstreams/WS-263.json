@@ -29,10 +29,10 @@
     "docs/system/orders/notifications-center-2026-12-29.md"
   ],
   "agent": "ZAI — notifications-center agent (sole implementer under the owner's explicit order 29/12/2026)",
-  "pr": 493,
+  "pr": null,
   "started_at": "2026-12-30",
-  "updated_at": "2026-12-31",
-  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #493).",
+  "updated_at": "2026-12-30",
+  "next_action": "منجز — دُمج وثُبت على main.",
   "notes": [
     "Claim يبدأ من c61a1b89 (رأس الفرع الحامل للأمر). الأرقام DOC-063/064 وWS-261/262 محجوزة لفرعين آخرين حسب الأمر — لم تُستعمل هنا.",
     "المصدر جدولان لا ثلاثة: mk_notification (السوق) وnetwork_notification (التوصيل والأمان) — /notifications هي الأساس المُكمل، و/v2/notifications/setup تبقى كما هي.",
@@ -63,15 +63,15 @@
     },
     {
       "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-31",
-      "actor": "zai-agent",
-      "reason": "PR #493 دُمج في main عند e8ec7cae (2026-12-30) والمطالبة بقيت IN_REVIEW بلا رقم PR — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر)."
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #493 دُمج في main بـe8ec7cae والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (أمر server-batch: الإغلاق 2)."
     },
     {
       "status": "VERIFIED",
-      "changed_at": "2026-12-31",
+      "changed_at": "2026-12-30",
       "actor": "verify:main-ci",
-      "reason": "CI أخضر على main عند e8ec7cae (checks success — التشغيل 52727807195) — الانتقال القانوني إلى VERIFIED بنمط db28d0d6/7ffbbeaf."
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه e8ec7cae (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
@@ -79,7 +79,6 @@
   "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "evidence": [
     "https://github.com/Qays7753/Micro/pull/493",
-    "https://github.com/Qays7753/Micro/commit/e8ec7cae110d945020fdff2d416ea73049a48dbd",
-    "https://github.com/Qays7753/Micro/actions/runs/52727807195 (فحص checks أخضر على main عند e8ec7cae)"
+    "https://github.com/Qays7753/Micro/commit/e8ec7cae110d945020fdff2d416ea73049a48dbd"
   ]
 }

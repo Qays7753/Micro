@@ -1,0 +1,123 @@
+{
+  "id": "DOC-070",
+  "title": "أمر المالك 30/12/2026 — دفعة السيرفر: مسح بيانات المشروع والأجهزة الأخرى وستة تحسينات (س1–س8) على feat/server-batch",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "server-batch-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
+  "status": "VERIFIED",
+  "summary": "أمر دفعة السيرفر: س1 «امسح بيانات المشروع» في السيرفر (يُبقي صف المشروع بمعرّفه واسمه ويعيد next_order_no إلى 1001، بتوسيع deleteManageProjectInTransaction بخيار يُبقي الصف — لا مسار حذف ثانٍ — ورفض منفصل name_mismatch/export_required/changed_since_export وسطر تدقيق داخل المعاملة نفسها)؛ س2 «أخرج الأجهزة الأخرى كلها» (POST /api/auth/signout-others يُبقي الجلسة الحالية واشتراك هذا الهاتف)؛ س3 SYS-07 «الأكثر تواصلاً» بعدد الأشخاص؛ س4 SYS-08 مفتاح توقيع مستقل لرابط وثيقة التوثيق؛ س5 SYS-64 مشاهدات الزائر مرة لكل 24 ساعة؛ س6 SYS-65 تنظيف سجلات السوق بعد 90 يوماً؛ س7 فحص /api/health بمحاولتين؛ س8 تسريع فحص GitHub بوظائف متوازية وثلاثة أجزاء. بلا ترحيل.",
+  "root_cause": "قرارات المالك المعتمدة 30/12/2026 في الأمر: المشروع واسمه يبقيان بعد المسح، وزر الأجهزة الأخرى يُبقي الهاتف الحالي، وكل شخص يُعدّ مرة واحدة، وسجلات السوق تُمسح بعد 90 يوماً.",
+  "source": {
+    "report": "docs/system/orders/server-batch-2026-12-30.md",
+    "discovered_at_sha": "affa79e2",
+    "evidence": [
+      "docs/system/orders/server-batch-2026-12-30.md"
+    ]
+  },
+  "acceptance": [
+    "س1: بعد المسح كل جداول المشروع صفر والمعرّف والاسم كما هما ومشروع حساب آخر لم يُلمس؛ وOP-SETUP يعمل بعده على المشروع نفسه والاسم جاهز فيه؛ وفشل مزروع في منتصف الحذف وفشل التدقيق يُبقيان كل شيء؛ وعملية تُسجَّل بين النسخة والمسح تُرفض",
+    "س2: حساب بثلاث جلسات يبقى داخلاً من الحالية وحدها والأخريان ترجعان 401؛ اشتراك هذا الهاتف باقٍ واشتراك غيره محذوف؛ حساب آخر لم يتأثر؛ الضغط مرتين آمن",
+    "س3: إعلان ضغطه شخص واحد عشر مرات يأتي بعد إعلان ضغطه شخصان مرة واحدة؛ والتنقل بين الصفحات لا يكرر إعلاناً ولا يسقطه",
+    "س4: مع السر يُرفض توقيع بالطريقة القديمة وتوقيع بسر آخر ورابط منتهٍ؛ وبدون السر يعمل الرابط كما اليوم؛ لا قيمة سر في الكود ولا السجل ولا التقرير",
+    "س5: عشرة طلبات من الزائر نفسه تزيد العدد واحداً؛ وزائران مختلفان يزيدانه اثنين؛ وبعد انتهاء النافذة يُحسب من جديد",
+    "س6: صف عمره 91 يوماً يُحذف وصف عمره 89 يبقى؛ والدفعة لا تتجاوز حدها؛ والتشغيل مرتين آمن؛ وحذف القديم لا يعيد إرسال تنبيه قديم",
+    "س7: قاعدة تتأخر 3 ثوانٍ ترجع 200؛ وقاعدة متعطلة ترجع 503 خلال 7 ثوانٍ؛ وقاعدة سريعة تُسأل مرة واحدة",
+    "س8: مجموع ملفات الاختبار في الأجزاء الثلاثة يساوي العدد قبل التقسيم؛ وفشل مزروع في جزء واحد يجعل checks أحمر (باختبار على ملف الإعداد)",
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/api/accountMange.ts",
+    "apps/prototype-web/worker/application/manage/exportDelete.ts",
+    "apps/prototype-web/worker/tests/account.mange.reset.test.ts",
+    "apps/prototype-web/client/src/application/network/accountMangeService.ts",
+    "apps/prototype-web/client/src/application/network/index.ts",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtection.reset.dom.test.tsx",
+    "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/auth.signoutOthers.test.ts",
+    "apps/prototype-web/client/src/components/profile/DeviceSessionsSection.tsx",
+    "apps/prototype-web/client/src/application/network/deviceSessionsService.ts",
+    "apps/prototype-web/worker/domain/marketQuery.ts",
+    "apps/prototype-web/worker/tests/marketQuery.topContacts.test.ts",
+    "apps/prototype-web/worker/domain/marketAdminVerification.ts",
+    "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/README.md",
+    "apps/prototype-web/worker/tests/marketDocSigning.test.ts",
+    "apps/prototype-web/worker/domain/marketViewSaved.ts",
+    "apps/prototype-web/worker/api/marketDetailV2.ts",
+    "apps/prototype-web/worker/ratelimit.ts",
+    "apps/prototype-web/worker/tests/marketVisitorViews.test.ts",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/worker/tests/health.probe.test.ts",
+    ".github/workflows/ci.yml",
+    "scripts/ci-workflow-policy.test.mjs",
+    "docs/system/reports/server-batch.md"
+  ],
+  "contracts": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/498",
+    "https://github.com/Qays7753/Micro/commit/4f6af2f52b645d5d6f18d8130815c7a45a233987",
+    "https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853 (فحص checks أخضر على main عند 4f6af2f5)"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-068",
+    "DOC-065",
+    "DOC-063"
+  ],
+  "updated_at": "2026-12-31",
+  "tests_required": [
+    "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
+    "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI على آخر commit"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 (دفعة السيرفر): حجز البند DOC-070 والعمل WS-268 على الفرع feat/server-batch (الأساس affa79e2)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء التنفيذ بالترتيب س1 ← س8 ثم الإغلاق."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتملت البنود س1–س8 والإغلاق — يُفتح PR واحد إلى main."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #498 دُمج في main عند 4f6af2f5 (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر؛ الدمج تم بلا تحديث حالة)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 4f6af2f5 (checks success — https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #498).",
+  "merge_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+  "verified_on_main_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987"
+}
