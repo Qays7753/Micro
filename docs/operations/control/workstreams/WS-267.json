@@ -1,7 +1,7 @@
 {
   "id": "WS-267",
   "title": "أمر المالك 30/12/2026 — «أبلغ عن مشكلة» (ب1 إلى ب3 + ترحيل 0058) على feat/report-problem",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-069"
   ],
@@ -52,7 +52,7 @@
   "pr": 497,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "مراجعة الـPR #497 ودمجه — الترحيل 0058 طُبّق على الإنتاج بيد المالك في 30/12/2026 (سجل الترحيلات عند 58) فلم يبق مانع الدمج؛ لا دمج من الوكيل.",
+  "next_action": "مكتملة: PR #497 دُمج في main عند 200842fb (31/12/2026) وchecks أخضر على SHA الدمج نفسه (كل الوظائف الست success) — سوّيت بالانتقال القانوني MERGED_UNVERIFIED ثم VERIFIED عند فتح أمر «المكونات المحفوظة» 31/12/2026.",
   "notes": [
     "الفرع feat/report-problem مبني على رأس feat/notifications-center عند e2dcd95a (PR #493) وفيه ملف الأمر نفسه.",
     "الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى (نص الأمر).",
@@ -78,11 +78,23 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتمل الأمر بالفحوص والاختبارات — التسليم لمراجعة الـPR الواحد إلى main بلا دمج وبلا ترحيل على الإنتاج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #497 دُمج في main عند 200842fb (دمج المالك بعد تطبيق الترحيل 0058 على الإنتاج بيده في 30/12/2026) والحالة بقيت IN_REVIEW — تسوية موثقة بالانتقال القانوني عند فتح أمر «المكونات المحفوظة» 31/12/2026 (تسوية فحص التداخل مع مطالبة WS-271 الجديدة)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 200842fb (كل الوظائف الست success: checks وCloudflare Pages وstatic وapp-tests-1..3 — تحقق مباشر عبر API بتاريخ 31/12/2026) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+  "verified_on_main_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
   "evidence": [
     "docs/system/reports/report-problem.md"
   ]
