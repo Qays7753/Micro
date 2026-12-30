@@ -47,4 +47,4 @@ python3 scripts/operations-control/validate.py
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-269 | IN_REVIEW | `feat/page-search` | 499 | DOC-071 | مراجعة الـPR #499 ودمجه ثم التحقق على main. |
+| WS-269 | IN_REVIEW | `feat/page-search` | 499 | DOC-071 | مراجعة الـPR #499 (بعد التصحيحات ت1–ت4) ودمجه ثم التحقق على main. |

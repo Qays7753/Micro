@@ -27,7 +27,14 @@
     "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
-    "docs/system/reports/page-search.md"
+    "docs/system/reports/page-search.md",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
   ],
   "contracts": [
     "docs/system/orders/page-search-2026-12-30.md"
@@ -36,13 +43,14 @@
   "pr": 499,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "مراجعة الـPR #499 ودمجه ثم التحقق على main.",
+  "next_action": "مراجعة الـPR #499 (بعد التصحيحات ت1–ت4) ودمجه ثم التحقق على main.",
   "notes": [
     "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
     "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
     "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED لأن فحص checks على main فاشل عند beaeb0b1 فلا يُنقل إلى VERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: client/src/application/manage/api/shapes.ts (حقلا orderNo وlineDescriptions في SaleRow لبحث «طلباتي»)، وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج الجديدان وتغيير t.search)، وmicro-manage-spec-final.md (توسيع §10)، وTRACKERs (الإغلاق).",
     "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «تم الحفظ» مع «تراجع» WS-266 (PR #495 مدموج في affa79e2 وحالتها IN_REVIEW وتُسوّى بالإغلاق) حُذفت كذلك من مساحات هذه المطالبة وتوثّق هنا: scripts/application-door-surfaces-baseline.json وscripts/check-application-readwrite.mjs وscripts/file-size-ratchet-reanchors.json وscripts/bundle-surfaces-baseline.json وclient/src/index.css (زر المسح) وdocs/operations/current-state.md وcurrent-state-log.md.",
-    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A ولا تخزين لنص البحث على الجهاز أو السيرفر."
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A ولا تخزين لنص البحث على الجهاز أو السيرفر.",
+    "توسيع مؤرخ (31/12/2026 — أمر التصحيحات بعد فتح الـPR): مسارات ت3 وت4 أُضيفت إلى المساحات — تنظيف سجلات السوق من مدخلَي التشغيل (تصحيح لما دخل مع PR #498) وبوابة مسح الهاتف بلا مشروع خادمي؛ لا تداخل مع أي مطالبة نشطة (WS-269 المطالبة الوحيدة النشطة)."
   ],
   "status_history": [
     {

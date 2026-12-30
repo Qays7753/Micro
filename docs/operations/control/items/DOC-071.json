@@ -47,7 +47,14 @@
     "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
     "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
-    "docs/system/reports/page-search.md"
+    "docs/system/reports/page-search.md",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
   ],
   "contracts": [
     "docs/system/orders/page-search-2026-12-30.md"
@@ -92,5 +99,5 @@
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR #499 ودمجه ثم التحقق على main."
+  "next_action": "مراجعة الـPR #499 (بعد التصحيحات ت1–ت4) ودمجه ثم التحقق على main."
 }
