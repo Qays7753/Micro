@@ -663,14 +663,37 @@ describe("د5/د6 (أمر «مواعيد الدفع» 30/12/2026) — المدا
     expect(screen.queryByTestId("now-needs-you")).toBeNull();
   });
 
+  /* ص5 (تصحيحات 30/12/2026): القراءة صارت تُطلب مع القراءات الأربع بالتوازي
+   * (كانت تُنتظر بعدها فتبطئ الرئيسية) — الاختبار يثبت أن الطلب يبدأ قبل
+   * اكتمال قراءة أخرى: قراءة الأرقام معلّقة والطلب انطلق أصلاً. */
+  it("ص5: طلب «يحتاجك» يبدأ مع القراءات الأربع لا بعدها — قبل اكتمال قراءة الأرقام", async () => {
+    let releaseFigures!: (value: ManageFiguresResponse) => void;
+    figuresApi.mockReturnValue(
+      new Promise<ManageFiguresResponse>(resolve => {
+        releaseFigures = resolve;
+      }),
+    );
+    projectApi.mockResolvedValue(projectState());
+    logApi.mockResolvedValue({ due: false, reconciliations: [] });
+    rowsApi.mockResolvedValue({ sales: [saleRow()] });
+    render(<NowPage />);
+    await waitFor(() => expect(datesApi).toHaveBeenCalledTimes(1));
+    /* القراءات لم تكتمل بعد — الصفحة ما زالت في التحميل والطلب انطلق. */
+    expect(screen.queryByText("مطبخ أم ليث")).toBeNull();
+    releaseFigures(baseFigures());
+    await waitFor(() => expect(screen.getByText("مطبخ أم ليث")).toBeTruthy());
+  });
+
+  /* ص5: عُدِّل الاختبار — كان يثبت أن القراءة لا تُطلب مع بطاقة العودة؛
+   * بالتوازي لا يُعرف الانقطاع إلا بعد اكتمال قراءة المشروع، فالطلب يُجرى
+   * وفشله وحده لا يُسقط الصفحة. ما بقي ملزماً: القسم لا يظهر مع البطاقة. */
   it("«يحتاجك» لا تظهر مع بطاقة العودة — المراجعة تسأل عنها", async () => {
-    datesApi.mockRejectedValue(new Error("must not be called with absence"));
+    datesApi.mockRejectedValue(new Error("dates read may fail with absence — page stays"));
     await renderReady(
       {},
       { openAbsence: { startedOn: "2026-11-01", endedOn: "2026-11-10", daysSinceLastRecord: 5 } },
     );
     expect(screen.getByTestId("manage-return-card")).toBeTruthy();
-    expect(datesApi).not.toHaveBeenCalled();
     expect(screen.queryByTestId("now-needs-you")).toBeNull();
   });
 

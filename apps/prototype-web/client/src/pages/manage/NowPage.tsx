@@ -86,23 +86,22 @@ export default function NowPage() {
       /* honest: the reads below will tell the truth about connectivity */
     }
     try {
-      const [project, figures, log, rowsResponse] = await Promise.all([
+      /* د5: قراءة «يحتاجك» مستقلة — فشلها وحده لا يُسقط الصفحة (القسم يختفي
+       * بصمت كبقية القراءات الثانوية). ص5 (تصحيحات 30/12/2026): تُطلب مع
+       * القراءات الأربع بالتوازي لا بعدها — انتظارها بعد اكتمالهن كان يبطئ
+       * الرئيسية؛ ومع بطاقة العودة لا يظهر القسم أصلاً (المراجعة تسأل عنها)
+       * وإن أُجريت القراءة، فالانقطاع لا يُعرف إلا من قراءة المشروع. */
+      const [project, figures, log, rowsResponse, needsYouRead] = await Promise.all([
         fetchManageProject(),
         fetchManageFigures(),
         fetchReconciliationLog(),
         fetchManageSaleRows(),
+        fetchPaymentDates().then(
+          response => response.needsYou,
+          () => null,
+        ),
       ]);
-      /* د5: قراءة «يحتاجك» مستقلة — فشلها وحده لا يُسقط الصفحة (القسم
-       * يختفي بصمت كبقية القراءات الثانوية)، ولا تُطلب مع بطاقة العودة
-       * أصلاً (المراجعة تسأل عنها). */
-      let needsYou: PaymentDatesRow[] = [];
-      if (project.openAbsence === null) {
-        try {
-          needsYou = (await fetchPaymentDates()).needsYou;
-        } catch {
-          needsYou = [];
-        }
-      }
+      const needsYou = project.openAbsence === null && needsYouRead !== null ? needsYouRead : [];
       setState({
         phase: "ready",
         data: { project, figures, log, rows: rowsResponse.sales, needsYou },
