@@ -1,99 +1,100 @@
 {
-  "id": "WS-266",
-  "title": "أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo",
-  "status": "VERIFIED",
-  "items": [
-    "DOC-068"
-  ],
-  "branch": "feat/save-undo",
-  "base_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
-  "areas": [
-    "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
-    "apps/prototype-web/worker/application/manage/undoShared.ts",
-    "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
-    "apps/prototype-web/worker/api/manageV2Sales.ts",
-    "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
-    "apps/prototype-web/client/src/application/manage/index.ts",
-    "apps/prototype-web/client/src/application/manage/saveNotice.ts",
-    "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
-    "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
-    "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpPriceCorrectionPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCancelSalePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCancelOperationPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/AddPriorPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
-    "apps/prototype-web/client/src/index.css",
-    "scripts/application-door-surfaces-baseline.json",
-    "scripts/check-application-readwrite.mjs",
-    "scripts/file-size-ratchet-reanchors.json",
-    "scripts/bundle-surfaces-baseline.json",
-    "docs/manage-v2/micro-manage-ux-final.md",
-    "docs/system/reports/save-undo.md",
-    "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md"
-  ],
-  "contracts": [
-    "docs/manage-v2/micro-manage-ux-final.md"
-  ],
-  "agent": "ZAI — save-undo agent (sole implementer under the owner's order 30/12/2026)",
-  "pr": 495,
-  "started_at": "2026-12-30",
-  "updated_at": "2026-12-30",
-  "next_action": "منجز — دُمج وثُبت على main.",
-  "notes": [
-    "الفرع feat/save-undo موجود ومبني على main عند beaeb0b1 — لا فرع آخر.",
-    "الرقمان DOC-065 وDOC-066 وDOC-067 وWS-263 وWS-264 وWS-265 محجوزة لفروع أخرى (نص الأمر).",
-    "وكيل آخر يعمل على feat/payment-dates ويلمس NowPage.tsx وBalanceLinePage.tsx وحقل التصنيف في OpExpensePage.tsx وMicroRouter.tsx — هنا تُغيَّر أسطر ما بعد نجاح الحفظ وحدها في النماذج.",
-    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A.",
-    "تضييق مؤرخ (تصحيح المالك 30/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: reviewAnswerUndo.ts (ت1) وapi/index.ts وapi/writes.ts (undoSaleSave) وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج) وOpCollectPage.tsx وOpDeliverPage.tsx وOpExpensePage.tsx (أسطر ما بعد نجاح الحفظ) وmicro-manage-spec-final.md (توسيع §10) وTRACKERs (الإغلاق)."
-  ],
-  "status_history": [
-    {
-      "status": "CLAIMED",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "أمر المالك 30/12/2026: البند DOC-068 والعمل WS-266 على feat/save-undo (الأرقام 065–067 و263–265 محجوزة)."
-    },
-    {
-      "status": "IN_PROGRESS",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "التنفيذ جارٍ بالترتيب ت1 ← ت2 ← ت3 ← ت4 على feat/save-undo."
-    },
-    {
-      "status": "IN_REVIEW",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "اكتمل أمر «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo مع الإغلاق (TRACKERs والتقرير ودمج origin/main beaeb0b1 وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات) — PR #495 إلى main مفتوح بلا دمج."
-    },
-    {
-      "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent (reconciliation on server-batch)",
-      "reason": "PR #495 دُمج في main بـaffa79e2 والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (أمر server-batch: الإغلاق 2)."
-    },
-    {
-      "status": "VERIFIED",
-      "changed_at": "2026-12-30",
-      "actor": "verify:main-ci",
-      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه affa79e2 (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
-    }
-  ],
-  "migration_baseline": false,
-  "evidence": [
-    "https://github.com/Qays7753/Micro/pull/495",
-    "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a"
-  ],
-  "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
-  "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
+ "id": "WS-266",
+ "title": "أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo",
+ "status": "VERIFIED",
+ "items": [
+  "DOC-068"
+ ],
+ "branch": "feat/save-undo",
+ "base_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+ "areas": [
+  "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
+  "apps/prototype-web/worker/application/manage/undoShared.ts",
+  "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
+  "apps/prototype-web/worker/api/manageV2Sales.ts",
+  "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
+  "apps/prototype-web/client/src/application/manage/index.ts",
+  "apps/prototype-web/client/src/application/manage/saveNotice.ts",
+  "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpPriceCorrectionPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpCancelSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpCancelOperationPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/AddPriorPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
+  "apps/prototype-web/client/src/index.css",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/file-size-ratchet-reanchors.json",
+  "scripts/bundle-surfaces-baseline.json",
+  "docs/manage-v2/micro-manage-ux-final.md",
+  "docs/system/reports/save-undo.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md"
+ ],
+ "contracts": [
+  "docs/manage-v2/micro-manage-ux-final.md"
+ ],
+ "agent": "ZAI — save-undo agent (sole implementer under the owner's order 30/12/2026)",
+ "pr": 495,
+ "started_at": "2026-12-30",
+ "updated_at": "2026-12-30",
+ "next_action": "مراجعة الـPR #495 ودمجه ثم التحقق على main.",
+ "notes": [
+  "الفرع feat/save-undo موجود ومبني على main عند beaeb0b1 — لا فرع آخر.",
+  "الرقمان DOC-065 وDOC-066 وDOC-067 وWS-263 وWS-264 وWS-265 محجوزة لفروع أخرى (نص الأمر).",
+  "وكيل آخر يعمل على feat/payment-dates ويلمس NowPage.tsx وBalanceLinePage.tsx وحقل التصنيف في OpExpensePage.tsx وMicroRouter.tsx — هنا تُغيَّر أسطر ما بعد نجاح الحفظ وحدها في النماذج.",
+  "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A.",
+  "تضييق مؤرخ (تصحيح المالك 30/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: reviewAnswerUndo.ts (ت1) وapi/index.ts وapi/writes.ts (undoSaleSave) وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج) وOpCollectPage.tsx وOpDeliverPage.tsx وOpExpensePage.tsx (أسطر ما بعد نجاح الحفظ) وmicro-manage-spec-final.md (توسيع §10) وTRACKERs (الإغلاق)."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 30/12/2026: البند DOC-068 والعمل WS-266 على feat/save-undo (الأرقام 065–067 و263–265 محجوزة)."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "التنفيذ جارٍ بالترتيب ت1 ← ت2 ← ت3 ← ت4 على feat/save-undo."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "اكتمل أمر «تم الحفظ» مع «تراجع» (ت1–ت4) على feat/save-undo مع الإغلاق (TRACKERs والتقرير ودمج origin/main beaeb0b1 وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات) — PR #495 إلى main مفتوح بلا دمج."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "PR #495 دُمج في main عند affa79e2 والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «مواعيد الدفع» عند دمج main في فرعه — الدمج تم بلا تحديث حالة)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2026-12-30",
+   "actor": "verify:main-ci",
+   "reason": "CI أخضر على الشجرة نفسها (CI #1776 على main عند affa79e2) — التسوية الموثقة بعد الدمج بنمط db28d0d6."
+  }
+ ],
+ "migration_baseline": false,
+ "evidence": [
+  "https://github.com/Qays7753/Micro/pull/495",
+  "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "https://github.com/Qays7753/Micro/actions/runs/52723256576 (CI #1776 أخضر على main عند affa79e2 — نفس شجرة الدمج)"
+ ],
+ "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+ "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
 }

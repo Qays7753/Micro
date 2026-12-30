@@ -106,6 +106,10 @@ export function getNavigationLabel(pathname: string) {
   if (pathname === "/manage/review" || pathname.startsWith("/manage/review/")) {
     return manageT("s.money_review");
   }
+  /* أمر «مواعيد الدفع» 30/12/2026 (د2): تسمية الشاشة. */
+  if (pathname === "/manage/payment-dates" || pathname.startsWith("/manage/payment-dates/")) {
+    return manageT("s.payment_dates");
+  }
   if (pathname.startsWith("/manage/return/orders")) return manageT("s.overdue_orders");
   if (pathname.startsWith("/manage/return/")) return manageT("s.balances");
   if (pathname.startsWith("/manage/boxes")) return manageT("s.boxes");

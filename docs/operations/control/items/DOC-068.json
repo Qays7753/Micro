@@ -1,122 +1,123 @@
 {
-  "id": "DOC-068",
-  "title": "أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» بعد الحفظ (ت1–ت4) على feat/save-undo",
-  "type": "FEATURE",
-  "priority": "P1",
-  "stage": "save-undo-20261230",
-  "classification": "BUILD_AFTER_EVIDENCE",
-  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
-  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "VERIFIED",
-  "summary": "بعد الحفظ ترجع الشاشة بلا أي إشارة ولا طريق سريع للرجوع عن خطأ. أمر المالك: رسالة واحدة «تم الحفظ» (ولتسليم «تم التسليم»، ولمصروف أو سداد مربوط بموعد دفع «سُجّل الدفع») مع زر «تراجع» خمس ثوانٍ، لكل النماذج؛ و«تراجع» العمليات المفردة (ت1) بتوسيع UNDOABLE_KINDS في reviewAnswerUndo.ts إلى OP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT؛ و«تراجع» بيع أو طلب كامل (ت3) بملف جديد saleSaveUndo.ts ومسار POST api/manage-v2/sale-save-undo يعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة السيرفر؛ والنصوص والتوثيق (ت4). قرار المالك يلغي عبارة «ما في رسالة نجاح (ولا نص جديد)» في micro-manage-ux-final.md سطر 107 وباقي السطر يبقى.",
-  "root_cause": "غياب قناة تغذية راجعة موحدة بعد الحفظ، وغياب فعل واحد يعكس عمليات البيع المحفوظة معاً (undo-delivery وحده يبقي المال دفعة مقدمة).",
-  "source": {
-    "report": "docs/system/orders/save-undo-2026-12-30.md",
-    "discovered_at_sha": "beaeb0b1",
-    "evidence": [
-      "docs/system/orders/save-undo-2026-12-30.md",
-      "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts"
-    ]
-  },
-  "acceptance": [
-    "ت1: لكل نوع من الثمانية (OP-DELIVER وOP-COLLECT وOP-PAY وOP-EXPENSE وOP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT): الصناديق والديون والربح والدفعات المقدمة قبل الحفظ وبعد «تراجع» متطابقة بالضبط؛ وإيداع مستدان سُدّد منه شيء بعده: رفض ولا يتغير شيء",
-    "ت2: اختبار DOM لكل صف في جدول الرسائل؛ مصروف 10 ثم «تراجع»: الرصيد الظاهر يرجع بلا إعادة تحميل والسجل يعرض العملية ملغاة؛ ضغطتان لا تعكسان مرتين؛ حفظ من المراجعة يعرض رسالة واحدة",
-    "ت3: بيع 5 نقداً ثم «تراجع»: الصندوق والمبيعات والربح والديون كما كانت بالضبط، وكذلك القبض الجزئي بشطب الباقي وتكلفة التوصيل من الصندوق والمال الشخصي وطلب بدفعة مقدمة وبيع بلا سعر؛ فشل في منتصف العكس لا يترك أثراً؛ ضغطتان لا تعكسان مرتين؛ بيع أُضيف له تحصيل أو مرتجع بعد الحفظ: رفض؛ حساب آخر: 404",
-    "ت4: النصوص الجديدة كما هي في §10 من micro-manage-spec-final.md، وتعديل سطر 107 في micro-manage-ux-final.md",
-    "لكل بند اختبار يفشل قبل التغيير وينجح بعده، ثم typecheck، ثم commit وpush فوري",
-    "الإغلاق: TRACKERs وتقرير docs/system/reports/save-undo.md، ودمج آخر origin/main (merge لا rebase)، وPR واحد إلى main بلا دمج، وCI أخضر على آخر commit"
-  ],
-  "areas": [
-    "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
-    "apps/prototype-web/worker/application/manage/undoShared.ts",
-    "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
-    "apps/prototype-web/worker/api/manageV2Sales.ts",
-    "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
-    "apps/prototype-web/client/src/application/manage/index.ts",
-    "apps/prototype-web/client/src/application/manage/saveNotice.ts",
-    "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
-    "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
-    "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpPriceCorrectionPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCancelSalePage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpCancelOperationPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/AddPriorPage.tsx",
-    "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
-    "apps/prototype-web/client/src/index.css",
-    "scripts/application-door-surfaces-baseline.json",
-    "scripts/check-application-readwrite.mjs",
-    "scripts/file-size-ratchet-reanchors.json",
-    "scripts/bundle-surfaces-baseline.json",
-    "docs/manage-v2/micro-manage-ux-final.md",
-    "docs/system/reports/save-undo.md",
-    "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md"
-  ],
-  "contracts": [
-    "docs/manage-v2/micro-manage-ux-final.md"
-  ],
+ "id": "DOC-068",
+ "title": "أمر المالك 30/12/2026 — رسالة «تم الحفظ» مع «تراجع» بعد الحفظ (ت1–ت4) على feat/save-undo",
+ "type": "FEATURE",
+ "priority": "P1",
+ "stage": "save-undo-20261230",
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
+ "status": "VERIFIED",
+ "summary": "بعد الحفظ ترجع الشاشة بلا أي إشارة ولا طريق سريع للرجوع عن خطأ. أمر المالك: رسالة واحدة «تم الحفظ» (ولتسليم «تم التسليم»، ولمصروف أو سداد مربوط بموعد دفع «سُجّل الدفع») مع زر «تراجع» خمس ثوانٍ، لكل النماذج؛ و«تراجع» العمليات المفردة (ت1) بتوسيع UNDOABLE_KINDS في reviewAnswerUndo.ts إلى OP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT؛ و«تراجع» بيع أو طلب كامل (ت3) بملف جديد saleSaveUndo.ts ومسار POST api/manage-v2/sale-save-undo يعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة السيرفر؛ والنصوص والتوثيق (ت4). قرار المالك يلغي عبارة «ما في رسالة نجاح (ولا نص جديد)» في micro-manage-ux-final.md سطر 107 وباقي السطر يبقى.",
+ "root_cause": "غياب قناة تغذية راجعة موحدة بعد الحفظ، وغياب فعل واحد يعكس عمليات البيع المحفوظة معاً (undo-delivery وحده يبقي المال دفعة مقدمة).",
+ "source": {
+  "report": "docs/system/orders/save-undo-2026-12-30.md",
+  "discovered_at_sha": "beaeb0b1",
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/495",
-    "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a"
-  ],
-  "dependencies": [],
-  "related_items": [
-    "DOC-063"
-  ],
-  "updated_at": "2026-12-30",
-  "tests_required": [
-    "لكل بند اختبار يفشل قبل التغيير وينجح بعده (قاعدة الأمر 2)",
-    "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI على آخر commit"
-  ],
-  "layers": [
-    "client",
-    "worker",
-    "documentation",
-    "operations-control"
-  ],
-  "status_history": [
-    {
-      "status": "CLAIMED",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "أمر المالك 30/12/2026 («تم الحفظ» مع «تراجع»): حجز البند DOC-068 والعمل WS-266 على الفرع feat/save-undo الموجود (beaeb0b1)."
-    },
-    {
-      "status": "IN_PROGRESS",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "بدء التنفيذ بالترتيب ت1 ← ت2 ← ت3 ← ت4، ولكل بند اختباره وtypecheck وcommit/push."
-    },
-    {
-      "status": "IN_REVIEW",
-      "changed_at": "2026-12-30",
-      "actor": "pr:495",
-      "reason": "PR #495 إلى main على رأس الفرع بعد الإغلاق الكامل."
-    },
-    {
-      "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-30",
-      "actor": "zai-agent (reconciliation on server-batch)",
-      "reason": "PR #495 دُمج في main بـaffa79e2 والبند كان IN_REVIEW — تسوية موثقة بالانتقال القانوني."
-    },
-    {
-      "status": "VERIFIED",
-      "changed_at": "2026-12-30",
-      "actor": "verify:main-ci",
-      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه affa79e2 (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
-    }
-  ],
-  "migration_baseline": false,
-  "next_action": "منجز — دُمج وثُبت على main.",
-  "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
-  "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
+   "docs/system/orders/save-undo-2026-12-30.md",
+   "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts"
+  ]
+ },
+ "acceptance": [
+  "ت1: لكل نوع من الثمانية (OP-DELIVER وOP-COLLECT وOP-PAY وOP-EXPENSE وOP-OWNER-DEPOSIT وOP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT): الصناديق والديون والربح والدفعات المقدمة قبل الحفظ وبعد «تراجع» متطابقة بالضبط؛ وإيداع مستدان سُدّد منه شيء بعده: رفض ولا يتغير شيء",
+  "ت2: اختبار DOM لكل صف في جدول الرسائل؛ مصروف 10 ثم «تراجع»: الرصيد الظاهر يرجع بلا إعادة تحميل والسجل يعرض العملية ملغاة؛ ضغطتان لا تعكسان مرتين؛ حفظ من المراجعة يعرض رسالة واحدة",
+  "ت3: بيع 5 نقداً ثم «تراجع»: الصندوق والمبيعات والربح والديون كما كانت بالضبط، وكذلك القبض الجزئي بشطب الباقي وتكلفة التوصيل من الصندوق والمال الشخصي وطلب بدفعة مقدمة وبيع بلا سعر؛ فشل في منتصف العكس لا يترك أثراً؛ ضغطتان لا تعكسان مرتين؛ بيع أُضيف له تحصيل أو مرتجع بعد الحفظ: رفض؛ حساب آخر: 404",
+  "ت4: النصوص الجديدة كما هي في §10 من micro-manage-spec-final.md، وتعديل سطر 107 في micro-manage-ux-final.md",
+  "لكل بند اختبار يفشل قبل التغيير وينجح بعده، ثم typecheck، ثم commit وpush فوري",
+  "الإغلاق: TRACKERs وتقرير docs/system/reports/save-undo.md، ودمج آخر origin/main (merge لا rebase)، وPR واحد إلى main بلا دمج، وCI أخضر على آخر commit"
+ ],
+ "areas": [
+  "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
+  "apps/prototype-web/worker/application/manage/undoShared.ts",
+  "apps/prototype-web/worker/application/manage/saveDeliveredSale.ts",
+  "apps/prototype-web/worker/api/manageV2Sales.ts",
+  "apps/prototype-web/worker/tests/manage.v2.saveUndo.test.ts",
+  "apps/prototype-web/client/src/application/manage/index.ts",
+  "apps/prototype-web/client/src/application/manage/saveNotice.ts",
+  "apps/prototype-web/client/src/application/manage/saveUndoDocs.test.ts",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.saveNotice.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpForms.saveNotice.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpPriceCorrectionPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpCancelSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpCancelOperationPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/AddPriorPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
+  "apps/prototype-web/client/src/index.css",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/file-size-ratchet-reanchors.json",
+  "scripts/bundle-surfaces-baseline.json",
+  "docs/manage-v2/micro-manage-ux-final.md",
+  "docs/system/reports/save-undo.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md"
+ ],
+ "contracts": [
+  "docs/manage-v2/micro-manage-ux-final.md"
+ ],
+ "evidence": [
+  "https://github.com/Qays7753/Micro/pull/495",
+  "https://github.com/Qays7753/Micro/commit/affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "https://github.com/Qays7753/Micro/actions/runs/52723256576 (CI #1776 أخضر على main عند affa79e2 — نفس شجرة الدمج)"
+ ],
+ "dependencies": [],
+ "related_items": [
+  "DOC-063"
+ ],
+ "updated_at": "2026-12-30",
+ "tests_required": [
+  "لكل بند اختبار يفشل قبل التغيير وينجح بعده (قاعدة الأمر 2)",
+  "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI على آخر commit"
+ ],
+ "layers": [
+  "client",
+  "worker",
+  "documentation",
+  "operations-control"
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 30/12/2026 («تم الحفظ» مع «تراجع»): حجز البند DOC-068 والعمل WS-266 على الفرع feat/save-undo الموجود (beaeb0b1)."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "بدء التنفيذ بالترتيب ت1 ← ت2 ← ت3 ← ت4، ولكل بند اختباره وtypecheck وcommit/push."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-30",
+   "actor": "pr:495",
+   "reason": "PR #495 إلى main على رأس الفرع بعد الإغلاق الكامل."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2026-12-30",
+   "actor": "zai-agent",
+   "reason": "PR #495 دُمج في main عند affa79e2 والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «مواعيد الدفع» عند دمج main في فرعه — الدمج تم بلا تحديث حالة)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2026-12-30",
+   "actor": "verify:main-ci",
+   "reason": "CI أخضر على الشجرة نفسها (CI #1776 على main عند affa79e2) — التسوية الموثقة بعد الدمج بنمط db28d0d6."
+  }
+ ],
+ "migration_baseline": false,
+ "next_action": "مراجعة الـPR #495 ودمجه ثم التحقق على main.",
+ "verified_on_main_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+ "merge_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a"
 }
