@@ -214,13 +214,16 @@ export async function updatePaymentSchedule(
         }
       }
 
-      /* (٣) ما لم يأتِ بعد يتبع التاريخ الجديد: المفتوحة المستقبلية خارج
-       * اشتقاق التعريف الجديد تُحذف (تُشتق من جديد من الموعد) — فلا يبقى
-       * صف مفتوح بالتاريخ القديم؛ المدفوع والمتخطّى لا يُمسّان أبداً. */
+      /* (٣) ما لم يفت موعده بعد (اليوم وما بعده) يتبع التاريخ الجديد: المفتوحة
+       * من اليوم فصاعداً خارج اشتقاق التعريف الجديد تُحذف (تُشتق من جديد من
+       * الموعد) — فلا يبقى صف مفتوح بالتاريخ القديم؛ المدفوع والمتخطّى لا
+       * يُمسّان أبداً. تصحيح ص1 (30/12/2026): دفعة اليوم داخلة أيضاً — صف
+       * اليوم المُجسَّد منذ الإنشاء كان يبقى مفتوحاً مع القادمة الجديدة
+       * فيُحسب مرتين في «عليك حتى». */
       const futureOpen = (await tx`
         SELECT id, due_on::text AS due_on FROM payment_occurrence
         WHERE schedule_id = ${scheduleId} AND project_id = ${input.projectId}
-          AND status = 'open' AND due_on > ${input.today}`) as Array<{
+          AND status = 'open' AND due_on >= ${input.today}`) as Array<{
         id: string;
         due_on: string;
       }>;

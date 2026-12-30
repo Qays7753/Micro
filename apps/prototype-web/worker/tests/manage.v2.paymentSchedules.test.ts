@@ -1026,6 +1026,52 @@ describe("أمر «مواعيد الدفع» 30/12/2026 — د1: التعديل 
   });
 });
 
+/* ── أمر التصحيحات 30/12/2026 (ص1) — ثغرة الخطوة (٣) في التعديل: دفعة اليوم ── */
+
+describe("أمر تصحيحات «مواعيد الدفع» 30/12/2026 — ص1: دفعة اليوم لا تُحسب مرتين", () => {
+  it("موعد شهري 45 أُنشئ بتاريخ اليوم ثم نُقل إلى بعد 5 أيام في الشهر نفسه: صف واحد في الشهر، و«عليك حتى» فيه 45 لا 90", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* دفعة اليوم مُجسَّدة منذ الإنشاء (الصف الأول) — والخطوة (٣) كانت تأخذ
+       * المفتوح بعد اليوم فقط فتبقى صف اليوم القديم مع القادمة الجديدة. */
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "اشتراك الإنترنت",
+        amountFils: 45_000,
+        firstDueOn: TODAY,
+        repeat: "monthly",
+        category: "subscriptions",
+      });
+      /* الأفق حتى آخر الشهر القادم: صف اليوم وما يتبعه مشتقّاً (24/1). */
+      const MONTH_END = "2026-12-31";
+      const inMonth = (rows: typeof dates.rows) => rows.filter(r => r.dueOn <= MONTH_END);
+      let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId).map(r => r.dueOn)).toEqual([
+        TODAY,
+        "2027-01-24",
+      ]);
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+
+      /* نقل دفعة اليوم إلى بعد 5 أيام في الشهر نفسه (24 → 29/12). */
+      const movedTo = localDatePlusDays(TODAY, 5) ?? "";
+      expect(movedTo).toBe("2026-12-29");
+      await updatePaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        today: TODAY,
+        firstDueOn: movedTo,
+      });
+
+      /* القبول: صف واحد في الشهر — صف اليوم القديم لم يبقَ مفتوحاً مع
+       * الجديد، و«عليك حتى» بالمبلغ مرة واحدة (45 لا 90). */
+      dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      const rows = dates.rows.filter(r => r.scheduleId === scheduleId);
+      expect(inMonth(rows).map(r => r.dueOn)).toEqual([movedTo]);
+      expect(await occurrenceOf(sql, ctx, scheduleId, TODAY)).toBeNull();
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+    });
+  });
+});
+
 describe("أمر «مواعيد الدفع» 30/12/2026 — د2: الحقل الواحد للحالتين", () => {
   it("hasSchedules يميّز «دفعت كل مواعيد هذا الشهر» عن «لا مواعيد دفع»", async () => {
     const ctx = await newProject();
