@@ -223,6 +223,19 @@ const CLASSIFIED_DIALOG_SURFACES = [
     focusContract:
       "none by design — ورقة سبب قرارات إيقاف صفحة الشخص أ.6 inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
+  {
+    /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072، نفس-الـPR):
+       ورقة الرسالة المشتركة في مانج — تصرح بحوارها في السطح نفسها (role/aria-modal)
+       فوق غطاء micro-dialog-overlay القائم؛ التركيز يدخلها عند الفتح وEscape يغلقها
+       عبر onClose ويعود التركيز إلى الزر الذي فتحها (خطاف أوراق التوصيل القائم)؛
+       بلا فخ Tab (OD-A11Y). لا إرسال تلقائي: إغلاقها يلغي تعديل النص. */
+    file: "components/manage/MessageSheet.tsx",
+    role: "dialog",
+    ariaModal: true,
+    model: "TRUE_MODAL",
+    focusContract:
+      "message sheet: initial focus on the sheet + Escape closes via onClose + focus return on unmount to the opener; no Tab-cycle trap (OD-A11Y)",
+  },
 ];
 
 function listClientProductionFiles(repoRoot) {

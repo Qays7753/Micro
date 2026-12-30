@@ -369,6 +369,17 @@ export const MANAGE_STRING_KEYS = [
   "E-UNDO-ANSWER-EXPIRED",
   "E-UNDO-ANSWER-BLOCKED",
   "E-UNDO-ANSWER-INVALID",
+  /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072): ورقة الرسالة المشتركة. */
+  "w.message_text",
+  "w.open_whatsapp",
+  "w.share_other",
+  "w.copy_text",
+  "w.copied",
+  "w.copy_failed",
+  "w.share_failed",
+  "w.amounts_hidden_notice",
+  "w.show_message",
+  "w.close",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

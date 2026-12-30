@@ -370,3 +370,18 @@
   font-weight: 500;
   color: var(--vf-ink);
 }
+
+/* -- ورقة رسالة واتساب المشتركة (أمر 30/12/2026 DOC-072) ---------------------
+   فوق بطاقة الحوار القائمة (micro-dialog): لا تتجاوز الشاشة فتُمرَّر داخلياً،
+   وحقل النص متعدد الأسطر، والرابط يلبس صنف الزر القائم (مساحة اللمس 48). */
+.micro-manage-message-sheet {
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+}
+.micro-manage-message-sheet__text {
+  resize: vertical;
+  line-height: 1.6;
+}
+.micro-manage-message-sheet__link {
+  text-decoration: none;
+}

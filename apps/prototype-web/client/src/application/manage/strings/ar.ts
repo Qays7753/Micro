@@ -386,4 +386,15 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-UNDO-ANSWER-EXPIRED": "مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع",
   "E-UNDO-ANSWER-BLOCKED": "حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع",
   "E-UNDO-ANSWER-INVALID": "لا يمكن التراجع عن هذه الحركات",
+  /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072): ورقة الرسالة المشتركة. */
+  "w.message_text": "نص الرسالة",
+  "w.open_whatsapp": "افتح واتساب",
+  "w.share_other": "مشاركة أخرى",
+  "w.copy_text": "انسخ النص",
+  "w.copied": "تم النسخ",
+  "w.copy_failed": "تعذّر النسخ. حدّد النص وانسخه يدوياً.",
+  "w.share_failed": "لم تتم المشاركة. يمكنك نسخ النص بدلاً منها.",
+  "w.amounts_hidden_notice": "المبالغ مخفية، والرسالة فيها مبالغ.",
+  "w.show_message": "اعرض الرسالة",
+  "w.close": "إغلاق",
 };

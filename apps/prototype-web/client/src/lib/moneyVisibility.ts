@@ -39,3 +39,10 @@ export function setAmountsHidden(value: boolean): void {
 export function visibleMoneyText(text: string): string {
   return amountsHidden ? HIDDEN_AMOUNT_DISPLAY : text;
 }
+
+/** قراءة العَلم الجاري (عرضي محض) — لسطح يخفي نصاً كاملاً لا مبلغاً وحده
+ *  (ورقة رسالة واتساب: النص لا يظهر حتى يطلبه المستخدم). الكاتب يبقى
+ *  المزوّد وحده. */
+export function amountsHiddenNow(): boolean {
+  return amountsHidden;
+}
