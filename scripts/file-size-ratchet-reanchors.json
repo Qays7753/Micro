@@ -24921,6 +24921,44 @@
       }
     },
     {
+      "id": "MINIMATCH-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/validate.py",
+      "from": {
+        "nbLoc": 368,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 385,
+        "band": "NORMAL"
+      },
+      "reason": "PR #494: تصحيح حارس Operations Control ليقبل MERGED_UNVERIFIED كحالة قانونية وسيطة في فحص PR metadata (الـPR مدموج بالتعريف) — تصحيح منطق لا تضعيف؛ اختبار الوحدة يثبت أن IN_REVIEW مع PR مدموج تبقى محجوبة.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (إصلاح ثغرة minimatch GHSA-p9q2-3w37-w9wr — PR #494)",
+        "trigger": "PR #494 — فحص PR metadata وتسوية WS-261/DOC-063",
+        "ocRef": "WS-261"
+      }
+    },
+    {
+      "id": "MINIMATCH-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/test_operations_control.py",
+      "from": {
+        "nbLoc": 99,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 135,
+        "band": "NORMAL"
+      },
+      "reason": "PR #494: اختبار وحدة جديد يثبت قبول MERGED_UNVERIFIED مع PR مدموج وحجب IN_REVIEW معه — تثبيت سلوك الحارس المصحح.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (إصلاح ثغرة minimatch GHSA-p9q2-3w37-w9wr — PR #494)",
+        "trigger": "PR #494 — فحص PR metadata وتسوية WS-261/DOC-063",
+        "ocRef": "WS-261"
+      }
+    },
+    {
       "id": "PAYMENT-DATES-2026-12-30-01",
       "date": "2026-12-30",
       "path": "apps/prototype-web/client/src/app/navigation.ts",

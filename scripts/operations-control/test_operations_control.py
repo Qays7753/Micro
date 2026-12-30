@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -102,6 +103,35 @@ class OperationsControlTests(unittest.TestCase):
 
         workstream['pr'] = 349
         self.assertFalse(VALIDATOR.is_snapshot_only_main_workstream(workstream))
+
+    def test_merged_unverified_with_merged_pr_is_not_a_stale_claim(self):
+        errors: list[str] = []
+        warnings: list[str] = []
+        work = {'id': 'WS-TEST', 'pr': 492, 'status': 'MERGED_UNVERIFIED', 'branch': 'feat/money-review'}
+        original_which = VALIDATOR.shutil.which
+        original_run = VALIDATOR.subprocess.run
+        original_repo = VALIDATOR.github_repo
+        VALIDATOR.shutil.which = lambda _name: '/usr/bin/gh'
+        VALIDATOR.github_repo = lambda: 'owner/repo'
+        VALIDATOR.subprocess.run = lambda *_args, **_kwargs: subprocess.CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout=json.dumps(
+                {'state': 'closed', 'merged_at': '2026-12-30T00:00:00Z', 'head': 'feat/money-review', 'base': 'main'}
+            ),
+            stderr='',
+        )
+        try:
+            VALIDATOR.check_github_workstream(work, errors, warnings)
+            self.assertEqual(errors, [])
+            # أما المطالبة النشطة غير المسوّاة فتبقى محجوبة كما هي.
+            work['status'] = 'IN_REVIEW'
+            VALIDATOR.check_github_workstream(work, errors, warnings)
+            self.assertTrue(any('merged while Workstream status is IN_REVIEW' in error for error in errors))
+        finally:
+            VALIDATOR.shutil.which = original_which
+            VALIDATOR.subprocess.run = original_run
+            VALIDATOR.github_repo = original_repo
 
     def test_markdown_cells_escape_structural_characters(self):
         item = self.base_item()
