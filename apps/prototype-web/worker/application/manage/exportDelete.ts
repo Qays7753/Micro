@@ -260,6 +260,9 @@ export async function exportManageProject(
 /** The deletion's per-table counts (the honest report of what went). */
 export interface ManageDeleteResult {
   deleted: Record<string, number>;
+  /** س1 (أمر دفعة السيرفر 30/12/2026): مسح بيانات المشروع وجد كل جداوله
+   * فارغة أصلاً — لا حذف ولا حاجة لبصمة (مشروع بلا أي صف يُعدّ نظيفاً). */
+  alreadyClean?: boolean;
 }
 
 /** The M2.4-pattern test hook (prove the deletion never lands halfway), and
@@ -272,6 +275,36 @@ export interface ManageDeleteResult {
 export interface ManageDeleteOptions {
   expectedDigest?: string;
   injectFailureAfterFirstTable?: boolean;
+  /** س1 (أمر دفعة السيرفر 30/12/2026 — قرار المالك: المشروع واسمه يبقيان):
+   * مسح بيانات المشروع لا حذفه — يحذف كل جداول المشروع ويُبقي صف project
+   * بمعرّفه واسمه، ويعيد next_order_no إلى 1001 (رقم الطلب الأول). حذف
+   * الحساب يبقى يحذف الصف كاملاً (بلا هذا الخيار). */
+  keepProjectRow?: boolean;
+  /** س1: اسم المشروع المكتوب — يُقارن باسم المشروع المحفوظ **داخل قفل
+   * الصف** بعد توحيد NFC وحذف المسافات الزائدة، قبل أي حذف. الاختلاف (أو
+   * الفراغ) رفض `name_mismatch` ولا يُمسح شيء — لا مقارنة في الواجهة وحدها. */
+  expectedName?: string;
+  /** س1: يشترط بصمة نسخة — غيابها رفض `export_required` (بعد فحص النظافة:
+   * المشروع الفارغ نظيف بلا بصمة). */
+  requireDigest?: boolean;
+}
+
+/** توحيد اسم المشروع للمقارنة: NFC ثم حذف المسافات الزائدة (الأطراف
+ * والتكرار الداخلي) — س1: الاسم المكتوب بمسافات زائدة يُقبل. */
+function normalizeProjectName(name: string): string {
+  return name.normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
+/** س1: هل كل جداول بيانات المشروع فارغة؟ (صف المشروع نفسه لا يُعدّ
+ * بيانات — المشروع واسمه يبقيان بعد المسح.) */
+async function projectDataEmpty(tx: postgres.TransactionSql, projectId: string): Promise<boolean> {
+  for (const table of MANAGE_DATA_TABLES) {
+    const rows = (await tx.unsafe(`SELECT 1 FROM ${table} WHERE project_id = $1 LIMIT 1`, [
+      projectId,
+    ])) as unknown[];
+    if (rows.length > 0) return false;
+  }
+  return true;
 }
 
 /**
@@ -289,6 +322,30 @@ export async function deleteManageProjectInTransaction(
   const project = locked[0] as Record<string, unknown> | undefined;
   if (project === undefined) {
     throw new Error("project_already_deleted: no such manage project");
+  }
+  /* س1 (أمر دفعة السيرفر): اسم المشروع المكتوب يُقارن باسمه المحفوظ داخل
+   * القفل نفسه — لا مقارنة في الواجهة وحدها. الفراغ أو الاختلاف رفض
+   * name_mismatch ولا يُمسح شيء. */
+  if (options.expectedName !== undefined) {
+    const expected = normalizeProjectName(String(options.expectedName));
+    const actual = normalizeProjectName(String(project.name ?? ""));
+    if (expected.length === 0 || expected !== actual) {
+      throw new Error(
+        "name_mismatch: the typed project name does not match the stored project name — nothing is wiped",
+      );
+    }
+  }
+  /* س1: مشروع بلا أي صف في جداول بياناته يُعدّ نظيفاً — لا حذف ولا حاجة
+   * إلى بصمة نسخة (إعادة الطلب بعد مسح ناجح تعيد alreadyClean). */
+  if (options.keepProjectRow === true && (await projectDataEmpty(tx, projectId))) {
+    return { deleted: {}, alreadyClean: true };
+  }
+  /* س1: بصمة النسخة إلزامية للمسح — غيابها رفض export_required ولا يُمسح شيء. */
+  if (
+    options.requireDigest === true &&
+    (options.expectedDigest === undefined || options.expectedDigest.length === 0)
+  ) {
+    throw new Error("export_required: no export digest — export the project data first, then wipe");
   }
   // SRV-07: the export-first check runs UNDER the row lock, inside this
   // transaction — the state the digest describes is the exact state the
@@ -311,6 +368,9 @@ export async function deleteManageProjectInTransaction(
   const deleted: Record<string, number> = {};
   // Children first (the FK-safe order above); the project row last.
   for (const table of MANAGE_DELETE_ORDER) {
+    /* س1 (قرار المالك: المشروع واسمه يبقيان): مسح البيانات يتخطى صف
+     * المشروع — لا مسار حذف ثانٍ، نفس الجسم بخيار. */
+    if (table === "project" && options.keepProjectRow === true) continue;
     const result =
       table === "project"
         ? await tx`DELETE FROM project WHERE id = ${projectId}`
@@ -319,6 +379,10 @@ export async function deleteManageProjectInTransaction(
     if (options.injectFailureAfterFirstTable === true) {
       throw new Error("M2.12 injected failure after the first table — the deletion must roll back");
     }
+  }
+  /* س1: رقم الطلب التالي يعود إلى 1001 — البدء النظيف على المشروع نفسه. */
+  if (options.keepProjectRow === true) {
+    await tx`UPDATE project SET next_order_no = 1001 WHERE id = ${projectId}`;
   }
   for (const guard of APPEND_ONLY_TRIGGERS) {
     await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);

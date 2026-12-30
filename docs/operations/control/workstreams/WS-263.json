@@ -9,6 +9,7 @@
   "base_sha": "c61a1b8904060d5b8f68cc10a1afd6e3fe077b56",
   "areas": [
     "apps/prototype-web/worker/domain/notificationCenter.ts",
+    "apps/prototype-web/worker/routes.ts",
     "apps/prototype-web/worker/application/delivery/driverSelfService.ts",
     "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
     "apps/prototype-web/worker/tests/notifications.center.test.ts",
@@ -31,7 +32,7 @@
   "pr": null,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "لا عمل باقٍ — التحقق على main موثق.",
+  "next_action": "منجز — دُمج وثُبت على main.",
   "notes": [
     "Claim يبدأ من c61a1b89 (رأس الفرع الحامل للأمر). الأرقام DOC-063/064 وWS-261/262 محجوزة لفرعين آخرين حسب الأمر — لم تُستعمل هنا.",
     "المصدر جدولان لا ثلاثة: mk_notification (السوق) وnetwork_notification (التوصيل والأمان) — /notifications هي الأساس المُكمل، و/v2/notifications/setup تبقى كما هي.",
@@ -39,8 +40,7 @@
     "لا git add -A ولا force-push ولا لمس فرع آخر ولا ملفات مانج (عليها فرعان مفتوحان).",
     "المسارات القديمة api/notifications وapi/market/v2/notifications تبقى كما هي للنسخ القديمة من التطبيق.",
     "حل موثق مخالف لحرفية الأمر في ش3: وجهة النوعين الأخيرين /v2/bookings/{معرّف الحجز} لا {رقم الحجز} — صفحة التفاصيل تفتح بمعرّف الصف (getBookingDetail يبحث بـ b.id) حسب قاعدة 3 («أقرب حل يحقق القبول»).",
-    "تضييق المساحات بأمر المالك 30/12/2026: الملفات المشتركة مع WS-261 (MicroRouter.tsx وnavigation.ts وrouteTemplate.ts وdocs/system/TRACKER.md) حُذفت من areas لتفادي التداخل مع مطالبة «راجع فلوسك» (PR #492 مدموج وMERGED_UNVERIFIED)؛ تعديلات هذا الفرع عليها مقتصرة على ش5 (الروابط القديمة) والإغلاق، وموثقة في التقرير والالتزامات.",
-    "تضييق المساحات بعد دمج PR #493 (30/12/2026): worker/routes.ts مشترك مع WS-267 (أمر «أبلغ عن مشكلة») الذي يسجل مسارات البلاغات في الملف نفسه؛ حُذف من areas لتفادي التداخل مع مطالبة نشطة، وتعديل WS-263 عليه موثق في PR #493 والتقرير."
+    "تضييق المساحات بأمر المالك 30/12/2026: الملفات المشتركة مع WS-261 (MicroRouter.tsx وnavigation.ts وrouteTemplate.ts وdocs/system/TRACKER.md) حُذفت من areas لتفادي التداخل مع مطالبة «راجع فلوسك» (PR #492 مدموج وMERGED_UNVERIFIED)؛ تعديلات هذا الفرع عليها مقتصرة على ش5 (الروابط القديمة) والإغلاق، وموثقة في التقرير والالتزامات."
   ],
   "status_history": [
     {
@@ -64,20 +64,21 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent (reconciliation on PR #493 merge)",
-      "reason": "PR #493 دُمج في main عند e8ec7cae والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED؛ لا يُكتب VERIFIED حتى يخضرّ فحص checks على main على SHA الدمج نفسه."
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #493 دُمج في main بـe8ec7cae والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (أمر server-batch: الإغلاق 2)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-30",
       "actor": "verify:main-ci",
-      "reason": "فحص checks على main أخضر على SHA الدمج نفسه e8ec7cae (Merge pull request #493) والشجرة مطابقة — التحقق على main موثق بمرجع الدمج."
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه e8ec7cae (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
   "merge_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "evidence": [
-    "docs/system/reports/notifications-center.md"
+    "https://github.com/Qays7753/Micro/pull/493",
+    "https://github.com/Qays7753/Micro/commit/e8ec7cae110d945020fdff2d416ea73049a48dbd"
   ]
 }

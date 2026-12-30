@@ -568,9 +568,12 @@ function sortKeyExpr(
     return { expr: `(CASE ${clauses.join(" ")} ELSE 3 END)`, params, dir: "asc", constant: false };
   }
   if (sort === "most_contacted") {
-    // عدد أحداث التواصل في آخر 30 يوماً (mk_contact_event الموحد — MK-15/0033؛ أصفار اليوم).
+    /* أمر دفعة السيرفر 30/12/2026 — س3 (SYS-07، قرار المالك): «الأكثر
+     * تواصلاً» بعدد **الأشخاص** لا بعدد الأحداث — كل شخص يُعدّ مرة واحدة
+     * لكل إعلان في نافذة الثلاثين يوماً نفسها (mk_contact_event الموحد —
+     * MK-15/0033؛ أصفار اليوم). والمؤشر يستعمل القيمة نفسها. */
     return {
-      expr: "(SELECT COUNT(*)::int FROM mk_contact_event ce WHERE ce.listing_id = l.id AND ce.created_at >= ?)",
+      expr: "(SELECT COUNT(DISTINCT ce.identity_id)::int FROM mk_contact_event ce WHERE ce.listing_id = l.id AND ce.created_at >= ?)",
       params: [now - WINDOW_MS.month],
       dir: "desc",
       constant: false,

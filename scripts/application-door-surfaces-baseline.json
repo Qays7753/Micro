@@ -679,6 +679,7 @@
         "setAccountPhoto",
         "signOut",
         "signOutAllDevices",
+        "signOutOtherDevices",
         "startGoogleSignIn",
         "startManageLink",
         "subscribeDeviceForPush",

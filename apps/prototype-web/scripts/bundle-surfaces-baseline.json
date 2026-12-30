@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
+        "head": "16c32f28c1dea6a766f5ac72c74da9039bbbf8a3",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «دفعة السيرفر» (DOC-070) بعد دمج origin/main (15a6edbe — PR #496 مواعيد الدفع) عند رأس الدمج 16c32f28 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176199→178949 خاماً و52277→52995 gzip (نمو س1 وس2 الواجهة فوق نمو مواعيد الدفع)؛ lazy 1341509→1343630 خاماً و407203→407435 gzipNorm؛ precache 2466539→2469008 محلياً و2466629→2469098 ببيئتي الهوية؛ swRuntime كما هو؛ والأعداد 180/2/114/236/3 (شظية ومدخل مخزن جديدان من مواعيد الدفع)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223856,
-        "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1331823,
-        "lazyGzipNormTotal": 404828,
-        "precacheBytesTotal": 2457005,
-        "swRuntimeRawTotal": 34327
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1343630,
+        "lazyGzipNormTotal": 407435,
+        "swRuntimeRawTotal": 34382,
+        "precacheBytesTotal": 2469008
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
+        "head": "16c32f28c1dea6a766f5ac72c74da9039bbbf8a3",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «دفعة السيرفر» (DOC-070) بعد دمج origin/main (15a6edbe — PR #496 مواعيد الدفع) عند رأس الدمج 16c32f28 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176199→178949 خاماً و52277→52995 gzip (نمو س1 وس2 الواجهة فوق نمو مواعيد الدفع)؛ lazy 1341509→1343630 خاماً و407203→407435 gzipNorm؛ precache 2466539→2469008 محلياً و2466629→2469098 ببيئتي الهوية؛ swRuntime كما هو؛ والأعداد 180/2/114/236/3 (شظية ومدخل مخزن جديدان من مواعيد الدفع)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223856,
-        "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1331823,
-        "lazyGzipNormTotal": 404828,
-        "precacheBytesTotal": 2457095,
-        "swRuntimeRawTotal": 34327
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1343630,
+        "lazyGzipNormTotal": 407435,
+        "swRuntimeRawTotal": 34382,
+        "precacheBytesTotal": 2469098
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
+        "head": "16c32f28c1dea6a766f5ac72c74da9039bbbf8a3",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «دفعة السيرفر» (DOC-070) بعد دمج origin/main (15a6edbe — PR #496 مواعيد الدفع) عند رأس الدمج 16c32f28 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176199→178949 خاماً و52277→52995 gzip (نمو س1 وس2 الواجهة فوق نمو مواعيد الدفع)؛ lazy 1341509→1343630 خاماً و407203→407435 gzipNorm؛ precache 2466539→2469008 محلياً و2466629→2469098 ببيئتي الهوية؛ swRuntime كما هو؛ والأعداد 180/2/114/236/3 (شظية ومدخل مخزن جديدان من مواعيد الدفع)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223856,
-        "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1331823,
-        "lazyGzipNormTotal": 404828,
-        "precacheBytesTotal": 2457095,
-        "swRuntimeRawTotal": 34327
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1343630,
+        "lazyGzipNormTotal": 407435,
+        "swRuntimeRawTotal": 34382,
+        "precacheBytesTotal": 2469098
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 114,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -139,6 +139,9 @@
     "PR-486-CRASH-REPORTER (29/12/2026 — «أكمل PR #486 حتى يخضرّ»، DOC-059/WS-257): إرساء ثلاثي من الكود النهائي بعد إصلاحَي ح3 (آثار Safari/Firefox، ومستمع error بالتقاط مع vite:preloadError ببلاغ واحد): شظية كسولة 182→183 وجذر 112→113 ومدخل مخزن 238→239؛ lazy 1326877→1331065 (+4188) و404806→406363 gzipNorm؛ precache 2433705→2440588 محلياً و2433795→2440678 ببيئتي الهوية؛ swRuntime 33646→33703؛ مدخل +150 خاماً/+73 gzip من الإصلاحين؛ لا سقف ولا تسامح رُفع.",
     "MERGE-MAIN-BUNDLE-SURFACES (30/12/2026 — دمج main (1c4f8e0d) في fix/pre-trial-hardening بأمر المالك، DOC-059/WS-257): إرساء ثلاثي من الكود النهائي المدموج على رأس الدمج 1a62f3e2 (بناء محلي طازج identity=null وبناء هوية 40-hex لبيئتي CI) — القائمة اكتملت 57 هجرة (0054 من الفرع و0055–0057 من main): lazy 1330451→1334639 خاماً و405704→407260 gzipNorm (نمو ح3 +4188 من الفرع ونمو س1–س5 من main)؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33646→33703 (مدخل sw.js لح3 وحده)؛ الشظايا 183 والجذور 113 ومداخل المخزن 239؛ المدخل 165254/49395 تحت السقفين؛ لا سقف ولا تسامح رُفع.",
     "MONEY-REVIEW (أمر «راجع فلوسك» 29/12/2026، DOC-063، same-PR 30/12/2026): إرساء ثلاثي من الكود النهائي المدموج على رأس dfca0da0 — النمو المقصود من البنود ر1–ر6: شظية كسولة جديدة للشاشة الواحدة (184) وجذر ديناميكي (114) ومدخل مخزن (240)، lazy 1337262→1341182 خاماً و408037→408685 gzipNorm، precache 2447843→2453393 محلياً و2453483 ببيئتي الهوية، swRuntime 33703→33753؛ initial 223645/71048 والمدخل 166896/49858 تحت السقفين؛ لا سقف ولا تسامح رُفع.",
-    "MONEY-REVIEW-MERGE-490 (30/12/2026): إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main عند 91af3873 (PR #490) على رأس الدمج 2448d4f1 — انكماش طفيف من إصلاح السباق فوق نمو المراجعة: lazy 1341182→1341082 خاماً و408685→408662 gzipNorm؛ precache 2453393→2453293 محلياً و2453383 ببيئتي الهوية (+90 كالمعتاد)؛ الأعداد كما هي (184/2/114/240/3)؛ لا سقف ولا تسامح رُفع."
+    "MONEY-REVIEW-MERGE-490 (30/12/2026): إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main عند 91af3873 (PR #490) على رأس الدمج 2448d4f1 — انكماش طفيف من إصلاح السباق فوق نمو المراجعة: lazy 1341182→1341082 خاماً و408685→408662 gzipNorm؛ precache 2453393→2453293 محلياً و2453383 ببيئتي الهوية (+90 كالمعتاد)؛ الأعداد كما هي (184/2/114/240/3)؛ لا سقف ولا تسامح رُفع.",
+    "SAVE-UNDO-FINAL-2026-12-30 (30/12/2026): إرساء ثلاثي من الكود النهائي بعد دمج origin/main مرتين (PR #494 ثم PR #493) عند 9de2e01f — entry 175851/52211؛ lazy 1326103/402913؛ precache 2448126 محلياً و2448216 ببيئتي الهوية؛ swRuntime 34324؛ الأعداد 179/2/114/235/3؛ لا سقف ولا تسامح رُفع.",
+    "PAYMENT-DATES-FIXES-2026-12-30 (30/12/2026): إرساء ثلاثي من الكود النهائي لأمر التصحيحات ص1–ص5 عند 9dd4f435 — entry 178601/52919؛ lazy 1341509/407203؛ precache 2466539 محلياً و2466629 ببيئتي الهوية؛ swRuntime 34382؛ الأعداد 180/2/115/236/3؛ نمو مقصود من ص3 وص4 (+101 خام / +62 gzipNorm)؛ لا سقف ولا تسامح رُفع.",
+    "SERVER-BATCH-MERGE-2026-12-30 (30/12/2026): إرساء ثلاثي من الكود النهائي لأمر «دفعة السيرفر» بعد دمج origin/main (PR #496) — entry 178949/52995؛ lazy 1343630/407435؛ precache 2469008 محلياً و2469098 ببيئتي الهوية؛ الأعداد 180/2/114/236/3؛ لا سقف ولا تسامح رُفع."
   ]
 }

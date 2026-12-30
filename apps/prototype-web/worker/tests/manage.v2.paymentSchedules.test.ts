@@ -59,6 +59,7 @@ import {
   updatePaymentSchedule,
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
+import { readBalanceLineDetails } from "../application/manage/operationDetails.js";
 import { localDatePlusDays } from "../../../../src/domain/shared/numeric.js";
 import { ammanDateString } from "../clock.ts";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
@@ -692,8 +693,17 @@ describe("الجزء 3 — مواعيد الدفع (§2)", () => {
       await addSchedule(sql, ctx, { name: "إيجار", amountFils: 250_000, firstDueOn: "2026-12-28" });
       const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
       /* لا حقول تقديرية إطلاقاً: الرأس والصفوف والمجموعات المجمّعة
-       * و«يحتاجك» (§2.7 — دفعات الموعد لا تقديرات) فقط. */
-      expect(Object.keys(dates).sort()).toEqual(["header", "needsYou", "overdueScheduleGroups", "rows"]);
+       * و«يحتاجك» (§2.7 — دفعات الموعد لا تقديرات) فقط. عُدِّل هذا
+       * الاختبار بأمر «مواعيد الدفع» 30/12/2026 (د2): أذِن الأمر صراحة
+       * بحقل واحد إضافي (hasSchedules) للتمييز بين حالتي §3.4 — وبدونه
+       * لا تُعرف «دفعت كل مواعيد هذا الشهر» من «لا مواعيد». */
+      expect(Object.keys(dates).sort()).toEqual([
+        "hasSchedules",
+        "header",
+        "needsYou",
+        "overdueScheduleGroups",
+        "rows",
+      ]);
       expect(dates.overdueScheduleGroups.every(g => typeof g.scheduleId === "string")).toBe(true);
     });
   });
@@ -927,5 +937,290 @@ describe("الجزء 3 — مسارات مواعيد الدفع", () => {
       dueOn: "2026-12-30",
     });
     expect(foreign.status).toBe(400);
+  });
+});
+
+describe("أمر «مواعيد الدفع» 30/12/2026 — د1: التعديل يترك الدفعة القديمة", () => {
+  it("موعد لمرة واحدة 45 نُقل من 5 إلى 12 من الشهر: صف واحد، و«عليك حتى» فيه 45 لا 90", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "كهرباء",
+        amountFils: 45_000,
+        firstDueOn: "2026-12-05",
+        category: "utilities",
+      });
+      /* قبل التعديل: صف واحد فات موعده. */
+      let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId)).toHaveLength(1);
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+
+      await updatePaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        today: TODAY,
+        firstDueOn: "2026-12-12",
+      });
+
+      /* القبول: دفعة واحدة مفتوحة لا اثنتان — الصف انتقل إلى 12 ولا صف
+       * بالتاريخ القديم، و«عليك حتى» بالمبلغ مرة واحدة. */
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-12-05")).toBeNull();
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-12-12")).toMatchObject({
+        status: "open",
+        amount_minor: 45_000,
+      });
+      dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      const rows = dates.rows.filter(r => r.scheduleId === scheduleId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.dueOn).toBe("2026-12-12");
+      expect(rows[0]!.bucket).toBe("overdue");
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+      expect(dates.header.remainsAfterFils).toBe(595_500 - 45_000);
+    });
+  });
+
+  it("شهري فاتت منه دفعتان ونُقل يومه القادم من 1 إلى 5: الفائتتان باقيتان، والقادمة يوم 5 وحده، والمدفوع سابقاً كما هو", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "إيجار المحل",
+        amountFils: 250_000,
+        firstDueOn: "2026-11-01",
+        repeat: "monthly",
+        category: "rent",
+      });
+      /* دفعُ نوفمبر (المجسَّدة الأولى) — المدفوع لا يتغير بعدها أبداً. */
+      await payExpense(sql, ctx, {
+        amountFils: 250_000,
+        category: "rent",
+        payment: { type: "full" },
+        occurrence: { scheduleId, dueOn: "2026-11-01" },
+      });
+      const paidBefore = await occurrenceOf(sql, ctx, scheduleId, "2026-11-01");
+
+      /* نقل «القادمة» من 1 إلى 5 — أقرب دفعة لم يفت موعدها (2027-01-01 → 05). */
+      await updatePaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        today: TODAY,
+        firstDueOn: "2027-01-05",
+      });
+
+      /* المدفوع سابقاً كما هو بالضبط. */
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-11-01")).toEqual(paidBefore);
+      /* الفائتة المفتوحة (2026-12-01 كانت مشتقّة) ثبتت صفاً مفتوحاً بمبلغها. */
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-12-01")).toMatchObject({
+        status: "open",
+        amount_minor: 250_000,
+      });
+
+      const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      const rows = dates.rows.filter(r => r.scheduleId === scheduleId);
+      /* الفائتتان + القادمة يوم 5 وحدها: لا صف باليوم القديم. */
+      expect(rows.map(r => r.dueOn).sort()).toEqual(["2026-12-01", "2027-01-05"]);
+      expect(rows.find(r => r.dueOn === "2027-01-01")).toBeUndefined();
+      /* «عليك حتى {آخر الشهر الحالي}»: الفائتة المفتوحة وحدها — القادمة
+       * (2027-01-05) خارج كانون الأول فلا تدخل، ولا تعدّ مرتين أبداً. */
+      expect(dates.header.dueUntilMonthEndFils).toBe(250_000);
+    });
+  });
+});
+
+/* ── أمر التصحيحات 30/12/2026 (ص1/ص2) — ثغرتا الخطوتين (٣) و(٢) في التعديل ── */
+
+describe("أمر تصحيحات «مواعيد الدفع» 30/12/2026 — ص1: دفعة اليوم لا تُحسب مرتين", () => {
+  it("موعد شهري 45 أُنشئ بتاريخ اليوم ثم نُقل إلى بعد 5 أيام في الشهر نفسه: صف واحد في الشهر، و«عليك حتى» فيه 45 لا 90", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* دفعة اليوم مُجسَّدة منذ الإنشاء (الصف الأول) — والخطوة (٣) كانت تأخذ
+       * المفتوح بعد اليوم فقط فتبقى صف اليوم القديم مع القادمة الجديدة. */
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "اشتراك الإنترنت",
+        amountFils: 45_000,
+        firstDueOn: TODAY,
+        repeat: "monthly",
+        category: "subscriptions",
+      });
+      /* الأفق حتى آخر الشهر القادم: صف اليوم وما يتبعه مشتقّاً (24/1). */
+      const MONTH_END = "2026-12-31";
+      const inMonth = (rows: typeof dates.rows) => rows.filter(r => r.dueOn <= MONTH_END);
+      let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId).map(r => r.dueOn)).toEqual([
+        TODAY,
+        "2027-01-24",
+      ]);
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+
+      /* نقل دفعة اليوم إلى بعد 5 أيام في الشهر نفسه (24 → 29/12). */
+      const movedTo = localDatePlusDays(TODAY, 5) ?? "";
+      expect(movedTo).toBe("2026-12-29");
+      await updatePaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        today: TODAY,
+        firstDueOn: movedTo,
+      });
+
+      /* القبول: صف واحد في الشهر — صف اليوم القديم لم يبقَ مفتوحاً مع
+       * الجديد، و«عليك حتى» بالمبلغ مرة واحدة (45 لا 90). */
+      dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      const rows = dates.rows.filter(r => r.scheduleId === scheduleId);
+      expect(inMonth(rows).map(r => r.dueOn)).toEqual([movedTo]);
+      expect(await occurrenceOf(sql, ctx, scheduleId, TODAY)).toBeNull();
+      expect(dates.header.dueUntilMonthEndFils).toBe(45_000);
+    });
+  });
+});
+
+describe("أمر تصحيحات «مواعيد الدفع» 30/12/2026 — ص2: التحويل إلى مرة واحدة لا يُخفي فائتة", () => {
+  it("شهري فاتت منه دفعتان وحُوّل إلى مرة واحدة بتاريخ قادم: الفائتتان باقيتان بتاريخهما ومبلغهما، والقادمة واحدة", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* 1/11 مُجسَّدة (الدفعة الأولى) و1/12 مشتقّة — كلتاهما فائتة مفتوحة —
+       * والقادمة 1/1 مشتقّة داخل الأفق. */
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "إيجار المحل",
+        amountFils: 250_000,
+        firstDueOn: "2026-11-01",
+        repeat: "monthly",
+        category: "rent",
+      });
+      const missed = ["2026-11-01", "2026-12-01"];
+      let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId).map(r => r.dueOn)).toEqual([
+        ...missed,
+        "2027-01-01",
+      ]);
+      expect(dates.header.dueUntilMonthEndFils).toBe(500_000);
+
+      /* التحويل إلى مرة واحدة بتاريخ قادم — الخطوة (٢) كانت تنقل أقدم دفعة
+       * مفتوحة (الفائتة 1/11) إلى التاريخ الجديد فتختفي من «فات موعدها». */
+      await updatePaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        today: TODAY,
+        repeat: "none",
+        firstDueOn: "2027-01-10",
+      });
+
+      dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      const rows = dates.rows.filter(r => r.scheduleId === scheduleId);
+      expect(rows.map(r => r.dueOn)).toEqual([...missed, "2027-01-10"]);
+      /* الفائتتان بتاريخهما ومبلغهما كما كانتا. */
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-11-01")).toMatchObject({
+        status: "open",
+        amount_minor: 250_000,
+      });
+      expect(await occurrenceOf(sql, ctx, scheduleId, "2026-12-01")).toMatchObject({
+        status: "open",
+        amount_minor: 250_000,
+      });
+      /* والقادمة واحدة (لا «كل شهر»). */
+      expect(rows.filter(r => r.dueOn >= TODAY)).toHaveLength(1);
+      expect(rows.find(r => r.dueOn === "2027-01-10")).toMatchObject({ repeat: "none" });
+      expect(dates.header.dueUntilMonthEndFils).toBe(500_000);
+    });
+  });
+});
+
+describe("أمر «مواعيد الدفع» 30/12/2026 — د2: الحقل الواحد للحالتين", () => {
+  it("hasSchedules يميّز «دفعت كل مواعيد هذا الشهر» عن «لا مواعيد دفع»", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* لا مواعيد أصلاً: الحقل false — الشاشة تقول «لا مواعيد دفع». */
+      expect((await readPaymentDates(sql, ctx.projectId, TODAY)).hasSchedules).toBe(false);
+
+      /* موعد واحد ودفعته: الحقل true ولا شيء يستحق حتى آخر الشهر — الشاشة
+       * تقول «دفعت كل مواعيد هذا الشهر» لا «لا مواعيد». */
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "كهرباء",
+        amountFils: 45_000,
+        firstDueOn: "2026-12-05",
+        category: "utilities",
+      });
+      await payExpense(sql, ctx, {
+        amountFils: 45_000,
+        category: "utilities",
+        payment: { type: "full" },
+        occurrence: { scheduleId, dueOn: "2026-12-05" },
+      });
+      const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.hasSchedules).toBe(true);
+      expect(dates.header.dueUntilMonthEndFils).toBe(0);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId)).toHaveLength(0);
+
+      /* موقوف قبل اليوم ليس موعداً قائماً — الحقل يعود false. */
+      await stopPaymentSchedule(sql, { projectId: ctx.projectId, scheduleId, stoppedOn: TODAY });
+      expect((await readPaymentDates(sql, ctx.projectId, TODAY)).hasSchedules).toBe(false);
+    });
+  });
+
+  describe("د5: تاريخ الدين من تفاصيله يدخل المواعيد بلا كتابة ثانية", () => {
+    it("دين مورّد أُعطي تاريخاً يظهر في «مواعيد الدفع»، وإزالته تخفيه", async () => {
+      const ctx = await newProject();
+      await withSql(async sql => {
+        await payExpense(sql, ctx, {
+          amountFils: 90_000,
+          category: "tools",
+          payment: { type: "credit" },
+          supplierName: "مورد الأدوات",
+          effectiveOn: "2026-12-20",
+        });
+        const lines = (await sql`
+          SELECT id FROM balance_line
+          WHERE project_id = ${ctx.projectId} AND direction = 'by_me' AND kind = 'supplier'`) as Array<{
+          id: string;
+        }>;
+        const lineId = String(lines[0]!.id);
+        /* بلا تاريخ: ليس في المواعيد (L8). */
+        expect((await readPaymentDates(sql, ctx.projectId, TODAY)).rows.some(r => r.lineId === lineId)).toBe(
+          false,
+        );
+        /* التعيين (من تفاصيل الخط — setBalanceLineDueOn): يظهر بلا كتابة ثانية. */
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: "2026-12-28" });
+        const withDue = await readPaymentDates(sql, ctx.projectId, TODAY);
+        expect(withDue.rows.find(r => r.lineId === lineId)).toMatchObject({
+          lineId,
+          dueOn: "2026-12-28",
+          amountFils: 90_000,
+          /* اليوم 24/12 والأسبوع حتى 31/12 — الدفعة داخل الأسبوع. */
+          bucket: "this_week",
+        });
+        /* الإزالة تخفيه — الدين يبقى في «لمين عليك» وحده. */
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: null });
+        expect((await readPaymentDates(sql, ctx.projectId, TODAY)).rows.some(r => r.lineId === lineId)).toBe(
+          false,
+        );
+        const figures = await computeManageFigures(sql, ctx.projectId, TODAY, "month");
+        expect(figures.balanceLines.find(l => l.id === lineId)?.outstandingFils).toBe(90_000);
+        const invariant = await ledgerState(sql, ctx.projectId);
+        assertLedgerCoreInvariants(invariant);
+      });
+    });
+
+    it("جواب تفاصيل الخط يحمل التاريخ المعيَّن ودلالته الرسمية", async () => {
+      const ctx = await newProject();
+      await withSql(async sql => {
+        await payExpense(sql, ctx, {
+          amountFils: 90_000,
+          category: "tools",
+          payment: { type: "credit" },
+          supplierName: "مورد الأدوات",
+          effectiveOn: "2026-12-20",
+        });
+        const lines = (await sql`
+          SELECT id FROM balance_line
+          WHERE project_id = ${ctx.projectId} AND direction = 'by_me' AND kind = 'supplier'`) as Array<{
+          id: string;
+        }>;
+        const lineId = String(lines[0]!.id);
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: "2026-12-28" });
+        const before = await readBalanceLineDetails(sql, ctx.projectId, lineId, TODAY);
+        expect(before.line.dueOn).toBe("2026-12-28");
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: null });
+        const after = await readBalanceLineDetails(sql, ctx.projectId, lineId, TODAY);
+        expect(after.line.dueOn).toBeNull();
+      });
+    });
   });
 });

@@ -1,0 +1,108 @@
+{
+  "id": "DOC-067",
+  "title": "أمر المالك 30/12/2026 (payment-dates): «مواعيد الدفع» وربح الشهر — د1 إلى د6 على feat/payment-dates — PR واحد بلا دمج وبلا ترحيل",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "payment-dates-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order)",
+  "status": "VERIFIED",
+  "summary": "د1 إصلاح تعديل التاريخ/التكرار (الدفعة القديمة تنتقل أو تثبَّت)، ود2 شاشة /manage/payment-dates من القراءة القائمة بمجموعاتها وحالاتها، ود3 إضافة موعد وتفاصيله، ود4 «دفعت» واقتراح الموعد PS-11، ود5 المداخل (زرّا البطاقة، ويحتاجك، وتاريخ الدين)، ود6 ربح الشهر في الرئيسية.",
+  "root_cause": "",
+  "source": {
+    "report": "docs/system/orders/payment-dates-2026-12-30.md",
+    "discovered_at_sha": "beaeb0b1",
+    "evidence": [
+      "docs/system/orders/payment-dates-2026-12-30.md",
+      "docs/manage-v2/spec-2026-12/MICRO-FINANCE-UI-1.1.md",
+      "docs/manage-v2/spec-2026-12/MICRO-PAYMENTS-REVIEW-LOGIC-1.1.md"
+    ]
+  },
+  "acceptance": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush فوراً",
+    "د1: موعد لمرة واحدة 45 نُقل من 5 إلى 12: صف واحد و«عليك حتى» 45 لا 90؛ شهري فاتت منه دفعتان ونُقل يومه القادم من 1 إلى 5: الفائتتان باقيتان والقادمة يوم 5 وحده والمدفوع كما هو",
+    "د2: اختبار DOM لكل مجموعة وحالة، وL8 وL9 وL10، وحساب آخر لا يرى شيئاً",
+    "د3: L1 وL6؛ التخطي يزيل هذه الدفعة وحدها؛ الإيقاف لا يغيّر المدفوع؛ فشل الحفظ يبقي النموذج",
+    "د4: L2 وL3 وL4 وL5 وL7 وL11",
+    "د5: دين مورّد أُعطي تاريخاً يظهر بلا كتابة ثانية وإزالته تخفيه؛ الرجوع مرة بلا لفّة",
+    "د6: الرقمان في الرئيسية و«المالية» متطابقان؛ دفعة مقدمة 50 ترفع الرصيد ولا ترفع الربح"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/paymentSchedules.ts",
+    "apps/prototype-web/worker/application/manage/paymentDatesRead.ts",
+    "apps/prototype-web/client/src/application/manage/api/",
+    "apps/prototype-web/client/src/application/manage/strings/",
+    "apps/prototype-web/client/src/pages/manage/PaymentDatesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalanceLinePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/navigationContract.ts",
+    "apps/prototype-web/client/src/app/routeClassifier.ts",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/payment-dates.md"
+  ],
+  "contracts": [
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/496",
+    "https://github.com/Qays7753/Micro/commit/15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+    "https://github.com/Qays7753/Micro/actions/runs/52820880406"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-063"
+  ],
+  "tests_required": [
+    "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
+    "اختبارات البند فقط محلياً — الفيصل CI على آخر commit",
+    "لا رسالة نجاح ولا «تراجع» — ملك وكيل feat/save-undo (نص الأمر 8)"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "updated_at": "2026-12-30",
+  "next_action": "منجز — PR #496 دُمج (15a6edbe) وثُبت على main.",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: بند المتابعة DOC-067."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "د1 منفذة ومرفوعة على feat/payment-dates؛ المتابعة د2."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "pr:496",
+      "reason": "PR #496 إلى main على رأس الفرع بعد الإغلاق."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on server-batch CI)",
+      "reason": "PR #496 دُمج في main بـ15a6edbe والحالة كانت IN_REVIEW فتوقفت خطوة PR metadata في CI — تسوية موثقة بالانتقال القانوني (قاعدة الإغلاق 2 في أمر server-batch: إن بقيت IN_REVIEW على main فسوّها بالانتقال القانوني)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 15a6edbe (run 52820880406) — التحقق على main موثق بمرجع الدمج والفحص."
+    }
+  ],
+  "migration_baseline": false,
+  "merge_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d",
+  "verified_on_main_sha": "15a6edbe33e605c46961b4307b3ce5e8357cd86d"
+}

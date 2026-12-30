@@ -37,10 +37,23 @@ export type SettingsDataProtectionSectionProps = {
   backupReminder: boolean | null;
   setBackupReminder: Dispatch<SetStateAction<boolean | null>>;
   currentSummary: TransferSummary | null;
-  resetFlow: { phase: "idle" } | { phase: "exporting" } | { phase: "confirm" } | { phase: "done" };
+  resetFlow:
+    | { phase: "idle" }
+    | { phase: "exporting" }
+    | { phase: "confirm" }
+    | { phase: "phonePending" }
+    | { phase: "done" };
   setResetFlow: Dispatch<
-    SetStateAction<{ phase: "idle" } | { phase: "exporting" } | { phase: "confirm" } | { phase: "done" }>
+    SetStateAction<
+      | { phase: "idle" }
+      | { phase: "exporting" }
+      | { phase: "confirm" }
+      | { phase: "phonePending" }
+      | { phase: "done" }
+    >
   >;
+  /* س1 (أمر دفعة السيرفر): إعادة تنظيف الهاتف وحده بعد نجاح مسح الخادم. */
+  retryPhoneCleanup: () => Promise<void>;
   resetNameConfirmation: string;
   setResetNameConfirmation: Dispatch<SetStateAction<string>>;
   diagnosticCopyResult: { kind: FeedbackKind; message: string } | null;
@@ -80,6 +93,7 @@ export function SettingsDataProtectionSection({
   currentSummary,
   resetFlow,
   setResetFlow,
+  retryPhoneCleanup,
   resetNameConfirmation,
   setResetNameConfirmation,
   diagnosticCopyResult,
@@ -404,8 +418,8 @@ export function SettingsDataProtectionSection({
         {resetFlow.phase === "idle" || resetFlow.phase === "done" ? (
           <StorageRow
             icon={RotateCcw}
-            title="ابدأ من جديد"
-            text="يمسح كل بيانات هذا الجهاز وبيانات مانج الخاصة بك على الخادم، بعد نسخة احتياطية مُتحقق منها لكلتيهما إلزاميًا. الفشل يوقف العملية بالكامل."
+            title="امسح بيانات المشروع"
+            text="يمسح بيانات هذا المشروع على هذا الجهاز وعلى الخادم بعد نسخة احتياطية مُتحقق منها إلزاميًا. المشروع واسمه يبقيان، ولا يشمل المسح السوق ولا التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها."
             actionLabel="ابدأ"
             label="بدء مسار المشروع الجديد"
             disabled={isWorking}
@@ -426,22 +440,21 @@ export function SettingsDataProtectionSection({
             <h2>النسخة الاحتياطية جاهزة ومُتحقق منها</h2>
             <p>
               حُمّل الملف إلى جهازك (micro-local-
-              {businessDateFromTimestamp(lastExport) ?? ""}.json). لتأكيد المسح اكتب «ابدأ من جديد» في الحقل
-              أدناه.
+              {businessDateFromTimestamp(lastExport) ?? ""}.json). لتأكيد مسح بيانات المشروع اكتب اسم مشروعك
+              في الحقل أدناه — يتأكد الخادم من الاسم نفسه قبل أي مسح.
             </p>
             <label className="micro-field">
-              <span>اكتب «ابدأ من جديد» للتأكيد</span>
+              <span>اكتب اسم المشروع للتأكيد</span>
               <input
                 value={resetNameConfirmation}
                 onChange={event => setResetNameConfirmation(event.target.value)}
-                placeholder="ابدأ من جديد"
+                placeholder="اسم المشروع"
               />
             </label>
             <p className="micro-field-error">
-              سيُمسح كل شيء على هذا الجهاز: الطلبات، الأحداث المالية، المحافظ، المخزون، والتقديرات، مع مسودات
-              النماذج غير المُسلّمة (الإعداد والأحداث والنماذج المفتوحة) — وبيانات مانج المالية الخاصة بك على
-              الخادم تُمسح أيضاً بعد أن نُزِّلت نسختها. تبقى حجوزات التوصيل والسوق والأدوار وسجل التدقيق كما
-              هي لمن يخصها. يبقى قفل التطبيق المحلي مفعّلًا كما هو. الملفان المحمّلان (الجهاز والخادم) نسختك
+              تُمسح بيانات هذا المشروع على الخادم وعلى هذا الجهاز: الطلبات والأحداث المالية والمحافظ والمخزون
+              والتقديرات، مع مسودات النماذج غير المُسلّمة. المشروع واسمه يبقيان، ولا يشمل المسح السوق ولا
+              التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها. الملفان المحمّلان (الجهاز والخادم) نسختك
               الوحيدة.
             </p>
             <div className="micro-form-actions">
@@ -456,10 +469,24 @@ export function SettingsDataProtectionSection({
               <Button
                 action="destructive"
 
-                disabled={isWorking || resetNameConfirmation.trim() !== "ابدأ من جديد"}
+                disabled={isWorking || resetNameConfirmation.trim().length === 0}
                 onClick={() => void confirmReset()}
               >
-                {isWorking ? "جارٍ المسح…" : "امسح وابدأ من جديد"}
+                {isWorking ? "جارٍ المسح…" : "امسح بيانات المشروع"}
+              </Button>
+            </div>
+          </section>
+        ) : null}
+        {resetFlow.phase === "phonePending" ? (
+          <section className="micro-import-preview" aria-live="polite">
+            <span className="micro-overline">
+              <RotateCcw aria-hidden="true" /> بقي تنظيف هذا الهاتف
+            </span>
+            <h2>مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.</h2>
+            <p>بيانات المشروع على الخادم مُسحت. أعد المحاولة لتنظيف هذا الهاتف وحده — لا يُعاد مسح الخادم.</p>
+            <div className="micro-form-actions">
+              <Button action="secondary" disabled={isWorking} onClick={() => void retryPhoneCleanup()}>
+                أعد محاولة تنظيف هذا الهاتف
               </Button>
             </div>
           </section>

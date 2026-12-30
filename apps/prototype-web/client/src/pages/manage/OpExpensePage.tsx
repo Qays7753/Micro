@@ -23,12 +23,19 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import { withSavedOperations } from "@/application/manage/returnFlow";
 import { announceSave } from "@/application/manage";
 import {
   correctOperation,
+  fetchExpenseOccurrenceSuggestion,
   fetchManageFigures,
   fetchNameSuggestions,
   fetchOperationDetails,
@@ -109,6 +116,23 @@ export default function OpExpensePage() {
    * التركيز إليه — كان الزر معطلاً بلا أي رسالة. */
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const categoryRef = useRef<HTMLDivElement | null>(null);
+  /* PS-11 (د4 — أمر «مواعيد الدفع» 30/12/2026): بعد اختيار التصنيف في
+   * مصروف جديد عادي تُستدعى قراءة الاقتراح؛ إن رجع موعد ظهر خيار غير
+   * محدد «هذا هو موعد: …»، وتحديده يرسل paymentOccurrence مع الحفظ نفسه
+   * (لا إغلاق تلقائي). تغيير التصنيف يلغي التحديد ويطلب اقتراح التصنيف
+   * الجديد؛ وجواب متأخر لتصنيف قديم يُهمل (العدّاد)؛ وفشل القراءة لا
+   * يمنع الحفظ (فشل صامت كقراءة الأسماء). */
+  const [suggestion, setSuggestion] = useState<{
+    scheduleId: string;
+    name: string;
+    dueOn: string;
+    amountText: string;
+  } | null>(null);
+  const [useSuggestion, setUseSuggestion] = useState(false);
+  const suggestionSeq = useRef(0);
+  /* لا اقتراح في التعديل ولا المطابقة ولا حين يأتي النموذج من دفعة
+   * محددة (وضع المراجعة مربوط بدفعته أصلاً). */
+  const suggestionEligible = !reconMode && correctId === null && !reviewMode;
   const [busy, setBusy] = useState(false);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
@@ -330,12 +354,15 @@ export default function OpExpensePage() {
         return;
       }
       /* ر4: الربط بالدفعة في وضع المراجعة — إغلاقها داخل معاملة الحفظ
-       * نفسها (PS-3/PS-4 كما في مسار /expense). */
+       * نفسها (PS-3/PS-4 كما في مسار /expense). PS-11 (د4): وتحديد خيار
+       * «هذا هو موعد» في مصروف عادي يربط الحفظ بالدفعة المقترحة أيضاً. */
       const outcome = await recordExpense({
         ...body,
         ...(reviewMode && reviewScheduleId !== null && reviewDueOn !== null
           ? { paymentOccurrence: { scheduleId: reviewScheduleId, dueOn: reviewDueOn } }
-          : {}),
+          : suggestionEligible && useSuggestion && suggestion !== null
+            ? { paymentOccurrence: { scheduleId: suggestion.scheduleId, dueOn: suggestion.dueOn } }
+            : {}),
       });
       /* أمر «تم الحفظ» مع «تراجع» (ت2): رسالة الحفظ قبل الانتقال —
        * «سُجّل الدفع» للمصروف المربوط بموعد دفع، و«تراجع» (ت1) للعملية
@@ -409,6 +436,19 @@ export default function OpExpensePage() {
                   onChange={() => {
                     setCategory(key);
                     setCategoryError(null);
+                    /* PS-11: تصنيف جديد — التحديد القديم يسقط، واقتراح
+                     * التصنيف الجديد يُطلب (إن كان النموذج مؤهلاً). */
+                    setUseSuggestion(false);
+                    setSuggestion(null);
+                    if (suggestionEligible) {
+                      const seq = ++suggestionSeq.current;
+                      fetchExpenseOccurrenceSuggestion(key)
+                        .then(response => {
+                          if (suggestionSeq.current !== seq) return;
+                          setSuggestion(response.occurrence);
+                        })
+                        .catch(() => undefined);
+                    }
                   }}
                   data-testid={`manage-expense-category-${key}`}
                 />
@@ -422,6 +462,23 @@ export default function OpExpensePage() {
             </p>
           ) : null}
         </div>
+        {/* PS-11 (د4): خيار الموعد المقترح — غير محدد دائماً عند ظهوره،
+         * وتحديده وحده يربط الحفظ بالدفعة (لا إغلاق تلقائي). */}
+        {suggestionEligible && suggestion !== null ? (
+          <label className="micro-manage-check" data-testid="manage-expense-occurrence">
+            <input
+              type="checkbox"
+              checked={useSuggestion}
+              onChange={event => setUseSuggestion(event.target.checked)}
+            />
+            <span>
+              {fill("d.occurrence_option", {
+                name: suggestion.name,
+                date: formatDateR21(suggestion.dueOn),
+              })}
+            </span>
+          </label>
+        ) : null}
 
         {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
          * G-21 يخفي الحقول 4 و5 و7 فقط — هذه دائمة حتى بالمطابقة). */}

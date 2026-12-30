@@ -157,8 +157,15 @@ export default function SettingsPage() {
   /* O-001: مفتاح تذكير النسخة الدوري — مفعّل افتراضيًا وقابل للإطفاء بهدوء. */
   const [backupReminder, setBackupReminder] = useState<boolean | null>(null);
   const [currentSummary, setCurrentSummary] = useState<TransferSummary | null>(null);
+  /* س1 (أمر دفعة السيرفر 30/12/2026): مرحلة phonePending — مسح الخادم نجح
+   * وفشل تنظيف هذا الهاتف؛ إعادة المحاولة تعيد تنظيف الهاتف وحده ولا يُعاد
+   * مسح الخادم (الرسالة تقول ذلك بصراحة). */
   const [resetFlow, setResetFlow] = useState<
-    { phase: "idle" } | { phase: "exporting" } | { phase: "confirm" } | { phase: "done" }
+    | { phase: "idle" }
+    | { phase: "exporting" }
+    | { phase: "confirm" }
+    | { phase: "phonePending" }
+    | { phase: "done" }
   >({ phase: "idle" });
   const [resetNameConfirmation, setResetNameConfirmation] = useState("");
   /* 4ج: هضم تصدير بيانات مانج الخادمية — يملؤه المسار عند بدء البوابة
@@ -602,16 +609,24 @@ export default function SettingsPage() {
      * + الهضم الذي قفل المسح على الحالة المُصدَّرة). فشله يوقف البوابة
      * كلها — لا يُمس الجهاز إلا بعد نظافة الخادم. alreadyClean = نظف
      * سابقاً (إعادة ضغط البوابة بعد نجاح) فمسح الجهاز يكمل. */
-    if (mangeResetDigest !== null) {
+    /* س1 (أمر دفعة السيرفر): مسح الخادم يتأكد باسم المشروع المكتوب (يتحقق
+     * منه الخادم داخل قفل الصف) + هضم النسخة إن كان للجلسة مشروع خادمي.
+     * alreadyClean = نظيف سابقاً فلا يُعاد مسحه. فشل الرفض يوقف البوابة. */
+    let serverCleaned = false;
+    if (mangeResetDigest !== null || serverManageProject === "yes") {
       try {
-        await resetAccountMange(resetNameConfirmation.trim(), mangeResetDigest);
+        await resetAccountMange({
+          confirmName: resetNameConfirmation.trim(),
+          exportDigest: mangeResetDigest,
+        });
+        serverCleaned = true;
         setMangeResetDigest(null);
       } catch (error) {
         setIsWorking(false);
         setResetFlow({ phase: "idle" });
         setStorageNotice(
           "error",
-          `${error instanceof Error ? error.message : "تعذر مسح بيانات مانج على الخادم."} بيانات جهازك كما هي ولم يُمس شيء منها؛ أعد التصدير ثم المسح.`,
+          `${error instanceof Error ? error.message : "تعذر مسح بيانات المشروع على الخادم."} بيانات جهازك كما هي ولم يُمس شيء منها؛ نزّل نسخة جديدة ثم أعد المحاولة.`,
         );
         return;
       }
@@ -619,6 +634,13 @@ export default function SettingsPage() {
     const result = await transfers.resetAll();
     setIsWorking(false);
     if (!result.ok) {
+      /* س1: الخادم مُسح وفشل تنظيف الهاتف — رسالة صادقة وزر إعادة محاولة
+       * يعيد تنظيف الهاتف وحده (لا يُعاد مسح الخادم). */
+      if (serverCleaned) {
+        setResetFlow({ phase: "phonePending" });
+        setStorageNotice("error", "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.");
+        return;
+      }
       setResetFlow({ phase: "idle" });
       setStorageNotice("error", result.message);
       return;
@@ -645,6 +667,37 @@ export default function SettingsPage() {
     }
     /* قرار المالك (2026-12-01 — إزالة شاشة /setup): بعد التصفير نعود إلى
      * البداية؛ الملف المحلي يُنشأ صامتًا بالخلفية عند الإقلاع التالي. */
+    navigate("/");
+  }
+
+  /* س1: إعادة محاولة تنظيف الهاتف بعد نجاح مسح الخادم — لا يُعاد مسح
+   * الخادم (نظيف بالفعل)، ويُكمل مسح الجهاز والمسودات والعودة للبداية. */
+  async function retryPhoneCleanup() {
+    setNotice(null);
+    setIsWorking(true);
+    if (!transfers) {
+      setIsWorking(false);
+      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      return;
+    }
+    const result = await transfers.resetAll();
+    setIsWorking(false);
+    if (!result.ok) {
+      setStorageNotice("error", "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.");
+      return;
+    }
+    const cleared = await formDrafts.clearAll();
+    setResetFlow({ phase: "done" });
+    notifyDataChanged();
+    if (!cleared.ok) {
+      setNotice({
+        kind: "error",
+        text: "تمت إعادة التعيين، لكن تعذر مسح مسودات النماذج غير المُسلّمة — لم يُسجّل أي أثر مالي؛ افتح النموذج وتجاهل مسودته.",
+        section: "storage",
+      });
+      setDataSectionOpen(true);
+      return;
+    }
     navigate("/");
   }
 
@@ -930,6 +983,7 @@ export default function SettingsPage() {
               setBackupReminder={setBackupReminder}
               currentSummary={currentSummary}
               resetFlow={resetFlow}
+              retryPhoneCleanup={retryPhoneCleanup}
               setResetFlow={setResetFlow}
               resetNameConfirmation={resetNameConfirmation}
               setResetNameConfirmation={setResetNameConfirmation}

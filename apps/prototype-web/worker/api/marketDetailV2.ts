@@ -160,12 +160,17 @@ export async function detailV2View(ctx: RouteContext): Promise<Response> {
     .find(piece => piece.startsWith("micro_session="));
   const token = part === undefined ? undefined : part.slice("micro_session=".length);
   const auth = await resolveSession(db(ctx), token, nowMs());
+  /* س5 (SYS-64): عنوان الاتصال وUser-Agent للزائر — تُجزَّران في مفتاح
+   * العدّ ولا تُحفظان خاماً (القيمة الافتراضية كما في ipBucketKey). */
+  const visitorIp = ctx.request.headers.get("cf-connecting-ip") ?? "local";
+  const visitorAgent = ctx.request.headers.get("user-agent") ?? "";
   const views = await registerListingView(
     db(ctx),
     auth === null ? null : auth.identityId,
     id,
     nowMs(),
     settings.viewCountWindowDays,
+    auth === null ? { ip: visitorIp, userAgent: visitorAgent } : null,
   );
   return jsonResponse({ views });
 }

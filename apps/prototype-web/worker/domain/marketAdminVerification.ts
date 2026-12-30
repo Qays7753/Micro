@@ -13,6 +13,12 @@
  * والتحقق يعيد اشتقاقه من صف الوسائط نفسه الذي يقرأ البايتات أصلاً، ولا
  * شيء يُخزَّن (عديم الحالة) ولا يُسجل (بلا سطر تدقيق على القراءة — §23.14).
  *
+ * أمر دفعة السيرفر 30/12/2026 (س4 — SYS-08): مفتاح توقيع مستقل اختياري
+ * `MARKET_DOC_SIGNING_KEY`. إن وُجد فالتوقيع HMAC-SHA256 به على
+ * `mediaId|exp` والتحقق به **وحده** (فلا يمكن تبديله بمفتاح التخزين ولا
+ * بسر آخر)؛ وإن غاب فالطريقة القائمة كما هي ويُكتب تحذير واحد بلا أي
+ * قيمة. شرط المدير ومدة الخمس دقائق كما هما. القيمة لا تُسجَّل ولا تُطبع.
+ *
  * مدخل نقي بلا HTTP — الاستدعاء من api/marketAdminV2.ts (المدير وحده)
  * والاختبارات.
  */
@@ -22,6 +28,7 @@ import { HttpError } from "../http.ts";
 import { ADMIN_REASON_MIN } from "../auth/admin.ts";
 import { sha256Hex, safeEqual } from "../crypto.ts";
 import { findMedia } from "../media.ts";
+import { hmacSha256Hex } from "./docSigningKey.js";
 import { notifyVendorFileDecision, type VendorFileDecision } from "./marketReportResult.ts";
 import type { MarketPushNotice } from "../application/market/noticePush.ts";
 
@@ -74,12 +81,22 @@ export async function adminVerificationList(db: Db): Promise<AdminVerificationRo
   }));
 }
 
-/** الرابط الموقّع القصير للوثيقة — يُنشأ عند الطلب ولا يُخزَّن ولا يُسجَّل. */
-async function signedDocumentLink(db: Db, mediaId: string, now: number): Promise<string | null> {
+/** الرابط الموقّع القصير للوثيقة — يُنشأ عند الطلب ولا يُخزَّن ولا يُسجَّل.
+ * س4 (SYS-08): مع مفتاح التوقيع المستقل يُوقّع HMAC-SHA256 على
+ * `mediaId|exp` وحده؛ وبدونه الطريقة القائمة (مشتقة من r2_key). */
+async function signedDocumentLink(
+  db: Db,
+  mediaId: string,
+  now: number,
+  signingKey: string | null,
+): Promise<string | null> {
   const media = await findMedia(db, mediaId);
   if (media === null) return null;
   const exp = now + VERIFICATION_DOC_LINK_MS;
-  const sig = await sha256Hex(`${media.r2_key}|${mediaId}|${exp}`);
+  const sig =
+    signingKey === null
+      ? await sha256Hex(`${media.r2_key}|${mediaId}|${exp}`)
+      : await hmacSha256Hex(signingKey, `${mediaId}|${exp}`);
   return `/api/admin/market-v2/verification/document/${encodeURIComponent(mediaId)}?exp=${exp}&sig=${sig}`;
 }
 
@@ -88,6 +105,7 @@ export async function adminVerificationDetail(
   db: Db,
   vendorId: string,
   now: number,
+  signingKey: string | null = null,
 ): Promise<AdminVerificationDetail> {
   const vendor = await db
     .prepare(
@@ -110,7 +128,9 @@ export async function adminVerificationDetail(
     }>();
   if (vendor === null) throw new HttpError(404, "not_found", { reason: "vendor_not_found" });
   const documentUrl =
-    vendor.verified_media_id === null ? null : await signedDocumentLink(db, vendor.verified_media_id, now);
+    vendor.verified_media_id === null
+      ? null
+      : await signedDocumentLink(db, vendor.verified_media_id, now, signingKey);
   return {
     vendorId: String(vendor.id),
     displayName: vendor.display_name,
@@ -126,19 +146,25 @@ export async function adminVerificationDetail(
   };
 }
 
-/** التحقق من الرابط الموقّع — عديم الحالة (يشتق التوقيع من صف الوسائط نفسه). */
+/** التحقق من الرابط الموقّع — عديم الحالة (يشتق التوقيع من صف الوسائط نفسه).
+ * س4 (SYS-08): مع مفتاح التوقيع المستقل يُتحقق به **وحده** — فتوقيع
+ * الطريقة القديمة (r2_key) وتوقيع بسر آخر يُرفضان؛ وبدونه الطريقة القائمة. */
 export async function verifyDocumentLink(
   db: Db,
   mediaId: string,
   exp: number,
   sig: string,
   now: number,
+  signingKey: string | null = null,
 ): Promise<boolean> {
   if (!Number.isSafeInteger(exp) || exp < now) return false;
   if (typeof sig !== "string" || sig.length === 0) return false;
   const media = await findMedia(db, mediaId);
   if (media === null) return false;
-  const expected = await sha256Hex(`${media.r2_key}|${mediaId}|${exp}`);
+  const expected =
+    signingKey === null
+      ? await sha256Hex(`${media.r2_key}|${mediaId}|${exp}`)
+      : await hmacSha256Hex(signingKey, `${mediaId}|${exp}`);
   return safeEqual(expected, sig);
 }
 

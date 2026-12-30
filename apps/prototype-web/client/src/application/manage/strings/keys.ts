@@ -305,6 +305,36 @@ export const MANAGE_STRING_KEYS = [
   "a.saved",
   "a.undone",
   "l.total",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة — من
+   * الأمر والمرجع MICRO-FINANCE-UI-1.1 §3 كما هي. */
+  "s.payment_dates",
+  "f.due_until",
+  "f.remains_after",
+  "f.missing_amount",
+  "g.overdue_dates",
+  "g.this_week",
+  "g.later_this_month",
+  "g.next_month",
+  "f.every_month",
+  "a.add_schedule",
+  "e.no_payment_dates",
+  "e.paid_all_month",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د3): ورقتا الإضافة
+   * والتفاصيل — نصوص الأمر والمرجع §3.1/§3.2 كما هي. */
+  "f.due_date",
+  "f.repeats_monthly",
+  "E-DATE-REQUIRED",
+  "a.edit_schedule",
+  "a.stop_schedule",
+  "d.stop_schedule_q",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د4): اقتراح الموعد في
+   * نموذج المصروف (PS-11) — نص الأمر حرفياً. */
+  "d.occurrence_option",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د5/د6): المداخل وتاريخ
+   * الدين وربح الشهر — نصوص الأمر حرفياً. */
+  "a.set_due_date",
+  "a.remove_due_date",
+  "f.this_month",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",

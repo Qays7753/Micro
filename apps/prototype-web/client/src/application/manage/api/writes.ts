@@ -440,8 +440,12 @@ export function recordExpense(input: {
  * عملية ولا قيد (PS-2) — نمط المنتجات: المعرّف من العميل والمفتاح هو
  * المعرّف نفسه (إعادة النداء تعيد كتابة القيم نفسها). ───────────── */
 
-/** §2.3 — «أضف موعداً»: إنشاء الموعد ودفعة الأولى. */
+/** §2.3 — «أضف موعداً»: إنشاء الموعد ودفعة الأولى. د3 (أمر «مواعيد
+ * الدفع» 30/12/2026): المعرّف اختياري من النداء — الشاشة تولّده مرة
+ * لكل فتح للورقة وتعيد استعماله عند إعادة المحاولة، فضغطتان لا
+ * تنشئان موعدين (المفتاح هو المعرّف نفسه — نمط المنتجات). */
 export function createPaymentSchedule(input: {
+  scheduleId?: string;
   name: string;
   amountFils: number;
   firstDueOn: string;
@@ -451,7 +455,7 @@ export function createPaymentSchedule(input: {
   return manageWrite(
     "/api/manage-v2/payment-schedule-create",
     {
-      scheduleId: crypto.randomUUID(),
+      scheduleId: input.scheduleId ?? crypto.randomUUID(),
       name: input.name,
       amountFils: input.amountFils,
       firstDueOn: input.firstDueOn,

@@ -43,8 +43,8 @@
     "docs/market/spec/micro-market-ux-spec-v1.md"
   ],
   "evidence": [
-    "docs/system/orders/notifications-center-2026-12-29.md",
-    "docs/system/reports/notifications-center.md"
+    "https://github.com/Qays7753/Micro/pull/493",
+    "https://github.com/Qays7753/Micro/commit/e8ec7cae110d945020fdff2d416ea73049a48dbd"
   ],
   "dependencies": [],
   "related_items": [
@@ -86,18 +86,18 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent (reconciliation on PR #493 merge)",
-      "reason": "PR #493 دُمج في main عند e8ec7cae والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED؛ لا يُكتب VERIFIED حتى يخضرّ فحص checks على main على SHA الدمج نفسه."
+      "actor": "zai-agent (reconciliation on server-batch)",
+      "reason": "PR #493 دُمج في main بـe8ec7cae والبند كان IN_REVIEW — تسوية موثقة بالانتقال القانوني."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-30",
       "actor": "verify:main-ci",
-      "reason": "فحص checks على main أخضر على SHA الدمج نفسه e8ec7cae (Merge pull request #493) والشجرة مطابقة — التحقق على main موثق بمرجع الدمج."
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه e8ec7cae (PR مدموج) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
-  "next_action": "لا عمل باقٍ — التحقق على main موثق.",
+  "next_action": "منجز — دُمج وثُبت على main.",
   "merge_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd",
   "verified_on_main_sha": "e8ec7cae110d945020fdff2d416ea73049a48dbd"
 }
