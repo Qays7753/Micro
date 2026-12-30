@@ -53,6 +53,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchManageFigures: vi.fn(),
     fetchReconciliationLog: vi.fn(),
     fetchManageSaleRows: vi.fn(),
+    fetchPaymentDates: vi.fn(),
   };
 });
 
@@ -60,6 +61,7 @@ const projectApi = vi.mocked(api.fetchManageProject);
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const logApi = vi.mocked(api.fetchReconciliationLog);
 const rowsApi = vi.mocked(api.fetchManageSaleRows);
+const datesApi = vi.mocked(api.fetchPaymentDates);
 
 const filled = (key: keyof typeof MANAGE_STRINGS_AR, params: Record<string, string>) =>
   MANAGE_STRINGS_AR[key].replace(/\{(\w+)\}/g, (_, name) => params[name] ?? "");
@@ -168,6 +170,26 @@ beforeEach(() => {
   figuresApi.mockReset();
   logApi.mockReset();
   rowsApi.mockReset();
+  datesApi.mockReset();
+  datesApi.mockResolvedValue({
+    header: {
+      today: "2026-11-29",
+      monthEnd: "2026-11-30",
+      monthEndText: "30/11/2026",
+      balanceFils: 225_000,
+      balanceText: "225.000 د",
+      dueUntilMonthEndFils: 0,
+      dueUntilMonthEndText: "0.000 د",
+      remainsAfterFils: 225_000,
+      remainsAfterText: "225.000 د",
+      negative: false,
+      unknownBalance: false,
+    },
+    rows: [],
+    overdueScheduleGroups: [],
+    needsYou: [],
+    hasSchedules: false,
+  });
 });
 
 afterEach(cleanup);
@@ -529,5 +551,163 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     render(<NowPage />);
     expect(await screen.findAllByText(MANAGE_STRINGS_AR["E-OFFLINE"])).not.toHaveLength(0);
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+});
+
+describe("د5/د6 (أمر «مواعيد الدفع» 30/12/2026) — المداخل وربح الشهر", () => {
+  it("زرّا البطاقة تحت الرصيد: «راجع فلوسك» و«مواعيد الدفع» — والبطاقة نفسها تفتح الصناديق", async () => {
+    await renderReady();
+    const buttons = screen.getByTestId("now-money-buttons");
+    expect(buttons.querySelectorAll("button")[0]?.textContent).toBe(MANAGE_STRINGS_AR["s.money_review"]);
+    expect(buttons.querySelectorAll("button")[1]?.textContent).toBe(MANAGE_STRINGS_AR["s.payment_dates"]);
+    fireEvent.click(buttons.querySelectorAll("button")[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/review");
+    fireEvent.click(buttons.querySelectorAll("button")[1]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/payment-dates");
+    /* البطاقة نفسها تبقى تفتح الصناديق. */
+    fireEvent.click(screen.getByText(filled("s.balance", { amount: "225 د" })));
+    expect(navigate).toHaveBeenCalledWith("/manage/boxes");
+  });
+
+  it("«يحتاجك»: حتى 3 صفوف بالاسم والتاريخ والمبلغ وزر «دفعت»، و«عرض الكل» عند الفائض", async () => {
+    datesApi.mockResolvedValue({
+      header: {
+        today: "2026-11-29",
+        monthEnd: "2026-11-30",
+        monthEndText: "30/11/2026",
+        balanceFils: 225_000,
+        balanceText: "225.000 د",
+        dueUntilMonthEndFils: 0,
+        dueUntilMonthEndText: "0.000 د",
+        remainsAfterFils: 225_000,
+        remainsAfterText: "225.000 د",
+        negative: false,
+        unknownBalance: false,
+      },
+      rows: [],
+      overdueScheduleGroups: [],
+      hasSchedules: true,
+      needsYou: [
+        {
+          source: "schedule",
+          name: "كهرباء",
+          dueOn: "2026-11-29",
+          amountFils: 45_000,
+          amountText: "45.000 د",
+          bucket: "this_week",
+          scheduleId: "s1",
+          repeat: "none",
+          category: "utilities",
+        },
+        {
+          source: "schedule",
+          name: "إيجار المحل",
+          dueOn: "2026-12-01",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+          bucket: "later_this_month",
+          scheduleId: "s2",
+          repeat: "monthly",
+          category: "rent",
+        },
+        {
+          source: "schedule",
+          name: "اشتراك الأدوات",
+          dueOn: "2026-11-30",
+          amountFils: 30_000,
+          amountText: "30.000 د",
+          bucket: "this_week",
+          scheduleId: "s3",
+          repeat: "none",
+          category: "tools",
+        },
+        {
+          source: "schedule",
+          name: "الغاز",
+          dueOn: "2026-12-02",
+          amountFils: 20_000,
+          amountText: "20.000 د",
+          bucket: "later_this_month",
+          scheduleId: "s4",
+          repeat: "none",
+          category: "gas",
+        },
+      ],
+    });
+    await renderReady();
+    const section = await screen.findByTestId("now-needs-you");
+    expect(section.querySelector("h2")?.textContent).toBe(MANAGE_STRINGS_AR["s.payment_dates"]);
+    /* حتى 3 صفوف: الرابع لا يظهر، و«عرض الكل» إلى الشاشة. */
+    expect(screen.getByTestId("now-needs-you-s1")).toBeTruthy();
+    expect(screen.getByTestId("now-needs-you-s2")).toBeTruthy();
+    expect(screen.getByTestId("now-needs-you-s3")).toBeTruthy();
+    expect(screen.queryByTestId("now-needs-you-s4")).toBeNull();
+    expect(screen.getByText("29/11/2026")).toBeTruthy();
+    expect(screen.getByText("45.000 د")).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.view_all"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/payment-dates");
+    /* «دفعت»: نموذج المصروف بمعاملات دفعته وfrom الرئيسية. */
+    fireEvent.click(
+      screen.getByTestId("now-needs-you-s1").querySelector("button.micro-prim-button") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenLastCalledWith(
+      "/manage/op/expense?review=1&schedule=s1&dueOn=2026-11-29&amountFils=45000&category=utilities&from=%2F",
+    );
+  });
+
+  it("فشل قراءة «يحتاجك» وحده لا يُسقط الصفحة — القسم يختفي وحده", async () => {
+    datesApi.mockRejectedValue(new Error("E-NO"));
+    await renderReady();
+    expect(screen.getByText("مطبخ أم ليث")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("now-money-buttons")).toBeTruthy());
+    expect(screen.queryByTestId("now-needs-you")).toBeNull();
+  });
+
+  /* ص5 (تصحيحات 30/12/2026): القراءة صارت تُطلب مع القراءات الأربع بالتوازي
+   * (كانت تُنتظر بعدها فتبطئ الرئيسية) — الاختبار يثبت أن الطلب يبدأ قبل
+   * اكتمال قراءة أخرى: قراءة الأرقام معلّقة والطلب انطلق أصلاً. */
+  it("ص5: طلب «يحتاجك» يبدأ مع القراءات الأربع لا بعدها — قبل اكتمال قراءة الأرقام", async () => {
+    let releaseFigures!: (value: ManageFiguresResponse) => void;
+    figuresApi.mockReturnValue(
+      new Promise<ManageFiguresResponse>(resolve => {
+        releaseFigures = resolve;
+      }),
+    );
+    projectApi.mockResolvedValue(projectState());
+    logApi.mockResolvedValue({ due: false, reconciliations: [] });
+    rowsApi.mockResolvedValue({ sales: [saleRow()] });
+    render(<NowPage />);
+    await waitFor(() => expect(datesApi).toHaveBeenCalledTimes(1));
+    /* القراءات لم تكتمل بعد — الصفحة ما زالت في التحميل والطلب انطلق. */
+    expect(screen.queryByText("مطبخ أم ليث")).toBeNull();
+    releaseFigures(baseFigures());
+    await waitFor(() => expect(screen.getByText("مطبخ أم ليث")).toBeTruthy());
+  });
+
+  /* ص5: عُدِّل الاختبار — كان يثبت أن القراءة لا تُطلب مع بطاقة العودة؛
+   * بالتوازي لا يُعرف الانقطاع إلا بعد اكتمال قراءة المشروع، فالطلب يُجرى
+   * وفشله وحده لا يُسقط الصفحة. ما بقي ملزماً: القسم لا يظهر مع البطاقة. */
+  it("«يحتاجك» لا تظهر مع بطاقة العودة — المراجعة تسأل عنها", async () => {
+    datesApi.mockRejectedValue(new Error("dates read may fail with absence — page stays"));
+    await renderReady(
+      {},
+      { openAbsence: { startedOn: "2026-11-01", endedOn: "2026-11-10", daysSinceLastRecord: 5 } },
+    );
+    expect(screen.getByTestId("manage-return-card")).toBeTruthy();
+    expect(screen.queryByTestId("now-needs-you")).toBeNull();
+  });
+
+  it("د6: سطر ربح الشهر — «هذا الشهر:» + نص c.profit، والضغط يفتح قائمة الدخل الشهرية", async () => {
+    await renderReady();
+    const line = screen.getByTestId("now-month-profit");
+    expect(line.textContent).toContain(MANAGE_STRINGS_AR["f.this_month"]);
+    expect(line.textContent).toContain(filled("c.profit", { amount: "9.5 د" }));
+    fireEvent.click(line);
+    expect(navigate).toHaveBeenCalledWith("/manage/finance/income?period=month");
+  });
+
+  it("د6: شهر بلا مبيعات ولا مصاريف — السطر لا يظهر", async () => {
+    await renderReady({ sales: moneyFigure(0), expenses: moneyFigure(0), netProfit: moneyFigure(0) });
+    expect(screen.queryByTestId("now-month-profit")).toBeNull();
   });
 });

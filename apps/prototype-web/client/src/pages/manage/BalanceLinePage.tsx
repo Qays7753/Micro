@@ -12,13 +12,14 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { manageFormLink } from "@/components/manage/formLinks";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { ageTextR19 } from "@/application/manage/presentation";
+import { ageTextR19, formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   fetchBalanceLine,
   fetchManageFigures,
   isNetworkFailure,
+  setBalanceLineDueOn,
   type BalanceLineDetails,
 } from "@/application/manage/api";
 
@@ -43,6 +44,27 @@ export default function BalanceLinePage() {
   const routeParams = useParams<{ id: string }>();
   const id = routeParams.id ?? "";
   const [state, setState] = useState<LineState>({ phase: "loading" });
+  /* د5 (أمر «مواعيد الدفع» 30/12/2026): «تاريخ الدفع» لدين «عليك» ما عدا
+   * customer_refund — تعيينه وتغييره وإزالته عبر setBalanceLineDueOn
+   * (تعديل مباشر R-17: لا عملية ولا قيد)، وبعده يظهر الدين في «مواعيد
+   * الدفع» بلا كتابة ثانية. */
+  const [dueEdit, setDueEdit] = useState(false);
+  const [dueDraft, setDueDraft] = useState("");
+  const [dueBusy, setDueBusy] = useState(false);
+  const [dueError, setDueError] = useState<string | null>(null);
+
+  async function saveDue(dueOn: string | null) {
+    setDueBusy(true);
+    try {
+      await setBalanceLineDueOn(id, dueOn);
+      setDueEdit(false);
+      setDueError(null);
+      await load();
+    } catch (error) {
+      setDueError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+    }
+    setDueBusy(false);
+  }
 
   const load = useCallback(async () => {
     setState({ phase: "loading" });
@@ -119,6 +141,76 @@ export default function BalanceLinePage() {
           {ageTextR19(details.line.originOn, today)}
         </p>
       </section>
+
+      {/* د5: «تاريخ الدفع» — دين «عليك» ما عدا customer_refund. */}
+      {!toMe && details.line.kind !== "customer_refund" ? (
+        <section className="micro-manage-card" data-testid="balance-line-due">
+          <p className="micro-manage-card__line">
+            <span>{t("f.due_date")}</span>
+            <span>{details.line.dueOn === null ? null : formatDateR21(details.line.dueOn)}</span>
+          </p>
+          {dueEdit ? (
+            <>
+              <input
+                type="date"
+                value={dueDraft}
+                onChange={event => setDueDraft(event.target.value)}
+                className="micro-manage-field__input"
+                data-testid="balance-line-due-input"
+              />
+              <div className="micro-manage-card__actions">
+                <Button
+                  action="commit"
+                  disabled={dueBusy || dueDraft.length === 0}
+                  onClick={() => void saveDue(dueDraft)}
+                  data-testid="balance-line-due-save"
+                >
+                  {t("a.save")}
+                </Button>
+                <Button
+                  action="quiet"
+                  disabled={dueBusy}
+                  onClick={() => {
+                    setDueEdit(false);
+                    setDueError(null);
+                  }}
+                >
+                  {t("a.cancel")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="micro-manage-card__actions">
+              <Button
+                action="secondary"
+                disabled={dueBusy}
+                onClick={() => {
+                  setDueDraft(details.line.dueOn ?? "");
+                  setDueEdit(true);
+                }}
+                data-testid="balance-line-due-edit"
+              >
+                {details.line.dueOn === null ? t("a.set_due_date") : t("a.change_date")}
+              </Button>
+              {details.line.dueOn !== null ? (
+                <Button
+                  action="quiet"
+                  disabled={dueBusy}
+                  onClick={() => void saveDue(null)}
+                  data-testid="balance-line-due-remove"
+                >
+                  {t("a.remove_due_date")}
+                </Button>
+              ) : null}
+            </div>
+          )}
+          {dueError !== null ? (
+            <Notice tone="error" role="alert" data-testid="balance-line-due-error">
+              {dueError}
+            </Notice>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* 3. «فتح الطلب» إذا الخط من طلب. */}
       {details.line.saleId !== null ? (

@@ -48,6 +48,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchNameSuggestions: vi.fn(),
     fetchSaleDetails: vi.fn(),
     fetchOperationDetails: vi.fn(),
+    fetchExpenseOccurrenceSuggestion: vi.fn(),
     collectPayment: vi.fn(),
     payDebt: vi.fn(),
     returnSale: vi.fn(),
@@ -77,6 +78,7 @@ const transferApi = vi.mocked(api.transferBetweenBoxes);
 const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const prepayApi = vi.mocked(api.recordPrepayment);
 const operationDetailsApi = vi.mocked(api.fetchOperationDetails);
+const suggestionApi = vi.mocked(api.fetchExpenseOccurrenceSuggestion);
 const correctApi = vi.mocked(api.correctOperation);
 const priorApi = vi.mocked(api.addPriorBalance);
 const boxAddApi = vi.mocked(api.addManageBox);
@@ -221,6 +223,7 @@ beforeEach(() => {
   contextApi.mockResolvedValue(context());
   /* C-05 (تدقيق H2): الأسماء السابقة — الافتراض بلا سابقة. */
   nameSuggestionsApi.mockResolvedValue({ names: [] });
+  suggestionApi.mockResolvedValue({ occurrence: null });
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
   returnApi.mockResolvedValue(applied("OP-RETURN"));
   payApi.mockResolvedValue(applied("OP-PAY"));
@@ -1345,6 +1348,38 @@ describe("#42 (المرحلة 2-ج) — العودة إلى المصدر بعد 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
   });
 
+  /* ص4 (تصحيحات «مواعيد الدفع» 30/12/2026): قبول «بعد حفظ المصروف أو السداد من
+   * شاشة المواعيد يعود المستخدم إليها» — الشاشة ترسل from=/manage/payment-dates
+   * (اختبارات PaymentDatesPage) وهنا يثبت النموذج أن الحفظ يعود إليها. */
+  it("ص4: «دفعت» موعداً من شاشة المواعيد — حفظ المصروف يعود إلى شاشة المواعيد لا إلى الرئيسية", async () => {
+    searchValue =
+      "?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fpayment-dates";
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("45.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/payment-dates"));
+  });
+
+  it("ص4: «دفعت» ديناً من شاشة المواعيد — حفظ السداد يعود إلى شاشة المواعيد لا إلى الرئيسية", async () => {
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "مطبعة النور", remainingFils: 205_000, remainingText: "205.000 د" },
+      }),
+    );
+    searchValue = "?review=1&pay=1&line=line-1&amountFils=205000&from=%2Fmanage%2Fpayment-dates";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* pay=1 سداد (عليك) — مسار payDebt لا collectPayment. */
+    await waitFor(() =>
+      expect(payApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/payment-dates"));
+  });
+
   it("إيداع من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية", async () => {
     searchValue = "?from=%2Fmanage%2Ffinance";
     render(<OpOwnerPage />);
@@ -1511,5 +1546,158 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     await waitFor(() =>
       expect(returnApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-15" })),
     );
+  });
+});
+
+describe("د4 (أمر «مواعيد الدفع» 30/12/2026) — PS-11: اقتراح الموعد في نموذج المصروف", () => {
+  /** دفعة كهرباء مفتوحة بالتصنيف نفسه خلال 10 أيام — نص الخيار بصيغة R-21. */
+  function occurrenceOf(overrides: Record<string, string> = {}) {
+    return {
+      scheduleId: overrides.scheduleId ?? "sch1",
+      name: overrides.name ?? "كهرباء",
+      dueOn: overrides.dueOn ?? "2026-12-24",
+      amountFils: 45_000,
+      amountText: "45.000 د",
+    };
+  }
+
+  async function openFreshExpense() {
+    searchValue = "";
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+  }
+
+  it("بعد اختيار التصنيف يظهر خيار غير محدد «هذا هو موعد: {الاسم} {التاريخ}»", async () => {
+    await openFreshExpense();
+    suggestionApi.mockResolvedValueOnce({ occurrence: occurrenceOf() });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    await waitFor(() => expect(suggestionApi).toHaveBeenCalledWith("utilities"));
+    const option = await screen.findByTestId("manage-expense-occurrence");
+    expect(option.textContent).toBe("هذا هو موعد: كهرباء 24/12/2026");
+    expect((option.querySelector("input") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("دون تحديد الخيار: الحفظ بلا ربط — الدفعة تبقى مفتوحة (L11/PS-11)", async () => {
+    await openFreshExpense();
+    suggestionApi.mockResolvedValueOnce({ occurrence: occurrenceOf() });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    await screen.findByTestId("manage-expense-occurrence");
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "45" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    expect(expenseApi.mock.calls[0]?.[0]?.paymentOccurrence).toBeUndefined();
+  });
+
+  it("تحديد الخيار يرسل paymentOccurrence مع الحفظ نفسه", async () => {
+    await openFreshExpense();
+    suggestionApi.mockResolvedValueOnce({ occurrence: occurrenceOf() });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    await screen.findByTestId("manage-expense-occurrence");
+    fireEvent.click(
+      screen.getByTestId("manage-expense-occurrence").querySelector("input") as HTMLInputElement,
+    );
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "45" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    expect(expenseApi.mock.calls[0]?.[0]?.paymentOccurrence).toEqual({
+      scheduleId: "sch1",
+      dueOn: "2026-12-24",
+    });
+  });
+
+  it("تغيير التصنيف يلغي التحديد ويطلب اقتراح التصنيف الجديد", async () => {
+    await openFreshExpense();
+    suggestionApi.mockResolvedValueOnce({ occurrence: occurrenceOf() });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    await screen.findByTestId("manage-expense-occurrence");
+    fireEvent.click(
+      screen.getByTestId("manage-expense-occurrence").querySelector("input") as HTMLInputElement,
+    );
+    expect(
+      (screen.getByTestId("manage-expense-occurrence").querySelector("input") as HTMLInputElement).checked,
+    ).toBe(true);
+    /* تصنيف جديد: التحديد يسقط والاقتراح يُطلب له. */
+    suggestionApi.mockResolvedValueOnce({
+      occurrence: occurrenceOf({ scheduleId: "sch2", name: "إيجار المحل", dueOn: "2027-01-02" }),
+    });
+    fireEvent.click(screen.getByTestId("manage-expense-category-rent"));
+    await waitFor(() => expect(suggestionApi).toHaveBeenLastCalledWith("rent"));
+    const option = await screen.findByTestId("manage-expense-occurrence");
+    expect(option.textContent).toBe("هذا هو موعد: إيجار المحل 02/01/2027");
+    expect((option.querySelector("input") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("جواب متأخر لتصنيف قديم يُهمل — الاقتراح من آخر تصنيف وحده", async () => {
+    await openFreshExpense();
+    /* تصنيف أول بطيء، وتصنيف ثانٍ سريع يسبقه. */
+    let lateResolve: (value: { occurrence: ReturnType<typeof occurrenceOf> | null }) => void = () =>
+      undefined;
+    suggestionApi.mockImplementationOnce(
+      category =>
+        new Promise(resolve => {
+          if (category === "utilities") lateResolve = resolve;
+          else resolve({ occurrence: null });
+        }),
+    );
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    suggestionApi.mockResolvedValueOnce({
+      occurrence: occurrenceOf({ scheduleId: "sch2", name: "إيجار المحل", dueOn: "2027-01-02" }),
+    });
+    fireEvent.click(screen.getByTestId("manage-expense-category-rent"));
+    const option = await screen.findByTestId("manage-expense-occurrence");
+    expect(option.textContent).toBe("هذا هو موعد: إيجار المحل 02/01/2027");
+    /* الجواب المتأخر للتصنيف القديم يصل الآن — يُهمل. */
+    lateResolve({ occurrence: occurrenceOf({ name: "كهرباء قديمة" }) });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.getByTestId("manage-expense-occurrence").textContent).toBe(
+      "هذا هو موعد: إيجار المحل 02/01/2027",
+    );
+  });
+
+  it("لا يظهر في المطابقة ولا التعديل ولا حين يأتي النموذج من دفعة محددة", async () => {
+    /* المطابقة (recon). */
+    searchValue = "?recon=1&box=account&amount=25.000%20%D8%AF";
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-expense-category-transport"));
+    expect(suggestionApi).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("manage-expense-occurrence")).toBeNull();
+    cleanup();
+    suggestionApi.mockClear();
+    /* التعديل (correct). */
+    searchValue = "?correct=op-exp";
+    operationDetailsApi.mockResolvedValue(operationDetails({}, { category: "gas", amountFils: 10_000 }));
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-expense-category-rent"));
+    expect(suggestionApi).not.toHaveBeenCalled();
+    cleanup();
+    suggestionApi.mockClear();
+    /* وضع المراجعة من دفعة محددة (د4 «دفعت») — مربوط بدفعته أصلاً. */
+    searchValue = "?review=1&schedule=sch9&dueOn=2026-12-05&amountFils=45000&category=utilities";
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("45.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
+    expect(suggestionApi).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("manage-expense-occurrence")).toBeNull();
+  });
+
+  it("فشل القراءة لا يمنع الحفظ — لا خيار ولا خطأ", async () => {
+    await openFreshExpense();
+    suggestionApi.mockRejectedValueOnce(new Error("E-NO"));
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    await waitFor(() => expect(suggestionApi).toHaveBeenCalledTimes(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.queryByTestId("manage-expense-occurrence")).toBeNull();
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "45" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    expect(expenseApi.mock.calls[0]?.[0]?.paymentOccurrence).toBeUndefined();
   });
 });

@@ -152,6 +152,20 @@
   color: var(--vf-ink-secondary);
   font-size: var(--vf-text-label-size);
 }
+/* أمر «مواعيد الدفع» 30/12/2026 (د2): فاصل رأس البطاقة الثلاثي و«يبقى
+ * بعدها» الأكبر — رقم بمنازل المبلغ (الشكل النهائي مع نقل المكتبة). */
+.micro-manage-card__rule {
+  border: 0;
+  border-top: 1px solid var(--vf-border-interactive);
+  margin: var(--space-2) 0;
+  width: 100%;
+}
+.micro-manage-card__line--amount {
+  color: var(--vf-ink);
+  font-family: var(--font-numeric);
+  font-size: var(--vf-text-amount-size);
+  font-weight: 600;
+}
 .micro-manage-card__actions {
   display: flex;
   flex-wrap: wrap;

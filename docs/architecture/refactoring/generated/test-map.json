@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "9de2e01f8bf9ffd70e6b2f24732b92e77384cc00",
+  "head": "ca2227369ed0359b15e6430914402fba1f77b763",
   "pages": {
-    "total": 130,
+    "total": 131,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -416,7 +416,8 @@
       "pages/manage/BalanceLinePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
+          "pages/manage/ActivityPages.dom.test.tsx",
+          "pages/manage/BalanceLinePage.dom.test.tsx"
         ]
       },
       "pages/manage/BalancesPage.tsx": {
@@ -599,6 +600,12 @@
           "pages/manage/OpForms.dom.test.tsx",
           "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
+      "pages/manage/PaymentDatesPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/PaymentDatesPage.dom.test.tsx"
         ]
       },
       "pages/manage/PositionPage.tsx": {

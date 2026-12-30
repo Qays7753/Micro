@@ -452,6 +452,9 @@ export interface PaymentDatesResponse {
   /** §2.7 «يحتاجك»: دفعات الموعد المفتوحة قبل موعدها بثلاثة أيام فأقل —
    *  والتي فات موعدها وبقيت مفتوحة تبقى؛ حتى تُدفع أو تُتخطى. */
   needsYou: PaymentDatesRow[];
+  /** أمر «مواعيد الدفع» 30/12/2026 (د2): يوجد موعد نشط — يميّز «دفعت كل
+   *  مواعيد هذا الشهر» عن «لا مواعيد دفع» (الحقل الواحد المسموح). */
+  hasSchedules: boolean;
 }
 
 /** PS-11: «موعداً مفتوحاً مقترحاً» — دفعة مفتوحة بالتصنيف نفسه خلال
@@ -741,6 +744,9 @@ export interface BalanceLineDetails {
     outstandingText: string;
     overdue: boolean;
     saleId: string | null;
+    /** د5 (أمر «مواعيد الدفع» 30/12/2026): تاريخ استحقاق خط «عليك» —
+     *  تعيينه وتغييره وإزالته عبر setBalanceLineDueOn. */
+    dueOn: string | null;
   };
   movements: ActivityRow[];
 }
