@@ -6,8 +6,13 @@
  *
  * لا فلوس ولا صناديق هنا (منفصلة تمامًا عن أدواتي)؛ الإضافة من هنا وحده.
  * المحرر P-23 ورقة عمق كاملة بمسارها الخاص؛ كبسة الصف تفتحه معبّأ.
+ *
+ * ش3 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): حقل بحث بالاسم، محلي
+ * فوق بيانات الصفحة المحمّلة بلا طلب جديد. المؤرشف المطابق يظهر في قسمه،
+ * والقسم يُفتح وحده أثناء البحث إن كان فيه تطابق، ويعود كما كان بعد المسح
+ * (حالة فتح القسم لا تُمس أثناء البحث). نص البحث في ذاكرة الصفحة وحدها.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, EmptyState, Notice } from "@/components/primitives";
@@ -15,6 +20,8 @@ import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { classifyManageLoadFailure, fetchManageProducts, type ProductItem } from "@/application/manage/api";
+/* ش3: قاعدة المطابقة الواحدة المشتركة (تطبيع العربية للطرفين). */
+import { matchesSearchText } from "@/application/searchText";
 
 export default function ProductsPage() {
   const [, navigate] = useLocation();
@@ -24,6 +31,8 @@ export default function ProductsPage() {
   const [active, setActive] = useState<ProductItem[] | null>(null);
   const [archived, setArchived] = useState<ProductItem[]>([]);
   const [showArchived, setShowArchived] = useState(false);
+  /* ش3: نص البحث في ذاكرة الصفحة وحدها (لا وصل ولا تخزين). */
+  const [searchText, setSearchText] = useState("");
   /* #26/#27: فشل التحميل ليس «لا يوجد» — رسالة الخطأ مع إعادة المحاولة. */
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +62,21 @@ export default function ProductsPage() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  /* ش3: البحث بالاسم بعد تطبيع العربية؛ النص الفارغ لا يبحث. */
+  const searching = searchText.trim().length > 0;
+  const activeMatches = useMemo(
+    () => (searching ? (active ?? []).filter(p => matchesSearchText(searchText, [p.name])) : (active ?? [])),
+    [active, searchText, searching],
+  );
+  const archivedMatches = useMemo(
+    () => (searching ? archived.filter(p => matchesSearchText(searchText, [p.name])) : archived),
+    [archived, searchText, searching],
+  );
+  /* أثناء البحث يُفتح قسم المؤرشف وحده إن كان فيه تطابق؛ وبلا بحث حالته
+   * كما تركها المستخدم. */
+  const archivedShown = searching ? archivedMatches : archived;
+  const archivedOpen = searching ? archivedMatches.length > 0 : showArchived;
 
   /** صف واحد: الاسم والوحدة وسعر البيع وتكلفة الوحدة (أو «غير معروفة»). */
   function productRow(product: ProductItem, withArchivedChip: boolean) {
@@ -106,8 +130,30 @@ export default function ProductsPage() {
         </Button>
       </header>
 
+      {/* ش3: حقل البحث — يظهر حين يوجد أي منتج (نشط أو مؤرشف) فقط. */}
+      {active !== null && active.length + archived.length > 0 ? (
+        <div className="micro-manage-field">
+          <input
+            type="text"
+            value={searchText}
+            placeholder={t("t.search")}
+            className="micro-manage-field__input"
+            data-testid="manage-products-search"
+            onChange={event => setSearchText(event.target.value)}
+          />
+        </div>
+      ) : null}
+
       {active === null ? (
         <span className="micro-manage-page__loading" />
+      ) : searching ? (
+        /* ش3: بلا أي تطابق (نشط أو مؤرشف) «لا توجد نتائج»؛ وإلا النشطة
+         * المطابقة في مكانها والمؤرشف المطابق في قسمه. */
+        activeMatches.length + archivedMatches.length === 0 ? (
+          <EmptyState title={t("e.empty_search")} />
+        ) : activeMatches.length > 0 ? (
+          <div className="micro-manage-rows">{activeMatches.map(p => productRow(p, false))}</div>
+        ) : null
       ) : active.length === 0 ? (
         <EmptyState
           title={t("e.empty_products")}
@@ -122,18 +168,18 @@ export default function ProductsPage() {
       )}
 
       {/* قسم مطوي: المنتجات المؤرشفة (نفس الصفوف مع «مؤرشفة»). */}
-      {archived.length > 0 ? (
+      {archivedShown.length > 0 ? (
         <section className="micro-manage-section">
           <button
             type="button"
             className="micro-manage-link"
-            aria-expanded={showArchived}
+            aria-expanded={archivedOpen}
             onClick={() => setShowArchived(open => !open)}
           >
             {t("t.archived_section")}
           </button>
-          {showArchived ? (
-            <div className="micro-manage-rows">{archived.map(p => productRow(p, true))}</div>
+          {archivedOpen ? (
+            <div className="micro-manage-rows">{archivedShown.map(p => productRow(p, true))}</div>
           ) : null}
         </section>
       ) : null}

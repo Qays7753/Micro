@@ -538,6 +538,142 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
   });
 });
 
+describe("أمر «البحث داخل الصفحات» ش3 — بحث «لمين عليك»", () => {
+  const SEARCH = "manage-balances-search";
+
+  function typeSearch(text: string): void {
+    fireEvent.change(screen.getByTestId(SEARCH), { target: { value: text } });
+  }
+
+  const lines = {
+    balanceLines: [
+      {
+        id: "line-1",
+        direction: "to_me",
+        kind: "sale_remainder",
+        saleId: null,
+        counterpartyName: "أم خالد",
+        originOn: "2026-11-14",
+        outstandingFils: 18_000,
+        overdue: true,
+        text: "18.000 د",
+      },
+      {
+        id: "line-2",
+        direction: "to_me",
+        kind: "sale_remainder",
+        saleId: null,
+        counterpartyName: "خالد العدس",
+        originOn: "2026-11-15",
+        outstandingFils: 5_000,
+        overdue: false,
+        text: "5.000 د",
+      },
+      {
+        id: "line-3",
+        direction: "to_me",
+        kind: "prior_receivable",
+        saleId: null,
+        counterpartyName: null,
+        originOn: "2026-11-16",
+        outstandingFils: 7_000,
+        overdue: false,
+        text: "7.000 د",
+      },
+      {
+        id: "line-4",
+        direction: "by_me",
+        kind: "supplier",
+        saleId: null,
+        counterpartyName: "مؤسسة التوريد",
+        originOn: "2026-11-16",
+        outstandingFils: 30_000,
+        overdue: false,
+        text: "30.000 د",
+      },
+    ],
+  };
+
+  it("البحث باسم الشخص في التبويب المفتوح ويشمل قسم الدفعات المقدمة؛ والمجاميع لا تتغير؛ و«بدون اسم» لا يُطابق", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    const summaryBefore = document.querySelector(".micro-manage-card__line")?.textContent;
+    expect(summaryBefore).toBeTruthy();
+    /* «خالد»: خطّا «أم خالد» و«خالد العدس» فقط — وصف «بدون اسم» لا يطابق. */
+    typeSearch("خالد");
+    expect(screen.getByText(/أم خالد ·/)).toBeTruthy();
+    expect(screen.getByText(/خالد العدس ·/)).toBeTruthy();
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    /* المجموع (الجملة) كما هو لا يتغير مع البحث. */
+    expect(document.querySelector(".micro-manage-card__line")?.textContent).toBe(summaryBefore);
+    view.unmount();
+  });
+
+  it("«بدون اسم» لا يُطابق نص بحث؛ وبلا نتائج «لا توجد نتائج» بلا زر تبويب آخر حين لا تطابق هناك أيضًا", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("بدون");
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    /* لا تطابق في «عليك» لكلمة «بدون»: لا زر للتبويب الآخر (زر التبويب
+     * «عليك» نفسه قائم كالعادة — المنع على زر النتائج وحده). */
+    expect(screen.queryByRole("button", { name: /عدد النتائج/ })).toBeNull();
+    typeSearch("اسم");
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    view.unmount();
+  });
+
+  it("إن لم يوجد شيء هنا ووُجد في التبويب الآخر: زر باسمه وعدد نتائجه تحت «لا توجد نتائج»، والنص يبقى بعد الانتقال", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("توريد");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    const other = screen.getByRole("button", { name: `عليك — عدد النتائج: 1` });
+    fireEvent.click(other);
+    expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=by_me");
+    /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
+    currentPath = "/manage/balances?tab=by_me";
+    view.rerender(<BalancesPage />);
+    await waitFor(() => expect(screen.getByText(/مؤسسة التوريد ·/)).toBeTruthy());
+    /* النص بقي بعد الانتقال. */
+    expect((screen.getByTestId(SEARCH) as HTMLInputElement).value).toBe("توريد");
+    view.unmount();
+  });
+
+  it("«عليك»: البحث يشمل قسم الدفعات المقدمة (اسم الزبون)", async () => {
+    currentPath = "/manage/balances?tab=by_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("محمد");
+    /* صف الدفعة المقدمة لطلب محمد ظاهر، وخط «مؤسسة التوريد» لا (لا يطابق). */
+    expect(screen.getByText("محمد")).toBeTruthy();
+    expect(screen.queryByText(/مؤسسة التوريد ·/)).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["t.prepayments_group"])).toBeTruthy();
+    typeSearch("توريد");
+    expect(screen.getByText(/مؤسسة التوريد ·/)).toBeTruthy();
+    expect(screen.queryByText("محمد")).toBeNull();
+    view.unmount();
+  });
+
+  it("الحقل مخفي حين لا يوجد أي صف في الصفحة (لا خطوط مفتوحة ولا دفعات مقدمة)", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(
+      baseFigures({ balanceLines: [], salesList: [{ ...baseFigures().salesList[0]!, prepaymentFils: 0 }] }),
+    );
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_receivables"])).toBeTruthy());
+    expect(screen.queryByTestId(SEARCH)).toBeNull();
+    view.unmount();
+  });
+});
+
 /* ── P-45 تفاصيل الخط ────────────────────────────────────────────────── */
 
 describe("M5.6 — P-45 تفاصيل المستحق", () => {

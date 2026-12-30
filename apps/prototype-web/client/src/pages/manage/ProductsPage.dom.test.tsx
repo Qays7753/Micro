@@ -168,3 +168,54 @@ describe("M5.3 — P-22 منتجاتي", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
   });
 });
+
+describe("أمر «البحث داخل الصفحات» ش3 — بحث «منتجاتي»", () => {
+  const SEARCH = "manage-products-search";
+
+  function typeSearch(text: string): void {
+    fireEvent.change(screen.getByTestId(SEARCH), { target: { value: text } });
+  }
+
+  it("البحث بالاسم بعد تطبيع العربية؛ والمؤرشف المطابق يظهر في قسمه الذي يُفتح وحده أثناء البحث ويعود كما كان بعد المسح", async () => {
+    productsApi.mockResolvedValue({
+      active: [product(), product({ productId: "p2", name: "شاي" })],
+      archived: [product({ productId: "p3", name: "كنافة", archived: true })],
+    });
+    render(<ProductsPage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* القسم مطوي كما كان. */
+    expect(screen.queryByText(/كنافة/)).toBeNull();
+    /* «كنافه» تجد «كنافة» المؤرشفة: قسمه يُفتح وحده أثناء البحث. */
+    typeSearch("كنافه");
+    expect(screen.getByText(`كنافة · ${MANAGE_STRINGS_AR["l.archived"]}`)).toBeTruthy();
+    expect(screen.queryByText("منسف")).toBeNull();
+    expect(screen.queryByText("شاي")).toBeNull();
+    /* ليس «لا توجد نتائج»: للمؤرشف تطابق. */
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeNull();
+    /* المسح: العرض كما كان — النشطة ظاهرة والقسم مطوي. */
+    typeSearch("");
+    expect(screen.getByText("منسف")).toBeTruthy();
+    expect(screen.getByText("شاي")).toBeTruthy();
+    expect(screen.queryByText(/كنافة/)).toBeNull();
+    /* بحث بالنشطة فقط: القسم المطوي لا يُفتح (لا تطابق فيه). */
+    typeSearch("شاي");
+    expect(screen.getByText("شاي")).toBeTruthy();
+    expect(screen.queryByText("منسف")).toBeNull();
+    expect(screen.queryByText(/كنافة/)).toBeNull();
+  });
+
+  it("بلا نتائج: «لا توجد نتائج»؛ والحقل مخفي حين لا يوجد أي منتج", async () => {
+    productsApi.mockResolvedValue({ active: [product()], archived: [] });
+    render(<ProductsPage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    typeSearch("كباب");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    expect(screen.queryByText("منسف")).toBeNull();
+
+    cleanup();
+    productsApi.mockResolvedValue({ active: [], archived: [] });
+    render(<ProductsPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_products"])).toBeTruthy());
+    expect(screen.queryByTestId(SEARCH)).toBeNull();
+  });
+});
