@@ -397,4 +397,11 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "w.amounts_hidden_notice": "المبالغ مخفية، والرسالة فيها مبالغ.",
   "w.show_message": "اعرض الرسالة",
   "w.close": "إغلاق",
+  /* نفس الأمر (و2): زر «ذكّره» وقالب تذكير الدين — التحية والتذكير سطراً
+   * واسم المشروع سطراً بعدهما (يُبنى في buildDebtReminder). */
+  "w.remind": "ذكّره",
+  "w.remind_named": "مرحباً {name}،",
+  "w.remind_hello": "مرحباً،",
+  "w.remind_with_sale": "تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك.",
+  "w.remind_no_sale": "تذكير بالمبلغ الباقي: {due}. شكراً لك.",
 };

@@ -5,12 +5,20 @@
  * مقفولًا على الخط) و«لن يُحصَّل» (لك).
  *
  * سطح قراءة يبقي الشريط (U-005). كل رقم نص الخادم.
+ *
+ * و2 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): زر ثانوي
+ * «ذكّره» للدين «لك» ذي المتبقي الأكبر من صفر، بعد «تحصيل» وقبل «لن
+ * يُحصَّل»، يفتح ورقة الرسالة المشتركة بنص تذكير جاهز من نص الخادم
+ * (المتبقي) واسم المشروع وعنوان الطلب — يراجعه المستخدم ويرسله بنفسه؛
+ * لا إرسال تلقائي ولا حالة «تم التذكير» ولا حفظ للنص.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { manageFormLink } from "@/components/manage/formLinks";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
+import { MessageSheet } from "@/components/manage/MessageSheet";
+import { buildDebtReminder } from "@/application/manage/whatsappMessage";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { ageTextR19, formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
@@ -18,6 +26,8 @@ import { todayInAmman } from "@/application/time";
 import {
   fetchBalanceLine,
   fetchManageFigures,
+  fetchManageProject,
+  fetchSaleDetails,
   isNetworkFailure,
   setBalanceLineDueOn,
   type BalanceLineDetails,
@@ -37,7 +47,19 @@ type LineState =
   | { phase: "loading" }
   | { phase: "missing" }
   | { phase: "error"; message: string }
-  | { phase: "ready"; details: BalanceLineDetails; twoBoxes: boolean };
+  | {
+      phase: "ready";
+      details: BalanceLineDetails;
+      twoBoxes: boolean;
+      /** و2: توقيع الرسالة وعنوان الطلب — يُقرآن فقط حين يظهر «ذكّره». */
+      projectName: string;
+      saleTitle: string | null;
+    };
+
+/** و2: «ذكّره» لدين «لك» والمتبقي أكبر من صفر فقط. */
+function remindable(line: BalanceLineDetails["line"]): boolean {
+  return line.direction === "to_me" && line.outstandingFils > 0;
+}
 
 export default function BalanceLinePage() {
   const [, navigate] = useLocation();
@@ -52,6 +74,8 @@ export default function BalanceLinePage() {
   const [dueDraft, setDueDraft] = useState("");
   const [dueBusy, setDueBusy] = useState(false);
   const [dueError, setDueError] = useState<string | null>(null);
+  /* و2: نص التذكير المعروض في الورقة — null = لا ورقة؛ إغلاقها يلغيه. */
+  const [reminder, setReminder] = useState<string | null>(null);
 
   async function saveDue(dueOn: string | null) {
     setDueBusy(true);
@@ -71,7 +95,28 @@ export default function BalanceLinePage() {
     try {
       const [details, figures] = await Promise.all([fetchBalanceLine(id), fetchManageFigures("month")]);
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
-      setState({ phase: "ready", details, twoBoxes });
+      /* و2: اسم المشروع وعنوان الطلب لنص التذكير — قراءتان ثانويتان لا
+       * تُطلبان إلا حين يظهر الزر، وفشلهما يسقط «من طلب» أو التوقيع لا
+       * الصفحة. */
+      let projectName = "";
+      let saleTitle: string | null = null;
+      if (remindable(details.line)) {
+        const [name, title] = await Promise.all([
+          fetchManageProject().then(
+            project => project.name,
+            () => "",
+          ),
+          details.line.saleId !== null
+            ? fetchSaleDetails(details.line.saleId).then(
+                sale => sale.sale.titleText,
+                () => null,
+              )
+            : Promise.resolve(null),
+        ]);
+        projectName = name;
+        saleTitle = title;
+      }
+      setState({ phase: "ready", details, twoBoxes, projectName, saleTitle });
     } catch (error) {
       if (isNetworkFailure(error)) {
         setState({ phase: "error", message: t("E-OFFLINE") });
@@ -115,7 +160,7 @@ export default function BalanceLinePage() {
     );
   }
 
-  const { details, twoBoxes } = state;
+  const { details, twoBoxes, projectName, saleTitle } = state;
   /* #42 (المرحلة 2-ج): تحصيل وسداد وشطب من تفاصيل المستحق تحمل from =
    * الصفحة نفسها فبعد الحفظ يعود إليها (كان يذهب إلى قائمة المستحقات). */
   const formTo = (formPath: string): string =>
@@ -229,6 +274,25 @@ export default function BalanceLinePage() {
             >
               {t("a.collect_now")}
             </Button>
+            {/* و2: «ذكّره» بعد «تحصيل» وقبل «لن يُحصَّل» — لدين «لك» ذي متبقٍ فقط. */}
+            {remindable(details.line) ? (
+              <Button
+                action="secondary"
+                data-testid="balance-line-remind"
+                onClick={() =>
+                  setReminder(
+                    buildDebtReminder({
+                      counterpartyName: details.line.counterpartyName,
+                      outstandingText: details.line.outstandingText,
+                      saleTitle,
+                      projectName,
+                    }),
+                  )
+                }
+              >
+                {t("w.remind")}
+              </Button>
+            ) : null}
             <Button
               action="secondary"
               onClick={() => navigate(formTo(`/manage/op/writeoff?line=${details.line.id}`))}
@@ -261,6 +325,11 @@ export default function BalanceLinePage() {
       <Button action="quiet" onClick={() => navigate("/manage/balances")}>
         {t("a.back")}
       </Button>
+
+      {/* و2: ورقة رسالة التذكير — لا تُفتح إلا بضغط «ذكّره» وإغلاقها يلغي التعديل. */}
+      {reminder !== null ? (
+        <MessageSheet title={t("w.remind")} initialText={reminder} onClose={() => setReminder(null)} />
+      ) : null}
     </div>
   );
 }

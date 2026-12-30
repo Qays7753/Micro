@@ -1062,18 +1062,23 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 > توسيع مؤرخ (30/12/2026 — أمر المالك 30/12/2026 «تذكير الدين وملخص الطلب على واتساب»، DOC-072): نصوص ورقة الرسالة المشتركة (و1) — من نص الأمر كما هي؛ قوالب الرسالتين وزرّا «ذكّره» و«شارك الملخص» تُضاف مع بنودهما في الجدول نفسه.
 
-| Key                     | Arabic                                      |
-| ----------------------- | ------------------------------------------- |
-| w.message_text          | نص الرسالة                                  |
-| w.open_whatsapp         | افتح واتساب                                 |
-| w.share_other           | مشاركة أخرى                                 |
-| w.copy_text             | انسخ النص                                   |
-| w.copied                | تم النسخ                                    |
-| w.copy_failed           | تعذّر النسخ. حدّد النص وانسخه يدوياً.       |
-| w.share_failed          | لم تتم المشاركة. يمكنك نسخ النص بدلاً منها. |
-| w.amounts_hidden_notice | المبالغ مخفية، والرسالة فيها مبالغ.         |
-| w.show_message          | اعرض الرسالة                                |
-| w.close                 | إغلاق                                       |
+| Key                     | Arabic                                                  |
+| ----------------------- | ------------------------------------------------------- |
+| w.message_text          | نص الرسالة                                              |
+| w.open_whatsapp         | افتح واتساب                                             |
+| w.share_other           | مشاركة أخرى                                             |
+| w.copy_text             | انسخ النص                                               |
+| w.copied                | تم النسخ                                                |
+| w.copy_failed           | تعذّر النسخ. حدّد النص وانسخه يدوياً.                   |
+| w.share_failed          | لم تتم المشاركة. يمكنك نسخ النص بدلاً منها.             |
+| w.amounts_hidden_notice | المبالغ مخفية، والرسالة فيها مبالغ.                     |
+| w.show_message          | اعرض الرسالة                                            |
+| w.close                 | إغلاق                                                   |
+| w.remind                | ذكّره                                                   |
+| w.remind_named          | مرحباً {name}،                                          |
+| w.remind_hello          | مرحباً،                                                 |
+| w.remind_with_sale      | تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك. |
+| w.remind_no_sale        | تذكير بالمبلغ الباقي: {due}. شكراً لك.                  |
 
 ## 11. Error messages (Arabic, use verbatim)
 

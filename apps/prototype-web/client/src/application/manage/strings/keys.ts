@@ -380,6 +380,12 @@ export const MANAGE_STRING_KEYS = [
   "w.amounts_hidden_notice",
   "w.show_message",
   "w.close",
+  /* نفس الأمر (و2): زر «ذكّره» وقالب تذكير الدين. */
+  "w.remind",
+  "w.remind_named",
+  "w.remind_hello",
+  "w.remind_with_sale",
+  "w.remind_no_sale",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */
