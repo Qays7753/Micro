@@ -673,6 +673,63 @@ describe("أمر «البحث داخل الصفحات» ش3 — بحث «لمي�
     view.unmount();
   });
 
+  it("تصحيح ت1 (31/12/2026): خط مسدد بالكامل في التبويب الآخر لا يُظهر زر التبويب الآخر؛ والمفتوح يُظهره", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    /* في «عليك»: خط لـ«مؤسسة التوريد» مسدد بالكامل (outstandingFils=0) وخط
+     * مفتوح لـ«مورد الكراسي». البحث عن «توريد» في «لك» لا يجد شيئاً هنا —
+     * والمسدد لا يظهر في «عليك» فلا يصح عرض زر بعدد نتائج لصفوف لن تُعرض. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-1",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "أم خالد",
+            originOn: "2026-11-14",
+            outstandingFils: 18_000,
+            overdue: true,
+            text: "18.000 د",
+            saleId: null,
+          },
+          {
+            id: "line-settled",
+            direction: "by_me",
+            kind: "supplier",
+            counterpartyName: "مؤسسة التوريد",
+            originOn: "2026-11-15",
+            outstandingFils: 0,
+            overdue: false,
+            text: "0.000 د",
+            saleId: null,
+          },
+          {
+            id: "line-open",
+            direction: "by_me",
+            kind: "supplier",
+            counterpartyName: "مورد الكراسي",
+            originOn: "2026-11-16",
+            outstandingFils: 30_000,
+            overdue: false,
+            text: "30.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("توريد");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    /* المسدد لا يُعدّ: لا زر للتبويب الآخر. */
+    expect(screen.queryByRole("button", { name: /عدد النتائج/ })).toBeNull();
+    typeSearch("كراسي");
+    /* الخط المفتوح وحده يُعدّ: الزر يظهر بعدد نتائج 1. */
+    const other = screen.getByRole("button", { name: `عليك — عدد النتائج: 1` });
+    expect(other).toBeTruthy();
+    view.unmount();
+  });
+
   it("ش4: role=status يعلن عدد نتائج التبويب المفتوح، وزر «امسح البحث» يمسح ويعيد كل الصفوف", async () => {
     currentPath = "/manage/balances?tab=to_me";
     figuresApi.mockResolvedValue(baseFigures(lines));

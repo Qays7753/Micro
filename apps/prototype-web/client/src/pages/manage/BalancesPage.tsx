@@ -127,8 +127,14 @@ export default function BalancesPage() {
   const hereCount = searching ? openMatches.length + (tab === "by_me" ? prepayMatches.length : 0) : 1;
   const otherTab: "to_me" | "by_me" = tab === "to_me" ? "by_me" : "to_me";
   const otherCount = searching
-    ? figures.balanceLines.filter(
-        line => line.direction === otherTab && matchesSearchText(searchText, [line.counterpartyName]),
+    ? /* تصحيح ت1 (31/12/2026): المفتوح فقط يُعدّ (outstandingFils > 0 كما
+       * في open) — المسدد بالكامل لا تعرضه الصفحة فلا يصح عرض زر بعدد
+       * نتائج لصفوف لن تُعرض. */
+      figures.balanceLines.filter(
+        line =>
+          line.direction === otherTab &&
+          line.outstandingFils > 0 &&
+          matchesSearchText(searchText, [line.counterpartyName]),
       ).length + (otherTab === "by_me" ? prepayMatches.length : 0)
     : 0;
   const shownOpen = searching ? openMatches : open;
