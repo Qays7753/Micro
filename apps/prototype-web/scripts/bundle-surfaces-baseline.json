@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "9de2e01f8bf9ffd70e6b2f24732b92e77384cc00",
+        "head": "3c2e2faa94b01f3fc1511b64f21bbd645b7622ee",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «تم الحفظ» مع «تراجع» (DOC-068) بعد دمج origin/main مرتين (afdc6e8a — PR #494 minimatch، ثم e8ec7cae — PR #493 مركز الإشعارات) عند رأس الدمج 9de2e01f (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176761→175851 خاماً و52468→52211 gzip (انكماش من كود main)؛ lazy 1336403→1326103 خاماً و406707→402913 gzipNorm (انكماش)؛ precache 2447534→2448126 محلياً و2447624→2448216 ببيئتي الهوية (نمو من أمر «تم الحفظ» فوق انكماش main)؛ swRuntime 34531→34324؛ والأعداد 183→179 شظية و239→235 مدخل مخزن و114 جذراً ورفقاء الإقلاع كما هم؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي ثالث من الكود النهائي بعد دمج main مرة ثالثة (affa79e2 — PR #495 «تم الحفظ» مع «تراجع» دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 3c2e2faa (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة النهائية لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات و«تم الحفظ» — انكماش توحيد مداخل الإشعارات والنماذج (شظية كسولة 185→180 ومدخل 241→236) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1326103,
-        "lazyGzipNormTotal": 402913,
-        "swRuntimeRawTotal": 34324,
-        "precacheBytesTotal": 2448126
+        "lazyRawTotal": 1341408,
+        "lazyGzipNormTotal": 407141,
+        "precacheBytesTotal": 2466438,
+        "swRuntimeRawTotal": 34382
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "9de2e01f8bf9ffd70e6b2f24732b92e77384cc00",
+        "head": "3c2e2faa94b01f3fc1511b64f21bbd645b7622ee",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «تم الحفظ» مع «تراجع» (DOC-068) بعد دمج origin/main مرتين (afdc6e8a — PR #494 minimatch، ثم e8ec7cae — PR #493 مركز الإشعارات) عند رأس الدمج 9de2e01f (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176761→175851 خاماً و52468→52211 gzip (انكماش من كود main)؛ lazy 1336403→1326103 خاماً و406707→402913 gzipNorm (انكماش)؛ precache 2447534→2448126 محلياً و2447624→2448216 ببيئتي الهوية (نمو من أمر «تم الحفظ» فوق انكماش main)؛ swRuntime 34531→34324؛ والأعداد 183→179 شظية و239→235 مدخل مخزن و114 جذراً ورفقاء الإقلاع كما هم؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي ثالث من الكود النهائي بعد دمج main مرة ثالثة (affa79e2 — PR #495 «تم الحفظ» مع «تراجع» دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 3c2e2faa (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة النهائية لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات و«تم الحفظ» — انكماش توحيد مداخل الإشعارات والنماذج (شظية كسولة 185→180 ومدخل 241→236) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1326103,
-        "lazyGzipNormTotal": 402913,
-        "swRuntimeRawTotal": 34324,
-        "precacheBytesTotal": 2448216
+        "lazyRawTotal": 1341408,
+        "lazyGzipNormTotal": 407141,
+        "precacheBytesTotal": 2466528,
+        "swRuntimeRawTotal": 34382
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "9de2e01f8bf9ffd70e6b2f24732b92e77384cc00",
+        "head": "3c2e2faa94b01f3fc1511b64f21bbd645b7622ee",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «تم الحفظ» مع «تراجع» (DOC-068) بعد دمج origin/main مرتين (afdc6e8a — PR #494 minimatch، ثم e8ec7cae — PR #493 مركز الإشعارات) عند رأس الدمج 9de2e01f (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 176761→175851 خاماً و52468→52211 gzip (انكماش من كود main)؛ lazy 1336403→1326103 خاماً و406707→402913 gzipNorm (انكماش)؛ precache 2447534→2448126 محلياً و2447624→2448216 ببيئتي الهوية (نمو من أمر «تم الحفظ» فوق انكماش main)؛ swRuntime 34531→34324؛ والأعداد 183→179 شظية و239→235 مدخل مخزن و114 جذراً ورفقاء الإقلاع كما هم؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي ثالث من الكود النهائي بعد دمج main مرة ثالثة (affa79e2 — PR #495 «تم الحفظ» مع «تراجع» دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 3c2e2faa (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة النهائية لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات و«تم الحفظ» — انكماش توحيد مداخل الإشعارات والنماذج (شظية كسولة 185→180 ومدخل 241→236) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1326103,
-        "lazyGzipNormTotal": 402913,
-        "swRuntimeRawTotal": 34324,
-        "precacheBytesTotal": 2448216
+        "lazyRawTotal": 1341408,
+        "lazyGzipNormTotal": 407141,
+        "precacheBytesTotal": 2466528,
+        "swRuntimeRawTotal": 34382
       },
       "counts": {
-        "lazyJsCount": 179,
+        "lazyJsCount": 180,
         "initialJsCount": 2,
-        "dynamicRootsCount": 114,
-        "precacheEntryCount": 235,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 236,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
