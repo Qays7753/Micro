@@ -3,8 +3,10 @@
  * سوق Micro v2 — الموجة 6 (أمر docs/market/orders/wave-6.md الخطوة 4):
  * فحوص الواجهة — M-11 المحفوظة (الترتيب الأحدث حفظاً أولاً، unavailable
  * و«أزل» يزيله فوراً ب«تم» في الزر، ووسم «تغيّر السعر»، والفارغ وزر
- * «تصفح السوق»)، ومركز تنبيهات السوق G-03 (التجميع «اليوم/أمس/سابقاً»،
- * و«علّم الكل مقروءاً» يختفي بعده، والصف يعلّمه ويفتح وجهته، والفارغ)،
+ * «تصفح السوق»)، ومركز تنبيهات السوق G-03 صار بش5 (أمر مركز
+ * إشعارات واحد 29/12/2026) إحالة بديلة إلى /notifications — حالاته
+ * الصحيحة (التجميع «اليوم/أمس/سابقاً»، و«علّم الكل مقروءاً» يختفي بعده،
+ * والصف يعلّمه ويفتح وجهته، والفارغ) انتقلت إلى OwnerNotifications.dom.test.tsx،
  * والجرس وشاراته في M-01 (شارة غير المقروء وشارة «تحتاج إجراء» على
  * «إعلاناتي»)، وS-04 الحالات الأربع (غير موثّق بالنموذج الكامل: راديو
  * نوع الوثيقة وصورة واحدة max=1 و«أرسل للتوثيق» و«تم» في الزر، وقيد
@@ -39,6 +41,12 @@ vi.mock("wouter", () => ({
   useSearch: () => {
     const queryAt = wouterState.path.indexOf("?");
     return queryAt === -1 ? "" : wouterState.path.slice(queryAt + 1);
+  },
+  /* ش5: إحالة الصفحة القديمة إلى المركز الواحد — تُسجّل الوجهة في حالة
+   * wouter نفسها كي يثبت الفحص أن المسار القديم يصل /notifications. */
+  Redirect: ({ to }: { to: string }) => {
+    wouterState.path = to;
+    return null;
   },
 }));
 const sessionState = vi.hoisted(() => ({
@@ -245,156 +253,19 @@ describe("الموجة 6 — الخطوة 4: M-11 المحفوظة", () => {
   });
 });
 
-/* ─────────────── مركز تنبيهات السوق (G-03 كما هو) ─────────────── */
+/* ───────── مركز تنبيهات السوق — إحالة إلى المركز الواحد (ش5) ───────── */
 
 describe("الموجة 6 — الخطوة 4: مركز تنبيهات السوق", () => {
-  it("التجميع «اليوم/أمس/سابقاً» مثبّت الساعة على حافتي اليوم بثلاث مناطق — والنقطة والعنوان الأثقل لغير المقروء والسطر الثاني «السوق · منذ…»", async () => {
-    /* قلب CI الأحمر على cec65bd4 (تشغيل 00:09 UTC): التجميع بتوقيت
-     * الجهاز (P-4.4-2) جعل «قبل 10 دقائق» تقع في «أمس» قرب منتصف
-     * الليل. الساعة مثبتة (أعلى الملف)، ويتحقق هذا الفحص على الساعتين
-     * 00:05 و23:55 في UTC وAmman وNew York على التاريخ المحلي
-     * 12/11/2026 (لا انتقال توقيتي قربه في المناطق الثلاث): عند
-     * 00:05 «قبل 10 دقائق» = 23:55 أمس → «أمس»؛ وعند 23:55 يبقى
-     * 23:45 اليوم → «اليوم». لا مجموعة «اليوم» عند 00:05 لأنها فارغة. */
-    const originalTz = process.env.TZ;
-    const zones = ["UTC", "Asia/Amman", "America/New_York"];
-    const edges = [
-      { hour: 0, minute: 5, freshInToday: false },
-      { hour: 23, minute: 55, freshInToday: true },
-    ];
-    for (const zone of zones) {
-      for (const edge of edges) {
-        /* توقيت الجهاز = المنطقة (Node يلتزم تعديل TZ وقت التشغيل)،
-         * والساعة على التوقيت المحلي للمنطقة نفسها. */
-        process.env.TZ = zone;
-        vi.setSystemTime(new Date(2026, 10, 12, edge.hour, edge.minute, 0, 0));
-        const scenarioNow = Date.now();
-        /* «قبل 10 دقائق» وظهر أمس المحلي — طوابع مشتقة من الساعة
-         * المثبتة وحدها، لا من الساعة الحقيقية. */
-        const freshAt = scenarioNow - 600_000;
-        const noonYesterday = new Date(scenarioNow).setHours(0, 0, 0, 0) - 12 * 3_600_000;
-        fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-          if (String(input).startsWith("/api/market/v2/notifications")) {
-            return jsonResponse({
-              items: [
-                notifDto({
-                  id: 4,
-                  kind: "moderation_decision",
-                  params: { decision: "published", title: "كراتين شحن" },
-                  listingId: "lst_s1",
-                  createdAt: freshAt,
-                }),
-                notifDto({
-                  id: 3,
-                  kind: "listing_expired",
-                  params: { title: "ألواح فوم" },
-                  createdAt: noonYesterday,
-                }),
-                notifDto({
-                  id: 2,
-                  kind: "attention_promotion",
-                  readAt: scenarioNow - 60_000,
-                  createdAt: scenarioNow - 3 * 86_400_000,
-                }),
-                notifDto({
-                  id: 1,
-                  kind: "market_report_result",
-                  params: { listingNo: 20931, outcome: "action_taken" },
-                  listingId: "lst_s2",
-                  readAt: scenarioNow - 60_000,
-                  createdAt: scenarioNow - 5 * 86_400_000,
-                }),
-              ],
-              unreadCount: 2,
-              needsAction: 1,
-            });
-          }
-          return jsonResponse({}, 404);
-        });
-        wouterState.path = "/market/notifications";
-        render(<MarketNotifications />);
-        expect(await screen.findByTestId("market-nc-row-4")).toBeTruthy();
-        const today = screen.queryByTestId("market-nc-group-today");
-        const yesterday = screen.getByTestId("market-nc-group-yesterday");
-        const earlier = screen.getByTestId("market-nc-group-earlier");
-        if (edge.freshInToday) {
-          /* 23:55: «قبل 10 دقائق» = 23:45 اليوم → اليوم (4)، وأمس (3) ظهر أمس وحده. */
-          expect(today?.textContent ?? "").toContain("نُشر إعلانك كراتين شحن في السوق.");
-          expect(yesterday.textContent).toContain("أُخفي ألواح فوم");
-          expect(yesterday.textContent).not.toContain("نُشر إعلانك كراتين شحن");
-        } else {
-          /* 00:05: «قبل 10 دقائق» = 23:55 أمس → أمس (4 مع 3)، ولا مجموعة «اليوم». */
-          expect(today).toBeNull();
-          expect(yesterday.textContent).toContain("نُشر إعلانك كراتين شحن في السوق.");
-          expect(yesterday.textContent).toContain("أُخفي ألواح فوم");
-        }
-        expect(earlier.textContent).toContain("إعلاناتك الجديدة ستُنشر فوراً.");
-        expect(earlier.textContent).toContain("راجعنا بلاغك عن الإعلان 20931، واتخذنا إجراءً.");
-        /* السطر الثاني: «السوق · منذ 10 دقائق» — حتمي بالساعة المثبتة. */
-        expect(screen.getByTestId("market-nc-row-4").textContent).toContain("السوق · منذ 10 دقائق");
-        /* غير المقروء: نقطة وعنوان أثقل (الصفان 4,3 غير مقروءين). */
-        expect(screen.getByTestId("market-nc-row-4").className).toContain("market-nc-row--unread");
-        expect(screen.getByTestId("market-nc-row-2").className).not.toContain("market-nc-row--unread");
-        cleanup();
-      }
-    }
-    /* إعادة الساعة والتوقيت إلى ما قبل الفحص لمن بعده من الفحوص. */
-    if (originalTz === undefined) delete process.env.TZ;
-    else process.env.TZ = originalTz;
-    vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
-  });
-
-  it("«علّم الكل مقروءاً» يختفي بعد التعليم؛ والصف يعلّمه مقروءاً ويفتح وجهته (النشر → التفاصيل، والبلاغ → التفاصيل)", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.startsWith("/api/market/v2/notifications")) {
-        if (path.includes("/read")) return jsonResponse({ marked: 2 });
-        return jsonResponse({
-          items: [
-            notifDto({
-              id: 7,
-              kind: "moderation_decision",
-              params: { decision: "published", title: "كراتين شحن" },
-              listingId: "lst_s1",
-              createdAt: NOW - 600_000,
-            }),
-            notifDto({
-              id: 6,
-              kind: "listing_freshness_reminder",
-              params: { stage: "day55", title: "أكياس نايبون" },
-              createdAt: NOW - 3_600_000,
-            }),
-          ],
-          unreadCount: 2,
-          needsAction: 0,
-        });
-      }
-      return jsonResponse({}, 404);
-    });
+  /* ش5 (أمر مركز إشعارات واحد 29/12/2026): الصفحة القديمة /market/notifications
+   * صارت إحالة بديلة إلى المركز الواحد /notifications — حالاتها الصحيحة
+   * الثلاث (التجميع على حافتي اليوم بثلاث مناطق، و«علّم الكل مقروءاً»
+   * يختفي بعده والصف يعلّمه ويفتح وجهته، والفارغ) انتقلت إلى اختبارات
+   * الصفحة الواحدة OwnerNotifications.dom.test.tsx ولا تُحذف بلا بديل؛
+   * وهذا الفحص يثبت الإحالة نفسها بلا بوابة مفتاح توصيل. */
+  it("يحوّل إلى /notifications بـreplace — وحالاته الثلاث انتقلت إلى اختبارات الصفحة الواحدة", async () => {
     wouterState.path = "/market/notifications";
     render(<MarketNotifications />);
-    expect(await screen.findByTestId("market-nc-mark-all")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("market-nc-mark-all"));
-    await waitFor(() => {
-      expect(screen.queryByTestId("market-nc-mark-all")).toBeNull();
-    });
-    /* الصف يفتح وجهته: النشر → تفاصيل الإعلان. */
-    fireEvent.click(screen.getByTestId("market-nc-row-7"));
-    expect(wouterState.path).toBe("/market/listing/lst_s1");
-  });
-
-  it("الفارغ: «لا توجد إشعارات.» — بلا زر تعليم", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input).startsWith("/api/market/v2/notifications"))
-        return jsonResponse({ items: [], unreadCount: 0, needsAction: 0 });
-      return jsonResponse({}, 404);
-    });
-    wouterState.path = "/market/notifications";
-    render(<MarketNotifications />);
-    await waitFor(() => {
-      expect(screen.getByTestId("market-nc-empty").textContent).toBe("لا توجد إشعارات.");
-    });
-    expect(screen.queryByTestId("market-nc-mark-all")).toBeNull();
+    await waitFor(() => expect(wouterState.path).toBe("/notifications"));
   });
 });
 

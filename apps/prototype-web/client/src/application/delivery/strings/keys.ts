@@ -21,6 +21,13 @@ export const DL_STRING_KEYS = [
   "v2.error.action",
   "v2.nc.more",
   "v2.nc.more_error",
+  /* ش4 (أمر مركز إشعارات واحد 29/12/2026): رسالة فشل «علّم الكل مقروءاً» —
+   * الفشل يعيد النقاط والعدد كما كانت ويرفض أن تُبقي الشاشة حالة لم تُحفظ. */
+  "v2.nc.mark_all_error",
+  /* ش4 (أمر مركز إشعارات واحد 29/12/2026): الفارغ وخطأ التحميل للصفحة
+   * الواحدة من الكتالوج — حرفيات الملف عند سقفها العدادي (§10.1). */
+  "v2.nc.empty",
+  "v2.nc.load_error",
   /* M-19 (أمر حماية البيانات والتوصيل 26/12/2026): نص سباق الحجز —
    * فعل متزامن آخر غيّر الحجز قبل فعل المستخدم؛ الرسالة بعد إعادة تحميل
    * الحجز (راجع حالته الآن). */
@@ -1393,6 +1400,10 @@ export const DL_STRING_KEYS = [
   "n.o_project_delivery_restored",
   "n.o_driver_suspended_booking_cancelled",
   "n.o_driver_suspended_goods_with_driver",
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): الجملتان البديلتان الصادقتان
+   * للنوع بلا نص أو الحمولة الناقصة — بدل الرمز الخام. */
+  "n.fallback_delivery",
+  "n.fallback_account",
   "n.d_new_request",
   "n.d_new_requests_batch",
   "n.d_request_modified",

@@ -381,7 +381,9 @@ export async function suspendDriver(
 ): Promise<SuspendImpact & { reason: string }> {
   const impact = await readSuspendImpact(db, driverProfileId);
   const row = await db
-    .prepare("SELECT id, identity_id, driver_no, status FROM driver_profile WHERE id = ?")
+    .prepare(
+      "SELECT id, identity_id, driver_no, status, v2_last_submitted_json FROM driver_profile WHERE id = ?",
+    )
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { field: "driverProfileId" });
@@ -391,6 +393,17 @@ export async function suspendDriver(
   const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   if (reason.length < 3 || reason.length > 300) {
     throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
+  }
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): اسم السائق في حمولة الإشعارين
+   * (نمط dv2_a_repeat_signals نفسه — نمط v2_last_submitted_json/s1). */
+  let driverName: string | null = null;
+  try {
+    const snapshot = JSON.parse(String(row.v2_last_submitted_json ?? "null")) as {
+      s1?: { displayName?: string } | null;
+    } | null;
+    driverName = snapshot?.s1?.displayName ?? null;
+  } catch {
+    driverName = null;
   }
   const driverIdentity = rowString(row, "identity_id");
   const cancelled = await db
@@ -429,8 +442,10 @@ export async function suspendDriver(
         {
           identityId: rowString(booking, "requester_identity_id"),
           type: "dv2_o_driver_suspended_booking_cancelled",
-          targetPath: "/v2/notifications",
-          payload: { bookingNo: rowNumber(booking, "booking_no") },
+          /* ش3: الوجهة الحجز نفسه (المعرّف الذي تفتح به صفحة التفاصيل
+           * فعلاً — getBookingDetail يبحث بـ b.id) بدل صفحة الإشعارات. */
+          targetPath: `/v2/bookings/${bookingId}`,
+          payload: { bookingNo: rowNumber(booking, "booking_no"), driver: driverName },
           idempotencyKey: `dv2-susp-cancel:${bookingId}:${now}`,
         },
         now,
@@ -444,14 +459,16 @@ export async function suspendDriver(
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
   for (const booking of withDriver.results) {
+    const withDriverBookingId = rowString(booking, "id");
     await notifyDeliveryV2(
       db,
       {
         identityId: rowString(booking, "requester_identity_id"),
         type: "dv2_o_driver_suspended_goods_with_driver",
-        targetPath: "/v2/notifications",
-        payload: { bookingId: rowString(booking, "id") },
-        idempotencyKey: `dv2-susp-with:${rowString(booking, "id")}:${now}`,
+        /* ش3: الوجهة الحجز نفسه بدل صفحة الإشعارات، والاسم في الحمولة. */
+        targetPath: `/v2/bookings/${withDriverBookingId}`,
+        payload: { bookingId: withDriverBookingId, driver: driverName },
+        idempotencyKey: `dv2-susp-with:${withDriverBookingId}:${now}`,
       },
       now,
     );

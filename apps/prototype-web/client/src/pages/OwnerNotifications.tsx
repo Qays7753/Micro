@@ -1,171 +1,267 @@
 /**
- * مركز إشعارات المالك الموحّد (أمر ما قبل الإطلاق 6.3 — SYS-42/45): على
- * /notifications (سطح بشريط سفلي) — المدخل الشخصي الواحد لأحداث المستخدم:
- * يجمع تنبيهات السوق (mk_notification) وإشعارات التوصيل (صندوق G-03) في
- * قائمة واحدة مرتبة زمنياً؛ كل صف يعلّمه مقروءاً في مصدره ويفتح وجهته
- * الأصلية («إبقاء أهداف كل حدث» — حكم SYS-42 على حرفيته). شارة «يتطلب
- * إجراءك» تظهر على الصفوف التي تنتظر إدخال المالك (مجموعة أنواع التوصيل
- * الموثقة في بيت المالك + قرار إشراف السوق «يحتاج تعديلاً» الذي يعكس
- * حالة الإعلان نفسها).
+ * مركز إشعارات المالك الموحّد (أمر مركز إشعارات واحد 29/12/2026 — ش4):
+ * على /notifications — الصفحة تقرأ من ش1 وحدها (قراءة واحدة من الجدولين
+ * بمسار المركز لا نداءَين منفصلين) فلا يسقط أحد المصدرين الصفحة كلها.
+ * التجميع «اليوم» و«أمس» و«سابقاً» بالتاريخ المحلي والمجموعة الفارغة لا
+ * تظهر، وبلا فلاتر ولا تبويبات ولا قسم «بانتظارك». فوق الجملة سطر صغير:
+ * «السوق» أو سطر `deliveryNotificationInterfaceLine` القائم للتوصيل
+ * («كسائق في Micro» أو اسم المشروع وإلا «التوصيل») أو «الحساب» لإشعار
+ * الأمان — ثم الوقت. «علّم الكل مقروءاً» يظهر إن وُجد غير مقروء ويستعمل
+ * upTo وفشل الحفظ يعيد النقاط والعدد كما كانت مع رسالة خطأ. الضغط على
+ * صف يعلّمه مقروءاً ويفتح وجهته بلا انتظار الشبكة، وصف وجهته صفحة
+ * الإشعارات نفسها أو أحد رابطيها القديمين يُعلَّم ويبقى المستخدم مكانه.
+ * «عرض المزيد» يكمل القائمة وفشله يبقي ما ظهر. التحميل بمكوّن التحميل
+ * القائم، والفارغ «لا إشعارات بعد.», والخطأ مع «أعد المحاولة». القراءة
+ * في الصفحة تنشر العدّين الجديدين فيتغيّر الجرس فوراً دون إعادة تحميل.
  *
- * «بانتظارك» الإداري طابور عمل إداري بمقصده — لا يُمس هنا (أمر 6.3).
- * نصوص الصفوف من كتالوغي السوق والتوصيل عبر بنّاءَي العرض الكنونيين —
- * والنوع الخام الصادق عند الحمولة الناقصة. الزائر يعبر بوابة الجلسة من
- * المسار (requireSession).
+ * نصوص الصفوف: السوق من كتالوج السوق (renderMarketNotification)،
+ * والتوصيل والأمان من عارض §12 عبر كتالوج dl.* — لا رمز خام في القائمة.
+ * الزائر يعبر بوابة الجلسة من المسار (requireSession).
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/application/delivery/strings";
 import { useLocation } from "wouter";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import {
-  fetchDeliveryNotifications,
-  markDeliveryNotificationsRead,
-  type DeliveryNotification,
-} from "@/application/delivery";
-import {
-  fetchMarketNotifications,
-  markMarketNotificationsRead,
-  marketNotificationTarget,
-  renderMarketNotification,
-  type MarketNotificationDto,
-} from "@/application/market";
-import { isDeliveryOwnerActionType } from "@/application/owner";
+  fetchNotificationCenter,
+  markNotificationCenterRead,
+  publishNotificationCenterCounts,
+  type NotificationCenterPageDto,
+  type NotificationCenterRowDto,
+} from "@/application/owner";
+import { renderMarketNotification } from "@/application/market";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { Button, EmptyState, InlineError } from "@/components/primitives";
 /* بنّاء نصوص إشعارات التوصيل (§12) — صفحة→صفحة بنمط استيراد صفحات
  * ديليفري بعضها بعضًا (DriverProfilePage ← DriverApplicationPage). */
-import { renderDeliveryNotification } from "./delivery/notificationTexts";
+import { deliveryNotificationInterfaceLine, renderDeliveryNotification } from "./delivery/notificationTexts";
 
-type OwnerNotificationSource = "market" | "delivery";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-interface OwnerNotificationRow {
-  key: string;
-  source: OwnerNotificationSource;
-  marketId: number | null;
-  deliveryId: number | null;
-  createdAt: number;
-  readAt: number | null;
-  title: string;
-  targetPath: string;
-  needsAction: boolean;
+/** وجهات البقاء: صفحة الإشعارات نفسها ورابطاها القديمان — الضغط عليها
+ * يعلّم مقروءاً ويبقى المستخدم مكانه (ش4). */
+const SELF_TARGETS: ReadonlySet<string> = new Set([
+  "/notifications",
+  "/market/notifications",
+  "/v2/notifications",
+]);
+
+/** التجميع بالأيام بالتاريخ المحلي — اليوم/أمس/سابقاً. */
+function groupRows(
+  items: NotificationCenterRowDto[],
+  now: number,
+): {
+  today: NotificationCenterRowDto[];
+  yesterday: NotificationCenterRowDto[];
+  earlier: NotificationCenterRowDto[];
+} {
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayStart = startOfToday.getTime();
+  const yesterdayStart = todayStart - DAY_MS;
+  const today: NotificationCenterRowDto[] = [];
+  const yesterday: NotificationCenterRowDto[] = [];
+  const earlier: NotificationCenterRowDto[] = [];
+  for (const row of items) {
+    if (row.createdAt >= todayStart) today.push(row);
+    else if (row.createdAt >= yesterdayStart) yesterday.push(row);
+    else earlier.push(row);
+  }
+  return { today, yesterday, earlier };
 }
 
-/** صف السوق: نص الكتالوج الكنوني ووجهة «يفتح» نفسها؛ قرار الإشراف
- * «يحتاج تعديلاً» يعكس حالة الإعلان نفسها فيحمل شارة الإجراء. */
-function marketRow(item: MarketNotificationDto): OwnerNotificationRow {
-  const decision = typeof item.params?.decision === "string" ? item.params.decision : "";
-  return {
-    key: `m:${item.id}`,
-    source: "market",
-    marketId: item.id,
-    deliveryId: null,
-    createdAt: item.createdAt,
-    readAt: item.readAt,
-    title: renderMarketNotification(item.kind, item.params),
-    targetPath: marketNotificationTarget(item.kind, item.params, item.listingId) ?? "",
-    needsAction: item.kind === "moderation_decision" && decision === "needs_edit",
-  };
+/** سطر المصدر فوق الجملة ثم الوقت (ش4). */
+function sourceLine(row: NotificationCenterRowDto): string {
+  if (row.source === "market") return "السوق";
+  if (row.type === "security_new_device_signin" || row.type.startsWith("security_")) return "الحساب";
+  const line = deliveryNotificationInterfaceLine(row.type, (row.payload ?? null) as never);
+  return line ?? "التوصيل";
 }
 
-/** صف التوصيل: نص §12 الكنوني (النوع الخام الصادق عند النقص) ووجهة
- * الإشعار نفسها؛ أنواع الإجراء المغلقة غير المقروءة تحمل شارة الإجراء. */
-function deliveryRow(item: DeliveryNotification): OwnerNotificationRow {
-  const rendered = renderDeliveryNotification(item.type, (item.payload ?? null) as never);
-  const unread = item.readAt === null;
-  return {
-    key: `d:${item.id}`,
-    source: "delivery",
-    marketId: null,
-    deliveryId: item.id,
-    createdAt: item.createdAt,
-    readAt: item.readAt,
-    title: rendered?.title ?? item.type,
-    targetPath: item.targetPath,
-    needsAction: unread && isDeliveryOwnerActionType(item.type),
-  };
+/** نص الصف: السوق من كتالوج السوق، والتوصيل والأمان من عارض §12 —
+ * كل نوع مُرسل له نص (ش3) فلا رمز خام في القائمة. */
+function rowTitle(row: NotificationCenterRowDto): string {
+  if (row.source === "market") {
+    return renderMarketNotification(row.type as never, row.payload);
+  }
+  return renderDeliveryNotification(row.type, (row.payload ?? null) as never)?.title ?? "";
+}
+
+function OwnerNotificationRow({
+  row,
+  onOpen,
+}: {
+  row: NotificationCenterRowDto;
+  onOpen: (row: NotificationCenterRowDto) => void;
+}) {
+  const unread = row.readAt === null;
+  return (
+    <li>
+      <button
+        type="button"
+        className="micro-notification-row"
+        data-testid="owner-notification-row"
+        data-unread={unread ? "true" : "false"}
+        data-source={row.source}
+        onClick={() => onOpen(row)}
+      >
+        <span className="micro-notification-ifc">
+          {sourceLine(row)} · {formatLocalDateTime(new Date(row.createdAt).toISOString())}
+        </span>
+        <span className="micro-notification-title">{rowTitle(row)}</span>
+        {row.needsAction ? (
+          <span className="micro-notification-action" data-testid="owner-notification-action">
+            يتطلب إجراءك
+          </span>
+        ) : null}
+        {unread ? <span className="micro-dot-unread" aria-label="غير مقروء" /> : null}
+      </button>
+    </li>
+  );
+}
+
+function NotificationGroup({
+  label,
+  rows,
+  onOpen,
+}: {
+  label: string;
+  rows: NotificationCenterRowDto[];
+  onOpen: (row: NotificationCenterRowDto) => void;
+}) {
+  /* المجموعة الفارغة لا تظهر — لا رأس بلا صفوف. */
+  if (rows.length === 0) return null;
+  return (
+    <ul className="micro-notification-group" aria-label={label} data-testid="owner-notification-group">
+      <h2 className="micro-notification-group-title">{label}</h2>
+      {rows.map(row => (
+        <OwnerNotificationRow key={`${row.source}:${row.id}`} row={row} onOpen={onOpen} />
+      ))}
+    </ul>
+  );
 }
 
 export function OwnerNotificationsPage() {
   const [, navigate] = useLocation();
-  const [rows, setRows] = useState<OwnerNotificationRow[] | null>(null);
+  const [page, setPage] = useState<NotificationCenterPageDto | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
-  /* سوق-77 (أمر phase4-final): تنبيهات السوق مقسمة 30 بالمؤشر — «عرض
-   * المزيد» يمد القائمة بصفحة سوق تالية (إشعارات التوصيل كاملة أصلاً). */
-  const [marketNextCursor, setMarketNextCursor] = useState<string | null>(null);
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
-
-  const mergeWith = (marketRows: ReturnType<typeof marketRow>[], delivery: OwnerNotificationRow[]) =>
-    [...marketRows, ...delivery].sort((left, right) => right.createdAt - left.createdAt);
+  const [markAllPhase, setMarkAllPhase] = useState<"idle" | "error">("idle");
 
   const load = useCallback(() => {
     setPhase("loading");
     setMore("idle");
-    void Promise.all([
-      fetchMarketNotifications().catch(() => null),
-      fetchDeliveryNotifications().catch(() => null),
-    ]).then(([market, delivery]) => {
-      /* أي مصدر فشل ⇒ خطأ صادق واحد — لا قائمة ناقصة تُقرأ اكتمالاً. */
-      if (market === null || delivery === null) {
-        setPhase("error");
-        return;
-      }
-      setMarketNextCursor(market.nextCursor);
-      setRows(mergeWith(market.items.map(marketRow), delivery.map(deliveryRow)));
-      setPhase("ready");
-    });
+    setMarkAllPhase("idle");
+    void fetchNotificationCenter()
+      .then(result => {
+        setPage(result);
+        /* العدّان يُنشران للجرس من التحميل نفسه. */
+        publishNotificationCenterCounts(result.counts);
+        setPhase("ready");
+      })
+      .catch(() => setPhase("error"));
   }, []);
 
   const loadMore = useCallback(() => {
-    if (marketNextCursor === null || more === "loading") return;
+    if (page === null || page.nextCursor === null || more === "loading") return;
     setMore("loading");
-    fetchMarketNotifications(marketNextCursor)
-      .then(page => {
-        setMarketNextCursor(page.nextCursor);
-        setRows(current => {
-          const fresh = page.items.map(marketRow);
-          if (current === null) return mergeWith(fresh, []);
-          /* سوق-77 (إصلاح مراجعة الكود): الدمج مع الجديد وحده — إشعارات
-           * التوصيل موجودة في current أصلاً فإعادة تمريرها مع كل «عرض
-           * المزيد» كانت تكررها؛ المفاتيح فريدة فلا تكرار ولا إسقاط. */
-          const seen = new Set(current.map(row => row.key));
-          return [...current, ...fresh.filter(row => !seen.has(row.key))].sort(
-            (left, right) => right.createdAt - left.createdAt,
-          );
-        });
+    void fetchNotificationCenter(page.nextCursor)
+      .then(result => {
+        setPage(prev =>
+          prev === null
+            ? result
+            : /* المؤشر من الخادم — ما بعده حصراً فلا تكرار ولا إسقاط. */
+              {
+                items: [...prev.items, ...result.items],
+                counts: result.counts,
+                nextCursor: result.nextCursor,
+              },
+        );
+        publishNotificationCenterCounts(result.counts);
         setMore("idle");
       })
-      .catch(() => {
-        setMore("error");
-      });
-  }, [marketNextCursor, more]);
+      /* فشل «عرض المزيد» يبقي ما ظهر مع رسالة الخطأ (ش4). */
+      .catch(() => setMore("error"));
+  }, [page, more]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   const onOpen = useCallback(
-    (row: OwnerNotificationRow) => {
+    (row: NotificationCenterRowDto) => {
       if (row.readAt === null) {
-        /* علّمه مقروءاً محليًا فورًا ثم أرسل لمصدره — الضغط لا ينتظر الشبكة. */
-        setRows(
-          current =>
-            current?.map(item => (item.key === row.key ? { ...item, readAt: Date.now() } : item)) ?? current,
+        /* علّمه مقروءاً محليًا فورًا ثم أرسل لمصدره — الضغط لا ينتظر الشبكة؛
+         * فشل الحفظ يعيد النقطة كما كانت (الشاشة لا تقول شيئاً لم يُحفظ). */
+        setPage(current =>
+          current === null
+            ? current
+            : {
+                ...current,
+                items: current.items.map(item =>
+                  item.source === row.source && item.id === row.id ? { ...item, readAt: Date.now() } : item,
+                ),
+              },
         );
-        const mark =
-          row.source === "market"
-            ? markMarketNotificationsRead(row.marketId === null ? null : [row.marketId])
-            : markDeliveryNotificationsRead(row.deliveryId === null ? [] : [row.deliveryId]);
-        void mark.catch(() => undefined);
+        void markNotificationCenterRead({ items: [{ source: row.source, id: row.id }] })
+          .then(counts => publishNotificationCenterCounts(counts))
+          .catch(() => {
+            setPage(prev =>
+              prev === null
+                ? prev
+                : {
+                    ...prev,
+                    items: prev.items.map(item =>
+                      item.source === row.source && item.id === row.id ? { ...item, readAt: null } : item,
+                    ),
+                  },
+            );
+          });
       }
-      if (row.targetPath !== "") navigate(row.targetPath);
+      /* وجهة الصفحة نفسها أو رابطاها القديمان: يُعلَّم ويبقى المستخدم مكانه. */
+      if (!SELF_TARGETS.has(row.targetPath)) navigate(row.targetPath);
     },
     [navigate],
   );
 
+  const onMarkAll = useCallback(() => {
+    if (page === null || page.items.length === 0 || page.counts.unreadCount === 0) return;
+    const snapshot = page;
+    /* upTo = createdAt لأحدث صف ظهر — يعلّم ما لم يُحمَّل أيضاً (ش2/ش4). */
+    const upTo = Math.max(...page.items.map(row => row.createdAt));
+    const loadedUnread = page.items.filter(row => row.readAt === null);
+    const loadedUnreadAction = loadedUnread.filter(row => row.needsAction).length;
+    setPage({
+      items: page.items.map(row => (row.readAt === null ? { ...row, readAt: Date.now() } : row)),
+      counts: {
+        unreadCount: Math.max(0, page.counts.unreadCount - loadedUnread.length),
+        needsActionCount: Math.max(0, page.counts.needsActionCount - loadedUnreadAction),
+      },
+      nextCursor: page.nextCursor,
+    });
+    void markNotificationCenterRead({ upTo })
+      .then(counts => {
+        /* العدّان الحقيقيان من الخادم — ما وصل بعد فتح الصفحة يبقى غير
+         * مقروء فيهما كما هو. */
+        publishNotificationCenterCounts(counts);
+        setPage(prev => (prev === null ? prev : { ...prev, counts }));
+        setMarkAllPhase("idle");
+      })
+      .catch(() => {
+        /* الفشل يعيد النقاط والعدد كما كانت مع رسالة خطأ (ش4). */
+        setPage(snapshot);
+        setMarkAllPhase("error");
+      });
+  }, [page]);
+
+  const groups = useMemo(() => (page === null ? null : groupRows(page.items, Date.now())), [page]);
+
   if (phase === "error") {
     return (
       <section className="micro-page" data-testid="owner-notifications-error">
+        <h1>{t("g03.title")}</h1>
         <InlineError role="alert">
-          تعذّر تحميل الإشعارات.{" "}
+          {t("v2.nc.load_error")}{" "}
           <Button action="outline" onClick={load}>
             أعد المحاولة
           </Button>
@@ -173,49 +269,42 @@ export function OwnerNotificationsPage() {
       </section>
     );
   }
-  if (rows === null) return null;
-  if (rows.length === 0) {
+  /* التحميل بمكوّن التحميل القائم — لا شاشة بيضاء (ش4). */
+  if (phase === "loading" || page === null || groups === null) return <DeliveryLoadingState />;
+  if (page.items.length === 0) {
     return (
       <section className="micro-page" data-testid="owner-notifications">
-        <h1>الإشعارات</h1>
-        <EmptyState title="لا إشعارات بعد." data-testid="owner-notifications-empty" />
+        <h1>{t("g03.title")}</h1>
+        <EmptyState title={t("v2.nc.empty")} data-testid="owner-notifications-empty" />
       </section>
     );
   }
 
   return (
     <section className="micro-page" data-testid="owner-notifications">
-      <h1>الإشعارات</h1>
-      <ul className="micro-owner-notifications" aria-label="إشعاراتك">
-        {rows.map(row => {
-          const unread = row.readAt === null;
-          return (
-            <li key={row.key}>
-              <button
-                type="button"
-                className="micro-notification-row"
-                data-testid="owner-notification-row"
-                data-unread={unread ? "true" : "false"}
-                data-source={row.source}
-                onClick={() => onOpen(row)}
-              >
-                <span className="micro-notification-ifc">
-                  {row.source === "market" ? "السوق" : "التوصيل"} ·{" "}
-                  {formatLocalDateTime(new Date(row.createdAt).toISOString())}
-                </span>
-                <span className="micro-notification-title">{row.title}</span>
-                {row.needsAction ? (
-                  <span className="micro-notification-action" data-testid="owner-notification-action">
-                    يتطلب إجراءك
-                  </span>
-                ) : null}
-                {unread ? <span className="micro-dot-unread" aria-label="غير مقروء" /> : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {marketNextCursor !== null ? (
+      <h1>{t("g03.title")}</h1>
+      {page.counts.unreadCount > 0 ? (
+        <div className="owner-notifications-markall">
+          <Button action="ghost" onClick={onMarkAll} data-testid="owner-notifications-mark-all">
+            {t("g03.mark_all_read")}
+          </Button>
+          {markAllPhase === "error" ? (
+            <p role="alert" className="micro-field-error">
+              {t("v2.nc.mark_all_error")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {groups !== null && groups.today.length > 0 ? (
+        <NotificationGroup label={t("g03.today")} rows={groups.today} onOpen={onOpen} />
+      ) : null}
+      {groups !== null && groups.yesterday.length > 0 ? (
+        <NotificationGroup label={t("g03.yesterday")} rows={groups.yesterday} onOpen={onOpen} />
+      ) : null}
+      {groups !== null && groups.earlier.length > 0 ? (
+        <NotificationGroup label={t("g03.earlier")} rows={groups.earlier} onOpen={onOpen} />
+      ) : null}
+      {page.nextCursor !== null ? (
         <div className="owner-notifications-more">
           <Button action="outline" disabled={more === "loading"} onClick={() => void loadMore()}>
             {t("v2.nc.more")}

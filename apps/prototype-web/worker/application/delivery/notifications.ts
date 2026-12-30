@@ -31,10 +31,13 @@ export function isDeliveryV2NotificationType(value: string): value is DeliveryV2
 }
 
 /** Client v2 route paths the composer targets (added with each build part;
- * G-03's box opens the notification's target screen — spec §12.1). */
+ * G-03's box opens the notification's target screen — spec §12.1).
+ * ش5 (أمر مركز إشعارات واحد 29/12/2026): هدف «notifications» صار المركز
+ * الواحد /notifications بدل رابط التوصيل القديم — الإحالة القديمة تبقى
+ * حية لكن الهدف الجديد يفتح الصفحة الواحدة مباشرة. */
 export const DELIVERY_V2_TARGETS = {
-  /** G-03 — the notification center itself (admin alerts). */
-  notifications: "/v2/notifications",
+  /** The notification center itself (admin alerts). */
+  notifications: "/notifications",
   /** G-05 — the enable-and-test screen (trial notification lands here). */
   notificationsSetup: "/v2/notifications/setup",
   /** D-03 — the application status screen (rejection/suspension land here). */

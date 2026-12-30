@@ -199,7 +199,10 @@ export { fetchSavedListings, removeSavedListing, setSavedListingState } from "./
 export { listRecentlyViewed, rememberViewedListing } from "./marketRecentViewed";
 export { marketTabTarget, rememberMarketLocation, takeMarketScrollRestore } from "./marketTabReturn";
 export type { SavedListingDto, SavedListDto } from "./marketSaved";
-export { fetchMarketNotifications, markMarketNotificationsRead } from "./marketNotifications";
+/* ش5 (أمر مركز إشعارات واحد 29/12/2026): markMarketNotificationsRead
+ * غادرت مع صفحة /market/notifications الإحالية — التعليم عبر المركز
+ * الواحد (ش2)؛ وقراءة السوق تبقى لشارة «إعلاناتي» في MarketHome. */
+export { fetchMarketNotifications } from "./marketNotifications";
 export type {
   MarketNotificationDto,
   MarketNotificationKindDto,

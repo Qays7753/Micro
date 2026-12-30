@@ -1,12 +1,20 @@
 /** @vitest-environment jsdom */
 /**
- * 6.3 (SYS-42/45): مركز إشعارات المالك الموحّد — قائمة واحدة تدمج السوق
- * والتوصيل مرتبة زمنياً؛ كل صف يعلّمه مقروءاً في مصدره ويفتح وجهته؛
- * شارة «يتطلب إجراءك» على صفوف الإجراء؛ الخطأ والفارغ الصادقان.
+ * ش4 — الصفحة والجرس (أمر مركز إشعارات واحد 29/12/2026): الصفحة تقرأ من
+ * ش1 وحدها (خدمة المركز الواحدة لا نداءَين) بالتجميع اليوم/أمس/سابقاً
+ * بالتاريخ المحلي والمجموعة الفارغة لا تظهر، وسطر المصدر فوق الجملة
+ * («السوق» وسطر الواجهة القائم للتوصيل و«الحساب» للأمان) ثم الوقت،
+ * و«علّم الكل مقروءاً» بـupTo وفشله يعيد النقاط والعدد كما كانت مع
+ * رسالة خطأ، والضغط يعلّم ويفتح الوجهة بلا انتظار الشبكة وصف الوجهة
+ * نفسها (أو رابطاها القديمان) يُعلَّم ويبقى المستخدم مكانه، و«عرض
+ * المزيد» يكمل وفشله يبقي ما ظهر، والتحميل بمكوّن التحميل القائم،
+ * والفارغ «لا إشعارات بعد.» والخطأ مع «أعد المحاولة».
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerNotificationsPage } from "@/pages/OwnerNotifications";
+import { publishNotificationCenterCounts } from "@/application/owner";
+import { getNavigationLabel } from "@/app/navigation";
 
 const wouterMocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 
@@ -16,40 +24,32 @@ vi.mock("wouter", () => ({
   useParams: () => ({}),
 }));
 
-const marketMocks = vi.hoisted(() => ({
-  fetch: vi.fn(),
-  markRead: vi.fn<(ids: number[] | null) => Promise<{ marked: number }>>().mockResolvedValue({ marked: 0 }),
+const centerMocks = vi.hoisted(() => ({
+  fetchPage: vi.fn(),
+  fetchCounts: vi.fn(),
+  markRead: vi.fn<() => Promise<{ unreadCount: number; needsActionCount: number }>>(),
 }));
 
-const deliveryMocks = vi.hoisted(() => ({
-  fetch: vi.fn(),
-  markRead: vi.fn<(ids: number[]) => Promise<void>>().mockResolvedValue(undefined),
-}));
-
-/* الأبواب تنشر الوحدات الحقيقية (بنّاءو النصوص من الكتالوج) — نحجب الشبكة فقط. */
-vi.mock("@/application/market", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/market")>();
+/* الأبواب تنشر الوحدات الحقيقية (بنّاءو النصوص من الكتالوج والناشر) —
+ * نحجب الشبكة فقط (خدمة المركز). */
+vi.mock("@/application/owner", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/owner")>();
   return {
     ...actual,
-    fetchMarketNotifications: marketMocks.fetch,
-    markMarketNotificationsRead: marketMocks.markRead,
-  };
-});
-
-vi.mock("@/application/delivery", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/delivery")>();
-  return {
-    ...actual,
-    fetchDeliveryNotifications: deliveryMocks.fetch,
-    markDeliveryNotificationsRead: deliveryMocks.markRead,
+    fetchNotificationCenter: centerMocks.fetchPage,
+    fetchNotificationCenterCounts: centerMocks.fetchCounts,
+    markNotificationCenterRead: centerMocks.markRead,
   };
 });
 
 const NOW = Date.UTC(2026, 11, 23, 10, 0, 0);
+const DAY = 86_400_000;
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.setSystemTime(new Date(NOW));
+  centerMocks.markRead.mockResolvedValue({ unreadCount: 0, needsActionCount: 0 });
+  centerMocks.fetchCounts.mockResolvedValue({ unreadCount: 0, needsActionCount: 0 });
 });
 
 afterEach(() => {
@@ -57,171 +57,466 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function marketItem(overrides: Record<string, unknown> = {}) {
+function centerRow(overrides: Record<string, unknown> = {}) {
   return {
-    id: 7,
-    kind: "moderation_decision",
-    params: { decision: "published", title: "صندوق هدايا" },
-    listingId: "l1",
-    readAt: null,
-    createdAt: NOW - 5 * 60_000,
-    ...overrides,
-  };
-}
-
-function deliveryItem(overrides: Record<string, unknown> = {}) {
-  return {
+    source: "network" as const,
     id: 41,
     type: "dv2_o_driver_confirmed",
-    targetPath: "/v2/bookings/41",
     payload: { driver: "أحمد", pickupAt: Date.UTC(2026, 11, 24, 5, 30) },
+    listingId: null,
+    targetPath: "/v2/bookings/41",
     readAt: null,
     createdAt: NOW - 60_000,
+    needsAction: false,
     ...overrides,
   };
 }
 
-describe("6.3 — مركز إشعارات المالك الموحّد", () => {
-  it("يدمج السوق والتوصيل في قائمة واحدة مرتبة بالأحدث أولاً مع مصدر كل صف", async () => {
-    marketMocks.fetch.mockResolvedValue({
-      items: [marketItem()],
-      unreadCount: 1,
-      needsAction: 0,
-    });
-    deliveryMocks.fetch.mockResolvedValue([deliveryItem()]);
+function page(
+  items: ReturnType<typeof centerRow>[],
+  counts = { unreadCount: items.filter(i => i.readAt === null).length, needsActionCount: 0 },
+  nextCursor: string | null = null,
+) {
+  return { items, counts, nextCursor };
+}
+
+describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع بالأيام", () => {
+  it("تقرأ من خدمة المركز وحدها — النداءان القديمان لا يُستدعيان — وتعرض الصفوف بالترتيب الوارد من الخادم", async () => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow(),
+        centerRow({
+          source: "market",
+          id: 7,
+          type: "moderation_decision",
+          payload: { decision: "published", title: "صندوق هدايا" },
+          listingId: "l1",
+          targetPath: "/market/listing/l1",
+          createdAt: NOW - 5 * 60_000,
+        }),
+      ]),
+    );
     render(<OwnerNotificationsPage />);
     const rows = await screen.findAllByTestId("owner-notification-row");
     expect(rows).toHaveLength(2);
-    /* الأحدث (التوصيل قبل دقيقة) ثم السوق (قبل خمس دقائق). */
-    expect(rows[0]?.getAttribute("data-source")).toBe("delivery");
+    expect(rows[0]?.getAttribute("data-source")).toBe("network");
     expect(rows[1]?.getAttribute("data-source")).toBe("market");
     expect(rows[0]?.textContent).toContain("أحمد");
     expect(rows[1]?.textContent).toContain("صندوق هدايا");
     expect(screen.getByText("الإشعارات")).toBeTruthy();
+    /* ش5: ملكية عنوان مركز التنبيهات القديم انتقلت إلى المسار الواحد. */
+    expect(getNavigationLabel("/notifications")).toBe("الإشعارات");
   });
 
-  it("سوق-77: بعد «عرض المزيد» مرتين كل إشعار توصيل يظهر مرة واحدة (لا تكرار)", async () => {
-    /* ثلاث صفحات سوق (الأولى والثانية بمعرّف تالٍ والثالثة بلا مؤشر)
-     * وإشعارا توصيل — الدمج يجب أن يبقيهما واحداً لكل منهما. */
-    marketMocks.fetch
-      .mockResolvedValueOnce({
-        items: [marketItem({ id: 11, createdAt: NOW - 50_000 })],
-        unreadCount: 3,
-        needsAction: 0,
-        nextCursor: "c1",
-      })
-      .mockResolvedValueOnce({
-        items: [
-          marketItem({ id: 12, params: { decision: "published", title: "أكياس" }, createdAt: NOW - 90_000 }),
-        ],
-        unreadCount: 3,
-        needsAction: 0,
-        nextCursor: "c2",
-      })
-      .mockResolvedValueOnce({
-        items: [
-          marketItem({ id: 13, params: { decision: "published", title: "فوم" }, createdAt: NOW - 95_000 }),
-        ],
-        unreadCount: 3,
-        needsAction: 0,
-        nextCursor: null,
-      });
-    deliveryMocks.fetch.mockResolvedValue([
-      deliveryItem({ id: 41, createdAt: NOW - 60_000 }),
-      deliveryItem({
-        id: 42,
-        type: "dv2_o_booking_cancelled",
-        targetPath: "/v2",
-        payload: {},
-        createdAt: NOW - 70_000,
+  it("التحميل بمكوّن التحميل القائم لا شاشة بيضاء، والفارغ «لا إشعارات بعد.», والخطأ مع «أعد المحاولة»", async () => {
+    let resolvePage: ((value: unknown) => void) | null = null;
+    centerMocks.fetchPage.mockReturnValue(
+      new Promise(resolve => {
+        resolvePage = resolve;
       }),
-    ]);
+    );
+    const { container } = render(<OwnerNotificationsPage />);
+    await waitFor(() => expect(screen.getByTestId("dl-loading")).toBeTruthy());
+    resolvePage!({ items: [], counts: { unreadCount: 0, needsActionCount: 0 }, nextCursor: null });
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
+    /* الفارغ بنصه الحرفي وبلا زر تعليم — حالات المركز القديم بعد النقل. */
+    expect(screen.getByTestId("owner-notifications-empty").textContent).toContain("لا إشعارات بعد.");
+    expect(screen.queryByTestId("owner-notifications-mark-all")).toBeNull();
+
+    cleanup();
+    centerMocks.fetchPage.mockRejectedValue(new Error("network"));
     render(<OwnerNotificationsPage />);
-    await waitFor(() => {
-      expect(screen.getAllByTestId("owner-notification-row").length).toBe(3);
-    });
-    /* «عرض المزيد» مرتين — كل صفحة تجلب صف سوق جديداً. */
-    fireEvent.click(screen.getByText("عرض المزيد"));
-    await waitFor(() => {
-      expect(screen.getAllByTestId("owner-notification-row").length).toBe(4);
-    });
-    fireEvent.click(screen.getByText("عرض المزيد"));
-    await waitFor(() => {
-      expect(screen.getAllByTestId("owner-notification-row").length).toBe(5);
-    });
-    /* كل إشعار توصيل يظهر مرة واحدة بالضبط — مصدره سليم. */
-    const deliveryRows = screen
-      .getAllByTestId("owner-notification-row")
-      .filter(row => row.getAttribute("data-source") === "delivery");
-    expect(deliveryRows.length).toBe(2);
-    expect(new Set(deliveryRows.map(row => row.textContent)).size).toBe(2);
-    /* ولا تكرار في صفوف السوق كذلك. */
-    const marketRows = screen
-      .getAllByTestId("owner-notification-row")
-      .filter(row => row.getAttribute("data-source") === "market");
-    expect(marketRows.length).toBe(3);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-error")).toBeTruthy());
+    expect(screen.getByText("أعد المحاولة")).toBeTruthy();
+    expect(container).toBeTruthy();
+
+    cleanup();
+    centerMocks.fetchPage.mockResolvedValue(page([]));
+    render(<OwnerNotificationsPage />);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
   });
 
-  it("الضغط يعلّم مقروءاً في مصدره الصحيح ويفتح وجهة الحدث الأصلية", async () => {
-    marketMocks.fetch.mockResolvedValue({
-      items: [
-        marketItem({ kind: "moderation_decision", params: { decision: "published", title: "صندوق هدايا" } }),
-      ],
-      unreadCount: 1,
-      needsAction: 0,
-    });
-    deliveryMocks.fetch.mockResolvedValue([deliveryItem()]);
+  it("التجميع «اليوم» و«أمس» و«سابقاً» بالتاريخ المحلي — والمجموعة الفارغة لا تظهر", async () => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({ id: 1, createdAt: NOW - 60_000 }),
+        centerRow({ id: 2, createdAt: NOW - DAY - 60_000 }),
+        centerRow({ id: 3, createdAt: NOW - 3 * DAY }),
+      ]),
+    );
+    render(<OwnerNotificationsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("owner-notification-row").length).toBe(3));
+    expect(screen.getByText("اليوم")).toBeTruthy();
+    expect(screen.getByText("أمس")).toBeTruthy();
+    expect(screen.getByText("سابقاً")).toBeTruthy();
+
+    cleanup();
+    centerMocks.fetchPage.mockResolvedValue(page([centerRow({ id: 1, createdAt: NOW - 60_000 })]));
+    render(<OwnerNotificationsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("owner-notification-row").length).toBe(1));
+    expect(screen.getByText("اليوم")).toBeTruthy();
+    expect(screen.queryByText("أمس")).toBeNull();
+    expect(screen.queryByText("سابقاً")).toBeNull();
+  });
+
+  it("سطر المصدر فوق الجملة ثم الوقت: السوق، و«الحساب» لإشعار الأمان، وسطر الواجهة القائم للتوصيل وإلا «التوصيل»", async () => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({ id: 1, source: "market", type: "listing_expired", payload: { title: "س" } }),
+        centerRow({
+          id: 2,
+          type: "security_new_device_signin",
+          payload: { device: "Android" },
+          targetPath: "/profile",
+        }),
+        centerRow({
+          id: 3,
+          payload: { driver: "أحمد", project: "مشروع النقل", pickupAt: Date.UTC(2026, 11, 24, 5, 30) },
+        }),
+        centerRow({ id: 4, payload: { driver: "أحمد", pickupAt: Date.UTC(2026, 11, 24, 5, 30) } }),
+      ]),
+    );
     render(<OwnerNotificationsPage />);
     const rows = await screen.findAllByTestId("owner-notification-row");
-    fireEvent.click(rows[0]!); /* صف التوصيل */
-    await waitFor(() => expect(deliveryMocks.markRead).toHaveBeenCalledWith([41]));
-    expect(marketMocks.markRead).not.toHaveBeenCalled();
+    const lineOf = (row: HTMLElement | null) =>
+      row?.querySelector(".micro-notification-ifc")?.textContent ?? "";
+    /* ترتيب الخادم نفسه: السوق ثم الأمان ثم التوصيل باسم المشروع ثم التوصيل بلا سطر. */
+    expect(lineOf(rows[0])).toContain("السوق");
+    expect(lineOf(rows[1])).toContain("الحساب");
+    expect(lineOf(rows[2])).toContain("مشروع النقل");
+    expect(lineOf(rows[3])).toContain("التوصيل");
+    /* ثم الوقت على السطر نفسه. */
+    expect(lineOf(rows[0])).toContain("·");
+  });
+});
+
+describe("ش4 — التعليم والوجهات", () => {
+  it("الضغط يعلّم مقروءاً عبر المركز بزوج {source,id} ويفتح الوجهة بلا انتظار الشبكة", async () => {
+    let resolveMark: ((value: { unreadCount: number; needsActionCount: number }) => void) | null = null;
+    centerMocks.markRead.mockReturnValue(
+      new Promise<{ unreadCount: number; needsActionCount: number }>(resolve => {
+        resolveMark = resolve;
+      }),
+    );
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({ id: 41, targetPath: "/v2/bookings/41" }),
+        centerRow({
+          source: "market",
+          id: 7,
+          type: "moderation_decision",
+          payload: { decision: "published", title: "صندوق هدايا" },
+          listingId: "l1",
+          targetPath: "/market/listing/l1",
+        }),
+      ]),
+    );
+    render(<OwnerNotificationsPage />);
+    const rows = await screen.findAllByTestId("owner-notification-row");
+    fireEvent.click(rows[0]!);
+    /* التعليم أُرسل والتنقل حدث قبل حلّ الشبكة — لا انتظار. */
+    expect(centerMocks.markRead).toHaveBeenCalledWith({ items: [{ source: "network", id: 41 }] });
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/bookings/41");
-    /* صف السوق: قرار نشر ⇒ يفتح الإعلان نفسه ويعلّم في مصدر السوق. */
+    expect(rows[0]!.getAttribute("data-unread")).toBe("false");
+    resolveMark!({ unreadCount: 0, needsActionCount: 0 });
+    /* صف السوق يُعلَّم في مصدره ويفتح إعلانه. */
     fireEvent.click(rows[1]!);
-    await waitFor(() => expect(marketMocks.markRead).toHaveBeenCalledWith([7]));
+    expect(centerMocks.markRead).toHaveBeenCalledWith({ items: [{ source: "market", id: 7 }] });
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/market/listing/l1");
   });
 
-  it("شارة «يتطلب إجراءك» على أنواع إجراء التوصيل غير المقروءة فقط", async () => {
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 0, needsAction: 0 });
-    deliveryMocks.fetch.mockResolvedValue([
-      deliveryItem({
-        id: 42,
-        type: "dv2_o_money_handed",
-        targetPath: "/v2/bookings/42",
-        payload: { driver: "أحمد", amountMinor: "3500" },
-      }),
-      deliveryItem({
-        id: 43,
-        type: "dv2_o_money_handed",
-        targetPath: "/v2/bookings/43",
-        payload: { driver: "أحمد", amountMinor: "3500" },
-        readAt: NOW - 1000,
-      }),
-      deliveryItem({ id: 44, type: "dv2_o_driver_confirmed", targetPath: "/v2/bookings/44" }),
+  it("صف وجهته صفحة الإشعارات نفسها أو أحد رابطيها القديمين: يُعلَّم ويبقى المستخدم مكانه", async () => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({ id: 1, targetPath: "/notifications" }),
+        centerRow({ id: 2, targetPath: "/market/notifications" }),
+        centerRow({ id: 3, targetPath: "/v2/notifications" }),
+      ]),
+    );
+    render(<OwnerNotificationsPage />);
+    const rows = await screen.findAllByTestId("owner-notification-row");
+    fireEvent.click(rows[0]!);
+    fireEvent.click(rows[1]!);
+    fireEvent.click(rows[2]!);
+    expect(centerMocks.markRead).toHaveBeenCalledTimes(3);
+    expect(wouterMocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("«علّم الكل مقروءاً» يظهر عند غير مقروء ويستعمل upTo لأحدث صف ظهر، وفشله يعيد النقاط والعدد كما كانت مع رسالة خطأ", async () => {
+    const twoRows = page([
+      centerRow({ id: 1, createdAt: NOW - 60_000 }),
+      centerRow({ id: 2, createdAt: NOW - 120_000, targetPath: "/market/notifications" }),
     ]);
+    centerMocks.fetchPage.mockResolvedValue(twoRows);
+    render(<OwnerNotificationsPage />);
+    const markAll = await screen.findByText("علّم الكل مقروءاً");
+    /* الفشل أولاً: الشاشة تعود كما كانت — النقاط والعدد — مع رسالة الخطأ. */
+    centerMocks.markRead.mockRejectedValueOnce(new Error("network"));
+    fireEvent.click(markAll);
+    expect(centerMocks.markRead).toHaveBeenCalledWith({ upTo: NOW - 60_000 });
+    await waitFor(() => expect(screen.getByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeTruthy());
+    const unreadRows = screen
+      .getAllByTestId("owner-notification-row")
+      .filter(row => row.getAttribute("data-unread") === "true");
+    expect(unreadRows.length).toBe(2);
+
+    /* النجاح: كل الصفحات المحمّلة تصير مقروءة محلياً والنقاط تختفي. */
+    fireEvent.click(screen.getByText("علّم الكل مقروءاً"));
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByTestId("owner-notification-row")
+          .every(row => row.getAttribute("data-unread") === "false"),
+      ).toBe(true);
+    });
+    expect(screen.queryByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeNull();
+    /* «علّم الكل مقروءاً» يختفي بعد التعليم — حالة المركز القديم بعد النقل. */
+    expect(screen.queryByText("علّم الكل مقروءاً")).toBeNull();
+  });
+
+  it("«عرض المزيد» يكمل القائمة بالصفحة التالية، وفشله يبقي ما ظهر مع رسالة الخطأ", async () => {
+    centerMocks.fetchPage
+      .mockResolvedValueOnce(page([centerRow({ id: 1 })], undefined, "c1"))
+      .mockResolvedValueOnce(page([centerRow({ id: 2 })], undefined, "c2"))
+      .mockRejectedValueOnce(new Error("network"));
+    render(<OwnerNotificationsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("owner-notification-row").length).toBe(1));
+    fireEvent.click(screen.getByText("عرض المزيد"));
+    await waitFor(() => expect(screen.getAllByTestId("owner-notification-row").length).toBe(2));
+    fireEvent.click(screen.getByText("عرض المزيد"));
+    await waitFor(() => expect(screen.getByText("تعذّر تحميل المزيد.")).toBeTruthy());
+    /* الفشل يبقي ما ظهر — ما زال صفاً. */
+    expect(screen.getAllByTestId("owner-notification-row").length).toBe(2);
+  });
+
+  it("شارة «يتطلب إجراءك» من الصف نفسه كما يعيدها الخادم", async () => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({
+          id: 1,
+          needsAction: true,
+          type: "dv2_o_money_handed",
+          payload: { driver: "أ", amountMinor: "3500" },
+        }),
+        centerRow({ id: 2, needsAction: false }),
+      ]),
+    );
     render(<OwnerNotificationsPage />);
     const rows = await screen.findAllByTestId("owner-notification-row");
     expect(rows[0]?.querySelector('[data-testid="owner-notification-action"]')).not.toBeNull();
     expect(rows[1]?.querySelector('[data-testid="owner-notification-action"]')).toBeNull();
-    expect(rows[2]?.querySelector('[data-testid="owner-notification-action"]')).toBeNull();
+  });
+});
+
+describe("ش4 — حالات مركز تنبيهات السوق القديم بعد النقل إلى الصفحة الواحدة (ش5)", () => {
+  it("التجميع «اليوم/أمس/سابقاً» على حافتي اليوم بثلاث مناطق، والنقطة لغير المقروء، وسطر «السوق · الوقت» — منقول من market.wave6.dom.test.tsx", async () => {
+    /* منقول من مركز تنبيهات السوق القديم (market.wave6.dom.test.tsx): الصفحة
+     * القديمة /market/notifications صارت إحالة بديلة بش5، والمركز الواحد
+     * يجمع بالتاريخ المحلي نفسه. الساعة على 00:05 و23:55 في UTC وAmman
+     * وNew York: عند 00:05 «قبل 10 دقائق» = 23:55 أمس، وعند 23:55 يبقى اليوم. */
+    const originalTz = process.env.TZ;
+    const zones = ["UTC", "Asia/Amman", "America/New_York"];
+    const edges = [
+      { hour: 0, minute: 5, freshInToday: false },
+      { hour: 23, minute: 55, freshInToday: true },
+    ];
+    try {
+      for (const zone of zones) {
+        for (const edge of edges) {
+          process.env.TZ = zone;
+          vi.setSystemTime(new Date(2026, 10, 12, edge.hour, edge.minute, 0, 0));
+          const scenarioNow = Date.now();
+          const freshAt = scenarioNow - 600_000;
+          const noonYesterday = new Date(scenarioNow).setHours(0, 0, 0, 0) - 12 * 3_600_000;
+          centerMocks.fetchPage.mockResolvedValue(
+            page([
+              centerRow({
+                source: "market",
+                id: 4,
+                type: "moderation_decision",
+                payload: { decision: "published", title: "كراتين شحن" },
+                listingId: "lst_s1",
+                targetPath: "/market/listing/lst_s1",
+                createdAt: freshAt,
+              }),
+              centerRow({
+                source: "market",
+                id: 3,
+                type: "listing_expired",
+                payload: { title: "ألواح فوم" },
+                createdAt: noonYesterday,
+              }),
+              centerRow({
+                source: "market",
+                id: 2,
+                type: "attention_promotion",
+                readAt: scenarioNow - 60_000,
+                createdAt: scenarioNow - 3 * DAY,
+              }),
+              centerRow({
+                source: "market",
+                id: 1,
+                type: "market_report_result",
+                payload: { listingNo: 20931, outcome: "action_taken" },
+                listingId: "lst_s2",
+                targetPath: "/market/listing/lst_s2",
+                readAt: scenarioNow - 60_000,
+                createdAt: scenarioNow - 5 * DAY,
+              }),
+            ]),
+          );
+          const { unmount } = render(<OwnerNotificationsPage />);
+          const rows = await screen.findAllByTestId("owner-notification-row");
+          expect(rows).toHaveLength(4);
+          const today = screen.queryByText("اليوم");
+          const groupOf = (label: string) => screen.getByText(label).closest("ul")?.textContent ?? "";
+          const yesterday = groupOf("أمس");
+          const earlier = groupOf("سابقاً");
+          if (edge.freshInToday) {
+            expect(today).not.toBeNull();
+            expect(yesterday).toContain("أُخفي ألواح فوم");
+            expect(yesterday).not.toContain("نُشر إعلانك كراتين شحن");
+          } else {
+            expect(today).toBeNull();
+            expect(yesterday).toContain("نُشر إعلانك كراتين شحن");
+            expect(yesterday).toContain("أُخفي ألواح فوم");
+          }
+          expect(earlier).toContain("إعلاناتك الجديدة ستُنشر فوراً.");
+          expect(earlier).toContain("راجعنا بلاغك عن الإعلان 20931، واتخذنا إجراءً.");
+          /* سطر المصدر: «السوق» ثم الوقت المحلي المطلق (ش4) — لا «منذ» كما في
+           * الصفحة القديمة. */
+          expect(rows[0]!.querySelector(".micro-notification-ifc")?.textContent ?? "").toMatch(
+            /^السوق · \d{2}\/\d{2}\/\d{4}، /,
+          );
+          /* غير المقروء: سمة data-unread والنقطة (الصفان 4 و3 غير مقروءين). */
+          expect(rows[0]!.getAttribute("data-unread")).toBe("true");
+          expect(rows[0]!.querySelector(".micro-dot-unread")).not.toBeNull();
+          expect(rows[2]!.getAttribute("data-unread")).toBe("false");
+          unmount();
+        }
+      }
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+      vi.setSystemTime(new Date(NOW));
+    }
   });
 
-  it("الفارغ الصادق والخطأ الصادق مع إعادة المحاولة", async () => {
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 0, needsAction: 0 });
-    deliveryMocks.fetch.mockResolvedValue([]);
+  it("نصوص 9.1 و9.2 الحرفية في المركز الواحد — منقولة من market.wave7.dom.test.tsx", async () => {
+    /* منقولة من مركز تنبيهات السوق القديم: نصوص الجزء 9 الحرفية كما
+     * يكتبها قرار الإدارة ويقرؤها عارض المركز الواحد. */
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({
+          source: "market",
+          id: 1,
+          type: "moderation_decision",
+          payload: { decision: "published", title: "كراتين فحص" },
+          listingId: "lst_1",
+          targetPath: "/market/listing/lst_1",
+        }),
+        centerRow({
+          source: "market",
+          id: 2,
+          type: "moderation_decision",
+          payload: { decision: "needs_edit", title: "فلاتر فحص" },
+          listingId: "lst_2",
+          targetPath: "/market/vendor",
+        }),
+        centerRow({
+          source: "market",
+          id: 3,
+          type: "moderation_decision",
+          payload: { decision: "rejected", title: "منظفات فحص" },
+          listingId: "lst_3",
+          targetPath: "/market/vendor",
+        }),
+        centerRow({
+          source: "market",
+          id: 4,
+          type: "moderation_decision",
+          payload: { decision: "suspended", title: "مضخات فحص" },
+          listingId: "lst_4",
+          targetPath: "/market/vendor?tab=paused",
+        }),
+        centerRow({
+          source: "market",
+          id: 11,
+          type: "vendor_file_decision",
+          payload: { decision: "verified" },
+          targetPath: null,
+        }),
+        centerRow({
+          source: "market",
+          id: 12,
+          type: "vendor_file_decision",
+          payload: { decision: "rejected" },
+          targetPath: null,
+        }),
+        centerRow({
+          source: "market",
+          id: 13,
+          type: "market_report_result",
+          payload: { outcome: "action_taken", listingNo: 101 },
+          listingId: "lst_1",
+          targetPath: "/market/listing/lst_1",
+        }),
+        centerRow({
+          source: "market",
+          id: 14,
+          type: "market_report_result",
+          payload: { outcome: "no_violation", listingNo: 102 },
+          listingId: "lst_2",
+          targetPath: "/market/listing/lst_2",
+        }),
+      ]),
+    );
     render(<OwnerNotificationsPage />);
-    await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
+    expect(await screen.findByText("نُشر إعلانك كراتين فحص في السوق.")).toBeTruthy();
+    expect(screen.getByText("إعلانك فلاتر فحص يحتاج تعديلاً قبل النشر.")).toBeTruthy();
+    expect(screen.getByText("لم يُقبل إعلانك منظفات فحص. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText("أوقفت الإدارة إعلانك مضخات فحص. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText('وُثّق نشاطك. تظهر شارة "موثّق" على إعلاناتك.')).toBeTruthy();
+    expect(screen.getByText("لم يُقبل التوثيق. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText("راجعنا بلاغك عن الإعلان 101، واتخذنا إجراءً.")).toBeTruthy();
+    expect(screen.getByText("راجعنا بلاغك عن الإعلان 102، ولم نجد مخالفة.")).toBeTruthy();
+  });
+});
 
-    cleanup();
-    marketMocks.fetch.mockRejectedValue(new Error("network"));
+describe("ش4 — الجرس يقرأ counts وحده", () => {
+  it("عدّ الجرس يتغير فور القراءة في الصفحة (ناشر العدّين) دون إعادة تحميل", async () => {
+    const { OwnerNotificationsBell } = await import("@/components/layout/OwnerNotificationsBell");
+    centerMocks.fetchCounts.mockResolvedValue({ unreadCount: 2, needsActionCount: 0 });
+    render(<OwnerNotificationsBell onOpen={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("2"));
+
+    /* الصفحة تعلّم مقروءاً وتنشر العدّين الجديدين — الجرس يتحدّث فوراً. */
+    centerMocks.markRead.mockResolvedValue({ unreadCount: 1, needsActionCount: 0 });
+    centerMocks.fetchPage.mockResolvedValue(
+      page([centerRow({ id: 41 })], { unreadCount: 2, needsActionCount: 0 }),
+    );
     render(<OwnerNotificationsPage />);
-    await waitFor(() => expect(screen.getByTestId("owner-notifications-error")).toBeTruthy());
-    expect(screen.getByText("أعد المحاولة")).toBeTruthy();
-    /* إعادة المحاولة بعد نجاح المصدرين تعرض القائمة. */
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 0, needsAction: 0 });
-    deliveryMocks.fetch.mockResolvedValue([]);
-    fireEvent.click(screen.getByText("أعد المحاولة"));
-    await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
+    const rows = await screen.findAllByTestId("owner-notification-row");
+    fireEvent.click(rows[0]!);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("1"));
+  });
+
+  it("الجرس يُعاد طلبه عند الرجوع إلى التطبيق (visibilitychange)، وفشله يبقيه بلا رقم", async () => {
+    const { OwnerNotificationsBell } = await import("@/components/layout/OwnerNotificationsBell");
+    centerMocks.fetchCounts.mockResolvedValue({ unreadCount: 2, needsActionCount: 0 });
+    render(<OwnerNotificationsBell onOpen={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("2"));
+
+    /* الرجوع إلى التطبيق — الطلب يعاد. */
+    centerMocks.fetchCounts.mockResolvedValue({ unreadCount: 5, needsActionCount: 0 });
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(() => expect(centerMocks.fetchCounts.mock.calls.length).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("5"));
+
+    /* فشل الطلب — الجرس يبقى بآخر رقم صادق ولا يخترع. */
+    cleanup();
+    centerMocks.fetchCounts.mockRejectedValue(new Error("network"));
+    render(<OwnerNotificationsBell onOpen={() => undefined} />);
+    await waitFor(() => expect(screen.queryByTestId("owner-notifications-count")).toBeNull());
   });
 });
