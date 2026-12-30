@@ -1,0 +1,57 @@
+{
+  "id": "WS-269",
+  "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
+  "status": "CLAIMED",
+  "items": [
+    "DOC-071"
+  ],
+  "branch": "feat/page-search",
+  "base_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/activityLog.ts",
+    "apps/prototype-web/worker/application/manage/activityGrouping.ts",
+    "apps/prototype-web/worker/application/manage/saleRows.ts",
+    "apps/prototype-web/worker/domain/marketText.ts",
+    "apps/prototype-web/worker/tests/manage.v2.activityLog.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.saleRows.test.ts",
+    "apps/prototype-web/client/src/application/searchText.ts",
+    "apps/prototype-web/client/src/application/searchText.test.ts",
+    "apps/prototype-web/client/src/application/market/marketText.ts",
+    "apps/prototype-web/client/src/components/manage/SearchField.tsx",
+    "apps/prototype-web/client/src/components/manage/SearchField.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPages.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
+    "docs/system/reports/page-search.md"
+  ],
+  "contracts": [
+    "docs/system/orders/page-search-2026-12-30.md"
+  ],
+  "agent": "ZAI — page-search agent (sole implementer under the owner's order 30/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-31",
+  "updated_at": "2026-12-31",
+  "next_action": "تنفيذ ش1 ← ش2 ← ش3 ← ش4 بالترتيب ثم الإغلاق، ولكل بند اختباره وtypecheck وcommit/push.",
+  "notes": [
+    "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
+    "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
+    "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED لأن فحص checks على main فاشل عند beaeb0b1 فلا يُنقل إلى VERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: client/src/application/manage/api/shapes.ts (حقلا orderNo وlineDescriptions في SaleRow لبحث «طلباتي»)، وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج الجديدان وتغيير t.search)، وmicro-manage-spec-final.md (توسيع §10)، وTRACKERs (الإغلاق).",
+    "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «تم الحفظ» مع «تراجع» WS-266 (PR #495 مدموج في affa79e2 وحالتها IN_REVIEW وتُسوّى بالإغلاق) حُذفت كذلك من مساحات هذه المطالبة وتوثّق هنا: scripts/application-door-surfaces-baseline.json وscripts/check-application-readwrite.mjs وscripts/file-size-ratchet-reanchors.json وscripts/bundle-surfaces-baseline.json وclient/src/index.css (زر المسح) وdocs/operations/current-state.md وcurrent-state-log.md.",
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A ولا تخزين لنص البحث على الجهاز أو السيرفر."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: البند DOC-071 والعمل WS-269 على feat/page-search (الأرقام 065–070 و263–268 محجوزة)."
+    }
+  ],
+  "migration_baseline": false,
+  "evidence": []
+}
