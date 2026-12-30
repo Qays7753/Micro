@@ -635,6 +635,19 @@ export interface ProductItem {
   components: Array<{ name: string; costFils: number }>;
 }
 
+/** عنصر مكوّن محفوظ (أمر «المكونات المحفوظة» 31/12/2026 — م2): شكل
+ * استجابة الخادم حرفياً — كل رقم من الخادم (D-5)، وusageCount عدد
+ * المنتجات التي تستعمله، وupdatedAt لرسالة «تغيّر من جهاز آخر» (م4). */
+export interface SavedComponentItem {
+  savedComponentId: string;
+  name: string;
+  unitLabel: string | null;
+  costFils: number;
+  archived: boolean;
+  usageCount: number;
+  updatedAt: string;
+}
+
 /** صف حركة C-10 (M5.4 — P-30 §10): آخر 5 حركات بنصوص الخادم. */
 export interface ActivityRow {
   operationId: string;

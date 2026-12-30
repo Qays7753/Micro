@@ -386,4 +386,23 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-UNDO-ANSWER-EXPIRED": "مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع",
   "E-UNDO-ANSWER-BLOCKED": "حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع",
   "E-UNDO-ANSWER-INVALID": "لا يمكن التراجع عن هذه الحركات",
+  /* أمر «المكونات المحفوظة» 31/12/2026 (DOC-073): §10.9 و§11 — كما في
+   * المواصفة حرفياً. */
+  "s.saved_components": "مكوناتي",
+  "d.saved_components_empty": "اكتب المكوّن مرة واحدة واختره في أي منتج.",
+  "a.saved_component_add": "أضف مكوّناً",
+  "l.saved_components_empty_short": "لا مكوّنات محفوظة بعد",
+  "l.saved_component_used_in": "مستعمل في {N} منتجات",
+  "l.saved_components_archived": "المؤرشفة",
+  "d.saved_component_archive": "سيختفي المكوّن من الاختيار في المنتجات. منتجاتك وطلباتك لا تتغير.",
+  "a.choose_from_saved_components": "اختر من مكوناتي",
+  "a.save_to_saved_components": "احفظه في مكوناتي",
+  "f.saved_component_quantity": "العدد",
+  "f.row_cost": "تكلفة الصف",
+  "d.saved_component_used_confirm": "هذا المكوّن مستعمل في {N} منتجات.",
+  "a.saved_component_update_alone": "عدّل المكوّن وحده",
+  "a.saved_component_update_and_products": "عدّله وحدّث المنتجات",
+  "E-SAVED-COMPONENT-NAME": "هذا الاسم مستعمل في مكوّن فعّال بالفعل",
+  "E-COST-REQUIRED": "أدخل التكلفة",
+  "E-SAVED-COMPONENT-CHANGED": "تغيّر المكوّن من جهاز آخر. أُعيد تحميله، ولم يُحفظ شيء.",
 };

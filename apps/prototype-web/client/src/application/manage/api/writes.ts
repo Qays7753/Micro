@@ -14,7 +14,7 @@
  */
 import { apiFetch, newIdempotencyKey } from "@/application/network";
 
-import type { PaymentSchedule } from "./shapes.js";
+import type { PaymentSchedule, SavedComponentItem } from "./shapes.js";
 
 /** نتيجة العملية المحفوظة كما يرجعها معالج M2.4 (replay يرجعها حرفيًا). */
 export interface ManageOperationResult {
@@ -147,9 +147,35 @@ export function saveManageProduct(input: {
   return manageWrite("/api/manage-v2/products", { ...input }, freshRequestId("product"));
 }
 
-/** M5.3 — أرشيفة/إلغاءها (P-24). */
+/** M5.3 — أرشفة/إلغاؤها (P-24). */
 export function archiveManageProduct(productId: string, archived: boolean): Promise<{ product: unknown }> {
   return manageWrite("/api/manage-v2/products/archive", { productId, archived }, freshRequestId("archive"));
+}
+
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): حفظ مكوّن محفوظ (R-17:
+ * تحديث مباشر بلا عملية) — المعرّف من العميل هو مفتاح التكرار (نمط
+ * المنتج)، والخادم يرفض تكرار الاسم بين الفعّالة بعد التطبيع العربي
+ * برفض واضح على حقل الاسم. */
+export function saveSavedComponent(input: {
+  savedComponentId: string;
+  name: string;
+  unitLabel?: string;
+  costFils: number;
+}): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite("/api/manage-v2/saved-components", { ...input }, freshRequestId("saved-component"));
+}
+
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): أرشفة/إلغاء أرشفة (لا
+ * يغيّر أي منتج ولا أي طلب — INV-7). */
+export function archiveSavedComponent(
+  savedComponentId: string,
+  archived: boolean,
+): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite(
+    "/api/manage-v2/saved-components/archive",
+    { savedComponentId, archived },
+    freshRequestId("saved-component-archive"),
+  );
 }
 
 /** M5.1 — OP-SETUP (§5): إنشاء المشروع وفتح الصناديك بقيود Q1. */

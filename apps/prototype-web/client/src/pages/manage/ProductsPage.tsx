@@ -101,6 +101,10 @@ export default function ProductsPage() {
     <div className="micro-manage-page">
       <header className="micro-manage-head">
         <h1 className="micro-manage-head__title">{t("s.products")}</h1>
+        {/* أمر «المكونات المحفوظة» (31/12/2026 — م2): «مكوناتي» تُفتح من هنا. */}
+        <Button action="secondary" onClick={() => navigate("/manage/saved-components")}>
+          {t("s.saved_components")}
+        </Button>
         <Button action="create" onClick={() => navigate("/manage/products/new")}>
           {t("a.add_product")}
         </Button>

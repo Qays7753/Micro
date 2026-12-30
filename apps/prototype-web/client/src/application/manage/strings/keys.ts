@@ -369,6 +369,26 @@ export const MANAGE_STRING_KEYS = [
   "E-UNDO-ANSWER-EXPIRED",
   "E-UNDO-ANSWER-BLOCKED",
   "E-UNDO-ANSWER-INVALID",
+  /* أمر «المكونات المحفوظة» 31/12/2026 (DOC-073): نصوص م2/م3/م4 — شاشة
+   * «مكوناتي» واختيار المكوّن داخل المنتج وسؤال تحديث المنتجات (§10.9)،
+   * ورموز أخطائها الثلاثة (§11). */
+  "s.saved_components",
+  "d.saved_components_empty",
+  "a.saved_component_add",
+  "l.saved_components_empty_short",
+  "l.saved_component_used_in",
+  "l.saved_components_archived",
+  "d.saved_component_archive",
+  "a.choose_from_saved_components",
+  "a.save_to_saved_components",
+  "f.saved_component_quantity",
+  "f.row_cost",
+  "d.saved_component_used_confirm",
+  "a.saved_component_update_alone",
+  "a.saved_component_update_and_products",
+  "E-SAVED-COMPONENT-NAME",
+  "E-COST-REQUIRED",
+  "E-SAVED-COMPONENT-CHANGED",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

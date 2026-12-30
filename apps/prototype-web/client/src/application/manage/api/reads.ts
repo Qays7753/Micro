@@ -20,6 +20,7 @@ import type {
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
+  SavedComponentItem,
   ActivityRow,
   ActivityCompoundRow,
   ActivityLogFilters,
@@ -53,6 +54,7 @@ export type {
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
+  SavedComponentItem,
   ActivityRow,
   ActivityCompoundRow,
   ActivityLogFilters,
@@ -176,6 +178,18 @@ export function fetchSaleDetails(saleId: string): Promise<SaleDetailsResponse> {
  *  { active, archived } — كل منهما ProductItem[]). */
 export function fetchManageProducts(): Promise<{ active: ProductItem[]; archived: ProductItem[] }> {
   return apiFetch<{ active: ProductItem[]; archived: ProductItem[] }>("/api/manage-v2/products");
+}
+
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): قائمة المكوّنات المحفوظة
+ * (الفعّالة والمؤرشفة) مع عدد المنتجات التي تستعمل كل واحد — شكل الخادم
+ * حرفياً (كل رقم منه خادمي D-5). */
+export function fetchSavedComponents(): Promise<{
+  active: SavedComponentItem[];
+  archived: SavedComponentItem[];
+}> {
+  return apiFetch<{ active: SavedComponentItem[]; archived: SavedComponentItem[] }>(
+    "/api/manage-v2/saved-components",
+  );
 }
 
 /** تدقيق ما بعد التنفيذ (R-23 V1) — تكلفة الوحدة الحية لمحرر المنتج

@@ -1060,6 +1060,27 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | a.saved  | تم الحفظ   |
 | a.undone | تم التراجع |
 
+### 10.9 Saved components (أمر «المكونات المحفوظة» 31/12/2026 — م2/م3/م4)
+
+> توسيع مؤرخ (31/12/2026 — أمر المالك «المكونات المحفوظة»، DOC-073): شاشة «مكوناتي» المفتوحة من «منتجاتي» (م2)، واختيار المكوّن داخل المنتج (م3)، وسؤال تحديث المنتجات عند تغيّر السعر (م4).
+
+| Key                                   | Arabic                                                            |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| s.saved_components                    | مكوناتي                                                           |
+| d.saved_components_empty              | اكتب المكوّن مرة واحدة واختره في أي منتج.                         |
+| a.saved_component_add                 | أضف مكوّناً                                                       |
+| l.saved_components_empty_short        | لا مكوّنات محفوظة بعد                                             |
+| l.saved_component_used_in             | مستعمل في {N} منتجات                                              |
+| l.saved_components_archived           | المؤرشفة                                                          |
+| d.saved_component_archive             | سيختفي المكوّن من الاختيار في المنتجات. منتجاتك وطلباتك لا تتغير. |
+| a.choose_from_saved_components        | اختر من مكوناتي                                                   |
+| a.save_to_saved_components            | احفظه في مكوناتي                                                  |
+| f.saved_component_quantity            | العدد                                                             |
+| f.row_cost                            | تكلفة الصف                                                        |
+| d.saved_component_used_confirm        | هذا المكوّن مستعمل في {N} منتجات.                                 |
+| a.saved_component_update_alone        | عدّل المكوّن وحده                                                 |
+| a.saved_component_update_and_products | عدّله وحدّث المنتجات                                              |
+
 ## 11. Error messages (Arabic, use verbatim)
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.
@@ -1102,6 +1123,14 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-UNDO-ANSWER-EXPIRED | مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع       |
 | E-UNDO-ANSWER-BLOCKED | حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع |
 | E-UNDO-ANSWER-INVALID | لا يمكن التراجع عن هذه الحركات                      |
+
+> توسيع مؤرخ (31/12/2026 — أمر المالك «المكونات المحفوظة»، DOC-073): رموز المكونات المحفوظة — تكرر الاسم بين الفعّالة بعد التطبيع العربي (خطأ حقل الاسم)، والتكلفة الناقصة، وتغيّر المكوّن من جهاز آخر أثناء التعديل (م4: بلا كتابة فوقه).
+
+| Code                      | Arabic                                                  |
+| ------------------------- | ------------------------------------------------------- |
+| E-SAVED-COMPONENT-NAME    | هذا الاسم مستعمل في مكوّن فعّال بالفعل                  |
+| E-COST-REQUIRED           | أدخل التكلفة                                            |
+| E-SAVED-COMPONENT-CHANGED | تغيّر المكوّن من جهاز آخر. أُعيد تحميله، ولم يُحفظ شيء. |
 
 ---
 

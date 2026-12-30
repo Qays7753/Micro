@@ -102,6 +102,9 @@ const ManageReturnConfirmPage = lazy(() => import("@/pages/manage/ReturnConfirmP
 const ManageTrackerPage = lazy(() => import("@/pages/manage/TrackerPage"));
 const ManageSaleDetailPage = lazy(() => import("@/pages/manage/SaleDetailPage"));
 const ManageProductsPage = lazy(() => import("@/pages/manage/ProductsPage"));
+/* أمر «المكونات المحفوظة» (31/12/2026 — م2): صفحة «مكوناتي» المفتوحة من
+ * «منتجاتي» — قائمة ومحرر داخل الصفحة (قراءة تُبقي الشريط — U-005). */
+const ManageSavedComponentsPage = lazy(() => import("@/pages/manage/SavedComponentsPage"));
 const ManageProductEditorPage = lazy(() => import("@/pages/manage/ProductEditorPage"));
 /* M5.4: المالية P-30 في مقعد تبويب «المالية» + تقاريرها P-31/P-32/P-33
  * (قارئات يبقين الشريط السفلي — U-005). */
@@ -296,6 +299,7 @@ const GatedManageTrackerPage = requireSession(ManageTrackerPage);
 const GatedManageSaleDetailPage = requireSession(ManageSaleDetailPage);
 const GatedManageProductEditorPage = requireSession(ManageProductEditorPage);
 const GatedManageProductsPage = requireSession(ManageProductsPage);
+const GatedManageSavedComponentsPage = requireSession(ManageSavedComponentsPage);
 const GatedManageIncomePage = requireSession(ManageIncomePage);
 const GatedManagePositionPage = requireSession(ManagePositionPage);
 const GatedManageSourcesPage = requireSession(ManageSourcesPage);
@@ -445,6 +449,9 @@ export function MicroRouter() {
               <Route path="/manage/products/new" component={GatedManageProductEditorPage} />
               <Route path="/manage/products/:id" component={GatedManageProductEditorPage} />
               <Route path="/manage/products" component={GatedManageProductsPage} />
+              {/* أمر «المكونات المحفوظة» (31/12/2026 — م2): «مكوناتي» — قائمة
+               * قراءة تُبقي الشريط السفلي (U-005)، والمحرر ورقة داخلها. */}
+              <Route path="/manage/saved-components" component={GatedManageSavedComponentsPage} />
               {/* M5.4: تقارير المالية P-31/P-32/P-33 — الأكثر تحديدًا قبل P-30. */}
               <Route path="/manage/finance/income" component={GatedManageIncomePage} />
               <Route path="/manage/finance/position" component={GatedManagePositionPage} />
