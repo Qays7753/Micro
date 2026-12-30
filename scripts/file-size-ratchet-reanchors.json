@@ -25527,6 +25527,177 @@
         "trigger": "قاعدة الإغلاق 3 في الأمر: نسخة origin/main وأضف مدخلاتك وحدها في آخر المصفوفة",
         "ocRef": "DOC-070"
       }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/diagnostics/index.ts",
+      "from": {
+        "nbLoc": 13,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 25,
+        "band": "NORMAL"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: تصدير خدمة إرسال البلاغ ونسخة التطبيق (appIdentity) من باب التشخيص (STR-615) — نمو بيانات الباب لا منطق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+      "from": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 115,
+        "band": "NORMAL"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: زر ثانوي بعد «إعادة الفتح» يفتح نموذج البلاغ — يعمل بلا اعتماد على الشاشة أو الموجّه.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-03",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/components/forms/UnsavedChangesGuard.tsx",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 302,
+        "band": "NORMAL"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: حارس مغادرة اختياري عند توفر المزوّد — لنموذج يظهر في شاشة العطل فوق القشرة بلا مزوّد.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-04",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/api/accountDelete.ts",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 443,
+        "band": "WATCH"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: حذف بلاغات المستخدم مع الحساب مع تحمّل غياب جدول ترحيل 0058.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-05",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: تسجيل مسارات POST /api/problem-reports وGET/POST /api/admin/problem-reports.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-06",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 596,
+        "band": "WATCH"
+      },
+      "reason": "أمر «أبلغ عن مشكلة»: تسجيل خدمتَي البلاغات في جسم القراءة READ_LIKE_CORPUS_BASELINE بتصنيف مؤرخ.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — البنود الثلاثة والإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-07",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 602,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (affa79e2 — PR #495 «تم الحفظ») فوق هذا الفرع: مدخل جسم القراءة لباب بيت مانج في العميل من main ومدخلا خدمتي البلاغات من هذا الفرع تجمعا في READ_LIKE_CORPUS_BASELINE — القيمة النهائية 602 فوق أساس 557.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (report-problem — DOC-069/WS-267)",
+        "trigger": "أمر «أبلغ عن مشكلة» 30/12/2026 — دمج origin/main في الإغلاق",
+        "ocRef": "WS-267"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-08",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1006,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "نمو مدموج من أمرين: أمر «أبلغ عن مشكلة» (ب2: سطر «أبلغ عن مشكلة» في فهرس الإعدادات للمسجل وحده) وأمر «دفعة السيرفر» على main (إرساء SERVER-BATCH 704→997) — القيمة النهائية على الشجرة المدموجة.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (تجهيز PR #497 للدمج بعد تطبيق الترحيل 0058 على الإنتاج) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "الدمج الثالث لmain (4f6af2f5 — PR #498 «دفعة السيرفر») في feat/report-problem: نمو الملف من أمرين معاً على القيمة المدموجة النهائية",
+        "ocRef": "DOC-069"
+      }
+    },
+    {
+      "id": "REPORT-PROBLEM-2026-12-30-09",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 624,
+        "band": "WATCH"
+      },
+      "reason": "نمو مدموج من أمرين: أمر «أبلغ عن مشكلة» (ب1: تسجيل مسارات problem-reports الثلاثة — الإرساء 05: 521→617) وأمر «دفعة السيرفر» على main (SERVER-BATCH 521→603) — القيمة النهائية على الشجرة المدموجة.",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (تجهيز PR #497 للدمج بعد تطبيق الترحيل 0058 على الإنتاج) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "الدمج الثالث لmain (4f6af2f5 — PR #498 «دفعة السيرفر») في feat/report-problem: نمو الملف من أمرين معاً على القيمة المدموجة النهائية",
+        "ocRef": "DOC-069"
+      }
     }
   ]
 }

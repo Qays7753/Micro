@@ -107,21 +107,26 @@ describe("M-01 — فشل فحص الجلسة ليس خروجاً (المزوّ�
     expect(screen.queryByTestId("network-session-gate")).toBeNull();
   });
 
-  it("رد 503 دائم من الإقلاع: «تعذّر الاتصال» في البوابة، وعودة الاتصال (online) تعيد الفحص تلقائياً فتنجح", async () => {
-    mockedFetch.mockRejectedValue(unavailable());
-    renderApp();
-    /* 3 محاولات (الأصلية + إعادتان) ثم شاشة الفشل — لا شاشة دخول. */
-    await waitFor(() => expect(screen.getByTestId("network-session-gate-failed")).toBeTruthy(), {
-      timeout: 5000,
-    });
-    expect(screen.queryByRole("button", { name: "الدخول عبر Google" })).toBeNull();
-    expect(mockedFetch).toHaveBeenCalledTimes(3);
-    /* عودة الاتصال: إعادة الفحص التلقائية (M-01 خطوة 4) تنجح وتفتح المحتوى. */
-    mockedFetch.mockResolvedValue(signedIn);
-    window.dispatchEvent(new Event("online"));
-    await waitFor(() => expect(screen.getByTestId("m01-probe")).toBeTruthy(), { timeout: 5000 });
-    expect(screen.getByTestId("m01-state").textContent).toBe("loading=false failed=false auth=true");
-  });
+  /* مهلة صريحة على CI (رُصد في تشغيلة 52839306911 على PR #497 بعد الدمج الثالث لmain): إعادتا جلسة حقيقيتان (نصف ثانية ثم ثانية ونصف) مع انتظارَي waitFor تحت الحمل المتوازي للأجزاء الثلاثة يتجاوزان المهلة الافتراضية 5ث لاختبار (5010ms) لا لخلل سلوكي — مهلة 30ث ميزانية وقت لا تخفيفًا لسلوك مثبَّت: التوكيدات كما هي حرفيًا لم تُمس (مرت محليًا 4/4). */
+  it(
+    "رد 503 دائم من الإقلاع: «تعذّر الاتصال» في البوابة، وعودة الاتصال (online) تعيد الفحص تلقائياً فتنجح",
+    { timeout: 30_000 },
+    async () => {
+      mockedFetch.mockRejectedValue(unavailable());
+      renderApp();
+      /* 3 محاولات (الأصلية + إعادتان) ثم شاشة الفشل — لا شاشة دخول. */
+      await waitFor(() => expect(screen.getByTestId("network-session-gate-failed")).toBeTruthy(), {
+        timeout: 5000,
+      });
+      expect(screen.queryByRole("button", { name: "الدخول عبر Google" })).toBeNull();
+      expect(mockedFetch).toHaveBeenCalledTimes(3);
+      /* عودة الاتصال: إعادة الفحص التلقائية (M-01 خطوة 4) تنجح وتفتح المحتوى. */
+      mockedFetch.mockResolvedValue(signedIn);
+      window.dispatchEvent(new Event("online"));
+      await waitFor(() => expect(screen.getByTestId("m01-probe")).toBeTruthy(), { timeout: 5000 });
+      expect(screen.getByTestId("m01-state").textContent).toBe("loading=false failed=false auth=true");
+    },
+  );
 
   it("رد authenticated:false فعلي هو وحده الذي يعرض شاشة الدخول", async () => {
     mockedFetch.mockResolvedValue({ authenticated: false });

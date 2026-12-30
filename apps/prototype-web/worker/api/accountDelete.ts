@@ -64,6 +64,9 @@ import { DRIVER_UNSETTLED_MONEY_CONDITION, DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE
 import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
 import { deleteAccountPhotoObjects, photoR2KeysOf } from "../application/account/deletePhotoObjects.js";
 import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
+/* أمر «أبلغ عن مشكلة» (30/12/2026): حذف بلاغات المستخدم مع حسابه — والتحقق
+ * من وجود الجدول قبل الحذف حتى لا يفشل الحذف كله عند غياب ترحيل 0058. */
+import { problemReportsTableExists } from "../application/problemReports.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -104,6 +107,8 @@ interface DeleteCounts {
   marketNotificationsDeleted: number;
   marketLocationDeleted: number;
   driverProfilesTombstoned: number;
+  /* أمر «أبلغ عن مشكلة» (30/12/2026): بلاغات المستخدم تُحذف مع الحساب. */
+  problemReportsDeleted: number;
 }
 
 async function countChanged(result: { meta?: { changes?: number } } | undefined): Promise<number> {
@@ -223,6 +228,10 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
      * NULL / status != 'deleted' / حذف ما تبقى). */
     /* مراجعة PR #479 (الخطأ 2): المفاتيح داخل المعاملة قبل حذف الصفوف. */
     const photoR2Keys = await photoR2KeysOf(txDb, identityId);
+    /* أمر «أبلغ عن مشكلة»: بلاغات المستخدم تُحذف مع حسابه — لكن الجدول
+     * قد يغيب (ترحيل 0058 لم يُطبَّق بعد) فيتحمل حذف الحساب غيابه. */
+    const problemReportsPresent = await problemReportsTableExists(txDb);
+    let problemReportsIndex: number | null = null;
     const networkStatements: DbPreparedStatement[] = [
       /* شواهد القبر للمساحات (تقود قناع «مستخدم سابق» على وجه السائق) وإزالة
        * العضويات (مساحاته ومساحات غيره إن كان عضواً). */
@@ -330,6 +339,14 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         )
         .bind(identityId),
     ];
+    /* أمر «أبلغ عن مشكلة»: حذف بلاغات المستخدم في آخر المصفوفة (الأعداد
+     * تُقرأ بترتيبها) — وفي غياب الجدول لا عبارة ولا عدّ. */
+    if (problemReportsPresent) {
+      problemReportsIndex = networkStatements.length;
+      networkStatements.push(
+        txDb.prepare("DELETE FROM user_problem_report WHERE identity_id = ?").bind(identityId),
+      );
+    }
     const networkResults: Array<{ meta?: { changes?: number } }> = [];
     for (const statement of networkStatements) {
       networkResults.push(await statement.run());
@@ -356,6 +373,10 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       favoritesDeleted: await countChanged(networkResults[16]),
       projectProfilesDeleted: await countChanged(networkResults[17]),
       routeRequestsDeleted: await countChanged(networkResults[18]),
+      /* أمر «أبلغ عن مشكلة»: عدّ بلاغات المستخدم المحذوفة — صفر عند غياب
+       * الجدول (لا عبارة في المصفوفة). */
+      problemReportsDeleted:
+        problemReportsIndex === null ? 0 : await countChanged(networkResults[problemReportsIndex]),
     };
 
     /* (3) المشروع المالي أخيراً (M-31: حذفه يقفل جداول القيود فيقصر زمن

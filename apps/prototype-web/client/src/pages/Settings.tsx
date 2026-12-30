@@ -60,6 +60,9 @@ import {
 import type { OfferingPreference } from "@/application/preferences";
 
 import { Button, type FeedbackKind } from "@/components/primitives";
+/* أمر «أبلغ عن مشكلة» (30/12/2026): سطر الفهرس (للمسجل وحده) وقسم النموذج. */
+import { SettingsProblemReportEntry } from "@/components/settings/SettingsProblemReportEntry";
+import { SettingsProblemReportSection } from "@/components/settings/SettingsProblemReportSection";
 
 /* M6.1 (المرحلة ٦): قسما «فحص البيانات» و«القدرات» أُزيلا مع مانج
  * المالية القديمة (جرد الحذف) — الفهرس ثلاث مجموعات الآن.
@@ -67,7 +70,7 @@ import { Button, type FeedbackKind } from "@/components/primitives";
  * UXR-06 (F-011): فهرس المجموعات — وصول لا فئات تخزين؛ ثلاث مجموعات
  * تغطي كل إعداد قائم (المشروع/الاستخدام/البيانات والنسخ الاحتياطي)
  * بلا فئة فارغة. */
-type SettingsGroupKey = "project" | "usage" | "data";
+type SettingsGroupKey = "project" | "usage" | "data" | "problem";
 const SETTINGS_GROUPS: ReadonlyArray<{
   key: SettingsGroupKey;
   title: string;
@@ -880,6 +883,9 @@ export default function SettingsPage() {
             </span>
             <ChevronLeft aria-hidden="true" />
           </button>
+          {/* أمر «أبلغ عن مشكلة» (30/12/2026): سطر «أبلغ عن مشكلة» — للمسجل
+           * وحده (الزائر لا يرى السطر) ويفتح النموذج داخل الإعدادات. */}
+          <SettingsProblemReportEntry onOpen={() => setActiveGroup("problem")} />
           {/* أمر ما قبل الإطلاق 6.4 (SYS-54/SYS-53): روابط الخصوصية والدعم —
            * الدعم إلى صفحة الخصوصية الحالية (فيها قسم التواصل) كما قرر المالك. */}
           <div className="micro-settings-links">
@@ -1021,6 +1027,9 @@ export default function SettingsPage() {
           {activeGroup === "usage" ? (
             <SettingsAppearanceSection theme={theme} toggleTheme={toggleTheme} />
           ) : null}
+          {/* أمر «أبلغ عن مشكلة» (30/12/2026): النموذج داخل الإعدادات —
+           * الشاشة السابق إن عُرف وإلا الإعدادات، في الذاكرة وحدها. */}
+          {activeGroup === "problem" ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
         </>
       )}
     </section>

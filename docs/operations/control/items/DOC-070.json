@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "أمر دفعة السيرفر: س1 «امسح بيانات المشروع» في السيرفر (يُبقي صف المشروع بمعرّفه واسمه ويعيد next_order_no إلى 1001، بتوسيع deleteManageProjectInTransaction بخيار يُبقي الصف — لا مسار حذف ثانٍ — ورفض منفصل name_mismatch/export_required/changed_since_export وسطر تدقيق داخل المعاملة نفسها)؛ س2 «أخرج الأجهزة الأخرى كلها» (POST /api/auth/signout-others يُبقي الجلسة الحالية واشتراك هذا الهاتف)؛ س3 SYS-07 «الأكثر تواصلاً» بعدد الأشخاص؛ س4 SYS-08 مفتاح توقيع مستقل لرابط وثيقة التوثيق؛ س5 SYS-64 مشاهدات الزائر مرة لكل 24 ساعة؛ س6 SYS-65 تنظيف سجلات السوق بعد 90 يوماً؛ س7 فحص /api/health بمحاولتين؛ س8 تسريع فحص GitHub بوظائف متوازية وثلاثة أجزاء. بلا ترحيل.",
   "root_cause": "قرارات المالك المعتمدة 30/12/2026 في الأمر: المشروع واسمه يبقيان بعد المسح، وزر الأجهزة الأخرى يُبقي الهاتف الحالي، وكل شخص يُعدّ مرة واحدة، وسجلات السوق تُمسح بعد 90 يوماً.",
   "source": {
@@ -63,7 +63,9 @@
   ],
   "contracts": [],
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/498"
+    "https://github.com/Qays7753/Micro/pull/498",
+    "https://github.com/Qays7753/Micro/commit/4f6af2f52b645d5d6f18d8130815c7a45a233987",
+    "https://github.com/Qays7753/Micro/actions/runs/52829038844 (CI أخضر على main عند 4f6af2f5 — SHA الدمج نفسه: checks/الساتيك/الأجزاء الثلاثة كلها success)"
   ],
   "dependencies": [],
   "related_items": [
@@ -100,8 +102,22 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتملت البنود س1–س8 والإغلاق — يُفتح PR واحد إلى main."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation while preparing PR #497)",
+      "reason": "PR #498 دُمج في main بـ4f6af2f5 والحالة بقيت IN_REVIEW (الدمج تم بلا تحديث حالة) — تسوية موثقة بالانتقال القانوني عند تجهيز PR #497 بأمر المالك 30/12/2026: سوِّ مطالبات الـPRs المدموجة."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 4f6af2f5 (run 52829038844 — كل وظائفه الست success) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main."
+  "next_action": "منجز — PR #498 دُمج (4f6af2f5) وثُبت على main.",
+  "merge_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+  "verified_on_main_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987"
 }

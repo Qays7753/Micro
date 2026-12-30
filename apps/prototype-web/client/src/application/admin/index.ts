@@ -14,6 +14,14 @@ export { fetchAdminSetting, updateAdminSetting } from "./adminPanelService";
  * «الأعطال» — قراءة واحدة من النقطة الخادمية الواحدة. */
 export { fetchAdminCrashes } from "./adminErrorsService";
 export type { AdminCrashRow, AdminCrashesResponse } from "./adminErrorsService";
+/* أمر «أبلغ عن مشكلة» (30/12/2026): قائمة بلاغات المستخدمين وتعليمها —
+ * قراءة وإدارة عبر النقطة الخادمية الواحدة. */
+export { fetchAdminProblemReports, setAdminProblemReportHandled } from "./problemReportsService";
+export type {
+  AdminProblemReportRow,
+  AdminProblemReportsResponse,
+  AdminProblemReportHandledResponse,
+} from "./problemReportsService";
 /* الخطوة 4 (أ.4): «بانتظارك» — الصفوف الموحدة من النقطة الخادمية الواحدة. */
 export {
   fetchAdminAwaiting,

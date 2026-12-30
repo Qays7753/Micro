@@ -8,12 +8,12 @@
     "m61_reanchor": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): إعادة إرساء موثقة نفس-الـPR — حُذفت 110 حافة من الشجرة الحية في موجة حذف الإدارة القديمة (بيوت agreements وassets وbudgets وcash وcatalog وcollections وcost وdirect-sales وfinancial-analysis وfinancial-pulse وfinancial-records وfollow-up وfulfillment وhome وinventory وloans وowner-money وparties وrecurring وscheduling وsuppliers غادرت بأكملها)؛ أُزيلت صفوفها المتقادمة (124 ← 14 حافة)، وأُضيفت حافة preferences/operatingMode.ts -> time/clock.ts (بيت التفضيلات ورث «طريقة العمل» من خدمة الوقت الفعلي المحذوفة — هدف معفي بنمط الباب نفسه)، وحُلّت دورتا البيوت المسجلتان (value {preferences,time} وtype {collections,finance,financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأعيد اشتقاق الأغلف والإجماليات من القياس الحي بمنهج الحارس نفسه. مرشح المراجعة inventory/materialUnitLabels حُذف بملفه فأُزيل. لا تغيير في منطق الحارس."
   },
   "totals": {
-    "edges": 17,
-    "value": 16,
+    "edges": 18,
+    "value": 17,
     "type": 1,
     "governedEdges": 0,
     "governedPairs": 0,
-    "exemptTargetEdges": 17
+    "exemptTargetEdges": 18
   },
   "edges": [
     {
@@ -99,6 +99,11 @@
     {
       "key": "application/transfers/replacementProtectionProtocol.ts -> application/time/clock.ts",
       "kind": "type",
+      "exemptTarget": true
+    },
+    {
+      "key": "application/diagnostics/index.ts -> application/identity/buildIdentity.ts",
+      "kind": "value",
       "exemptTarget": true
     }
   ],
