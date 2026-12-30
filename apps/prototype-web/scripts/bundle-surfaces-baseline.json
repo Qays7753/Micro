@@ -13,7 +13,92 @@
     "raw": 8,
     "gzip": 16
   },
-  "environments": {},
+  "environments": {
+    "local": {
+      "anchored": {
+        "head": "73eeb898991ae640ad644374adfd64b3a8255e5a",
+        "date": "2026-12-30",
+        "method": "إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main مرة ثانية (e8ec7cae — PR #493 مركز الإشعارات دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 73eeb898 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات — انكماش دقيق من توحيد مدخل الإشعارات (شظية كسولة 185→184 ومدخل 241→240) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
+      },
+      "measurements": {
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1352243,
+        "lazyGzipNormTotal": 411051,
+        "precacheBytesTotal": 2466005,
+        "swRuntimeRawTotal": 34589
+      },
+      "counts": {
+        "lazyJsCount": 184,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 240,
+        "swRuntimeFileCount": 3
+      },
+      "toolchain": {
+        "node": "v24.24.0",
+        "zlib": "1.4-02826db",
+        "platform": "linux/x64",
+        "identityMode": "null-fallback"
+      }
+    },
+    "github-actions": {
+      "anchored": {
+        "head": "73eeb898991ae640ad644374adfd64b3a8255e5a",
+        "date": "2026-12-30",
+        "method": "إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main مرة ثانية (e8ec7cae — PR #493 مركز الإشعارات دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 73eeb898 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات — انكماش دقيق من توحيد مدخل الإشعارات (شظية كسولة 185→184 ومدخل 241→240) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
+      },
+      "measurements": {
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1352243,
+        "lazyGzipNormTotal": 411051,
+        "precacheBytesTotal": 2466095,
+        "swRuntimeRawTotal": 34589
+      },
+      "counts": {
+        "lazyJsCount": 184,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 240,
+        "swRuntimeFileCount": 3
+      },
+      "toolchain": {
+        "node": "v24.24.0",
+        "zlib": "1.4-02826db",
+        "platform": "linux/x64",
+        "identityMode": "env"
+      }
+    },
+    "cloudflare-pages": {
+      "anchored": {
+        "head": "73eeb898991ae640ad644374adfd64b3a8255e5a",
+        "date": "2026-12-30",
+        "method": "إرساء ثلاثي ثانٍ من الكود النهائي بعد دمج main مرة ثانية (e8ec7cae — PR #493 مركز الإشعارات دخل أثناء فتح الـPR) في feat/payment-dates عند رأس الدمج 73eeb898 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): القيم المدموجة لأمر «مواعيد الدفع» DOC-067 فوق مركز الإشعارات — انكماش دقيق من توحيد مدخل الإشعارات (شظية كسولة 185→184 ومدخل 241→240) مقابل نمو الشاشة الجديدة؛ لا سقف ولا تسامح رُفع."
+      },
+      "measurements": {
+        "initialRawTotal": 223645,
+        "initialGzipNormTotal": 71048,
+        "lazyRawTotal": 1352243,
+        "lazyGzipNormTotal": 411051,
+        "precacheBytesTotal": 2466095,
+        "swRuntimeRawTotal": 34589
+      },
+      "counts": {
+        "lazyJsCount": 184,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 115,
+        "precacheEntryCount": 240,
+        "swRuntimeFileCount": 3
+      },
+      "toolchain": {
+        "node": "v24.24.0",
+        "zlib": "1.4-02826db",
+        "platform": "linux/x64",
+        "identityMode": "env"
+      }
+    }
+  },
   "notes": [
     "ADMIN-001 (admin console step 4 — a.4/a.5/a.13/D-010, same-PR 12/12/2026): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) measured directly, so no first-CI fingerprint failure (+90 raw precache identity delta: local 1,870,048 vs cloud 1,870,138).",
     "ADMIN-001 (admin console step 5 — a.6/a.13, same-PR 2026-12-12): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the step-5 search field + person page + booking/listing read views in the lazy admin chunk; no ceiling or tolerance changed.",
