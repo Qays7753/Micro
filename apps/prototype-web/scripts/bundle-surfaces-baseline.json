@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "9dd4f4351eedc462547091fed8561c60fe6e2b92",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي رابع من الكود النهائي لأمر التصحيحات «مواعيد الدفع» بعد المراجعة (DOC-067/WS-265 — ص1–ص5) عند رأس الكود 9dd4f435 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود صغير من ص3 وص4 في PaymentDatesPage.tsx (ورقة التعديل ترسل firstDueOn وrepeat فقط إن تغيّرا، و«دفعت» يعود إلى الشاشة بfrom ثابت) — lazy 1341408→1341509 خاماً و407141→407203 gzipNorm وprecache 2466438→2466539 محلياً و2466528→2466629 ببيئتي الهوية (+90 كما هو)؛ المدخل ورفقاؤه وعامل الخدمة والأعداد كما كانت (223645/71048 و34382 و180/2/115/236/3)؛ ص1 وص2 في العامل وص5 في NowPage لم تحرك أسطحاً؛ لا سقف ولا تسامح رُفع."
+        "head": "1512c1e1f0dee16a5817e889e5d111df446f83bd",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «البحث داخل الصفحات» (DOC-071/WS-269 — ش1–ش4) عند رأس الكود 1512c1e1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود من المكوّن المشترك SearchField وملف جذر التطبيق المشترك searchText.ts وحقل البحث في «طلباتي» و«منتجاتي» و«لمين عليك» (ومكوّن كسول جديد: 180→181) — lazy 1341509→1344727 خاماً و407203→408515 gzipNorm، وprecache 2466539→2470407 محلياً و→2470497 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34382→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ بحث «الحركات» في العامل وقراءة sale-rows لم تحرك أسطح العميل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341509,
-        "lazyGzipNormTotal": 407203,
-        "precacheBytesTotal": 2466539,
-        "swRuntimeRawTotal": 34382
+        "lazyRawTotal": 1344727,
+        "lazyGzipNormTotal": 408515,
+        "precacheBytesTotal": 2470407,
+        "swRuntimeRawTotal": 34435
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 181,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "9dd4f4351eedc462547091fed8561c60fe6e2b92",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي رابع من الكود النهائي لأمر التصحيحات «مواعيد الدفع» بعد المراجعة (DOC-067/WS-265 — ص1–ص5) عند رأس الكود 9dd4f435 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود صغير من ص3 وص4 في PaymentDatesPage.tsx (ورقة التعديل ترسل firstDueOn وrepeat فقط إن تغيّرا، و«دفعت» يعود إلى الشاشة بfrom ثابت) — lazy 1341408→1341509 خاماً و407141→407203 gzipNorm وprecache 2466438→2466539 محلياً و2466528→2466629 ببيئتي الهوية (+90 كما هو)؛ المدخل ورفقاؤه وعامل الخدمة والأعداد كما كانت (223645/71048 و34382 و180/2/115/236/3)؛ ص1 وص2 في العامل وص5 في NowPage لم تحرك أسطحاً؛ لا سقف ولا تسامح رُفع."
+        "head": "1512c1e1f0dee16a5817e889e5d111df446f83bd",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «البحث داخل الصفحات» (DOC-071/WS-269 — ش1–ش4) عند رأس الكود 1512c1e1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود من المكوّن المشترك SearchField وملف جذر التطبيق المشترك searchText.ts وحقل البحث في «طلباتي» و«منتجاتي» و«لمين عليك» (ومكوّن كسول جديد: 180→181) — lazy 1341509→1344727 خاماً و407203→408515 gzipNorm، وprecache 2466539→2470407 محلياً و→2470497 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34382→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ بحث «الحركات» في العامل وقراءة sale-rows لم تحرك أسطح العميل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341509,
-        "lazyGzipNormTotal": 407203,
-        "precacheBytesTotal": 2466629,
-        "swRuntimeRawTotal": 34382
+        "lazyRawTotal": 1344727,
+        "lazyGzipNormTotal": 408515,
+        "precacheBytesTotal": 2470497,
+        "swRuntimeRawTotal": 34435
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 181,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "9dd4f4351eedc462547091fed8561c60fe6e2b92",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي رابع من الكود النهائي لأمر التصحيحات «مواعيد الدفع» بعد المراجعة (DOC-067/WS-265 — ص1–ص5) عند رأس الكود 9dd4f435 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود صغير من ص3 وص4 في PaymentDatesPage.tsx (ورقة التعديل ترسل firstDueOn وrepeat فقط إن تغيّرا، و«دفعت» يعود إلى الشاشة بfrom ثابت) — lazy 1341408→1341509 خاماً و407141→407203 gzipNorm وprecache 2466438→2466539 محلياً و2466528→2466629 ببيئتي الهوية (+90 كما هو)؛ المدخل ورفقاؤه وعامل الخدمة والأعداد كما كانت (223645/71048 و34382 و180/2/115/236/3)؛ ص1 وص2 في العامل وص5 في NowPage لم تحرك أسطحاً؛ لا سقف ولا تسامح رُفع."
+        "head": "1512c1e1f0dee16a5817e889e5d111df446f83bd",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الكود النهائي لأمر «البحث داخل الصفحات» (DOC-071/WS-269 — ش1–ش4) عند رأس الكود 1512c1e1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): نمو مقصود من المكوّن المشترك SearchField وملف جذر التطبيق المشترك searchText.ts وحقل البحث في «طلباتي» و«منتجاتي» و«لمين عليك» (ومكوّن كسول جديد: 180→181) — lazy 1341509→1344727 خاماً و407203→408515 gzipNorm، وprecache 2466539→2470407 محلياً و→2470497 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34382→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ بحث «الحركات» في العامل وقراءة sale-rows لم تحرك أسطح العميل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341509,
-        "lazyGzipNormTotal": 407203,
-        "precacheBytesTotal": 2466629,
-        "swRuntimeRawTotal": 34382
+        "lazyRawTotal": 1344727,
+        "lazyGzipNormTotal": 408515,
+        "precacheBytesTotal": 2470497,
+        "swRuntimeRawTotal": 34435
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 181,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
