@@ -35,6 +35,13 @@ export function registerManageV2SavedComponentRoutes(router: ApiRouter): void {
           name: body.name,
           ...(body.unitLabel === undefined ? {} : { unitLabel: body.unitLabel }),
           costFils: body.costFils,
+          /* م4: خيار «عدّله وحدّث المنتجات» ومعرّف الجهاز الآخر للتعارض —
+           * كلاهما اختياري من جسم JSON غير مطبوع فلا يمر شكل غير صحيح
+           * بصمتًا (تحقق الوحدة نفسه يرفضه). */
+          ...(typeof body.updateProducts === "boolean" ? { updateProducts: body.updateProducts } : {}),
+          ...(typeof body.expectedUpdatedAt === "string"
+            ? { expectedUpdatedAt: body.expectedUpdatedAt }
+            : {}),
         });
         return jsonResponse({ savedComponent });
       } catch (error) {

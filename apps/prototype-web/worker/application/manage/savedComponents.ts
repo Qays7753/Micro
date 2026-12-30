@@ -24,6 +24,7 @@ import {
   normalizeSavedComponentName,
   validateSavedComponentForm,
 } from "../../../../../src/domain/manage/savedComponents.js";
+import { mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
 import { OperationRejected } from "../../../../../src/domain/manage/operations/support.js";
 
 /** A save's caller-provided shape (route body or test). */
@@ -34,6 +35,16 @@ export interface SavedComponentSaveInput {
   name: unknown;
   unitLabel?: unknown;
   costFils: unknown;
+  /* م4 (أمر «المكونات المحفوظة»): خيار «عدّله وحدّث المنتجات» — إعادة
+   * حساب unit_cost_minor وcost_minor لكل صف مربوط (منتجات مؤرشفة
+   * مشمولة) في معاملة الحفظ نفسها. */
+  updateProducts?: boolean;
+  /** م4: التحقق من «تغيّر المكوّن من جهاز آخر» — ISO timestamp كما حُمّل
+   * قبل التعديل؛ اختلافه عن المخزن داخل القفل رفض صريح بلا كتابة فوقه. */
+  expectedUpdatedAt?: string;
+  /** Test hook (نمط M2.12): فشل مزروع بعد أول صف منتج مُحدَّث — المعاملة
+   * كلها تتراجع فلا يتغيّر المكوّن ولا أي منتج. */
+  injectFailureAfterFirstProductUpdate?: boolean;
 }
 
 /** One listed saved component — every figure computed here (D-5). */
@@ -135,8 +146,9 @@ export async function saveSavedComponent(
   await sql.begin(async tx => {
     /* قفل صف المكوّن عند التعديل داخل المعاملة نفسها. */
     const rows = (await tx`
-      SELECT id FROM saved_component WHERE id = ${savedComponentId} AND project_id = ${input.projectId}
-      FOR UPDATE`) as Array<{ id: string }>;
+      SELECT id, updated_at FROM saved_component
+      WHERE id = ${savedComponentId} AND project_id = ${input.projectId}
+      FOR UPDATE`) as Array<{ id: string; updated_at: Date | string }>;
     if (rows.length === 0) {
       /* معرّف موجود تحت مشروع آخر: لا يُؤكد وجوده أبداً (R-24). */
       const foreign = await tx`SELECT 1 FROM saved_component WHERE id = ${savedComponentId} LIMIT 1`;
@@ -154,6 +166,14 @@ export async function saveSavedComponent(
       }
       return;
     }
+    /* م4: «إن تغيّر المكوّن من جهاز آخر أثناء التعديل» — مقارنة داخل
+     * القفل قبل أي كتابة؛ الاختلاف رفض صريح ولا يُكتب فوق أحد. */
+    if (input.expectedUpdatedAt !== undefined) {
+      const storedAt = new Date(rows[0]!.updated_at).toISOString();
+      if (storedAt !== new Date(input.expectedUpdatedAt).toISOString()) {
+        throw new OperationRejected("E-SAVED-COMPONENT-CHANGED");
+      }
+    }
     try {
       await tx`
         UPDATE saved_component SET name = ${form.name}, name_norm = ${nameNorm},
@@ -165,6 +185,31 @@ export async function saveSavedComponent(
         throw new OperationRejected("E-SAVED-COMPONENT-NAME", { field: "name" });
       }
       throw error;
+    }
+    /* م4: اسم الصف داخل المنتج يتبع المكوّن في الحالتين (خيار «وحده»
+     * وخيار «وحدّث المنتجات») — التكلفة وحدها محمية بلا التحديث. */
+    await tx`
+      UPDATE product_component SET name = ${form.name}
+      WHERE project_id = ${input.projectId} AND saved_component_id = ${savedComponentId}`;
+    /* م4: «وحدّث المنتجات» — إعادة حساب unit_cost_minor وcost_minor لكل
+     * صف مربوط (منتجات مؤرشفة مشمولة) بالضرب mulFilsByQuantityMilli
+     * وحده، في معاملة الحفظ نفسها: أي فشل يتراجع بالكامل فلا يتغيّر
+     * المكوّن ولا أي منتج. */
+    if (input.updateProducts === true) {
+      const bound = (await tx`
+        SELECT id, quantity_milli FROM product_component
+        WHERE project_id = ${input.projectId} AND saved_component_id = ${savedComponentId}
+        FOR UPDATE`) as Array<{ id: string; quantity_milli: number | string }>;
+      for (const [index, row] of bound.entries()) {
+        const quantityMilli = Number(row.quantity_milli);
+        await tx`
+          UPDATE product_component SET unit_cost_minor = ${form.costFils},
+                                        cost_minor = ${mulFilsByQuantityMilli(form.costFils, quantityMilli)}
+          WHERE id = ${row.id} AND project_id = ${input.projectId}`;
+        if (input.injectFailureAfterFirstProductUpdate === true && index === 0) {
+          throw new Error("m4 injected failure after the first updated product — everything must roll back");
+        }
+      }
     }
   });
   const saved = await savedComponentOf(sql, input.projectId, savedComponentId);

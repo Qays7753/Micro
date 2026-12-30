@@ -165,6 +165,10 @@ export function saveSavedComponent(input: {
   name: string;
   unitLabel?: string;
   costFils: number;
+  /* م4 (أمر «المكونات المحفوظة»): خيار «عدّله وحدّث المنتجات»، والمعرّف
+   * الزمني المحمّل لكشف «تغيّر المكوّن من جهاز آخر» (رفض صريح بلا كتابة). */
+  updateProducts?: boolean;
+  expectedUpdatedAt?: string;
 }): Promise<{ savedComponent: SavedComponentItem }> {
   return manageWrite("/api/manage-v2/saved-components", { ...input }, freshRequestId("saved-component"));
 }

@@ -226,3 +226,100 @@ describe("م2 — صفحة «مكوناتي»", () => {
     offlineView.unmount();
   });
 });
+
+describe("م4 — تغيّر السعر (أمر المكونات المحفوظة 31/12/2026)", () => {
+  it("تغيّر سعر مكوّن مستعمل يسأل قبل الحفظ: «هذا المكوّن مستعمل في {N} منتجات» بخيارين بلا تحديد مسبق", async () => {
+    listApi.mockResolvedValue({ active: [component()], archived: [] });
+    render(<SavedComponentsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    fireEvent.change(screen.getByTestId("manage-saved-component-cost"), {
+      target: { value: "0.300" },
+    });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* بطاقة السؤال: الجملة بالنص والخياران — بلا اختيار محدد مسبقاً
+     * (زرّان حيّان، لا واحد منهما افتراضي). */
+    const askText = await screen.findByText(
+      MANAGE_STRINGS_AR["d.saved_component_used_confirm"].replace("{N}", "3"),
+    );
+    expect(askText).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_update_alone"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_update_and_products"])).toBeTruthy();
+    /* «عدّله وحدّث المنتجات»: الحفظ بالخيار. */
+    saveApi.mockResolvedValue({ savedComponent: component({ costFils: 300 }) });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_update_and_products"]));
+    await waitFor(() =>
+      expect(saveApi).toHaveBeenCalledWith(
+        expect.objectContaining({ savedComponentId: "c1", costFils: 300, updateProducts: true }),
+      ),
+    );
+  });
+
+  it("«عدّل المكوّن وحده»: الحفظ بلا updateProducts، وتغيّر الاسم أو الوحدة وحده لا يسأل", async () => {
+    listApi.mockResolvedValue({ active: [component()], archived: [] });
+    render(<SavedComponentsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    /* تغيّر الاسم وحده (والتكلفة كما هي): حفظ مباشر بلا سؤال. */
+    fireEvent.change(screen.getByTestId("manage-saved-component-name"), {
+      target: { value: "علبة كرتون" },
+    });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(saveApi).toHaveBeenCalledWith(expect.objectContaining({ name: "علبة كرتون", costFils: 250 })),
+    );
+    expect(saveApi.mock.calls[0]![0]).not.toHaveProperty("updateProducts");
+    expect(screen.queryByText(MANAGE_STRINGS_AR["d.saved_component_used_confirm"])).toBeNull();
+  });
+
+  it("مكوّن بلا منتجات مستعملة: تغيّر سعره يُحفظ مباشرة بلا سؤال", async () => {
+    listApi.mockResolvedValue({
+      active: [component({ usageCount: 0 })],
+      archived: [],
+    });
+    render(<SavedComponentsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    fireEvent.change(screen.getByTestId("manage-saved-component-cost"), {
+      target: { value: "0.300" },
+    });
+    saveApi.mockResolvedValue({ savedComponent: component({ costFils: 300 }) });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(saveApi).toHaveBeenCalled());
+    expect(screen.queryByText(new RegExp(MANAGE_STRINGS_AR["d.saved_component_used_confirm"]))).toBeNull();
+  });
+
+  it("تغيّر المكوّن من جهاز آخر: رسالة واضحة وإعادة تحميل — بلا كتابة فوقه", async () => {
+    listApi.mockResolvedValue({ active: [component()], archived: [] });
+    render(<SavedComponentsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    fireEvent.change(screen.getByTestId("manage-saved-component-cost"), {
+      target: { value: "0.300" },
+    });
+    /* الجهاز الآخر حفظ 0.400 — القائمة الجديدة تحملها. السؤال يظهر أولاً
+     * (سعر مكوّن مستعمل تغيّر) ثم الخيار يصل إلى الحفظ الذي يتعارض. */
+    saveApi.mockRejectedValue(
+      new ApiError(400, {
+        code: "e-saved-component-changed",
+        message: "changed",
+        details: { code: "E-SAVED-COMPONENT-CHANGED" },
+      }),
+    );
+    listApi.mockResolvedValue({
+      active: [component({ costFils: 400, updatedAt: "2026-12-31T12:00:00.000Z" })],
+      archived: [],
+    });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_update_alone"])).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_update_alone"]));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain(MANAGE_STRINGS_AR["E-SAVED-COMPONENT-CHANGED"]);
+    /* إعادة التحميل: الورقة معاد تعبئتها بتكلفة الجهاز الآخر الحية. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-saved-component-cost") as HTMLInputElement).value).toBe("0.400"),
+    );
+  });
+});

@@ -28,7 +28,8 @@ import {
 } from "@/application/manage/api";
 import { useNetworkSession } from "@/app/useNetworkSession";
 
-/** مسودة المحرر: مكوّن جديد (null معرّف) أو تعديل موجود. */
+/** مسودة المحرر: مكوّن جديد (null معرّف) أو تعديل موجود. م4: تكلفة
+ * التحميل الأصلية لسؤال تحديث المنتجات عند تغيّرها. */
 interface SavedComponentDraft {
   savedComponentId: string | null;
   name: string;
@@ -39,6 +40,7 @@ interface SavedComponentDraft {
   archived: boolean;
   usageCount: number;
   updatedAt: string;
+  originalCostFils: number | null;
 }
 
 export default function SavedComponentsPage() {
@@ -53,6 +55,9 @@ export default function SavedComponentsPage() {
   const [draft, setDraft] = useState<SavedComponentDraft | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  /* م4: سؤال تحديث المنتجات عند تغيّر سعر مكوّن مستعمل — لا خيار محدد
+   * مسبقاً (زرّان حيّان فقط). */
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4: حماية النموذج من الفقد الصامت — dirty بلقطة بعد اكتمال التعبئة. */
@@ -96,6 +101,7 @@ export default function SavedComponentsPage() {
             archived: false,
             usageCount: 0,
             updatedAt: "",
+            originalCostFils: null,
           }
         : {
             savedComponentId: component.savedComponentId,
@@ -107,9 +113,11 @@ export default function SavedComponentsPage() {
             archived: component.archived,
             usageCount: component.usageCount,
             updatedAt: component.updatedAt,
+            originalCostFils: component.costFils,
           },
     );
     setConfirmArchive(false);
+    setConfirmUpdate(false);
     setFormError(null);
     setFormResetToken(token => token + 1);
   }
@@ -126,6 +134,25 @@ export default function SavedComponentsPage() {
       setDraft({ ...draft, costError: t("E-COST-REQUIRED") });
       return;
     }
+    /* م4: حين يتغير سعر مكوّن مستعمل يُسأل قبل الحفظ — «عدّل المكوّن وحده»
+     * أو «عدّله وحدّث المنتجات» (لا اختيار محدد مسبقاً). تغيّر الاسم أو
+     * الوحدة وحده لا يسأل. */
+    if (
+      draft.savedComponentId !== null &&
+      draft.originalCostFils !== null &&
+      costFils !== draft.originalCostFils &&
+      draft.usageCount > 0
+    ) {
+      setConfirmUpdate(true);
+      return;
+    }
+    await persistDraft(costFils, false);
+  }
+
+  /** م4: الحفظ الفعلي بخيار سؤال التحديث — مع المعرّف الزمني المحمّل لكشف
+   * «تغيّر المكوّن من جهاز آخر» (رسالة واضحة وإعادة تحميل بلا كتابة فوقه). */
+  async function persistDraft(costFils: number, updateProducts: boolean) {
+    if (draft === null) return;
     setSaving(true);
     try {
       await saveSavedComponent({
@@ -133,19 +160,59 @@ export default function SavedComponentsPage() {
         name: draft.name.trim(),
         ...(draft.unitLabel.trim().length > 0 ? { unitLabel: draft.unitLabel.trim() } : {}),
         costFils,
+        ...(updateProducts ? { updateProducts: true } : {}),
+        ...(draft.savedComponentId !== null ? { expectedUpdatedAt: draft.updatedAt } : {}),
       });
       setDraft(null);
       setSaving(false);
+      setConfirmUpdate(false);
       reload();
     } catch (cause) {
       /* تكرار الاسم بين الفعّالة: خطأ واضح على حقل الاسم نفسه (أمر م1)،
        * وكل رفض آخر برسالة النموذج العامة. */
       if (manageErrorCode(cause) === "E-SAVED-COMPONENT-NAME") {
         setDraft({ ...draft, nameError: t("E-SAVED-COMPONENT-NAME") });
+      } else if (manageErrorCode(cause) === "E-SAVED-COMPONENT-CHANGED") {
+        /* م4: تغيّر من جهاز آخر — رسالة واضحة وإعادة تحميل، بلا كتابة فوقه:
+         * القائمة والورقة يعادان من الخادم. */
+        setFormError(t("E-SAVED-COMPONENT-CHANGED"));
+        setSaving(false);
+        setConfirmUpdate(false);
+        refreshAfterConflict(draft.savedComponentId);
       } else {
         setFormError(manageErrorText(cause));
       }
       setSaving(false);
+    }
+  }
+
+  /** م4: إعادة تحميل المكوّن من الخادم بعد تعارض جهاز آخر — الورقة تعاد
+   * تعبئتها بالقيم الحية ولا يُكتب فوق أحد. */
+  async function refreshAfterConflict(savedComponentId: string | null) {
+    try {
+      const listing = await fetchSavedComponents();
+      setActive(listing.active);
+      setArchived(listing.archived);
+      const fresh = [...listing.active, ...listing.archived].find(
+        component => component.savedComponentId === savedComponentId,
+      );
+      if (fresh !== undefined) {
+        setDraft({
+          savedComponentId: fresh.savedComponentId,
+          name: fresh.name,
+          unitLabel: fresh.unitLabel ?? "",
+          costText: jodInputText(fresh.costFils),
+          nameError: null,
+          costError: null,
+          archived: fresh.archived,
+          usageCount: fresh.usageCount,
+          updatedAt: fresh.updatedAt,
+          originalCostFils: fresh.costFils,
+        });
+        setFormResetToken(token => token + 1);
+      }
+    } catch {
+      /* فشل الإعادة: الرسالة الأصلية باقية والقائمة عند إعادة المحاولة. */
     }
   }
 
@@ -291,6 +358,32 @@ export default function SavedComponentsPage() {
               testId="manage-saved-component-cost"
               onTextChange={text => setDraft({ ...draft, costText: text, costError: null })}
             />
+
+            {/* م4: سؤال تحديث المنتجات عند تغيّر سعر مكوّن مستعمل — خياران
+             * حيّان بلا اختيار محدد مسبقاً. */}
+            {confirmUpdate && draft.savedComponentId !== null ? (
+              <section className="micro-manage-card">
+                <p className="micro-manage-card__line">
+                  {t("d.saved_component_used_confirm").replace("{N}", String(draft.usageCount))}
+                </p>
+                <div className="micro-manage-card__actions">
+                  <Button
+                    action="secondary"
+                    disabled={saving}
+                    onClick={() => void persistDraft(parseJodInputToFils(draft.costText)!, false)}
+                  >
+                    {t("a.saved_component_update_alone")}
+                  </Button>
+                  <Button
+                    action="secondary"
+                    disabled={saving}
+                    onClick={() => void persistDraft(parseJodInputToFils(draft.costText)!, true)}
+                  >
+                    {t("a.saved_component_update_and_products")}
+                  </Button>
+                </div>
+              </section>
+            ) : null}
 
             {/* تأكيد الأرشفة: بطاقة داخل الورقة (نمط P-24 غير المعلن الحواري). */}
             {confirmArchive && draft.savedComponentId !== null ? (
