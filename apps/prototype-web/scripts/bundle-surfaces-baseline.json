@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
+        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1342123,
-        "lazyGzipNormTotal": 408648,
-        "precacheBytesTotal": 2456410,
-        "swRuntimeRawTotal": 34534
+        "lazyRawTotal": 1331823,
+        "lazyGzipNormTotal": 404828,
+        "precacheBytesTotal": 2457005,
+        "swRuntimeRawTotal": 34327
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 179,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 235,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
+        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1342123,
-        "lazyGzipNormTotal": 408648,
-        "precacheBytesTotal": 2456500,
-        "swRuntimeRawTotal": 34534
+        "lazyRawTotal": 1331823,
+        "lazyGzipNormTotal": 404828,
+        "precacheBytesTotal": 2457095,
+        "swRuntimeRawTotal": 34327
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 179,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 235,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "110c5342aa3f3840668d9c33e08a5470b34f2f94",
+        "head": "448a16ce9dda1154d67e38c62270eab27967c7fd",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (ب1..ب3) بعد دمج origin/main (e8ec7cae — PR #493) عند رأس الدمج 110c5342 (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1342123 خاماً و408648 gzipNorm ب183 شظية و115 جذراً، وprecache 2456410 محلياً و2456500 ببيئتي الهوية (239 مدخلاً)، وinitial 223856/71102، وswRuntime 34534 — نمو مقصود من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (affa79e2 — PR #495 «تم الحفظ») عند رأس الدمج 448a16ce (بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): lazy 1331823 خاماً و404828 gzipNorm ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — انكماش lazy وprecache من كود main (PR #495) مع نمو initial من صفحة إدارة البلاغات ونموذج البلاغ وسطر الإعدادات وزر شاشة العطل؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1342123,
-        "lazyGzipNormTotal": 408648,
-        "precacheBytesTotal": 2456500,
-        "swRuntimeRawTotal": 34534
+        "lazyRawTotal": 1331823,
+        "lazyGzipNormTotal": 404828,
+        "precacheBytesTotal": 2457095,
+        "swRuntimeRawTotal": 34327
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 179,
         "initialJsCount": 2,
         "dynamicRootsCount": 115,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 235,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
