@@ -218,4 +218,25 @@ describe("أمر «البحث داخل الصفحات» ش3 — بحث «منت�
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_products"])).toBeTruthy());
     expect(screen.queryByTestId(SEARCH)).toBeNull();
   });
+
+  it("ش4: role=status يعلن عدد نتائج النشط والمؤرشف معاً، وزر «امسح البحث» يعيد العرض", async () => {
+    productsApi.mockResolvedValue({
+      active: [product()],
+      archived: [product({ productId: "p3", name: "كنافة", archived: true })],
+    });
+    render(<ProductsPage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    typeSearch("ك");
+    /* «ك» تطابق «كنافة» وحدها (مؤرشف). */
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1");
+    typeSearch(" ");
+    expect(screen.queryByRole("status")).toBeNull();
+    typeSearch("كنافه");
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId(SEARCH) as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(/كنافة/)).toBeNull();
+    expect(screen.getByText("منسف")).toBeTruthy();
+  });
 });

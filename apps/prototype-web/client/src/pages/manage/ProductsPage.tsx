@@ -22,6 +22,8 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { classifyManageLoadFailure, fetchManageProducts, type ProductItem } from "@/application/manage/api";
 /* ش3: قاعدة المطابقة الواحدة المشتركة (تطبيع العربية للطرفين). */
 import { matchesSearchText } from "@/application/searchText";
+/* ش4: حقل البحث المشترك (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد). */
+import { SearchField } from "@/components/manage/SearchField";
 
 export default function ProductsPage() {
   const [, navigate] = useLocation();
@@ -132,16 +134,13 @@ export default function ProductsPage() {
 
       {/* ش3: حقل البحث — يظهر حين يوجد أي منتج (نشط أو مؤرشف) فقط. */}
       {active !== null && active.length + archived.length > 0 ? (
-        <div className="micro-manage-field">
-          <input
-            type="text"
-            value={searchText}
-            placeholder={t("t.search")}
-            className="micro-manage-field__input"
-            data-testid="manage-products-search"
-            onChange={event => setSearchText(event.target.value)}
-          />
-        </div>
+        <SearchField
+          value={searchText}
+          onChange={setSearchText}
+          label={t("t.search")}
+          testId="manage-products-search"
+          resultCount={searching ? activeMatches.length + archivedMatches.length : undefined}
+        />
       ) : null}
 
       {active === null ? (

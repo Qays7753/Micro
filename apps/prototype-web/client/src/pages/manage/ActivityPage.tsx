@@ -1,16 +1,22 @@
 /**
- * M5.6 (UX P-41 «الحركات» + ج-١ + R-28): السجل الكامل — بحث بالاسم وفلتر
+ * M5.6 (UX P-41 «الحركات» + ج-١ + R-28): السجل الكامل — البحث (الاسم
+ * والملاحظة وأسماء البنود ورقم الطلب — أمر «البحث داخل الصفحات» ش1) وفلتر
  * النوع وفلتر الفترة (C-06)، والقائمة الأحدث أولًا صفوف C-10 مع الصفوف
  * المجمّعة (R-28: مبلغها حسب القاعدة وتطابق فلتر أي جزء من أجزائها).
  *
  * سطح قراءة يبقي الشريط (U-005). الفلاتر تُطبق في الخادم والاستجابة
- * تُستهلك كما هي — لا بحث ولا تصنيف في العميل.
+ * تُستهلك كما هي — لا بحث ولا تصنيف في العميل. الحقل من مكوّن ش4 المشترك
+ * (SearchField)؛ ونص البحث هنا في الرابط كما كان (بقية الصفحات في ذاكرتها).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
+/* ش4 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): حقل البحث المشترك
+ * (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد) — «الحركات»
+ * تبقى كما هي في الرابط: النص حالة محلية بتأخير كما كان. */
+import { SearchField } from "@/components/manage/SearchField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
@@ -210,17 +216,18 @@ export default function ActivityPage() {
         <h1 className="micro-manage-head__title">{t("s.activity")}</h1>
       </header>
 
-      {/* 2. بحث بالاسم. */}
-      <div className="micro-manage-field">
-        <input
-          type="text"
+      {/* 2. البحث (الاسم والملاحظة والبنود ورقم الطلب — ش1) بحقل ش4 المشترك؛
+          ولا يظهر إن كانت الصفحة بلا أي صف وبلا نص بحث قائم (وإلا تعذّر
+          مسح نص بلا نتائج). */}
+      {state.rows.length > 0 || hasSearch ? (
+        <SearchField
           value={searchText}
-          placeholder={t("t.search")}
-          className="micro-manage-field__input"
-          data-testid="manage-activity-search"
-          onChange={event => onSearchChange(event.target.value)}
+          onChange={onSearchChange}
+          label={t("t.search")}
+          testId="manage-activity-search"
+          resultCount={hasSearch ? state.rows.length : undefined}
         />
-      </div>
+      ) : null}
 
       {/* 3. فلتر النوع: «الكل» + مجموعات ج-١. */}
       <div className="micro-manage-activity-filters" role="group" aria-label={t("t.filter_type")}>

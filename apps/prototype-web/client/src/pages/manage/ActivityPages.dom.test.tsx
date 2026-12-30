@@ -672,6 +672,24 @@ describe("أمر «البحث داخل الصفحات» ش3 — بحث «لمي�
     expect(screen.queryByTestId(SEARCH)).toBeNull();
     view.unmount();
   });
+
+  it("ش4: role=status يعلن عدد نتائج التبويب المفتوح، وزر «امسح البحث» يمسح ويعيد كل الصفوف", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    expect(screen.queryByRole("status")).toBeNull();
+    typeSearch("خالد");
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 2");
+    typeSearch("توريد");
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 0");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId(SEARCH) as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(/مؤسسة التوريد ·/)).toBeNull(); /* تبويب «لك» كما كان */
+    expect(screen.getByText(/أم خالد ·/)).toBeTruthy();
+    view.unmount();
+  });
 });
 
 /* ── P-45 تفاصيل الخط ────────────────────────────────────────────────── */
@@ -798,7 +816,10 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
 describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع كل حرف", () => {
   it("خمسة أحرف متتالية: الحقل باقٍ بتركيزه وطلب واحد بعد التوقف وreplace لا push", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    /* صف واحد في الرد الأول: أمر «البحث داخل الصفحات» ش4 يخفي حقل البحث
+     * في صفحة بلا أي صف — وهذه الاختبارات موضوعها الحقل نفسه (التركيز
+     * والتأخير والوصل) لا الفراغ، فصار الرد الأول بصف واحد. */
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -826,7 +847,7 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
 
   it("ملاحظة المراجعة 2: فلتر أثناء مؤقّت البحث — المؤقّت يُلغى ونص البحث يدخل وصل الفلتر نفسه (لا يسقطه بعده)", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -859,7 +880,7 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
 
   it("رد قديم يصل متأخراً لا يغيّر النتائج", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -991,7 +1012,7 @@ describe("#18 (المرحلة 2-ج) — لا أسماء تقنية بتفاصي�
 describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «الحركات»", () => {
   it("نص الحقل «بحث» بدل «بحث بالاسم»، ونص البحث يُرسل كما كُتب (التطبيع في الخادم)", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -1001,6 +1022,30 @@ describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «ا
     await new Promise(resolve => setTimeout(resolve, 450));
     view.rerender(<ActivityPage />);
     await waitFor(() => expect(logApi.mock.calls.some(call => call[0]?.search === "١٢")).toBe(true));
+    view.unmount();
+  });
+
+  it("ش4: زر «امسح البحث» يمسح الحقل ويخرج البحث من الوصل، وrole=status يعلن عدد نتائج الخادم، والحقل type=search", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [singleRow()] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    expect(input.type).toBe("search");
+    /* لا زر مسح ولا إعلان قبل النص. */
+    expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.change(input, { target: { value: "غاز" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1"));
+    /* المسح: الحقل يفرغ، والوصل يعود بلا بحث، والتركيز باقٍ في الحقل. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("");
+    expect(document.activeElement).toBe(screen.getByTestId("manage-activity-search"));
+    await new Promise(resolve => setTimeout(resolve, 450));
+    expect(navigate).toHaveBeenLastCalledWith("/manage/activity", { replace: true });
+    expect(screen.queryByRole("status")).toBeNull();
     view.unmount();
   });
 });

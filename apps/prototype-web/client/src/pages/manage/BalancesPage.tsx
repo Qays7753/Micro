@@ -23,6 +23,8 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 /* ش3: قاعدة المطابقة الواحدة المشتركة (تطبيع العربية للطرفين). */
 import { matchesSearchText } from "@/application/searchText";
+/* ش4: حقل البحث المشترك (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد). */
+import { SearchField } from "@/components/manage/SearchField";
 import {
   classifyManageLoadFailure,
   fetchManageFigures,
@@ -184,16 +186,13 @@ export default function BalancesPage() {
 
       {/* ش3: حقل البحث — يظهر حين يوجد أي صف في الصفحة (أي تبويب) فقط. */}
       {hasAnyRow ? (
-        <div className="micro-manage-field">
-          <input
-            type="text"
-            value={searchText}
-            placeholder={t("t.search")}
-            className="micro-manage-field__input"
-            data-testid="manage-balances-search"
-            onChange={event => setSearchText(event.target.value)}
-          />
-        </div>
+        <SearchField
+          value={searchText}
+          onChange={setSearchText}
+          label={t("t.search")}
+          testId="manage-balances-search"
+          resultCount={searching ? hereCount : undefined}
+        />
       ) : null}
 
       {/* 2. مفتاح «لك / عليك» — يفتح على الجهة التي جاء منها. */}

@@ -452,3 +452,28 @@ describe("أمر «البحث داخل الصفحات» ش2 — بحث «طلب�
     expect(screen.getByText("سلمى")).toBeTruthy();
   });
 });
+
+describe("أمر «البحث داخل الصفحات» ش4 — سلوك الحقل المشترك في «طلباتي»", () => {
+  it("زر «امسح البحث» يعيد التقويم، وrole=status يعلن عدد النتائج، ومفتاح البحث لا يرسل نموذجاً", async () => {
+    search = "?mode=calendar";
+    rowsApi.mockResolvedValue({
+      sales: [saleRow(), saleRow({ id: "s2", customerName: "سلمى", plannedDeliveryOn: "2026-12-13" })],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-tracker-search")).toBeTruthy());
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.change(screen.getByTestId("manage-tracker-search"), { target: { value: "سلمى" } });
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1");
+    /* مفتاح البحث: الحدث ممنوع الافتراضي (لا إرسال نموذج) ويُفقد التركيز. */
+    const input = screen.getByTestId("manage-tracker-search") as HTMLInputElement;
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13 })).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+    /* زر المسح: النتائج تختفي والتقويم يعيد بطبعه واليوم المختار. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId("manage-tracker-search") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector(".micro-manage-week")).not.toBeNull();
+    expect(screen.getByText("أبو أحمد")).toBeTruthy();
+  });
+});

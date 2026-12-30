@@ -26,6 +26,8 @@ import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
+/* ش4: حقل البحث المشترك (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد). */
+import { SearchField } from "@/components/manage/SearchField";
 import { t } from "@/application/manage/strings";
 /* ديليفري v2 — الجزء 4أ/O-14: زر «احجز توصيلاً» على طلب في صفحة طلبات مانج
  * يفتح منتقي السائق؛ نصه من كتالوج ديليفري (الوظيفة توصيل والنص حرفي من
@@ -223,16 +225,13 @@ export default function TrackerPage() {
 
       {/* ش2: حقل البحث تحت الرأس — يظهر حين يوجد أي طلب ظاهر فقط. */}
       {rows !== null && visible.length > 0 ? (
-        <div className="micro-manage-field">
-          <input
-            type="text"
-            value={searchText}
-            placeholder={t("t.search")}
-            className="micro-manage-field__input"
-            data-testid="manage-tracker-search"
-            onChange={event => setSearchText(event.target.value)}
-          />
-        </div>
+        <SearchField
+          value={searchText}
+          onChange={setSearchText}
+          label={t("t.search")}
+          testId="manage-tracker-search"
+          resultCount={searching ? searchResults.length : undefined}
+        />
       ) : null}
 
       <ChoiceRow>

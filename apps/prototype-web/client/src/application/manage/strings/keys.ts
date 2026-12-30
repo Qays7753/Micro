@@ -307,6 +307,9 @@ export const MANAGE_STRING_KEYS = [
   "l.total",
   /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): زر التبويب الآخر. */
   "a.search_other_tab",
+  /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): زر المسح وإعلان العدد. */
+  "a.clear_search",
+  "l.search_count",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",
