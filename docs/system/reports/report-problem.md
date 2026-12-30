@@ -21,9 +21,9 @@
 ## الإغلاق
 
 1. صفحة الخصوصية (`Privacy.tsx`) جملة واحدة عن ما يُحفظ من البلاغ ومتى يُحذف، و`docs/system/TRACKER.md`، وهذا التقرير.
-2. دُمج آخر `origin/main` (merge لا rebase) عند `e8ec7cae` (بعد دمج PR #493)، والملفات المولّدة أُعيدت بأوامر المستودع، و`scripts/file-size-ratchet-reanchors.json` بنسخة `origin/main` مع مدخلات هذا الفرع وحدها في آخر المصفوفة.
+2. دُمج آخر `origin/main` (merge لا rebase) مرتين: عند `e8ec7cae` (بعد دمج PR #493) ثم عند `affa79e2` (بعد دمج PR #495 «تم الحفظ»)، والملفات المولّدة أُعيدت بأوامر المستودع، و`scripts/file-size-ratchet-reanchors.json` بنسخة `origin/main` مع مدخلات هذا الفرع وحدها في آخر المصفوفة.
 3. سُوّيت `WS-263`/`DOC-065` إلى `MERGED_UNVERIFIED` بعد دمج PR #493 (لا `VERIFIED` حتى يخضرّ فحص main). و`WS-261`/`DOC-063` بقيتا `MERGED_UNVERIFIED`. وضُيّقت مساحتا `WS-261` و`WS-263` بإزالة الملفين المشتركين مع هذا الأمر (`docs/system/TRACKER.md` و`worker/routes.ts`) لتفادي التداخل مع `WS-267`؛ وتعديلاتهما على الملفين موثقة في PRsها.
-4. الفحوص الكاملة: typecheck الجذر و`tsc -p tsconfig.node.json` و`pnpm lint` و`pnpm format:check` و`pnpm guards` و`pnpm operations-control:check` واختبارات `scripts/*.test.mjs` — ثم إرساء أسطح الحزمة من الكود النهائي للبيئات الثلاث.
+4. الفحوص الكاملة: typecheck الجذر و`tsc -p tsconfig.node.json` و`pnpm lint` و`pnpm format:check` و`pnpm guards` و`pnpm operations-control:check` واختبارات `scripts/*.test.mjs` — ثم إرساء أسطح الحزمة من الكود النهائي للبيئات الثلاث عند رأس الدمج `448a16ce`: lazy 1331823/404828 ب179 شظية و115 جذراً، وprecache 2457005 محلياً و2457095 ببيئتي الهوية (235 مدخلاً)، وinitial 223856/71102، وswRuntime 34327 — الثلاث PASS بلا رفع سقف أو تسامح.
 5. PR واحد إلى `main` بوصف يوضح: **لا يُدمج قبل تطبيق الترحيل 0058 على الإنتاج.**
 
 ## خارج الأمر (لم يُنفَّذ)
