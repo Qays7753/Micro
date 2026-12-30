@@ -10,8 +10,9 @@
  * النشر»)، والبلاغات (القائمة والتفاصيل برابط المبلّغ وزرّي القرار
  * والإيقاف المستقل)، والتوثيق (الوثيقة من الرابط الموقّع عند الفتح وحده
  * — لا جلب قبل الفتح — وزرا القرار)، والأقسام (الشجرة وحدودها وإنشاء
- * الرئيسي)، ونصوص 9.1 و9.2 الحرفية في مركز تنبيهات المورد والمبلّغ بعد
- * كل قرار عبر عارض الموجة 6، وفحص 320 بلا تمرير أفقي على الورقتين
+ * الرئيسي)، ونصوص 9.1 و9.2 الحرفية انتقلت بش5 (أمر مركز إشعارات
+ * واحد 29/12/2026) إلى اختبارات المركز الواحد OwnerNotifications.dom.test.tsx
+ * بعد صيرورة مركز تنبيهات المورد إحالة إلى /notifications، وفحص 320 بلا تمرير أفقي على الورقتين
  * (نمط فحص CSS نفسه في كل موجات السوق). الـAPI محاكى عند حد النقل
  * (fetch) ونمط موجات الواجهة نفسه.
  */
@@ -38,6 +39,12 @@ vi.mock("wouter", () => ({
   useSearch: () => {
     const queryAt = wouterState.path.indexOf("?");
     return queryAt === -1 ? "" : wouterState.path.slice(queryAt + 1);
+  },
+  /* ش5: إحالة الصفحة القديمة إلى المركز الواحد — تُسجّل الوجهة في حالة
+   * wouter نفسها كي يثبت الفحص أن المسار القديم يصل /notifications. */
+  Redirect: ({ to }: { to: string }) => {
+    wouterState.path = to;
+    return null;
   },
 }));
 vi.mock("@/app/useNetworkSession", () => ({
@@ -601,108 +608,15 @@ describe("الموجة 7 — الخطوة 4: تبويب الأقسام (§6.1)",
 });
 
 describe("الموجة 7 — الخطوة 4: نصوص 9.1 و9.2 الحرفية عبر عارض الموجة 6", () => {
-  it("بعد كل قرار إعلان (قبول، يحتاج تعديلاً، رفض، إيقاف) يظهر نص 9.1 الحرفي في مركز تنبيهات المورد", async () => {
+  /* ش5 (أمر مركز إشعارات واحد 29/12/2026): مركز تنبيهات المورد القديم
+   * صار إحالة بديلة إلى المركز الواحد /notifications — نصوص 9.1 و9.2
+   * الحرفية (قرارات الإعلان والتوثيق والبلاغ) انتقلت إلى اختبارات الصفحة
+   * الواحدة OwnerNotifications.dom.test.tsx ولا تُحذف بلا بديل؛ وهذا الفحص
+   * يثبت الإحالة نفسها. */
+  it("يحوّل إلى /notifications بـreplace — ونصوص 9.1 و9.2 انتقلت إلى اختبارات الصفحة الواحدة", async () => {
     wouterState.path = "/market/notifications";
-    const rows = [
-      {
-        id: 1,
-        kind: "moderation_decision",
-        params: { decision: "published", title: "كراتين فحص" },
-        listingId: "lst_1",
-        readAt: null,
-        createdAt: NOW - 1_800_000,
-      },
-      {
-        id: 2,
-        kind: "moderation_decision",
-        params: { decision: "needs_edit", title: "فلاتر فحص" },
-        listingId: "lst_2",
-        readAt: null,
-        createdAt: NOW - 3_600_000,
-      },
-      {
-        id: 3,
-        kind: "moderation_decision",
-        params: { decision: "rejected", title: "منظفات فحص" },
-        listingId: "lst_3",
-        readAt: null,
-        createdAt: NOW - 2 * 3_600_000,
-      },
-      {
-        id: 4,
-        kind: "moderation_decision",
-        params: { decision: "suspended", title: "مضخات فحص" },
-        listingId: "lst_4",
-        readAt: null,
-        createdAt: NOW - 3 * 3_600_000,
-      },
-    ];
-    fetchMock.mockImplementation((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes("/api/market/v2/notifications")) {
-        return Promise.resolve(jsonResponse({ items: rows, unreadCount: 4, needsAction: 1 }));
-      }
-      return Promise.resolve(jsonResponse({}));
-    });
-    const { findByText } = render(<MarketNotifications />);
-    /* الحرفي من الجزء 9.1 — كما تكتبه قرارات الإدارة (الموجة 7) ويقرؤه
-     * عارض الموجة 6 نفسه. */
-    expect(await findByText("نُشر إعلانك كراتين فحص في السوق.")).toBeTruthy();
-    expect(await findByText("إعلانك فلاتر فحص يحتاج تعديلاً قبل النشر.")).toBeTruthy();
-    expect(await findByText("لم يُقبل إعلانك منظفات فحص. اطّلع على السبب.")).toBeTruthy();
-    expect(await findByText("أوقفت الإدارة إعلانك مضخات فحص. اطّلع على السبب.")).toBeTruthy();
-  });
-
-  it("قرارا التوثيق بنصيهما الحرفيين للمورد؛ وقرارا البلاغ بنصي 9.2 الحرفيين للمبلّغ — كلٌّ في مركز تنبيهات صاحبه", async () => {
-    wouterState.path = "/market/notifications";
-    const rows = [
-      {
-        id: 11,
-        kind: "vendor_file_decision",
-        params: { decision: "verified" },
-        listingId: null,
-        readAt: null,
-        createdAt: NOW - 1_800_000,
-      },
-      {
-        id: 12,
-        kind: "vendor_file_decision",
-        params: { decision: "rejected" },
-        listingId: null,
-        readAt: null,
-        createdAt: NOW - 2 * 3_600_000,
-      },
-      {
-        id: 13,
-        kind: "market_report_result",
-        params: { outcome: "action_taken", listingNo: 101 },
-        listingId: "lst_1",
-        readAt: null,
-        createdAt: NOW - 3 * 3_600_000,
-      },
-      {
-        id: 14,
-        kind: "market_report_result",
-        params: { outcome: "no_violation", listingNo: 102 },
-        listingId: "lst_2",
-        readAt: null,
-        createdAt: NOW - 4 * 3_600_000,
-      },
-    ];
-    fetchMock.mockImplementation((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes("/api/market/v2/notifications")) {
-        return Promise.resolve(jsonResponse({ items: rows, unreadCount: 4, needsAction: 0 }));
-      }
-      return Promise.resolve(jsonResponse({}));
-    });
-    const { findByText } = render(<MarketNotifications />);
-    /* توثيق المورد (9.1): القراران بنصيهما كما يكتبهما قرار الإدارة. */
-    expect(await findByText('وُثّق نشاطك. تظهر شارة "موثّق" على إعلاناتك.')).toBeTruthy();
-    expect(await findByText("لم يُقبل التوثيق. اطّلع على السبب.")).toBeTruthy();
-    /* بلاغ المبلّغ (9.2): القراران بنصيهما الحرفيين برقم الإعلان. */
-    expect(await findByText("راجعنا بلاغك عن الإعلان 101، واتخذنا إجراءً.")).toBeTruthy();
-    expect(await findByText("راجعنا بلاغك عن الإعلان 102، ولم نجد مخالفة.")).toBeTruthy();
+    render(<MarketNotifications />);
+    await waitFor(() => expect(wouterState.path).toBe("/notifications"));
   });
 });
 

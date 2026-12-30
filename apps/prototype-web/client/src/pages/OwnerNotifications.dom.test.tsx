@@ -14,6 +14,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerNotificationsPage } from "@/pages/OwnerNotifications";
 import { publishNotificationCenterCounts } from "@/application/owner";
+import { getNavigationLabel } from "@/app/navigation";
 
 const wouterMocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 
@@ -103,6 +104,8 @@ describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع 
     expect(rows[0]?.textContent).toContain("أحمد");
     expect(rows[1]?.textContent).toContain("صندوق هدايا");
     expect(screen.getByText("الإشعارات")).toBeTruthy();
+    /* ش5: ملكية عنوان مركز التنبيهات القديم انتقلت إلى المسار الواحد. */
+    expect(getNavigationLabel("/notifications")).toBe("الإشعارات");
   });
 
   it("التحميل بمكوّن التحميل القائم لا شاشة بيضاء، والفارغ «لا إشعارات بعد.», والخطأ مع «أعد المحاولة»", async () => {
@@ -116,6 +119,9 @@ describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع 
     await waitFor(() => expect(screen.getByTestId("dl-loading")).toBeTruthy());
     resolvePage!({ items: [], counts: { unreadCount: 0, needsActionCount: 0 }, nextCursor: null });
     await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
+    /* الفارغ بنصه الحرفي وبلا زر تعليم — حالات المركز القديم بعد النقل. */
+    expect(screen.getByTestId("owner-notifications-empty").textContent).toContain("لا إشعارات بعد.");
+    expect(screen.queryByTestId("owner-notifications-mark-all")).toBeNull();
 
     cleanup();
     centerMocks.fetchPage.mockRejectedValue(new Error("network"));
@@ -264,6 +270,8 @@ describe("ش4 — التعليم والوجهات", () => {
       ).toBe(true);
     });
     expect(screen.queryByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeNull();
+    /* «علّم الكل مقروءاً» يختفي بعد التعليم — حالة المركز القديم بعد النقل. */
+    expect(screen.queryByText("علّم الكل مقروءاً")).toBeNull();
   });
 
   it("«عرض المزيد» يكمل القائمة بالصفحة التالية، وفشله يبقي ما ظهر مع رسالة الخطأ", async () => {
@@ -297,6 +305,181 @@ describe("ش4 — التعليم والوجهات", () => {
     const rows = await screen.findAllByTestId("owner-notification-row");
     expect(rows[0]?.querySelector('[data-testid="owner-notification-action"]')).not.toBeNull();
     expect(rows[1]?.querySelector('[data-testid="owner-notification-action"]')).toBeNull();
+  });
+});
+
+describe("ش4 — حالات مركز تنبيهات السوق القديم بعد النقل إلى الصفحة الواحدة (ش5)", () => {
+  it("التجميع «اليوم/أمس/سابقاً» على حافتي اليوم بثلاث مناطق، والنقطة لغير المقروء، وسطر «السوق · الوقت» — منقول من market.wave6.dom.test.tsx", async () => {
+    /* منقول من مركز تنبيهات السوق القديم (market.wave6.dom.test.tsx): الصفحة
+     * القديمة /market/notifications صارت إحالة بديلة بش5، والمركز الواحد
+     * يجمع بالتاريخ المحلي نفسه. الساعة على 00:05 و23:55 في UTC وAmman
+     * وNew York: عند 00:05 «قبل 10 دقائق» = 23:55 أمس، وعند 23:55 يبقى اليوم. */
+    const originalTz = process.env.TZ;
+    const zones = ["UTC", "Asia/Amman", "America/New_York"];
+    const edges = [
+      { hour: 0, minute: 5, freshInToday: false },
+      { hour: 23, minute: 55, freshInToday: true },
+    ];
+    try {
+      for (const zone of zones) {
+        for (const edge of edges) {
+          process.env.TZ = zone;
+          vi.setSystemTime(new Date(2026, 10, 12, edge.hour, edge.minute, 0, 0));
+          const scenarioNow = Date.now();
+          const freshAt = scenarioNow - 600_000;
+          const noonYesterday = new Date(scenarioNow).setHours(0, 0, 0, 0) - 12 * 3_600_000;
+          centerMocks.fetchPage.mockResolvedValue(
+            page([
+              centerRow({
+                source: "market",
+                id: 4,
+                type: "moderation_decision",
+                payload: { decision: "published", title: "كراتين شحن" },
+                listingId: "lst_s1",
+                targetPath: "/market/listing/lst_s1",
+                createdAt: freshAt,
+              }),
+              centerRow({
+                source: "market",
+                id: 3,
+                type: "listing_expired",
+                payload: { title: "ألواح فوم" },
+                createdAt: noonYesterday,
+              }),
+              centerRow({
+                source: "market",
+                id: 2,
+                type: "attention_promotion",
+                readAt: scenarioNow - 60_000,
+                createdAt: scenarioNow - 3 * DAY,
+              }),
+              centerRow({
+                source: "market",
+                id: 1,
+                type: "market_report_result",
+                payload: { listingNo: 20931, outcome: "action_taken" },
+                listingId: "lst_s2",
+                targetPath: "/market/listing/lst_s2",
+                readAt: scenarioNow - 60_000,
+                createdAt: scenarioNow - 5 * DAY,
+              }),
+            ]),
+          );
+          const { unmount } = render(<OwnerNotificationsPage />);
+          const rows = await screen.findAllByTestId("owner-notification-row");
+          expect(rows).toHaveLength(4);
+          const today = screen.queryByText("اليوم");
+          const groupOf = (label: string) => screen.getByText(label).closest("ul")?.textContent ?? "";
+          const yesterday = groupOf("أمس");
+          const earlier = groupOf("سابقاً");
+          if (edge.freshInToday) {
+            expect(today).not.toBeNull();
+            expect(yesterday).toContain("أُخفي ألواح فوم");
+            expect(yesterday).not.toContain("نُشر إعلانك كراتين شحن");
+          } else {
+            expect(today).toBeNull();
+            expect(yesterday).toContain("نُشر إعلانك كراتين شحن");
+            expect(yesterday).toContain("أُخفي ألواح فوم");
+          }
+          expect(earlier).toContain("إعلاناتك الجديدة ستُنشر فوراً.");
+          expect(earlier).toContain("راجعنا بلاغك عن الإعلان 20931، واتخذنا إجراءً.");
+          /* سطر المصدر: «السوق» ثم الوقت المحلي المطلق (ش4) — لا «منذ» كما في
+           * الصفحة القديمة. */
+          expect(rows[0]!.querySelector(".micro-notification-ifc")?.textContent ?? "").toMatch(
+            /^السوق · \d{2}\/\d{2}\/\d{4}، /,
+          );
+          /* غير المقروء: سمة data-unread والنقطة (الصفان 4 و3 غير مقروءين). */
+          expect(rows[0]!.getAttribute("data-unread")).toBe("true");
+          expect(rows[0]!.querySelector(".micro-dot-unread")).not.toBeNull();
+          expect(rows[2]!.getAttribute("data-unread")).toBe("false");
+          unmount();
+        }
+      }
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+      vi.setSystemTime(new Date(NOW));
+    }
+  });
+
+  it("نصوص 9.1 و9.2 الحرفية في المركز الواحد — منقولة من market.wave7.dom.test.tsx", async () => {
+    /* منقولة من مركز تنبيهات السوق القديم: نصوص الجزء 9 الحرفية كما
+     * يكتبها قرار الإدارة ويقرؤها عارض المركز الواحد. */
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({
+          source: "market",
+          id: 1,
+          type: "moderation_decision",
+          payload: { decision: "published", title: "كراتين فحص" },
+          listingId: "lst_1",
+          targetPath: "/market/listing/lst_1",
+        }),
+        centerRow({
+          source: "market",
+          id: 2,
+          type: "moderation_decision",
+          payload: { decision: "needs_edit", title: "فلاتر فحص" },
+          listingId: "lst_2",
+          targetPath: "/market/vendor",
+        }),
+        centerRow({
+          source: "market",
+          id: 3,
+          type: "moderation_decision",
+          payload: { decision: "rejected", title: "منظفات فحص" },
+          listingId: "lst_3",
+          targetPath: "/market/vendor",
+        }),
+        centerRow({
+          source: "market",
+          id: 4,
+          type: "moderation_decision",
+          payload: { decision: "suspended", title: "مضخات فحص" },
+          listingId: "lst_4",
+          targetPath: "/market/vendor?tab=paused",
+        }),
+        centerRow({
+          source: "market",
+          id: 11,
+          type: "vendor_file_decision",
+          payload: { decision: "verified" },
+          targetPath: null,
+        }),
+        centerRow({
+          source: "market",
+          id: 12,
+          type: "vendor_file_decision",
+          payload: { decision: "rejected" },
+          targetPath: null,
+        }),
+        centerRow({
+          source: "market",
+          id: 13,
+          type: "market_report_result",
+          payload: { outcome: "action_taken", listingNo: 101 },
+          listingId: "lst_1",
+          targetPath: "/market/listing/lst_1",
+        }),
+        centerRow({
+          source: "market",
+          id: 14,
+          type: "market_report_result",
+          payload: { outcome: "no_violation", listingNo: 102 },
+          listingId: "lst_2",
+          targetPath: "/market/listing/lst_2",
+        }),
+      ]),
+    );
+    render(<OwnerNotificationsPage />);
+    expect(await screen.findByText("نُشر إعلانك كراتين فحص في السوق.")).toBeTruthy();
+    expect(screen.getByText("إعلانك فلاتر فحص يحتاج تعديلاً قبل النشر.")).toBeTruthy();
+    expect(screen.getByText("لم يُقبل إعلانك منظفات فحص. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText("أوقفت الإدارة إعلانك مضخات فحص. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText('وُثّق نشاطك. تظهر شارة "موثّق" على إعلاناتك.')).toBeTruthy();
+    expect(screen.getByText("لم يُقبل التوثيق. اطّلع على السبب.")).toBeTruthy();
+    expect(screen.getByText("راجعنا بلاغك عن الإعلان 101، واتخذنا إجراءً.")).toBeTruthy();
+    expect(screen.getByText("راجعنا بلاغك عن الإعلان 102، ولم نجد مخالفة.")).toBeTruthy();
   });
 });
 
