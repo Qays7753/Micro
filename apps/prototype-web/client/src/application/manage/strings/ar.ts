@@ -343,6 +343,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
    * الدين وربح الشهر — نصوص الأمر حرفياً. */
   "a.set_due_date": "عيّن التاريخ",
   "a.remove_due_date": "إزالة التاريخ",
+  "f.this_month": "هذا الشهر:",
   "E-NO-LINES": "أضف بنداً واحداً على الأقل",
   "E-QTY": "الكمية يجب أن تكون أكبر من صفر",
   "E-AMOUNT": "المبلغ يجب أن يكون أكبر من صفر",

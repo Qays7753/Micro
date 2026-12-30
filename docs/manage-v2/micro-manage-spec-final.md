@@ -1039,6 +1039,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | d.occurrence_option | هذا هو موعد: {name} {date}                                      |
 | a.set_due_date      | عيّن التاريخ                                                    |
 | a.remove_due_date   | إزالة التاريخ                                                   |
+| f.this_month        | هذا الشهر:                                                      |
 
 ## 11. Error messages (Arabic, use verbatim)
 

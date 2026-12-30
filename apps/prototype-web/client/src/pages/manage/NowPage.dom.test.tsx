@@ -554,7 +554,7 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
   });
 });
 
-describe("د5 (أمر «مواعيد الدفع» 30/12/2026) — المداخل وتاريخ الدين", () => {
+describe("د5/د6 (أمر «مواعيد الدفع» 30/12/2026) — المداخل وربح الشهر", () => {
   it("زرّا البطاقة تحت الرصيد: «راجع فلوسك» و«مواعيد الدفع» — والبطاقة نفسها تفتح الصناديق", async () => {
     await renderReady();
     const buttons = screen.getByTestId("now-money-buttons");
@@ -672,5 +672,19 @@ describe("د5 (أمر «مواعيد الدفع» 30/12/2026) — المداخل
     expect(screen.getByTestId("manage-return-card")).toBeTruthy();
     expect(datesApi).not.toHaveBeenCalled();
     expect(screen.queryByTestId("now-needs-you")).toBeNull();
+  });
+
+  it("د6: سطر ربح الشهر — «هذا الشهر:» + نص c.profit، والضغط يفتح قائمة الدخل الشهرية", async () => {
+    await renderReady();
+    const line = screen.getByTestId("now-month-profit");
+    expect(line.textContent).toContain(MANAGE_STRINGS_AR["f.this_month"]);
+    expect(line.textContent).toContain(filled("c.profit", { amount: "9.5 د" }));
+    fireEvent.click(line);
+    expect(navigate).toHaveBeenCalledWith("/manage/finance/income?period=month");
+  });
+
+  it("د6: شهر بلا مبيعات ولا مصاريف — السطر لا يظهر", async () => {
+    await renderReady({ sales: moneyFigure(0), expenses: moneyFigure(0), netProfit: moneyFigure(0) });
+    expect(screen.queryByTestId("now-month-profit")).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
  * المحتوى بالترتيب الحرفي: الرأس (الاسم + الإعدادات) · بطاقة العودة بعد
  * الانقطاع (§7.2 — أول عنصر، تبقى حتى إكمال التدفق، لا فتح تلقائي لأي
  * صفحة) · تنبيه الرصيد السالب · الرصيد · [د5: زرّا «راجع فلوسك»
- * و«مواعيد الدفع» تحت البطاقة] · المستحقات ·
+ * و«مواعيد الدفع» تحت البطاقة] · [د6: سطر ربح الشهر] · المستحقات ·
  * الالتزامات · [د5: قسم «مواعيد الدفع» — دفعات يحتاجك] · تذكير
  * المطابقة (R-8 — مخفي عند ظهور التنبيه السالب؛ «لاحقاً» يخفيه للجلسة
  * G-10) · طلبات اليوم والغد · الطلبات المتأخرة · المستحقات المتأخرة ·
@@ -258,6 +258,23 @@ export default function NowPage() {
           {t("s.payment_dates")}
         </Button>
       </div>
+
+      {/* د6: ربح الشهر بسطر واحد — الرقم نفسه في «المالية» لفترة الشهر
+       * (figures.netProfit.textDashboard)، والضغط يفتح قائمة الدخل الشهرية.
+       * شهر بلا مبيعات ولا مصاريف: السطر لا يظهر. */}
+      {figures.sales.fils !== 0 || figures.expenses.fils !== 0 ? (
+        <button
+          type="button"
+          className="micro-manage-card micro-manage-card--clickable"
+          data-testid="now-month-profit"
+          onClick={() => navigate("/manage/finance/income?period=month")}
+        >
+          <p className="micro-manage-card__line">
+            <span>{t("f.this_month")}</span>
+            <span>{fill("c.profit", { amount: visibleMoneyText(figures.netProfit.textDashboard) })}</span>
+          </p>
+        </button>
+      ) : null}
 
       {/* ٥. المستحقات لك — تخفى عند الصفر. */}
       {figures.receivables.fils !== 0 ? (

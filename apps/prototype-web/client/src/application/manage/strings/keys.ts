@@ -332,6 +332,7 @@ export const MANAGE_STRING_KEYS = [
    * الدين وربح الشهر — نصوص الأمر حرفياً. */
   "a.set_due_date",
   "a.remove_due_date",
+  "f.this_month",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",
