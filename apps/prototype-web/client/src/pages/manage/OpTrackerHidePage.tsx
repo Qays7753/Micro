@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { manageErrorText } from "@/application/manage/presentation";
 import { hideSaleFromTracker, isNetworkFailure } from "@/application/manage/api";
 
@@ -43,6 +44,8 @@ export default function OpTrackerHidePage() {
     setFormError(null);
     try {
       await hideSaleFromTracker(saleId);
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): تعديل المتتبّع «تم الحفظ» وحدها. */
+      announceSave({ text: "saved", target: `/manage/sale/${saleId}` });
       navigate(`/manage/sale/${saleId}`);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

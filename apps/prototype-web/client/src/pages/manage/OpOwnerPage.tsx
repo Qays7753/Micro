@@ -27,6 +27,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { announceSave } from "@/application/manage";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -248,10 +249,15 @@ export default function OpOwnerPage() {
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({
+          text: "saved",
+          target: `/manage/activity/${outcome.result.operationId}`,
+        });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       } else if (side === "deposit") {
-        await ownerDeposit({
+        const outcome = await ownerDeposit({
           requestId: requestId.current,
           amountFils,
           box,
@@ -259,14 +265,27 @@ export default function OpOwnerPage() {
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
           ...(note.trim().length > 0 ? { note: note.trim() } : {}),
         });
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع» (ت1). */
+        announceSave({
+          text: "saved",
+          undo: { type: "operations", operationIds: [outcome.result.operationId] },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
+        });
       } else {
-        await ownerWithdrawal({
+        const outcome = await ownerWithdrawal({
           requestId: requestId.current,
           amountFils,
           box,
           type: kind === "named" ? { type: "loan_given", name: name.trim() } : { type: "personal" },
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
           ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+        });
+        announceSave({
+          text: "saved",
+          undo: { type: "operations", operationIds: [outcome.result.operationId] },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
         });
       }
       navigate(reconMode ? reconBackTo : backTo);

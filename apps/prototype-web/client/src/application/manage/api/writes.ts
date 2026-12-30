@@ -555,6 +555,25 @@ export function undoReviewAnswer(input: { requestId: string; operationIds: strin
   );
 }
 
+/** أمر «تم الحفظ» مع «تراجع» 30/12/2026 — ت3 («تراجع» عن بيع أو طلب كامل):
+ * مسار واحد يستقبل saleId ومعرّفات طلبات الحفظ نفسها (حتى 3 طلبات في
+ * «حفظ فقط») فيعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة
+ * السيرفر؛ والبيع يبقى في السجل ملغياً ورقمه لا يُعاد استعماله. */
+export function undoSaleSave(input: { requestId: string; saleId: string; requestIds: string[] }): Promise<{
+  outcome: "applied" | "replay";
+  result: {
+    saleId: string;
+    operations: Array<{ operationId: string; kind: string }>;
+    undone: Array<{ operationId: string; kind: string }>;
+  };
+}> {
+  return manageWrite(
+    "/api/manage-v2/sale-save-undo",
+    { requestId: input.requestId, saleId: input.saleId, requestIds: input.requestIds },
+    input.requestId,
+  );
+}
+
 /** §2.2 — تاريخ استحقاق خط «عليك» (تعديل مباشر لا عملية — R-17).
  * dueOn = null يمسح التاريخ (الدين يبقى في «لمين عليك» وحده). */
 export function setBalanceLineDueOn(

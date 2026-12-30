@@ -162,19 +162,19 @@ Product unit cost = Σ components; if zero components → **unknown** (NULL), no
 
 ### 3.4 `sale`
 
-| Column                  | Type        | Constraints                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id                      | UUID        | PK                                                                                                                                                                                                                                                                                                                                                                          |
-| customer_name           | TEXT        | NULL. Optional for the ORDER and for a sale that is not delivered (or is delivered fully paid / with «لن يُحصَّل» for the rest). س1 29/12/2026 (قرار المالك 28/12/2026): any operation that leaves an OPEN amount on a delivered nameless sale is rejected `E-NAME-REQUIRED-FOR-DEBT` unless the name rides the operation (saved on the sale in the same transaction, never replacing an existing name); erasing the name of a sale with open debt is rejected, changing it is allowed. Old nameless debts stay open and acceptable — the debt shows as «بدون اسم» in «لك»                                                                                                                                                                                          |
-| title                   | TEXT        | NULL (ق2 27/12/2026: free optional order title — trimmed, never auto-composed on write; the display-ready «الكمية × أول منتج + عدد الباقي» is composed at READ time in one server field `titleText`, so «بدون اسم» never shows as a big title. Editing/clearing it is an R-17 direct update — no operation, no entry, no figure change. Travels with project export/import) |
-| registered_on           | DATE        | NOT NULL, default today, editable (no financial effect)                                                                                                                                                                                                                                                                                                                     |
-| planned_delivery_on     | DATE        | NOT NULL                                                                                                                                                                                                                                                                                                                                                                    |
-| final_price_minor       | BIGINT      | NULL; > 0 when set; required before delivery                                                                                                                                                                                                                                                                                                                                |
-| cancelled_on            | DATE        | NULL (set by OP-CANCEL-SALE)                                                                                                                                                                                                                                                                                                                                                |
-| tracked                 | BOOLEAN     | NOT NULL. Default: `true` if planned_delivery_on >= today at creation, else `false` (ق3 27/12/2026: `>=` not `>` — a today order joins the tracker too, so «مشروعي الآن» and «الطلبات» show the same counts; «حفظ وتم التسليم» sends `tracked: false` unless the user chose otherwise, so an immediate delivered sale does not enter «الطلبات»)                             |
-| hidden_from_tracker     | BOOLEAN     | NOT NULL default false                                                                                                                                                                                                                                                                                                                                                      |
-| note                    | TEXT        | NULL                                                                                                                                                                                                                                                                                                                                                                        |
-| created_at / updated_at | TIMESTAMPTZ |                                                                                                                                                                                                                                                                                                                                                                             |
+| Column                  | Type        | Constraints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                      | UUID        | PK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| customer_name           | TEXT        | NULL. Optional for the ORDER and for a sale that is not delivered (or is delivered fully paid / with «لن يُحصَّل» for the rest). س1 29/12/2026 (قرار المالك 28/12/2026): any operation that leaves an OPEN amount on a delivered nameless sale is rejected `E-NAME-REQUIRED-FOR-DEBT` unless the name rides the operation (saved on the sale in the same transaction, never replacing an existing name); erasing the name of a sale with open debt is rejected, changing it is allowed. Old nameless debts stay open and acceptable — the debt shows as «بدون اسم» in «لك» |
+| title                   | TEXT        | NULL (ق2 27/12/2026: free optional order title — trimmed, never auto-composed on write; the display-ready «الكمية × أول منتج + عدد الباقي» is composed at READ time in one server field `titleText`, so «بدون اسم» never shows as a big title. Editing/clearing it is an R-17 direct update — no operation, no entry, no figure change. Travels with project export/import)                                                                                                                                                                                                |
+| registered_on           | DATE        | NOT NULL, default today, editable (no financial effect)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| planned_delivery_on     | DATE        | NOT NULL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| final_price_minor       | BIGINT      | NULL; > 0 when set; required before delivery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| cancelled_on            | DATE        | NULL (set by OP-CANCEL-SALE)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| tracked                 | BOOLEAN     | NOT NULL. Default: `true` if planned_delivery_on >= today at creation, else `false` (ق3 27/12/2026: `>=` not `>` — a today order joins the tracker too, so «مشروعي الآن» and «الطلبات» show the same counts; «حفظ وتم التسليم» sends `tracked: false` unless the user chose otherwise, so an immediate delivered sale does not enter «الطلبات»)                                                                                                                                                                                                                            |
+| hidden_from_tracker     | BOOLEAN     | NOT NULL default false                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| note                    | TEXT        | NULL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| created_at / updated_at | TIMESTAMPTZ |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Delivery state is **not a column**: a sale is delivered iff it has an active (non-reversed) `DELIVERY` entry; `delivered_on` = that entry's `effective_on`. Status is derived (§6).
 
@@ -996,23 +996,30 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 > توسيع مؤرخ (30/12/2026 — أمر المالك 29/12/2026 «راجع فلوسك»، DOC-063): نصوص شاشة «راجع فلوسك» (/manage/review) — النصوص من الأمر والمرجع (MICRO-PAYMENTS-REVIEW-LOGIC-1.1 §2.6/§3 وMICRO-FINANCE-UI-1.1 §4.1) كما هي.
 
-| Key                    | Arabic                       |
-| ---------------------- | ---------------------------- |
-| s.money_review         | راجع فلوسك                   |
-| r.last_review          | آخر مراجعة {date}            |
-| a.count_money          | عدّ فلوسك                    |
-| r.step_overdue_orders  | طلبات فات موعدها             |
+| Key                     | Arabic                       |
+| ----------------------- | ---------------------------- |
+| s.money_review          | راجع فلوسك                   |
+| r.last_review           | آخر مراجعة {date}            |
+| a.count_money           | عدّ فلوسك                    |
+| r.step_overdue_orders   | طلبات فات موعدها             |
 | r.step_overdue_payments | دفعات فات موعدها             |
-| r.step_open_debts      | ديون مفتوحة لك وعليك         |
-| a.paid                 | دفعت                        |
-| r.paid_all             | دفعتها كلها                  |
-| r.paid_some            | دفعت بعضها                   |
-| r.not_paid             | لم أدفعها                    |
-| r.pay_skip             | لن أدفعه هذه المرة           |
-| r.overdue_group        | {name}: {n} دفعات فات موعدها |
-| a.undo                 | تراجع                        |
-| r.payment_recorded     | سُجّل الدفع                   |
-| l.total                | المجموع                      |
+| r.step_open_debts       | ديون مفتوحة لك وعليك         |
+| a.paid                  | دفعت                         |
+| r.paid_all              | دفعتها كلها                  |
+| r.paid_some             | دفعت بعضها                   |
+| r.not_paid              | لم أدفعها                    |
+| r.pay_skip              | لن أدفعه هذه المرة           |
+| r.overdue_group         | {name}: {n} دفعات فات موعدها |
+| a.undo                  | تراجع                        |
+| r.payment_recorded      | سُجّل الدفع                  |
+| l.total                 | المجموع                      |
+
+> توسيع مؤرخ (30/12/2026 — أمر المالك 30/12/2026 «تم الحفظ» مع «تراجع»، DOC-068): نصوص رسالة نجاح الحفظ وزر «تراجع» بعد كل نموذج — من نص الأمر كما هي («تم التسليم» و«سُجّل الدفع» نصان قائمان أعلاه).
+
+| Key      | Arabic     |
+| -------- | ---------- |
+| a.saved  | تم الحفظ   |
+| a.undone | تم التراجع |
 
 ## 11. Error messages (Arabic, use verbatim)
 
@@ -1051,11 +1058,11 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 > توسيع مؤرخ (30/12/2026 — أمر المالك 29/12/2026 «راجع فلوسك»، DOC-063): الرموز الثلاثة لرسائل «تراجع» المراجعة — مضي المهلة، وحركة أحدث لمست الجواب، والحركات التي ليست من جواب واحد (أو إلغاء نهائي).
 
-| Code                    | Arabic                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| E-UNDO-ANSWER-EXPIRED   | مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع                                                                |
-| E-UNDO-ANSWER-BLOCKED   | حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع                                                           |
-| E-UNDO-ANSWER-INVALID   | لا يمكن التراجع عن هذه الحركات                                                                                |
+| Code                  | Arabic                                              |
+| --------------------- | --------------------------------------------------- |
+| E-UNDO-ANSWER-EXPIRED | مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع       |
+| E-UNDO-ANSWER-BLOCKED | حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع |
+| E-UNDO-ANSWER-INVALID | لا يمكن التراجع عن هذه الحركات                      |
 
 ---
 
@@ -1112,7 +1119,7 @@ Amounts in JOD (implement as fils: 1 JOD = 1000). Every test ends with `assert I
 | T3  | Deliver 100; collect 30 cash; return 80 refund now cash                                                              | remainder 0; refund 10; net cash from sale 20; net revenue 20                                                                                                                                                              |
 | T4  | Setup cash unknown; sale 100 cash collected; expense 40 cash; first reconciliation counted 260                       | Q1 = 200 on box created_on; profit 60; net worth 260; incomplete flag cleared; UNEXP 0                                                                                                                                     |
 | T5  | Expense 50 in October (should be 5), corrected in November                                                           | October profit +45 vs before; November unchanged                                                                                                                                                                           |
-| T6  | Same-day sale 30 without name; collect 20                                                                            | rejected `E-NAME-REQUIRED-FOR-DEBT` (س1 29/12/2026 — كان مقبولاً بقرار ق1 27/12/2026) بلا أثر؛ مع الاسم مع العملية: مقبول والباقي 10 دين باسمه                                                                                                                 | accepted (ق1 27/12/2026 — was: rejected `E-NAME-REQUIRED-FOR-DEBT`); remainder 10 stays open as «بدون اسم»                                                                                                                 |
+| T6  | Same-day sale 30 without name; collect 20                                                                            | rejected `E-NAME-REQUIRED-FOR-DEBT` (س1 29/12/2026 — كان مقبولاً بقرار ق1 27/12/2026) بلا أثر؛ مع الاسم مع العملية: مقبول والباقي 10 دين باسمه                                                                             | accepted (ق1 27/12/2026 — was: rejected `E-NAME-REQUIRED-FOR-DEBT`); remainder 10 stays open as «بدون اسم» |
 | T7  | Collect 80 on prior_receivable with outstanding 50                                                                   | rejected `E-OVERPAY`                                                                                                                                                                                                       |
 | T8  | Cash 20 (known); expense 50 cash                                                                                     | accepted; cash −30; warning `w.negative_box`                                                                                                                                                                               |
 | T9  | Cash 100, account 60; merge                                                                                          | Q14 60; cash 160; account merged; totals and profit unchanged                                                                                                                                                              |

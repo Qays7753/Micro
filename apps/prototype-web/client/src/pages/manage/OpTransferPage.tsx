@@ -22,6 +22,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { announceSave } from "@/application/manage";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
@@ -186,10 +187,21 @@ export default function OpTransferPage() {
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({
+          text: "saved",
+          target: `/manage/activity/${outcome.result.operationId}`,
+        });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       }
-      await transferBetweenBoxes(input);
+      const outcome = await transferBetweenBoxes(input);
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع» (ت1). */
+      announceSave({
+        text: "saved",
+        undo: { type: "operations", operationIds: [outcome.result.operationId] },
+        target: backTo,
+      });
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

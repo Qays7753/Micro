@@ -302,6 +302,8 @@ export const MANAGE_STRING_KEYS = [
   "r.overdue_group",
   "a.undo",
   "r.payment_recorded",
+  "a.saved",
+  "a.undone",
   "l.total",
   "E-NO-LINES",
   "E-QTY",

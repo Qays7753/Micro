@@ -37,6 +37,7 @@ import {
 } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { normalizeAsciiNumericInput } from "@/application/input";
 import {
   fill,
@@ -472,6 +473,9 @@ export default function OpSalePage() {
     setNameError(null);
     /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
     let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
+    /* أمر «تم الحفظ» مع «تراجع» (ت3): معرّفات طلبات هذا الحفظ — تُرسل مع
+     * «تراجع» فيطابقها السيرفر مع حجوزات manage_v2_idempotency. */
+    const saveRequestIds: string[] = [requestIds.current.sale];
     /* ن4 (المرحلة 2-ج): نص الزيادة المحصَّلة يُحفظ محلياً — الشاشة تعرض
      * بعد خطوة تكلفة التوصيل لا قبلها، فلا تسقط التكلفة برسالة الزيادة. */
     let overpayKeptText: string | null = null;
@@ -495,6 +499,8 @@ export default function OpSalePage() {
                 lines: apiLines,
               }),
         });
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): تعديل الطلب «تم الحفظ» وحدها. */
+        announceSave({ text: "saved", target: `/manage/sale/${editSaleId}` });
         navigate(`/manage/sale/${editSaleId}`);
         return;
       }
@@ -548,6 +554,14 @@ export default function OpSalePage() {
           setBusy(false);
           return;
         }
+        /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم التسليم» مع «تراجع» عن
+         * البيع كاملًا بمعرّف طلب الحفظ الواحد؛ والرجوع للمراجعة بلا رسالة. */
+        announceSave({
+          text: "delivered",
+          undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
+        });
         navigate(reconMode ? reconBackTo : backTo);
         return;
       }
@@ -583,6 +597,7 @@ export default function OpSalePage() {
             box,
             ...(isFuture && paymentDate.length > 0 ? { effectiveOn: paymentDate } : {}),
           });
+          saveRequestIds.push(requestIds.current.money);
         }
       }
 
@@ -599,6 +614,7 @@ export default function OpSalePage() {
             amountFils: deliveryFils,
             source: resolveSource({ twoBoxes, personal: deliveryPersonal, source: deliverySource }),
           });
+          saveRequestIds.push(requestIds.current.delivery);
         }
       }
       stepAfterCreation = null;
@@ -610,6 +626,15 @@ export default function OpSalePage() {
         setBusy(false);
         return;
       }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم الحفظ» مع «تراجع» عن البيع
+       * كاملًا — والشاشة ترسل معرّفات طلباتها (حتى 3: إنشاء ودفعة مقدمة
+       * وتكلفة توصيل) فيطابقها السيرفر مع حجوزات التكرار. */
+      announceSave({
+        text: "saved",
+        undo: { type: "sale", saleId, requestIds: saveRequestIds },
+        target: reconMode ? reconBackTo : backTo,
+        silent: reconMode,
+      });
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات —

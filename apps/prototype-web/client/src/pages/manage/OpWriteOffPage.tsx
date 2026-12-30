@@ -17,6 +17,7 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
@@ -182,10 +183,13 @@ export default function OpWriteOffPage() {
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): الشطب «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${outcome.result.operationId}` });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       }
       await writeOffLine({ requestId: requestId.current, balanceLineId: lineId, amountFils });
+      announceSave({ text: "saved", target: backTo() });
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

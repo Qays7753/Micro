@@ -71,8 +71,12 @@
       "wildcards": []
     },
     "ask": {
-      "value": ["AskHistoryService"],
-      "type": ["AskHistoryEntry"],
+      "value": [
+        "AskHistoryService"
+      ],
+      "type": [
+        "AskHistoryEntry"
+      ],
       "wildcards": []
     },
     "delivery": {
@@ -238,18 +242,36 @@
       "wildcards": []
     },
     "delivery/strings": {
-      "value": ["DL_STRINGS_AR", "DL_STRING_KEYS", "t", "tf"],
-      "type": ["DeliveryStringKey"],
+      "value": [
+        "DL_STRINGS_AR",
+        "DL_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "DeliveryStringKey"
+      ],
       "wildcards": []
     },
     "diagnostics": {
-      "value": ["installCrashReportListeners", "localDiagnostics", "reportClientCrash", "routeTemplateFor"],
-      "type": ["CrashReportCode"],
+      "value": [
+        "installCrashReportListeners",
+        "localDiagnostics",
+        "reportClientCrash",
+        "routeTemplateFor"
+      ],
+      "type": [
+        "CrashReportCode"
+      ],
       "wildcards": []
     },
     "estimates": {
       "value": [],
-      "type": ["CostEstimateInput", "CostEstimateService", "PlanningGroupPriceSuggestion"],
+      "type": [
+        "CostEstimateInput",
+        "CostEstimateService",
+        "PlanningGroupPriceSuggestion"
+      ],
       "wildcards": []
     },
     "input": {
@@ -266,7 +288,9 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": ["EnglishNumericKind"],
+      "type": [
+        "EnglishNumericKind"
+      ],
       "wildcards": []
     },
     "manage/api": {
@@ -331,6 +355,7 @@
         "transferBetweenBoxes",
         "undoDelivery",
         "undoReviewAnswer",
+        "undoSaleSave",
         "updatePaymentSchedule",
         "updateSaleFields",
         "writeOffLine"
@@ -398,7 +423,10 @@
       "wildcards": []
     },
     "manage/productPrefill": {
-      "value": ["saveAsProductEditorLink", "saveAsProductPrefillPriceFils"],
+      "value": [
+        "saveAsProductEditorLink",
+        "saveAsProductPrefillPriceFils"
+      ],
       "type": [],
       "wildcards": []
     },
@@ -413,12 +441,20 @@
         "savedAnswerOf",
         "withSavedOperations"
       ],
-      "type": ["ReviewSavedKind"],
+      "type": [
+        "ReviewSavedKind"
+      ],
       "wildcards": []
     },
     "manage/strings": {
-      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
-      "type": ["ManageStringKey"],
+      "value": [
+        "MANAGE_STRINGS_AR",
+        "MANAGE_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ManageStringKey"
+      ],
       "wildcards": []
     },
     "market": {
@@ -602,8 +638,15 @@
       "wildcards": []
     },
     "market/strings": {
-      "value": ["MK_STRINGS_AR", "MK_STRING_KEYS", "t", "tf"],
-      "type": ["MkStringKey"],
+      "value": [
+        "MK_STRINGS_AR",
+        "MK_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "MkStringKey"
+      ],
       "wildcards": []
     },
     "network": {
@@ -683,8 +726,15 @@
       "wildcards": []
     },
     "owner": {
-      "value": ["DELIVERY_OWNER_ACTION_TYPES", "isDeliveryOwnerActionType", "ownerBellCounts"],
-      "type": ["OwnerDeliveryCountNotification", "OwnerMarketCounts"],
+      "value": [
+        "DELIVERY_OWNER_ACTION_TYPES",
+        "isDeliveryOwnerActionType",
+        "ownerBellCounts"
+      ],
+      "type": [
+        "OwnerDeliveryCountNotification",
+        "OwnerMarketCounts"
+      ],
       "wildcards": []
     },
     "planning": {
@@ -697,22 +747,41 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": ["PlanningToolsResult"],
+      "type": [
+        "PlanningToolsResult"
+      ],
       "wildcards": []
     },
     "preferences": {
-      "value": ["isOfferingPreference"],
-      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
+      "value": [
+        "isOfferingPreference"
+      ],
+      "type": [
+        "BrowserPersistenceReading",
+        "OfferingPreference",
+        "PreferenceService",
+        "ThemePreference"
+      ],
       "wildcards": []
     },
     "profile/strings": {
-      "value": ["PF_STRINGS_AR", "PF_STRING_KEYS", "t"],
-      "type": ["ProfileStringKey"],
+      "value": [
+        "PF_STRINGS_AR",
+        "PF_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ProfileStringKey"
+      ],
       "wildcards": []
     },
     "security": {
-      "value": ["retireLocalLockRecord"],
-      "type": ["LockRetirementOutcome"],
+      "value": [
+        "retireLocalLockRecord"
+      ],
+      "type": [
+        "LockRetirementOutcome"
+      ],
       "wildcards": []
     },
     "session": {
@@ -741,12 +810,18 @@
       "wildcards": []
     },
     "time": {
-      "value": ["todayInAmman"],
+      "value": [
+        "todayInAmman"
+      ],
       "type": [],
       "wildcards": []
     },
     "transfers": {
-      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
+      "value": [
+        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
+        "MAX_IMPORT_FILE_UNITS",
+        "isWithinImportFileBytes"
+      ],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -757,7 +832,27 @@
         "TransferSummary"
       ],
       "wildcards": []
+    },
+    "manage": {
+      "value": [
+        "SAVE_NOTICE_MS",
+        "announceSave",
+        "beginSaveNoticeUndo",
+        "clearSaveNotice",
+        "readSaveNotice",
+        "resolveSaveNoticeUndo",
+        "subscribeSaveNotice"
+      ],
+      "type": [
+        "SaveNoticePhase",
+        "SaveNoticeState",
+        "SaveNoticeText",
+        "SaveNoticeUndo"
+      ],
+      "wildcards": []
     }
   },
-  "rootFiles": ["resultCodes.ts"]
+  "rootFiles": [
+    "resultCodes.ts"
+  ]
 }

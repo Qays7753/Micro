@@ -24,6 +24,7 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   addPriorBalance,
@@ -169,6 +170,8 @@ export default function AddPriorPage() {
           },
         });
         /* #50: بعد التعديل تظهر العملية الجديدة غير ملغاة (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${outcome.result.operationId}` });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       }
@@ -180,6 +183,9 @@ export default function AddPriorPage() {
         originOn,
       });
       if (outcome.outcome === "applied" || outcome.outcome === "replay") {
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» وحدها بلا تراجع
+         * (المستحق السابق من جدول «تم الحفظ» وحدها). */
+        announceSave({ text: "saved", target: backTo });
         navigate(backTo);
         return;
       }
