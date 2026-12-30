@@ -25071,6 +25071,44 @@
         "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
         "ocRef": "WS-263"
       }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-09",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/validate.py",
+      "from": {
+        "nbLoc": 368,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 385,
+        "band": "NORMAL"
+      },
+      "reason": "إغلاق أمر مركز إشعارات واحد: قبول MERGED_UNVERIFIED كحالة قانونية وسيطة في فحص PR metadata (الـPR مدموج بالتعريف) بدل حجبه خطأً — تصحيح منطق الحارس لا تضعيفه؛ اختبار الوحدة يثبت أن IN_REVIEW مع PR مدموج تبقى محجوبة.",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 4/5 — تسوية WS-261/DOC-063 وفتح فحص PR metadata",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-10",
+      "date": "2026-12-30",
+      "path": "scripts/operations-control/test_operations_control.py",
+      "from": {
+        "nbLoc": 99,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 135,
+        "band": "NORMAL"
+      },
+      "reason": "إغلاق أمر مركز إشعارات واحد: اختبار وحدة جديد يثبت أن MERGED_UNVERIFIED مع PR مدموج لا تُبلَّغ كمطالبة نشطة متقادمة، وأن IN_REVIEW مع PR مدموج تبقى محجوبة — تثبيت سلوك الحارس المصحح.",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 4/5 — تسوية WS-261/DOC-063 وفتح فحص PR metadata",
+        "ocRef": "WS-263"
+      }
     }
   ]
 }
