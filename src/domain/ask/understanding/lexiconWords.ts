@@ -40,7 +40,9 @@ export const MONEY = {
   credit: cleanedGroup("بالدين|دين|عالدفتر|لبعدين|اجل"),
   balance: cleanedGroup("رصيد|رصيدي|بضل|ضايل|معي|عندي|ضايله"),
   paid: cleanedGroup("دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي|ادفعه|ادفع|بدفع"),
-  received: cleanedGroup("قبضت|لميت|حصلت|رجعلي|دخل|دخلت|مقبوض|متحصل|استلمت|استلم|قبض|جابلي"),
+  received: cleanedGroup(
+    "قبضت|لميت|حصلت|رجعلي|دخل|دخلت|مقبوض|متحصل|استلمت|استلم|قبض|جابلي|الم|اجاني|جاني|جتني|اجتني|جتلي|اجتلي",
+  ),
   spent: cleanedGroup("صرفت|صرف|مصروف|مصاريف|مصروفات|انفقت|انفاق"),
   bought: cleanedGroup("اشتريت|جبت|شريت|اخذت|اشتري|شراء|اشترت|يشتري|اشترى"),
   sold: cleanedGroup("بعت|بيع|مبيعات|انباع|نباع|بيتبع|بيبيع|ببيع|مبيع|بيعي|مبيعاتي|ابيع"),
@@ -48,7 +50,9 @@ export const MONEY = {
 
 /** أنواع العمليات بالكلمات. */
 export const OPS = {
-  order: cleanedGroup("طلب|طلبيه|طلبيات|اوردر|اوردرات|حجز|طلبات"),
+  order: cleanedGroup(
+    "طلب|طلبيه|طلبيات|اوردر|اوردرات|حجز|طلبات|يطلب|يطلبوا|يطلبون|طلبوا|بطلب|بتطلب|يحجز|بحجز",
+  ),
   customer: cleanedGroup("زبون|زبونه|زباين|زبائن|عميل|عملاء"),
   supplier: cleanedGroup("مورد|موردين|موردي"),
   prepayment: cleanedGroup("عربون|عرابين|رعبون|مقدم|مقدمه|عربونات"),
@@ -61,8 +65,46 @@ export const OPS = {
 
 const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "عال", "و", "ب", "ل", "ك", "ف"];
 
-/** الكلمة تطابق المجموعة مع «ال» والبادئة اللاصقة أو بدونهما: «بالكاش»، «وشهر». */
-export function inGroup(words: ReadonlySet<string>, text: string): boolean {
+/** حروف الضمائر التي تتصل بآخر الفعل أو الاسم: «بعتها»، «اشتريته»، «مصاريفي». */
+const SUFFIXES = [
+  "هما",
+  "هم",
+  "هن",
+  "ها",
+  "لي",
+  "له",
+  "لها",
+  "لهم",
+  "نا",
+  "ني",
+  "كم",
+  "كن",
+  "ك",
+  "ت",
+  "ه",
+  "ي",
+];
+/** «وفي» حرف عطف مع حرف جر، وليست الفعل «وفى»؛ وكذا «ومن» و«وعلى». */
+const PREPOSITIONS = new Set([
+  "في",
+  "من",
+  "على",
+  "علي",
+  "عن",
+  "الى",
+  "الي",
+  "مع",
+  "بس",
+  "لان",
+  "لانه",
+  "اذا",
+  "حتى",
+  "اما",
+  "لكن",
+]);
+
+/** الكلمة نفسها في المجموعة، أو نواتها بعد «ال» أو البادئة اللاصقة. */
+function stemInGroup(words: ReadonlySet<string>, text: string): boolean {
   if (words.has(text)) return true;
   if (text.startsWith("ال") && words.has(text.slice(2))) return true;
   // «عالحساب» = على + الحساب.
@@ -70,9 +112,24 @@ export function inGroup(words: ReadonlySet<string>, text: string): boolean {
     return true;
   const stripped = stripClitic(text);
   if (stripped !== text && words.has(stripped)) return true;
-  for (const prefix of CLITIC_PREFIXES) {
-    if (text.length > prefix.length + 1 && text.startsWith(prefix) && words.has(text.slice(prefix.length)))
-      return true;
+  return CLITIC_PREFIXES.some(
+    prefix =>
+      text.length > prefix.length + 1 && text.startsWith(prefix) && words.has(text.slice(prefix.length)),
+  );
+}
+
+/** الكلمة تطابق المجموعة مع «ال» والبادئة اللاصقة وضمير المتصل أو بدونها. */
+export function inGroup(words: ReadonlySet<string>, text: string): boolean {
+  if (text.length >= 3 && text.startsWith("و") && PREPOSITIONS.has(text.slice(1))) return false;
+  if (stemInGroup(words, text)) return true;
+  let stem = text;
+  for (let round = 0; round < 2; round++) {
+    const suffix = SUFFIXES.find(
+      candidate => stem.length - candidate.length >= 3 && stem.endsWith(candidate),
+    );
+    if (suffix === undefined) break;
+    stem = stem.slice(0, stem.length - suffix.length);
+    if (stemInGroup(words, stem)) return true;
   }
   return false;
 }

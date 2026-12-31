@@ -17,6 +17,8 @@ export interface TextFacts {
   percentIndex: number | null;
   amountAfterBaIndex: number | null;
   notPaidIndex: number | null;
+  /** «لسا ما سلمتها»: فهرس أداة النفي قبل فعل التسليم. */
+  notDeliveredIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
@@ -40,6 +42,13 @@ const MARKERS = [
   "__tomorrow__",
   "__order_number__",
   "__not_paid__",
+  "__not_delivered__",
+];
+
+/** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
+export const ASK_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [11, 85],
+  [36, 77],
 ];
 
 /** العلامة `__x__` تعني «في النص فترة من نوع x»؛ `since` اسمها في العقد `since_start`. */
@@ -61,6 +70,8 @@ function markerIndexes(marker: string, facts: TextFacts): number[] {
       return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
     case "__not_paid__":
       return facts.notPaidIndex === null || facts.notPaidIndex < 0 ? [] : [facts.notPaidIndex];
+    case "__not_delivered__":
+      return facts.notDeliveredIndex === null || facts.notDeliveredIndex < 0 ? [] : [facts.notDeliveredIndex];
     case "__order_number__":
       return facts.orderNumberIndex === null ? [] : [facts.orderNumberIndex];
     default:
@@ -102,17 +113,28 @@ function merge(picks: QuestionHit[], candidate: QuestionHit): QuestionHit[] {
   return picks.length < 3 && disjoint(candidate.matched, taken) ? [...picks, candidate] : picks;
 }
 
-/** الأسئلة التي تحققها النص، من الأخص إلى الأعم. */
-export function matchQuestions(rules: readonly QuestionRule[], facts: TextFacts): QuestionHit[] {
-  const hits = rules.map(rule => matchRule(rule, facts)).filter((hit): hit is QuestionHit => hit !== null);
+/** أعلى القواعد تطابقاً، وعندها قواعد أخرى بنفس القوة تُدمج إن تفرقت كلماتها. */
+function topHits(hits: QuestionHit[]): QuestionHit[] {
   const sorted = hits.sort((left, right) => right.score - left.score);
   const top = sorted[0];
   if (!top) return [];
   return sorted.slice(1).reduce((picks, hit) => (hit.score === top.score ? merge(picks, hit) : picks), [top]);
 }
 
-/** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
-export const ASK_PAIRS: ReadonlyArray<readonly [number, number]> = [
-  [11, 85],
-  [36, 77],
-];
+/** سؤالان متعادلان على الكلمات نفسها (زوج معروف): يُسأل أيّهما بدل اختيار أحدهما. */
+function paired(tied: readonly QuestionHit[]): QuestionHit[] | null {
+  const ids = tied.map(hit => hit.id);
+  const pair = ASK_PAIRS.find(([left, right]) => ids.includes(left) && ids.includes(right));
+  if (!pair) return null;
+  return pair
+    .map(id => tied.find(hit => hit.id === id) ?? tied[0])
+    .filter((hit): hit is QuestionHit => !!hit);
+}
+
+/** الأسئلة التي تحققها النص، من الأخص إلى الأعم. */
+export function matchQuestions(rules: readonly QuestionRule[], facts: TextFacts): QuestionHit[] {
+  const hits = rules.map(rule => matchRule(rule, facts)).filter((hit): hit is QuestionHit => hit !== null);
+  const picks = topHits(hits);
+  const tied = hits.filter(hit => hit.score === (picks[0]?.score ?? 0));
+  return paired(tied) ?? picks;
+}

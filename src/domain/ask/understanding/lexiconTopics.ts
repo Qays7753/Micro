@@ -23,7 +23,8 @@ export const TOPIC = {
   unit: cleanedGroup("وحد|وحده|وحدات|علبه|علب|قطعه|دانه|حبه|كيلو|غرام|صندوق|كرتونه|عبوه|كيس|غلاف"),
   delivered: cleanedGroup("سلمت|تسليم|سلم|مسلم|سلمنا|استلم|استلام"),
   notDelivered: cleanedGroup("بانتظار التسليم"),
-  returned: cleanedGroup("مرتجع|مرتجعات|رجعت|رجع"),
+  // الجذر المجرد «رجع» لا يدخل: «رجعلي» زبون عاد، و«رجعت» أنا رجعت.
+  returned: cleanedGroup("مرتجع|مرتجعات|رجعت|رجعو|رجعوا|رجعها|رجعهم|رجعتها|رجعتهم|راجع"),
   cancelled: cleanedGroup("الغي|الغاء|ملغي|ملغاه|الغيت|كانسل|انلغي|انلغت|انلغوا"),
   lowMargin: cleanedGroup("منخفض|قليل|بخسرني"),
   overdue: cleanedGroup("متاخر|متأخر|تاخر|مطول|طال|تعديت|فات|ورا"),
@@ -68,7 +69,7 @@ export const TOPIC = {
   /** الزبائن والمورد والمالك. */
   supplierTopic: cleanedGroup("مورد|موردين|موردي|موردك"),
   newCustomers: cleanedGroup("جديد|جديد|جدد|جداد"),
-  repeated: cleanedGroup("كرر|رجعلي|رجعوا|رجع"),
+  repeated: cleanedGroup("كرر|كرروا|رجعلي|رجعولي|رجعوا|رجعو|رجعوها|رجعولي"),
   stoppedBuying: cleanedGroup("بطلوا|توقفوا|بطل|توقف"),
   netWorth: cleanedGroup("بسوى|بسوى|قيمة المشروع|قيمه المشروع|صافي"),
   sources: cleanedGroup("مصادر|مصدر|من وين|اجت|جا"),

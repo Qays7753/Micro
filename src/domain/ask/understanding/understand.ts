@@ -6,9 +6,7 @@
  */
 import type { AskOperationDraft, AskTopic, AskUnderstanding } from "../conversation.js";
 import type { AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "../contract.js";
-import { localDateDayNumber } from "../../shared/index.js";
 import { readAmounts } from "./amounts.js";
-import { findCategory } from "./categories.js";
 import {
   dangerCase,
   isDispute,
@@ -21,14 +19,18 @@ import {
   specialCase,
 } from "./intent.js";
 import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, isKnownWord, MONEY, Q, TOPIC } from "./lexicon.js";
-import { findNames, hitIndexes } from "./names.js";
-import { ASK_PAIRS, matchQuestions, type QuestionHit, type TextFacts } from "./questionMatch.js";
+import { ASK_PAIRS, matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { QUESTION_RULES } from "./questionRules.js";
-import { readPeriods, type PeriodReading } from "./periods.js";
-import { emptyUnderstanding, hasAmountToRecord, looksLikeRecord, recordOutcome } from "./recordPath.js";
+import { type Parts, readParts, wordsOf } from "./parts.js";
+import {
+  emptyUnderstanding,
+  hasAmountToRecord,
+  looksLikeRecord,
+  recordOutcome,
+  recordVerbIn,
+} from "./recordPath.js";
 import { cleanedGroup } from "./lexiconWords.js";
-import { normalizeArabic, tokenizeArabic } from "./normalize.js";
-import { isRecordVerb } from "./segments.js";
+import { normalizeArabic } from "./normalize.js";
 
 /** آخر جواب، للمتابعة («والشهر الماضي؟»، «وبالحساب؟»). */
 export interface AskLastAnswer {
@@ -61,12 +63,6 @@ const ADVICE_TOPIC_BY_SET: ReadonlyArray<[AskTopic, ReadonlySet<string>]> = [
   ["weak_sales", ADVICE_TOPICS.weak_sales],
 ];
 
-function wordsOf(text: string): string[] {
-  return tokenizeArabic(normalizeArabic(text).text)
-    .map(token => token.text)
-    .filter(word => /^[\p{Script=Arabic}\d]/u.test(word));
-}
-
 function has(words: readonly string[], group: ReadonlySet<string>): boolean {
   return words.some(word => inGroup(group, word));
 }
@@ -74,109 +70,6 @@ function has(words: readonly string[], group: ReadonlySet<string>): boolean {
 /** صيغة سؤال: علامة استفهام أو أداة سؤال. */
 function isQuestionForm(text: string, words: readonly string[]): boolean {
   return normalizeArabic(text).text.includes("?") || QUESTION_WORDS.some(group => has(words, group));
-}
-
-/* ---------- الأجزاء المشتركة ---------- */
-
-interface Parts {
-  facts: TextFacts;
-  readings: PeriodReading[];
-  filter: AskFilter;
-  params: AskReportParams;
-  known: Set<number>;
-  amount: number | null;
-}
-
-/** نوع الفترة بالنسبة إلى اليوم: اليوم، أمس، غداً… */
-function relativeKinds(readings: readonly PeriodReading[], today: string): Set<string> {
-  const kinds = new Set<string>();
-  const todayNumber = localDateDayNumber(today) ?? 0;
-  for (const reading of readings) {
-    kinds.add(reading.period.kind);
-    if (reading.period.kind !== "day" || reading.period.from === null) continue;
-    const day = (localDateDayNumber(reading.period.from) ?? todayNumber) - todayNumber;
-    if (day === 0) kinds.add("today");
-    else if (day === -1) kinds.add("yesterday");
-    else if (day === 1) kinds.add("tomorrow");
-  }
-  return kinds;
-}
-
-/** فهرس الكلمة التي يبدأ عندها الرقم في قائمة الكلمات. */
-function wordIndexOf(text: string, mention: { start: number }): number {
-  const { text: cleaned, origins } = normalizeArabic(text);
-  const cleanedIndex = origins.indexOf(mention.start);
-  if (cleanedIndex < 0) return -1;
-  return cleaned
-    .slice(0, cleanedIndex)
-    .split(/\s+/)
-    .filter(part => /^[\p{Script=Arabic}\d]/u.test(part)).length;
-}
-
-function buildParts(text: string, words: readonly string[], names: AskNamesResponse, today: string): Parts {
-  const people = findNames(
-    words,
-    names.people.map(person => person.name),
-  );
-  const products = findNames(
-    words,
-    names.products.map(product => product.name),
-  );
-  const components = findNames(words, names.components);
-  const category = findCategory(words);
-  const amounts = readAmounts(text, { products: names.products.map(product => product.name) });
-  const percent = amounts.find(mention => mention.kind === "percent");
-  const afterBa = amounts.find(
-    mention => mention.afterBa && (mention.kind === "amount" || mention.kind === "unit_price"),
-  );
-  const orderNumber = amounts.find(mention => mention.kind === "order_number");
-  const known = new Set([...hitIndexes(people), ...hitIndexes(products), ...hitIndexes(components)]);
-  const readings = readPeriods(text, today);
-  const filter: AskFilter = {};
-  const params: AskReportParams = {};
-  if (has(words, MONEY.account)) filter.box = "account";
-  else if (has(words, MONEY.cash)) filter.box = "cash";
-  if (category) {
-    filter.category = category.category;
-    known.add(category.index);
-  }
-  if (people[0]) {
-    filter.personName = people[0].name;
-    params.personName = people[0].name;
-  }
-  const product = products[0]
-    ? names.products.find(candidate => candidate.name === products[0]?.name)
-    : undefined;
-  if (product) params.productId = product.id;
-  if (components[0]) params.componentName = components[0].name;
-  if (percent?.value !== null && percent?.value !== undefined) params.markupCenti = percent.value;
-  if (afterBa?.fils !== null && afterBa?.fils !== undefined) params.newPriceFils = afterBa.fils;
-  if (orderNumber?.value !== null && orderNumber?.value !== undefined) {
-    filter.orderNumber = orderNumber.value;
-    params.orderNumber = orderNumber.value;
-  }
-  const quantity = amounts.find(mention => mention.kind === "quantity");
-  if (quantity?.value !== null && quantity?.value !== undefined) params.quantityMilli = quantity.value;
-  const facts: TextFacts = {
-    words,
-    category: category?.category ?? null,
-    categoryIndex: category?.index ?? null,
-    persons: [...hitIndexes(people)],
-    products: [...hitIndexes(products)],
-    components: [...hitIndexes(components)],
-    percentIndex: percent ? wordIndexOf(text, percent) : null,
-    notPaidIndex: words.findIndex(
-      (word, index) =>
-        (word === "ما" || word === "وما" || word === "لسا") && inGroup(MONEY.paid, words[index + 1] ?? ""),
-    ),
-    amountAfterBaIndex: afterBa ? wordIndexOf(text, afterBa) : null,
-    orderNumberIndex: orderNumber ? wordIndexOf(text, orderNumber) : null,
-    periodKinds: relativeKinds(readings, today),
-  };
-  const money = amounts.find(
-    mention => (mention.kind === "amount" || mention.kind === "unit_price") && mention.fils !== null,
-  );
-  return { facts, readings, filter, params, known, amount: money?.fils ?? null };
 }
 
 /* ---------- المسارات ---------- */
@@ -213,8 +106,11 @@ function vagueAmountChoice(words: readonly string[]): AskUnderstanding["choice"]
   ]);
 }
 
-function questionPath(text: string, words: readonly string[], parts: Parts, today: string): AskUnderstanding {
-  const hits = matchQuestions(QUESTION_RULES, parts.facts);
+function questionPath(
+  words: readonly string[],
+  parts: Parts,
+  hits: readonly QuestionHit[],
+): AskUnderstanding {
   const matched = hits.flatMap(hit => hit.matched).filter(index => index >= 0);
   const unread = unreadWords(words, parts.known, matched);
   const base = emptyUnderstanding("question");
@@ -279,7 +175,47 @@ function editPath(words: readonly string[], openDraft: AskOperationDraft, parts:
   return { ...emptyUnderstanding("edit"), operations: [draft] };
 }
 
-/* ---------- الباب ---------- */
+/* ---------- الاستشارة والتسجيل ---------- */
+
+/** «كيف أزيد ربحي» استشارة بموضوعها؛ و«كيف ماشي الربح» سؤال أرقام. */
+function howTopic(words: readonly string[]): boolean {
+  const howQuestion = words.some(word => inGroup(Q.what, word) && inGroup(HOW_WORDS, word));
+  return has(words, Q.what) && howQuestion && ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
+}
+
+/** استشارة: كلمة استشارة، أو «كيف» مع موضوعها، أو سؤال بموضوعها بلا قاعدة سؤال تطابقه. */
+function advicePath(
+  words: readonly string[],
+  question: boolean,
+  hits: readonly QuestionHit[],
+  parts: Parts,
+): AskUnderstanding | null {
+  const topicWords = ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
+  const byQuestionForm =
+    question && topicWords && !has(words, Q.howMuch) && !has(words, Q.why) && hits.length === 0;
+  if (!anyIn(INTENT_WORDS.advice, words) && !howTopic(words) && !byQuestionForm) return null;
+  return {
+    ...emptyUnderstanding("advice"),
+    topic: adviceTopic(words),
+    params: parts.params,
+    period: parts.readings[0]?.period ?? null,
+    unread: unreadWords(words, parts.known, []),
+  };
+}
+
+/** سؤال أم تسجيل: صيغة سؤال ← سؤال؛ فعل ومبلغ بلا صيغة سؤال ← تسجيل. */
+function recordPath(
+  text: string,
+  words: readonly string[],
+  question: boolean,
+  names: AskNamesResponse,
+): boolean {
+  if (!looksLikeRecord(words) || question || !hasAmountToRecord(text, names, words)) return false;
+  const pastVerb = recordVerbIn(words);
+  const questionish =
+    [Q.moreLess, Q.what, Q.who, Q.where, Q.why].some(group => has(words, group)) && !pastVerb;
+  return pastVerb || !questionish;
+}
 
 /** يفهم رسالة واحدة. بلا شبكة ولا ذكاء؛ وإن لم يتأكد سأل. */
 export function understandMessage(input: UnderstandInput): AskUnderstanding {
@@ -299,9 +235,8 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
       confident: openDraft !== null,
     };
   }
-  const parts = buildParts(text, words, names, today);
-  const recordVerb = looksLikeRecord(words);
-  if (openDraft && isEdit(words, true, recordVerb)) return editPath(words, openDraft, parts);
+  const parts = readParts(text, words, names, today);
+  if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (lastAnswer && isFollowup(words, true)) return followupPath(words, parts, lastAnswer);
   if (isTerm(words)) return emptyUnderstanding("term");
@@ -313,37 +248,12 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
       ),
       special,
     };
-  // «كيف أزيد ربحي» استشارة بموضوعها؛ و«كيف ماشي الربح» سؤال أرقام.
-  const howTopic =
-    has(words, Q.what) &&
-    words.some(word => inGroup(Q.what, word) && inGroup(HOW_WORDS, word)) &&
-    ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
-  const advice =
-    anyIn(INTENT_WORDS.advice, words) ||
-    howTopic ||
-    (question &&
-      ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set)) &&
-      !has(words, Q.howMuch) &&
-      !has(words, Q.why));
+  const hits = matchQuestions(QUESTION_RULES, parts.facts);
+  const advice = advicePath(words, question, hits, parts);
   // استشارة بصيغة سؤال ولو فيها رقم («أوظف أحداً بـ250؟»): الرقم مدخل الاستشارة لا عملية.
-  if (advice && (question || !hasAmountToRecord(text, names))) {
-    return {
-      ...emptyUnderstanding("advice"),
-      topic: adviceTopic(words),
-      params: parts.params,
-      period: parts.readings[0]?.period ?? null,
-      unread: unreadWords(words, parts.known, []),
-    };
-  }
-  const pastVerb = words.some(word => isRecordVerb(word));
-  const questionish =
-    has(words, Q.moreLess) ||
-    has(words, Q.what) ||
-    has(words, Q.who) ||
-    has(words, Q.where) ||
-    has(words, Q.why);
-  if (recordVerb && !question && hasAmountToRecord(text, names) && (pastVerb || !questionish)) {
-    const outcome = recordOutcome(text, words, today, names);
+  if (advice && (question || !hasAmountToRecord(text, names, words))) return advice;
+  if (recordPath(text, words, question, names)) {
+    const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
     return {
       ...emptyUnderstanding("record"),
       ...outcome,
@@ -351,12 +261,8 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
     };
   }
   if (anyIn(INTENT_WORDS.outsideTaste, words)) return emptyUnderstanding("outside");
-  const understood = questionPath(text, words, parts, today);
+  const understood = questionPath(words, parts, hits);
   if (understood.questionIds.length > 0 || question) return understood;
   if (words.every(word => !isKnownWord(word))) return emptyUnderstanding("outside");
   return { ...emptyUnderstanding("unknown"), confident: false, unread: unreadWords(words, parts.known, []) };
 }
-
-/** أدوات فحص مؤقتة. */
-export const wordsOfForDebug = wordsOf;
-export const buildPartsForDebug = buildParts;

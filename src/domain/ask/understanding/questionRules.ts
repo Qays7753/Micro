@@ -20,6 +20,8 @@ function union(...sets: ReadonlySet<string>[]): ReadonlySet<string> {
 }
 
 const BOXES = union(MONEY.cash, MONEY.account);
+/** «وين راحو المصاري»: المصاري ذهبت. */
+const GONE = cleanedGroup("راحو|راحوا|راحت|راح|ذهب|ذاهب|روحو|يروح");
 const ANY_SPENT = union(MONEY.spent, MONEY.paid);
 const ANY_SOLD = union(MONEY.sold, TOPIC.sells);
 const AMOUNT_WORD = union(Q.howMuch, MONEY.money);
@@ -40,8 +42,10 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 3, all: [TOPIC.remained, MONEY.paid] },
   { id: 4, all: [MONEY.received, union(MONEY.spent, Q.upDown)] },
   { id: 5, all: [Q.why, TOPIC.profit, MONEY.balance] },
-  { id: 6, all: [Q.where, union(TOPIC.categories, MONEY.money, cleanedGroup("راحوا|راح|ذهب"))] },
+  { id: 6, all: [Q.where, union(TOPIC.categories, MONEY.money, GONE)] },
   { id: 7, all: [OPS.prepayment] },
+  // «عرابين لطلبات لسا ما سلمتها»: الدفعات لطلبات لم تُسلَّم.
+  { id: 7, all: [OPS.prepayment, union(cleanedGroup("__not_delivered__"), OPS.order)] },
   {
     id: 2,
     all: [BOXES],
@@ -69,7 +73,11 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 24, all: [TOPIC.byDay, ANY_SOLD, Q.moreLess] },
   { id: 86, all: [TOPIC.average, ANY_SOLD, TOPIC.byDay] },
   { id: 25, all: [TOPIC.average, INVOICE] },
-  { id: 26, all: [OPS.order, TOPIC.delivered], none: [TOPIC.cancelled, TOPIC.late, TOPIC.upcoming] },
+  {
+    id: 26,
+    all: [OPS.order, TOPIC.delivered],
+    none: [TOPIC.cancelled, TOPIC.late, TOPIC.upcoming, cleanedGroup("__not_delivered__")],
+  },
   { id: 27, all: [TOPIC.returned, Q.howMuch] },
   { id: 28, all: [Q.moreLess, OPS.order] },
   { id: 57, all: [OPS.order, union(TOPIC.upcoming, TOMORROW_WORDS), TOPIC.value] },
@@ -120,7 +128,11 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 34, all: [TOPIC.delivery, union(MONEY.spent, TOPIC.cost, Q.howMuch)] },
   { id: 37, all: [TOPIC.ads, union(TOPIC.result, ANY_SOLD)] },
   { id: 36, all: [union(TOPIC.fromMyPocket, OPS.deposit), MONEY.personal] },
-  { id: 77, all: [OPS.deposit, union(MONEY.personal, Q.howMuch)], none: [OPS.customer] },
+  {
+    id: 77,
+    all: [union(OPS.deposit, TOPIC.fromMyPocket), union(MONEY.personal, Q.howMuch)],
+    none: [OPS.customer],
+  },
   { id: 33, all: [ANY_SPENT, cleanedGroup("__category__")] },
   {
     id: 29,
@@ -140,6 +152,8 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   /* المستحقات لِ */
   { id: 44, all: [TOPIC.writtenOff, DIENS] },
   { id: 42, all: [TOPIC.remained, cleanedGroup("__person__")] },
+  // «قديش ضايل على رنا»: المتبقي على شخص مسمّى، لا المستحق عليّ.
+  { id: 42, all: [TOPIC.remained, cleanedGroup("__person__"), TOPIC.iOwe] },
   { id: 40, all: [Q.who, TOPIC.collectFirst] },
   { id: 41, all: [Q.who, TOPIC.overdue] },
   { id: 39, all: [Q.who, union(TOPIC.dueToMe, TOPIC.notPaidYet)], none: [TOPIC.collectFirst, TOPIC.overdue] },
@@ -177,9 +191,9 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 87, all: [MONEY.sold, cleanedGroup("__product__")] },
 
   /* الزبائن والمورد */
-  { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)] },
+  { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)], none: [OPS.customer] },
   { id: 88, all: [Q.what, MONEY.bought, cleanedGroup("__person__")] },
-  { id: 71, all: [union(Q.who, OPS.customer), MONEY.paid, Q.moreLess] },
+  { id: 71, all: [union(Q.who, OPS.customer), MONEY.paid, Q.moreLess], none: [TOPIC.supplierTopic] },
   { id: 72, all: [OPS.customer, TOPIC.stoppedBuying] },
   { id: 73, all: [OPS.customer, union(TOPIC.repeated, Q.howMuch)] },
   { id: 89, all: [OPS.customer, TOPIC.newCustomers] },

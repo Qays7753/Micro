@@ -95,10 +95,11 @@ function quantityAfter(context: AmountContext, n: Neighbors): boolean {
   return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next);
 }
 
-/** «ب 5»: مبلغ؛ و«كل وحدة بـ3» أو بعد كمية: سعر وحدة. */
+/** «ب 5»: مبلغ؛ و«كل وحدة بـ3» سعر وحدة؛ وبعد كمية بلا «دينار» («100 علبة ب 2.5») سعر وحدة. */
 function kindAfterBa(n: Neighbors, previous: NumberKind | null): NumberKind {
   const unitBefore = n.prev2 !== null && inSet(UNIT_PRICE_WORDS, n.prev2);
-  return unitBefore ? "unit_price" : "amount";
+  const bareAfterQuantity = previous === "quantity" && (n.next === null || currencyOf(n.next) === null);
+  return unitBefore || bareAfterQuantity ? "unit_price" : "amount";
 }
 
 /** نوع الرقم من كلماته المجاورة؛ والافتراضي مبلغ. */
