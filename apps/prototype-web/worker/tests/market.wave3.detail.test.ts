@@ -390,7 +390,20 @@ describe("الموجة 3 — التواصل (MK-15/MK-17)", () => {
       channel: "whatsapp",
       qty: 5,
     });
-    expect(String(((await qtyFew.json()) as Record<string, unknown>).message)).toContain("تقريباً 5 كراتين");
+    /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ8): النص المعتمد بالفصحى —
+     * الاختبار بالنص الكامل بعد تعبئة القيم (قرار المالك يلغي استثناء
+     * لهجة الكلام). */
+    const listingRow = await (
+      await rawDb(worker)
+    )
+      .prepare("SELECT listing_no FROM mk_listing WHERE id = 'lst_a'")
+      .first<{ listing_no: number }>();
+    const readyMessage = `مرحباً، اطلعت على إعلانك "كراتين شحن مضلعة 40×30 سم" (الإعلان ${Number(listingRow!.listing_no)}) في سوق Micro، وأرغب في الاستفسار عنه. http://mf.local/market/listing/lst_a`;
+    expect(String(body.message)).toBe(readyMessage);
+    expect(String(body.message)).not.toMatch(/شفت|حابب|بدي|هاد /);
+    expect(String(((await qtyFew.json()) as Record<string, unknown>).message)).toBe(
+      `${readyMessage} الكمية المطلوبة تقريباً 5 كراتين.`,
+    );
     const qtyMany = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_a/contact", {
       channel: "call",
       qty: 20,
