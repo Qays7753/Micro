@@ -1,0 +1,86 @@
+{
+ "id": "DOC-074",
+ "title": "أمر المالك 31/12/2026: «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» — ش1 إلى ش4 على feat/number-explanations — PR واحد بلا دمج وبلا ترحيل",
+ "type": "FEATURE",
+ "priority": "P1",
+ "stage": "number-explanations-20261231",
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "owner": "Qays7753 (owner order 31/12/2026) / ZAI (sole implementer under the order)",
+ "status": "IN_PROGRESS",
+ "summary": "ش1: دالة نقية في src/domain/manage/figures تحسب سبب تغيّر صافي الربح بين الفترة الحالية والسابقة (ثلاث جمل: النتيجة، السبب الأكبر من المبيعات/المرتجعات والخصومات/المصاريف، والعامل المعاكس) ويخرج حقل profitExplanation من الخادم بمفتاح كل جملة ومعاملاتها أو null؛ ش2: قسم «سبب تغيّر الربح» في قائمة الدخل بعد سطر صافي الربح مع سطر «المقارنة بأول N …» بلا حساب في الواجهة؛ ش3: تطبيق 426 نصاً معتمداً حرفياً من جدول النصوص في المالية والطلبات والخصوصية والحساب والإعدادات والأدوات ورسائل النظام؛ ش4: نص تنبيه واحد لمن فقد حساب Google في الإعدادات وصفحة الحساب والخصوصية.",
+ "root_cause": "قائمة الدخل تعرض أرقام الفترة بلا سبب لتغيّر الربح؛ ونصوص كثيرة عامية أو غير مهنية؛ ولا نص يقول إن فقدان حساب Google يفقد البيانات.",
+ "source": {
+  "report": "docs/system/orders/number-explanations-2026-12-31.md",
+  "discovered_at_sha": "ff65a3ba",
+  "evidence": [
+   "docs/system/orders/number-explanations-2026-12-31.md",
+   "docs/system/orders/app-texts-finance-account-2026-12-31.md"
+  ]
+ },
+ "acceptance": [
+  "ش1: اختبار لكل سطر في جدول الجملة الأولى، ولكل عامل في الاتجاهين، وللتعادل، ولكل سبب null؛ ومجموع آثار العوامل = تغيّر الربح في مئة حالة مولّدة ببذرة ثابتة؛ وحالة المشروع الحقيقي (50 صار 38): «انخفض صافي الربح 12»، «السبب الأكبر: ارتفاع المصاريف 17، وأبرزها: مواد وتغليف»، «في المقابل، ارتفعت المبيعات 5».",
+  "ش2: اختبار DOM لكل سطر؛ null بلا قسم ولا عنوان ولا مكان؛ استجابة قديمة بلا الحقل لا تكسر الصفحة؛ تبديل الفترة لا يُبقي شرح الفترة السابقة أثناء التحميل؛ «منذ البداية» بلا قسم؛ المبالغ المخفية «•••».",
+  "ش3: سكربت فحص مؤقت يقرأ الملف ويثبت أن كل «معتمد» موجود وأن «الحالي» لم يبق في أماكنه المذكورة إلا في التعليقات؛ الاختبارات التي تثبّت نصاً قديماً تُحدَّث ولا تُحذف.",
+  "ش4: النص في الأماكن الثلاثة (Settings قرب زر النسخة، صفحة الحساب قرب جلسات الأجهزة مع رابط، Privacy قسم الدخول بحساب Google) والرابط يصل إلى الزر ولا وعد بالاستعادة.",
+  "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush؛ PR واحد إلى main وCI أخضر على آخر commit."
+ ],
+ "areas": [
+  "src/domain/manage/figures/profitExplanation.ts",
+  "src/domain/manage/figures/index.ts",
+  "apps/prototype-web/worker/application/manage/readModel.ts",
+  "apps/prototype-web/worker/tests/manage.numberExplanation.unit.test.ts",
+  "apps/prototype-web/worker/tests/manage.numberExplanation.test.ts",
+  "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+  "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+  "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+  "apps/prototype-web/client/src/application/manage/presentation/display.ts",
+  "apps/prototype-web/client/src/pages/manage/IncomePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/IncomePage.dom.test.tsx",
+  "docs/system/reports/number-explanations.md"
+ ],
+ "contracts": [
+  "docs/system/orders/number-explanations-2026-12-31.md",
+  "docs/manage-v2/micro-manage-spec-final.md"
+ ],
+ "evidence": [
+  "docs/system/orders/number-explanations-2026-12-31.md",
+  "docs/system/reports/number-explanations.md"
+ ],
+ "dependencies": [],
+ "related_items": [
+  "DOC-072",
+  "DOC-071"
+ ],
+ "owner_decision": "",
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "updated_at": "2026-12-31",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 31/12/2026: حجز البند DOC-074 والعمل WS-272 على الفرع feat/number-explanations الموجود (ff65a3ba على main d699b5a1)؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى؛ مطالبات WS-269/WS-270 (PRs #499/#500) سُوّيت إلى VERIFIED أولاً فلا تداخل مع مساحات نشطة."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4."
+  }
+ ],
+ "tests_required": [
+  "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck (قاعدة الأمر 2)",
+  "اختبارات البند فقط محلياً — الفيصل CI على آخر commit"
+ ],
+ "layers": [
+  "domain",
+  "worker",
+  "client",
+  "documentation",
+  "operations-control"
+ ],
+ "migration_baseline": false,
+ "next_action": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push."
+}

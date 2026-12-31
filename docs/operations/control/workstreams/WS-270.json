@@ -1,7 +1,7 @@
 {
  "id": "WS-270",
  "title": "أمر المالك 30/12/2026 — «تذكير الدين وملخص الطلب على واتساب» (و1 إلى و3) على feat/whatsapp-share",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "items": [
   "DOC-072"
  ],
@@ -40,8 +40,8 @@
  "agent": "ZAI — whatsapp-share agent (sole implementer under the owner's order 30/12/2026)",
  "pr": 500,
  "started_at": "2026-12-30",
- "updated_at": "2026-12-30",
- "next_action": "مراجعة المالك للـPR #500 ثم الدمج؛ VERIFIED بعد اخضرار main فقط.",
+ "updated_at": "2026-12-31",
+ "next_action": "منجز — PR #500 دُمج (d699b5a1) وثُبت على main.",
  "notes": [
   "الفرع feat/whatsapp-share وفيه ملف الأمر؛ دُمج فيه آخر origin/main (200842fb) بmerge قبل البدء.",
   "الأرقام DOC-071 وWS-269 محجوزة لفروع أخرى (نص الأمر).",
@@ -66,14 +66,26 @@
    "changed_at": "2026-12-30",
    "actor": "zai-agent",
    "reason": "البنود و1–و3 منفّذة والإغلاق كامل وPR #500 مفتوح إلى main — لا دمج من الوكيل؛ VERIFIED بعد الدمج واخضرار main فقط."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent (reconciliation under order 31/12/2026 number-explanations)",
+   "reason": "PR #500 دُمج في main عند d699b5a1 والحالة بقيت IN_REVIEW (الدمج تم بلا تحديث حالة) — تسوية بالانتقال القانوني."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2026-12-31",
+   "actor": "verify:main-ci",
+   "reason": "تشغيل checks على main أخضر على d699b5a1 (run 52858176565 — كل وظائفه الست success) وcommit دمج PR #500 (d699b5a1) قابل للوصول من origin/main — التحقق على main موثق بمرجع الدمج والفحص."
   }
  ],
  "migration_baseline": false,
- "merge_sha": "",
- "verified_on_main_sha": "",
+ "merge_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+ "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
  "evidence": [
-  "docs/system/orders/whatsapp-share-2026-12-30.md",
-  "PR #500 (feat/whatsapp-share ← main) مفتوح 30/12/2026 — و1 db6f934a وو2 06d9e31e وو3 023b9840 والإغلاق d7153731 و8454b6ce.",
-  "التقرير docs/system/reports/whatsapp-share.md — لكل بند ما تغيّر واسم اختباره ونص الرسالتين وحلوله الموثقة وفحوص الإغلاق."
+  "https://github.com/Qays7753/Micro/pull/500",
+  "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+  "https://github.com/Qays7753/Micro/actions/runs/52858176565 (CI أخضر على main عند d699b5a1 — checks/static/app-tests-1..3 كلها success؛ SHA يشمل commit دمج PR #500)"
  ]
 }

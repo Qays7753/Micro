@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/whatsapp-share-2026-12-30.md بالترتيب و1←و2←و3: ورقة رسالة واحدة مشتركة (حقل نص قابل للتعديل لهذه المرة، «افتح واتساب» رابط wa.me حقيقي، «مشاركة أخرى» عبر navigator.share حيث يُدعم، «انسخ النص» بحالة role=status، الأزرار معطّلة للنص الفارغ، والمبالغ المخفية تُظهر إشعاراً وزر «اعرض الرسالة» ولا تُرسل «•••» أبداً)؛ وزر «ذكّره» على الدين «لك» ذي المتبقي الأكبر من صفر برسالة تذكير من نص الخادم؛ وإجراء «شارك الملخص» في قائمة ⋯ لكل طلب غير ملغى بنص سطر سطر من حقول مسموحة وحدها، مع حقل قراءة واحد جديد في تفاصيل الطلب (الباقي بالفلس وبالنص من وحدة القراءة المالية القائمة).",
   "root_cause": "لا طريق لصاحب المشروع ليذكّر زبوناً بدين أو يرسل له ملخص طلبه: لا نص جاهز ولا زر مشاركة في تفاصيل الدين ولا في تفاصيل الطلب.",
   "source": {
@@ -53,17 +53,18 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "evidence": [
-    "docs/system/orders/whatsapp-share-2026-12-30.md",
-    "docs/system/reports/whatsapp-share.md"
+    "https://github.com/Qays7753/Micro/pull/500",
+    "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+    "https://github.com/Qays7753/Micro/actions/runs/52858176565 (CI أخضر على main عند d699b5a1)"
   ],
   "dependencies": [],
   "related_items": [
     "DOC-067"
   ],
   "owner_decision": "",
-  "merge_sha": "",
-  "verified_on_main_sha": "",
-  "updated_at": "2026-12-30",
+  "merge_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+  "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+  "updated_at": "2026-12-31",
   "status_history": [
     {
       "status": "CLAIMED",
@@ -82,6 +83,18 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتملت البنود الثلاثة بالفحوص والاختبارات المكتوبة قبل التغيير، وPR #500 واحد إلى main بانتظار المراجعة — بلا دمج وبلا ترحيل."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent (reconciliation under order 31/12/2026 number-explanations)",
+      "reason": "PR #500 دُمج في main عند d699b5a1 والحالة بقيت IN_REVIEW — تسوية بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على d699b5a1 (run 52858176565) وcommit الدمج قابل للوصول من origin/main."
     }
   ],
   "tests_required": [
@@ -96,5 +109,5 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR #500 ودمجه — لا دمج من الوكيل."
+  "next_action": "منجز — PR #500 دُمج (d699b5a1) وثُبت على main."
 }

@@ -1,0 +1,61 @@
+{
+ "id": "WS-272",
+ "title": "أمر المالك 31/12/2026 — «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» (ش1–ش4) على feat/number-explanations",
+ "status": "IN_PROGRESS",
+ "items": [
+  "DOC-074"
+ ],
+ "branch": "feat/number-explanations",
+ "base_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+ "areas": [
+  "src/domain/manage/figures/profitExplanation.ts",
+  "src/domain/manage/figures/index.ts",
+  "apps/prototype-web/worker/application/manage/readModel.ts",
+  "apps/prototype-web/worker/tests/manage.numberExplanation.unit.test.ts",
+  "apps/prototype-web/worker/tests/manage.numberExplanation.test.ts",
+  "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+  "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+  "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+  "apps/prototype-web/client/src/application/manage/presentation/display.ts",
+  "apps/prototype-web/client/src/pages/manage/IncomePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/IncomePage.dom.test.tsx",
+  "docs/system/reports/number-explanations.md"
+ ],
+ "contracts": [
+  "docs/system/orders/number-explanations-2026-12-31.md",
+  "docs/manage-v2/micro-manage-spec-final.md"
+ ],
+ "agent": "ZAI — number-explanations agent (sole implementer under the owner's order 31/12/2026)",
+ "pr": null,
+ "started_at": "2026-12-31",
+ "updated_at": "2026-12-31",
+ "next_action": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push.",
+ "notes": [
+  "الفرع feat/number-explanations موجود وفيه الأمر، وHEAD عند ff65a3ba (على main d699b5a1).",
+  "بند المتابعة DOC-074/WS-272؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى (نص الأمر).",
+  "وكيل آخر يعمل الآن على نصوص السوق والتوصيل ولوحة الإدارة — هذا الأمر لا يمسها؛ وفي OwnerNotifications.tsx وnavigation.ts وMicroRouter.tsx وprofile/strings تُعدَّل صفوف هذا الأمر وحدها.",
+  "المساحات: الملفات المؤكدة الآن؛ تُوسَّع بتاريخ عند الإغلاق بالملفات التي تُلمس فعلاً (ش3 نصوص 426).",
+  "لا ترحيل ولا دمج ولا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 31/12/2026: حجز البند DOC-074 والعمل WS-272 على الفرع feat/number-explanations الموجود (ff65a3ba على main d699b5a1)؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى؛ مطالبات WS-269/WS-270 (PRs #499/#500) سُوّيت إلى VERIFIED أولاً فلا تداخل مع مساحات نشطة."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4."
+  }
+ ],
+ "migration_baseline": false,
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "evidence": [
+  "docs/system/orders/number-explanations-2026-12-31.md",
+  "docs/system/reports/number-explanations.md"
+ ]
+}
