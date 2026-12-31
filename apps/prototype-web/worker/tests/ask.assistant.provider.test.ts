@@ -47,8 +47,8 @@ import {
   buildModelRequest,
   classifyProviderError,
   readModelResponse,
+  ASK_FALLBACK_KINDS,
   runModel,
-  runModelWithFallback,
   stripJsonFence,
 } from "../application/ask/assistant/provider.ts";
 import { ASK_QUESTIONS } from "../../../../src/domain/ask/questions.js";
@@ -453,59 +453,10 @@ describe("ذ4: النداء والمهلة والحصة والاحتياطي", (
     });
   });
 
-  it("النموذج الاحتياطي عند خطأ المزوّد فقط: لا يُستدعى عند النجاح ولا عند الحصة ولا عند فشل الفحص", async () => {
-    const ok = runBinding([
-      { result: { response: '{"kind":"outside"}' } },
-      { result: { response: '{"kind":"outside"}' } },
-    ]);
-    const first = await runModelWithFallback(ok, {
-      task: "understand",
-      model: GRANITE,
-      fallbackModel: GLM,
-      messages: MESSAGES,
-      schema: UNDERSTAND_SCHEMA,
-    });
-    expect(first.usedFallback).toBe(false);
-    expect(ok.calls.map(call => call.model)).toEqual([GRANITE]);
-
-    const down = runBinding([
-      { throws: new Error("upstream failed") },
-      { result: { response: '{"kind":"outside"}' } },
-    ]);
-    const second = await runModelWithFallback(down, {
-      task: "understand",
-      model: GRANITE,
-      fallbackModel: GLM,
-      messages: MESSAGES,
-      schema: UNDERSTAND_SCHEMA,
-    });
-    expect(second.usedFallback).toBe(true);
-    expect(second.model).toBe(GLM);
-    expect(down.calls.map(call => call.model)).toEqual([GRANITE, GLM]);
-
-    const quota = runBinding([{ throws: new Error("Daily free allocation exceeded") }]);
-    await expect(
-      runModelWithFallback(quota, {
-        task: "understand",
-        model: GRANITE,
-        fallbackModel: GLM,
-        messages: MESSAGES,
-        schema: UNDERSTAND_SCHEMA,
-      }),
-    ).rejects.toMatchObject({ kind: "quota" });
-    expect(quota.calls).toHaveLength(1);
-
-    const jsonMode = runBinding([{ throws: new Error("JSON Mode couldn't be met") }]);
-    await expect(
-      runModelWithFallback(jsonMode, {
-        task: "understand",
-        model: GRANITE,
-        fallbackModel: GLM,
-        messages: MESSAGES,
-        schema: UNDERSTAND_SCHEMA,
-      }),
-    ).rejects.toMatchObject({ kind: "json_mode" });
-    expect(jsonMode.calls).toHaveLength(1);
+  it("الاحتياطي عند خطأ المزوّد فقط: الحصة وفشل الفحص ليسا منها", () => {
+    expect([...ASK_FALLBACK_KINDS].sort()).toEqual(["empty", "failed", "invalid", "timeout", "truncated"]);
+    expect(ASK_FALLBACK_KINDS.has("quota")).toBe(false);
+    expect(ASK_FALLBACK_KINDS.has("json_mode")).toBe(false);
   });
 });
 

@@ -67,11 +67,18 @@ export function createNameTokenizer(registeredNames: readonly string[]): NameTok
   const tokenOfName = new Map(names.map((name, index) => [name, `شخص ${index + 1}`] as const));
   const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern =
-    names.length === 0 ? null : new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(escape).join("|")})(?![\\p{L}\\p{N}])`, "gu");
+    names.length === 0
+      ? null
+      : new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(escape).join("|")})(?![\\p{L}\\p{N}])`, "gu");
   return {
     names,
-    clean: (text: string) => (pattern === null ? text : text.replace(pattern, match => tokenOfName.get(match) ?? match)),
-    restore: (text: string) => text.replace(/شخص (\d{1,3})(?![\p{L}\p{N}])/gu, (match, index: string) => names[Number(index) - 1] ?? match),
+    clean: (text: string) =>
+      pattern === null ? text : text.replace(pattern, match => tokenOfName.get(match) ?? match),
+    restore: (text: string) =>
+      text.replace(
+        /شخص (\d{1,3})(?![\p{L}\p{N}])/gu,
+        (match, index: string) => names[Number(index) - 1] ?? match,
+      ),
     tokenOf: (name: string) => tokenOfName.get(name.trim()),
   };
 }

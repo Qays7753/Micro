@@ -22,10 +22,13 @@ export type AskProviderFailure =
 
 export class AskProviderError extends Error {
   readonly kind: AskProviderFailure;
-  constructor(kind: AskProviderFailure) {
+  /** نص الخطأ الأصلي من المزوّد — للتشخيص في الاختبار فقط، ولا يُسجَّل ولا يُعرض. */
+  readonly detail: string | null;
+  constructor(kind: AskProviderFailure, detail: string | null = null) {
     super(`ask_provider_${kind}`);
     this.name = "AskProviderError";
     this.kind = kind;
+    this.detail = detail;
   }
 }
 
@@ -82,11 +85,11 @@ export function buildModelRequest(
 export function classifyProviderError(error: unknown): AskProviderError {
   const text =
     typeof error === "string" ? error : error instanceof Error ? error.message : JSON.stringify(error ?? "");
-  if (/json mode couldn't be met/i.test(text)) return new AskProviderError("json_mode");
+  if (/json mode couldn't be met/i.test(text)) return new AskProviderError("json_mode", text.slice(0, 200));
   if (/quota|allocation|exceed|rate.?limit|\b429\b|32683|32682|capacity/i.test(text)) {
-    return new AskProviderError("quota");
+    return new AskProviderError("quota", text.slice(0, 200));
   }
-  return new AskProviderError("failed");
+  return new AskProviderError("failed", text.slice(0, 200));
 }
 
 /** نزع سياج ```json … ``` إن كان النص داخل سياج. */
@@ -195,19 +198,21 @@ export async function runModel(
   };
   const inputs = buildModelRequest(spec.shape, request.messages, request.schema, limits);
   try {
-    if (typeof (binding as { run?: unknown }).run === "function") {
-      const result = await withTimeout(limits.timeoutMs, () =>
-        (binding as { run(model: string, inputs: Record<string, unknown>): Promise<unknown> }).run(
-          request.model,
-          inputs,
-        ),
-      );
+    /* ربط الاختبار (Fetcher من الحامل) يملك `fetch` وربما `run` أيضاً، فيفحص
+     * `fetch` أولاً؛ وربط الإنتاج يملك `run` وحده. */
+    const fetcher = (binding as { fetch?: unknown }).fetch;
+    if (typeof fetcher !== "function") {
+      const runner = (binding as { run(model: string, inputs: Record<string, unknown>): Promise<unknown> })
+        .run;
+      if (typeof runner !== "function") throw new AskProviderError("failed", "no_ai_binding_method");
+      const result = await withTimeout(limits.timeoutMs, () => runner.call(binding, request.model, inputs));
       return readModelResponse(result, limits);
     }
     /* شكل الاختبار: نفس اسم الربط، وجسم الطلب نفسه، والجواب نتيجة خام أو
      * { success: false, errors: [{ message }] } كما في REST. */
     const response = await withTimeout(limits.timeoutMs, () =>
-      (binding as { fetch(input: Request): Promise<Response> }).fetch(
+      (fetcher as (input: Request) => Promise<Response>).call(
+        binding,
         new Request(`https://ai.mock.invalid/run/${encodeURIComponent(request.model)}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -226,37 +231,13 @@ export async function runModel(
   }
 }
 
-/** أنواع خطأ المزوّد التي يُستدعى لها النموذج الاحتياطي — الحصة وفشل الفحص ليسا منها. */
-const FALLBACK_KINDS: ReadonlySet<AskProviderFailure> = new Set([
+/** أنواع خطأ المزوّد التي يُستدعى لها النموذج الاحتياطي — الحصة (`quota`: سقف
+ * الحساب فلا نموذج آخر ينفع) وفشل الفحص (`json_mode`: يعود للمحاولة الثانية)
+ * ليسا منها. */
+export const ASK_FALLBACK_KINDS: ReadonlySet<AskProviderFailure> = new Set([
   "failed",
   "timeout",
   "empty",
   "truncated",
   "invalid",
 ]);
-
-/**
- * النموذج الأساسي، ثم الاحتياطي عند خطأ المزوّد فقط (أمر ذ4). الحصة
- * (`quota`) تعني سقف الحساب فلا نموذج آخر ينفع، و`json_mode` فشل فحص
- * يُعاد للمحاولة الثانية لا للنموذج الاحتياطي.
- */
-export async function runModelWithFallback(
-  binding: AskAiBinding,
-  request: {
-    task: keyof typeof ASK_TIMEOUTS_MS;
-    model: string;
-    fallbackModel: string;
-    messages: AskMessage[];
-    schema: JsonSchema;
-    limits?: Partial<AskProviderLimits>;
-  },
-): Promise<{ outcome: AskProviderOutcome; model: string; usedFallback: boolean }> {
-  try {
-    const outcome = await runModel(binding, { ...request, model: request.model });
-    return { outcome, model: request.model, usedFallback: false };
-  } catch (error) {
-    if (!(error instanceof AskProviderError) || !FALLBACK_KINDS.has(error.kind)) throw error;
-    const outcome = await runModel(binding, { ...request, model: request.fallbackModel });
-    return { outcome, model: request.fallbackModel, usedFallback: true };
-  }
-}

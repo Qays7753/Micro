@@ -10,7 +10,11 @@
 
 /** نص عشري مطبَّع: "9.50" → "9.5"، "١٢" → "12"، "1,500" → "1500"؛ غير الصحيح null. */
 export function normalizeDecimal(value: string): string | null {
-  const unified = value.trim().replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/,/g, "").replace(/[٫،]/g, ".");
+  const unified = value
+    .trim()
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/,/g, "")
+    .replace(/[٫،]/g, ".");
   if (!/^\d+(\.\d+)?$/.test(unified)) return null;
   const [whole, fraction = ""] = unified.split(".");
   const trimmedFraction = fraction.replace(/0+$/, "");
@@ -31,7 +35,9 @@ export function decimalToMilli(value: string): number | null {
 /** كل مبلغ مكتوب في النص (بالدينار كما قاله المستخدم)، أرقاماً مطبَّعة. */
 export function readAmountsInText(text: string): Set<string> {
   const found = new Set<string>();
-  for (const match of text.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).matchAll(/\d+(?:[.,٫]\d+)?/g)) {
+  for (const match of text
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .matchAll(/\d+(?:[.,٫]\d+)?/g)) {
     const normalized = normalizeDecimal(match[0]);
     if (normalized !== null) found.add(normalized);
   }
