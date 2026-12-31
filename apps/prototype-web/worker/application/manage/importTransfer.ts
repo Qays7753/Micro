@@ -50,7 +50,10 @@ import {
   digestOfEnvelopeData,
 } from "./exportDelete.js";
 import { normalizeSavedComponentName } from "../../../../../src/domain/manage/savedComponents.js";
-import { ASK_MEMORY_LINE_MAX_CHARS, ASK_MEMORY_MAX_LINES } from "../../../../../src/domain/ask/conversation.js";
+import {
+  ASK_MEMORY_LINE_MAX_CHARS,
+  ASK_MEMORY_MAX_LINES,
+} from "../../../../../src/domain/ask/conversation.js";
 import {
   checkInv1,
   checkInv2,
@@ -251,7 +254,11 @@ export async function importManageProject(
   // (micro-project-export / version 1) and every other shape: anything else is
   // refused here, before a single row is written.
   const tables =
-    envelope.version === 3 ? MANAGE_DATA_TABLES_V3 : envelope.version === 4 ? MANAGE_DATA_TABLES_V4 : MANAGE_DATA_TABLES;
+    envelope.version === 3
+      ? MANAGE_DATA_TABLES_V3
+      : envelope.version === 4
+        ? MANAGE_DATA_TABLES_V4
+        : MANAGE_DATA_TABLES;
   if (
     envelope.format !== MANAGE_EXPORT_FORMAT ||
     (envelope.version !== MANAGE_EXPORT_VERSION && envelope.version !== 4 && envelope.version !== 3)
