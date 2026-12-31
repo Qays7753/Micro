@@ -47,7 +47,7 @@
  "pr": null,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "أ2 (دالة الأرقام الواحدة answerAskRequests): قراءة واحدة لكل نداء، وكل مقياس محسوب يدوياً ومساوٍ لشاشته بالفلس. (أ1 منتهٍ.)",
+ "next_action": "أ3 (التقارير الـ32): كل تقرير بمعادلات 3-CALCULATIONS §4–5 باختبار للحالة العادية وحالة النقص. (أ1 وأ2 منتهيان.)",
  "notes": [
   "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
   "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
