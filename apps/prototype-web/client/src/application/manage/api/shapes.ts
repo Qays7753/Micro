@@ -36,7 +36,7 @@ export interface ProductDraftResponse {
     name: string;
     unitCostFils: number;
     rowCostFils: number;
-    /* ت1 (تصحيحات مراجعة PR #501): نص تكلفة الواحد من الخادم نفسه —
+    /* ت1 (تصحيحات مراجعة PR 501): نص تكلفة الواحد من الخادم نفسه —
      * المعروض في الصف من جواب الخادم حصراً. */
     unitCostText: string;
     rowCostText: string;

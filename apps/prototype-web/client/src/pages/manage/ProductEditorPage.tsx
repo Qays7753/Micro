@@ -47,7 +47,7 @@ interface ComponentDraft {
   /** م3: الصف مربط بمكوّن محفوظ — العدد نص (الافتراضي «1»). */
   savedComponentId?: string;
   quantityText?: string;
-  /* ت1 (تصحيحات مراجعة PR #501): علامة الاختيار الحديث — صف اختاره
+  /* ت1 (تصحيحات مراجعة PR 501): علامة الاختيار الحديث — صف اختاره
    * المستخدم في هذه الجلسة (حذف ثم اختيار من جديد قبل الحفظ)؛ ترسل مع
    * المسودة والحفظ فيسعّرهما الخادم بسعر المكوّن الحالي. منطقية بلا مبلغ. */
   newlyChosen?: boolean;
@@ -136,11 +136,11 @@ export default function ProductEditorPage() {
    * من قراءة الخادم. */
   const [showPicker, setShowPicker] = useState(false);
   const [savedComponents, setSavedComponents] = useState<SavedComponentItem[] | null>(null);
-  /* ت3 (تصحيحات مراجعة PR #501): فشل تحميل قائمة الاختيار — رسالة مع زر
+  /* ت3 (تصحيحات مراجعة PR 501): فشل تحميل قائمة الاختيار — رسالة مع زر
    * إعادة محاولة، لا قائمة فارغة كاذبة؛ والعدّاد يعيد الطلب عند المحاولة. */
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [pickerAttempt, setPickerAttempt] = useState(0);
-  /* ت4 (تصحيحات مراجعة PR #501): «احفظه في مكوناتي» حين يوجد المكوّن بالاسم
+  /* ت4 (تصحيحات مراجعة PR 501): «احفظه في مكوناتي» حين يوجد المكوّن بالاسم
    * نفسه بسعر مختلف — سؤال قبل الربط بخيارين (فارغ = لا سؤال معلقاً). */
   const [existingChoice, setExistingChoice] = useState<{
     index: number;
@@ -399,7 +399,7 @@ export default function ProductEditorPage() {
 
   /** م3: «احفظه في مكوناتي» على الصف الحر الكامل — ينشئ المكوّن المحفوظ
    * ويربط الصف بعدد 1؛ وإن وُجد الاسم نفسه ربطه بالموجود ولا ينشئ ثانياً.
-   * ت4 (تصحيحات مراجعة PR #501): إن كان سعر الموجود مختلفاً عن سعر الصف
+   * ت4 (تصحيحات مراجعة PR 501): إن كان سعر الموجود مختلفاً عن سعر الصف
    * يُسأل قبل الربط — «استخدم المكوّن المحفوظ» أو «أبقِ الصف كما هو»؛
    * وإن تساوى السعر يُربط مباشرة. الموجود لا يُكتب عليه شيء في الحالتين. */
   async function saveRowAsSavedComponent(index: number) {
