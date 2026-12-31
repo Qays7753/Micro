@@ -1,7 +1,7 @@
 {
   "id": "WS-271",
   "title": "أمر المالك 31/12/2026 — «المكونات المحفوظة» (م1 إلى م4 مع النقل والحذف وترحيل 0059) على feat/saved-components",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-073"
   ],
@@ -53,10 +53,10 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "agent": "ZAI — saved-components agent (sole implementer under the owner's order 31/12/2026)",
-  "pr": null,
+  "pr": 501,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "تنفيذ م1←النقل والحذف←م2←م3←م4 على الفرع (لكل بند اختبار يفشل قبله وينجح بعده ثم typecheck ثم commit وpush) ثم PR واحد إلى main — لا يُدمج قبل تطبيق الترحيل 0059 على الإنتاج ولا دمج من الوكيل.",
+  "next_action": "مراجعة المالك للـPR #501 ثم تطبيق الترحيل 0059 على الإنتاج بيده قبل الدمج؛ VERIFIED بعد اخضرار main فقط.",
   "notes": [
     "الفرع feat/saved-components مبني على رأس main عند 200842fb (الرقمان DOC-071 وDOC-072 محجوزان لفروع أخرى بنص الأمر؛ DOC-072/WS-270 صراحة).",
     "الترحيل 0059 ملف جديد وإضافة محضة — يُكتب ويُختبر محلياً فقط ولا يُطبَّق على الإنتاج من هذا الفرع؛ تطبيقه على الإنتاج بيد المالك وحده قبل دمج الـPR.",
@@ -76,6 +76,12 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "بدء تنفيذ البنود الأربعة مع النقل والحذف على الفرع (ترحيل 0059 ومسارات الخادم ثم الشاشة ثم الاختيار ثم تغيّر السعر)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر «المكونات المحفوظة» بالقبول والإغلاق الكاملين (دمج origin/main عند d699b5a1 بmerge وتسوية WS-269/WS-270 بالانتقال القانوني والمواصفة والTRACKERs والتقرير وإرساءات الأحجام وأسطح الحزمة ثلاثي البيئات والفحوص كلها خضراء) — PR #501 إلى main مفتوح بلا دمج؛ لا يُدمج قبل تطبيق الترحيل 0059 على الإنتاج بيد المالك."
     }
   ],
   "migration_baseline": false,
@@ -83,6 +89,7 @@
   "verified_on_main_sha": "",
   "evidence": [
     "docs/system/orders/saved-components-2026-12-31.md",
-    "docs/system/reports/saved-components.md"
+    "docs/system/reports/saved-components.md",
+    "https://github.com/Qays7753/Micro/pull/501"
   ]
 }
