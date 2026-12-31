@@ -61,7 +61,7 @@ export async function adminMarketCategoryUpdate(
 ): Promise<Response> {
   const body = await readBody(ctx);
   const categoryId = pathIdNumber(ctx, "id");
-  await updateCategory(db(ctx), categoryId, body, nowMs());
+  const change = await updateCategory(db(ctx), categoryId, body, nowMs());
   await audit(
     db(ctx),
     {
@@ -70,7 +70,11 @@ export async function adminMarketCategoryUpdate(
       objectType: "mk_category",
       objectId: String(categoryId),
       result: "success",
-      meta: { route: "/api/admin/market-v2/categories/:id" },
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ5): الحقول التي تغيّرت وحدها قبل/بعد. */
+      meta: {
+        route: "/api/admin/market-v2/categories/:id",
+        ...(Object.keys(change.after).length > 0 ? { before: change.before, after: change.after } : {}),
+      },
     },
     nowMs(),
   );
@@ -107,7 +111,7 @@ export async function adminMarketPropertyUpdate(
 ): Promise<Response> {
   const body = await readBody(ctx);
   const propertyId = pathIdNumber(ctx, "id");
-  await updateCategoryProperty(db(ctx), propertyId, body);
+  const change = await updateCategoryProperty(db(ctx), propertyId, body);
   await audit(
     db(ctx),
     {
@@ -116,7 +120,10 @@ export async function adminMarketPropertyUpdate(
       objectType: "mk_property",
       objectId: String(propertyId),
       result: "success",
-      meta: { route: "/api/admin/market-v2/properties/:id" },
+      meta: {
+        route: "/api/admin/market-v2/properties/:id",
+        ...(Object.keys(change.after).length > 0 ? { before: change.before, after: change.after } : {}),
+      },
     },
     nowMs(),
   );
