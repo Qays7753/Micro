@@ -88,6 +88,7 @@ export const WORDS: Record<string, string | number> = {
   gap: 200_000,
   lastOn: "2027-01-14",
   description: "مصروف كهرباء",
+  time: "10:30",
 };
 
 export const OPTIONS_NO_TODAY: ComposeOptions = {

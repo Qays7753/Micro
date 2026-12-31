@@ -117,6 +117,13 @@ export function formatDateOrInstant(value: string): string | null {
   return formatDate(value) ?? formatDate(instantDate(value) ?? "");
 }
 
+/** مدة بالأيام: ما يكتمل منها شهوراً يُكتب شهوراً، وما دون الشهر أياماً. */
+export function formatDuration(days: number): string | null {
+  if (!Number.isInteger(days) || days < 0) return null;
+  const months = (days - (days % 30)) / 30;
+  return months >= 1 ? formatCount(months, "شهر") : formatCount(days, "يوم");
+}
+
 /** قائمة عربية: «أ، ب، ج». */
 export function formatList(items: readonly string[]): string {
   if (items.length <= 2) return items.join(" و");

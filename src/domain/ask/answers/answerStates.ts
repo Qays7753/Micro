@@ -340,5 +340,5 @@ export const ANSWER_STATES: Readonly<Record<number, readonly StateRule[]>> = {
     ["لا يوجد", "v=0", ""],
     ["يوجد", "else", "v rt rl"],
   ]),
-  92: rules([["عادي", "else", "opt:description f:amountFils f:recordedAt f:recordedAt"]]),
+  92: rules([["عادي", "else", "opt:description f:amountFils f:recordedAt opt:time"]]),
 };

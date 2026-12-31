@@ -21,7 +21,7 @@
  * | `dir` | «أعلى» أو «أقل» حسب اتجاه المقارنة |
  */
 import type { AskFigureAnswer, AskGap, AskRow, AskValue } from "../contract.js";
-import { localDateDayNumber } from "../../shared/index.js";
+import { ammanDateOrNull, localDateDayNumber } from "../../shared/index.js";
 
 export interface ComposeOptions {
   /** أسماء بالعربية لمفاتيح الخادم: أنواع المصروف، والصناديق، والمصادر، وأيام الأسبوع. */
@@ -162,7 +162,10 @@ function gapCount(source: Parsed): Raw {
 
 function age(source: Parsed): Raw {
   const date = resolve(source.rest, { ...source.ctx, index: source.index });
-  const start = typeof date.value === "string" ? localDateDayNumber(date.value.slice(0, 10)) : null;
+  // التاريخ بصيغته اليومية، أو لحظة تُحوَّل بتاريخ عمّان بالدالة المشتركة.
+  const day = (value: string) =>
+    localDateDayNumber(value) ?? localDateDayNumber(ammanDateOrNull(value) ?? "");
+  const start = typeof date.value === "string" ? day(date.value) : null;
   const now = source.ctx.options.today ? localDateDayNumber(source.ctx.options.today) : null;
   return start !== null && now !== null ? { value: now - start, unit: "count" } : TEXT;
 }
