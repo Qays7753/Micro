@@ -130,7 +130,13 @@ function boundComponentForm(
   if (typeof quantityMilli !== "number" || !Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
     reject("E-AMOUNT");
   }
-  return { name: "", costFils: 0, savedComponentId, quantityMilli, ...(newlyChosen === true ? { newlyChosen: true } : {}) };
+  return {
+    name: "",
+    costFils: 0,
+    savedComponentId,
+    quantityMilli,
+    ...(newlyChosen === true ? { newlyChosen: true } : {}),
+  };
 }
 
 /** The §3.3 unit price: required, a non-negative integer fils amount

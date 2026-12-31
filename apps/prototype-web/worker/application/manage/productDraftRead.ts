@@ -125,8 +125,7 @@ export async function readProductDraft(
   const boundInputs = rows
     .map(row => boundRowOf(row))
     .filter(
-      (row): row is { savedComponentId: string; quantityMilli: number; newlyChosen: boolean } =>
-        row !== null,
+      (row): row is { savedComponentId: string; quantityMilli: number; newlyChosen: boolean } => row !== null,
     );
   /* الصفوف المربوطة: دمج المكرر (جمع الأعداد) ثم قراءة المكوّنات من
    * المشروع نفسه — تكلفة الواحد منها وحدها (لا مبلغ من العميل)؛ وت1:

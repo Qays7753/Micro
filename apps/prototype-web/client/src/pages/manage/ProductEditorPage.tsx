@@ -653,8 +653,11 @@ export default function ProductEditorPage() {
         {existingChoice !== null ? (
           <section className="micro-manage-card">
             <p className="micro-manage-card__line">
+              {/* ت4: جملة الكتالوج تحمل خلة واحدة {المبلغ} — يُستعاض عن أول
+               * خلة بنص تكلفة الموجود من جواب الخادم (لا حرفية عربية في
+               * الكود: الرمز يعيش في نص الكتالوج نفسه). */}
               {t("d.saved_component_same_name").replace(
-                "{المبلغ}",
+                /\{[^}]+\}/u,
                 jodInputText(existingChoice.savedComponent.costFils),
               )}
             </p>

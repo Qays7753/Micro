@@ -469,12 +469,10 @@ describe("م1 — الجدول والقراءة والكتابة (saved_componen
     });
     expect(active.status).toBe(200);
     /* إلغاء أرشفة المؤرشف والاسم محجوز: 400 واضح بالرمز نفسه — لا 500. */
-    const unarchive = await apiPost(
-      worker,
-      session.cookieHeader,
-      "/api/manage-v2/saved-components/archive",
-      { savedComponentId: archivedId, archived: false },
-    );
+    const unarchive = await apiPost(worker, session.cookieHeader, "/api/manage-v2/saved-components/archive", {
+      savedComponentId: archivedId,
+      archived: false,
+    });
     expect(unarchive.status).toBe(400);
     const body = (await unarchive.json()) as { error?: { code?: string; details?: { field?: string } } };
     expect(body.error?.code).toBe("e-saved-component-name");

@@ -26116,6 +26116,120 @@
         "ocRef": "DOC-073",
         "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو routes.ts من قيمة الأساس 521 إلى 628 nbLOC"
       }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-12",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 776,
+        "band": "WATCH"
+      },
+      "reason": "ت1: unitCostText في شكل صف المسودة المربوط (تكلفة الواحد المعروضة من جواب الخادم) فوق نمو الأمر الأصلي.",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو shapes.ts من قيمة الأساس 421 إلى 776 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-13",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 805,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ت1: علامة newlyChosen الاختيارية في شكل الصف المربط لحفظ المنتج (منطقية بلا مبلغ) — سطر واحد فوق الإرساء السابق.",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو writes.ts من قيمة الأساس 519 إلى 805 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-14",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 450,
+        "band": "WATCH"
+      },
+      "reason": "ت4: نصوص السؤال الثلاثة (الجملة والزرّان) في الكتالوج كما في §10.9.",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو ar.ts من قيمة الأساس 426 إلى 450 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-15",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 431,
+        "band": "WATCH"
+      },
+      "reason": "ت4: المفاتيح الثلاثة الجديدة — نظير ar.ts.",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو keys.ts من قيمة الأساس 406 إلى 431 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-16",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 708,
+        "band": "WATCH"
+      },
+      "reason": "ت1 وt3 وt4: معرّف المنتج وعلامة الاختيار الحديث في المسودة والحفظ، وتكلفة الواحد من جواب الخادم، وخطأ القائمة مع إعادة المحاولة، وبطاقة سؤال الاسم نفسه بسعر مختلف — نمو مقصود من التصحيحات الثلاثة (و+3 أسطر تعليق من إصلاح حرفية الكتالوج).",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو ProductEditorPage.tsx من قيمة الأساس 614 إلى 705 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-PR501-REVIEW-2026-12-31-17",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx",
+      "from": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "reason": "ت2: دالة واحدة تحمي زرّي الأرشفة وإلغائها (رسالة الفشل وإبقاء النموذج وتعطيل أثناء الإرسال) — نمو مقصود صغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك بتصحيحات مراجعة PR #501 «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — التصحيحات ت1–ت4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو SavedComponentsPage.tsx من قيمة الأساس 433 إلى 434 nbLOC"
+      }
     }
   ]
 }

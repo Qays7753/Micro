@@ -343,11 +343,18 @@ describe("ت2 — فشل الأرشفة وإلغاؤها (تصحيحات مرا�
     /* معلّق أثناء الإرسال: زر التأكيد معطّل والبطاقة باقية. */
     let rejectArchive: (reason?: unknown) => void = () => undefined;
     archiveApi.mockImplementationOnce(
-      () => new Promise((_resolve, reject) => { rejectArchive = reject; }),
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectArchive = reject;
+        }),
     );
     const confirmButton = screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button")!;
     fireEvent.click(confirmButton);
-    await waitFor(() => expect((screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() =>
+      expect(
+        (screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled,
+      ).toBe(true),
+    );
     /* الرفض: رسالة اسم محجوز واضحة والنموذج مفتوح (حقل الاسم باق بقيمه). */
     rejectArchive(nameTakenError());
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
@@ -355,7 +362,9 @@ describe("ت2 — فشل الأرشفة وإلغاؤها (تصحيحات مرا�
     const nameField = screen.getByTestId("manage-saved-component-name") as HTMLInputElement;
     expect(nameField.value).toBe("علبة");
     /* والزر عاد فعّالاً بعد الفشل (إعادة المحاولة ممكنة). */
-    expect((screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      (screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   it("فشل إلغاء الأرشفة: رسالة خطأ، والنموذج يبقى مفتوحاً، والزر معطّل أثناء الإرسال", async () => {
@@ -370,12 +379,17 @@ describe("ت2 — فشل الأرشفة وإلغاؤها (تصحيحات مرا�
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.unarchive"])).toBeTruthy());
     let rejectUnarchive: (reason?: unknown) => void = () => undefined;
     archiveApi.mockImplementationOnce(
-      () => new Promise((_resolve, reject) => { rejectUnarchive = reject; }),
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectUnarchive = reject;
+        }),
     );
     const unarchiveButton = screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button")!;
     fireEvent.click(unarchiveButton);
     await waitFor(() =>
-      expect((screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled).toBe(true),
+      expect(
+        (screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled,
+      ).toBe(true),
     );
     rejectUnarchive(new TypeError("network"));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
@@ -383,6 +397,8 @@ describe("ت2 — فشل الأرشفة وإلغاؤها (تصحيحات مرا�
     /* النموذج مفتوح والقائمة لم تُعد التحميل (لا كتابة فوق أحد). */
     const nameField = screen.getByTestId("manage-saved-component-name") as HTMLInputElement;
     expect(nameField.value).toBe("علبة");
-    expect((screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      (screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 });

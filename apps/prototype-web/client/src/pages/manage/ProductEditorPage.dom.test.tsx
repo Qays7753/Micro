@@ -419,9 +419,7 @@ describe("ت1 — تكلفة المسودة تطابق المحفوظ (تصحي�
     });
     render(<ProductEditorPage />);
     await waitFor(() =>
-      expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe(
-        "منسف",
-      ),
+      expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe("منسف"),
     );
     /* الصف القائم: المسودة تحمل معرّف المنتج المُحرَّر (ت1) والصف بلا علامة
      * الاختيار الحديث — تكلفته المخزنة. */
@@ -549,10 +547,7 @@ describe("ت4 — «احفظه في مكوناتي» والاسم موجود ب�
 
   /** جملة السؤال بعد تعويض {المبلغ} بتكلفة الموجود (نص الصفحة المعروض). */
   function sameNameMessage(costFils: number): string {
-    return MANAGE_STRINGS_AR["d.saved_component_same_name"].replace(
-      "{المبلغ}",
-      jodInputText(costFils),
-    );
+    return MANAGE_STRINGS_AR["d.saved_component_same_name"].replace("{المبلغ}", jodInputText(costFils));
   }
 
   /** صف حر كامل «علبة» بتكلفة 0.250 في محرر جديد. */
