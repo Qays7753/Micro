@@ -1,5 +1,7 @@
 # أمر: منطق «اسأل مايكرو» (feat/ask-micro-logic)
 
+> **استُبدل (31/12/2026، D-044):** لا يُنفَّذ. الأوامر الحالية في `docs/ask/README.md`.
+
 **التاريخ:** 23/12/2026
 **المنفّذ:** ZAI وحده. **المراجع والموقّع:** Manus. **القرارات:** المالك.
 **المراجع:** `docs/ask/spec-2026-12/MICRO-ASK-CHAT-1.0.md` والصور الخمس ونموذج الرحلة `MICRO-ASK-journey.html`، ومراجع مانج `docs/manage-v2/micro-manage-concept-final.md` و`micro-manage-spec-final.md`، وسياسة Ask القائمة (`docs/contracts/` إن وُجدت مراجع لها).
