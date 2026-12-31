@@ -275,7 +275,7 @@ export class PlanningCalculationLifecycleService {
      * أن يطابق بوابة النقل حرفيًا (مجموعة واحدة على الأقل) فلا يستطيع
      * التطبيق إنتاج نسخة احتياطية ترفضها بوابته نفسها. */
     if (input.groups.filter(group => !isBlankPlanningGroup(group)).length === 0) {
-      return validationFailure("أضف مجموعة واحدة على الأقل قبل الحفظ — السطر الفارغ لا يُحفظ.");
+      return validationFailure("أضف مجموعة واحدة على الأقل قبل الحفظ.");
     }
     let pair: ReturnType<typeof computePlanningPair>;
     try {
@@ -309,14 +309,14 @@ export class PlanningCalculationLifecycleService {
   ): Promise<CostEstimateResult<CostEstimate>> {
     const current = await this.store.getCostEstimate(existingId);
     if (!current.ok) return storageFailure("تعذر قراءة الحساب.");
-    if (!current.value) return validationFailure("الحساب غير موجود — قد حُذف؛ احفظه كحساب جديد.");
+    if (!current.value) return validationFailure("حُذف هذا الحساب. يمكنك حفظه كحساب جديد.");
     /* ق7: الأساس القديم يُقرأ بالفلس أولاً (فلا حقل قرش في سجل معلّم). */
     const base = estimateAtFilsScale(current.value);
     const timestamp = this.now();
     if (!isValidTimestamp(timestamp)) return validationFailure("وقت الحساب غير صالح — أعد المحاولة.");
     /* R3-F1: حد الخدمة نفسه للتحديث — لا سجل بلا مجموعة فعالة. */
     if (input.groups.filter(group => !isBlankPlanningGroup(group)).length === 0) {
-      return validationFailure("أضف مجموعة واحدة على الأقل قبل الحفظ — السطر الفارغ لا يُحفظ.");
+      return validationFailure("أضف مجموعة واحدة على الأقل قبل الحفظ.");
     }
     let pair: ReturnType<typeof computePlanningPair>;
     try {

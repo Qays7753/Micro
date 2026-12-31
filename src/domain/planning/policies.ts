@@ -60,7 +60,7 @@ function assertMarkupPercentCenti(value: number, label: string): void {
 /** تقريب الكمية الصحيحة لأعلى للوحدة غير القابلة للتجزئة — عبر ceilRatio المشتركة (D-02/A-07). */
 function ceilDivPositive(numerator: number, denominator: number): number {
   const ceiling = ceilRatio(numerator, denominator);
-  if (ceiling === null) throw new Error("الكمية المطلوبة تتجاوز الدقة الآمنة؛ راجع المدخلات.");
+  if (ceiling === null) throw new Error("الكمية الناتجة أكبر من الحد المسموح. راجع ما أدخلته.");
   return ceiling;
 }
 
@@ -74,7 +74,7 @@ function validateComponentShape(component: PlanningGroup["unitComponents"][numbe
 }
 
 function validateGroupIdentity(group: PlanningGroup): void {
-  if (!group.id.trim()) throw new Error("أكمل هوية المجموعة قبل الحساب.");
+  if (!group.id.trim()) throw new Error("أكمل بيانات المجموعة قبل الحساب.");
   if (!group.label.trim()) throw new Error("أدخل اسمًا للمجموعة قبل الحساب.");
   if (!Number.isSafeInteger(group.repeatQuantity) || group.repeatQuantity < 1) {
     throw new Error("أدخل تكرار المجموعة رقمًا صحيحًا 1 أو أكثر.");
@@ -120,11 +120,11 @@ function groupCostMinorOf(group: PlanningGroup): number {
     }
     const expandedMilli = quantityMilliExact(component.quantity * group.repeatQuantity);
     if (expandedMilli === null) {
-      throw new Error(`كمية المكوّن ${name} بعد التكرار تتجاوز الدقة الآمنة؛ قلّل الكمية أو التكرار.`);
+      throw new Error(`كمية المكوّن ${name} بعد التكرار أكبر من الحد المسموح. أدخل كمية أو تكراراً أقل.`);
     }
     const itemCost = roundHalfUp(expandedMilli * component.unitPriceMinor, 1000);
     if (itemCost === null) {
-      throw new Error(`تكلفة المكوّن ${name} تتجاوز الدقة الآمنة للأرقام الصحيحة.`);
+      throw new Error(`تكلفة المكوّن ${name} أكبر من الحد المسموح. أدخل رقماً أصغر.`);
     }
     total += itemCost;
   }
@@ -196,7 +196,7 @@ function pushExpandedComponents(
     if (!component.unit.trim()) throw new Error(`أكمل وحدة المكوّن ${name} قبل الحساب.`);
     const expanded = component.quantity * group.repeatQuantity;
     if (!Number.isFinite(expanded) || expanded <= 0) {
-      throw new Error(`كمية المكوّن ${name} بعد التكرار تتجاوز الدقة الآمنة؛ قلّل الكمية أو التكرار.`);
+      throw new Error(`كمية المكوّن ${name} بعد التكرار أكبر من الحد المسموح. أدخل كمية أو تكراراً أقل.`);
     }
     materialItems.push({
       name,
@@ -226,14 +226,14 @@ function discountMinorOf(
   if (discount.mode === "amount") {
     assertMinor(discount.amountMinor, "الخصم");
     if (discount.amountMinor > sellingTotal) {
-      throw new Error("الخصم أكبر من قيمة المنتجات — لا مبلغ أكبر من الأصل.");
+      throw new Error("لا يمكن أن يكون الخصم أكبر من قيمة المنتجات.");
     }
     return discount.amountMinor;
   }
   assertPercentCenti(discount.percentCenti, "الخصم");
   /* R2-F2: فيض الدقة يُغلق بصدق لا صفرًا صامتًا (سياسة القيم الدقيقة). */
   const discountMinor = roundHalfUp(sellingTotal * discount.percentCenti, 10000);
-  if (discountMinor === null) throw new Error("نسبة الخصم على هذه القيمة تتجاوز الدقة الآمنة؛ قلّل القيمة.");
+  if (discountMinor === null) throw new Error("القيمة أكبر من الحد المسموح. أدخل رقماً أصغر.");
   return discountMinor;
 }
 
@@ -267,8 +267,7 @@ function commissionMinorOf(
   }
   /* R2-F2: فيض الدقة يُغلق بصدق لا صفرًا صامتًا. */
   const commissionMinor = roundHalfUp(basis * commission.percentCenti, 10000);
-  if (commissionMinor === null)
-    throw new Error("نسبة العمولة على هذا الأساس تتجاوز الدقة الآمنة؛ قلّل القيمة.");
+  if (commissionMinor === null) throw new Error("القيمة أكبر من الحد المسموح. أدخل رقماً أصغر.");
   return commissionMinor;
 }
 
@@ -355,7 +354,7 @@ function activePlanningGroups(groups: readonly PlanningGroup[]): readonly Planni
   const seenGroupIds = new Set<string>();
   for (const group of active) {
     validateGroupShape(group);
-    if (seenGroupIds.has(group.id)) throw new Error("هوية المجموعة مكررة — راجع المجموعات.");
+    if (seenGroupIds.has(group.id)) throw new Error("توجد مجموعة مكررة. راجع المجموعات.");
     seenGroupIds.add(group.id);
   }
   return active;
@@ -547,7 +546,7 @@ function suggestSellingPricePlain(unitCostMinor: number, aim: PricingAim): numbe
       const denominator = 10000 - aim.marginPercentCenti;
       const suggested = roundHalfUp(unitCostMinor * 10000, denominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        throw new Error("السعر المقترح أكبر من الحد المسموح. أدخل نسبة أقل.");
       }
       return suggested;
     }
@@ -559,7 +558,7 @@ function suggestSellingPricePlain(unitCostMinor: number, aim: PricingAim): numbe
       assertMarkupPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
       const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        throw new Error("السعر المقترح أكبر من الحد المسموح. أدخل نسبة أقل.");
       }
       return suggested;
     }
@@ -578,7 +577,7 @@ function suggestSellingPriceCommissioned(
       assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");
       const suggested = ceilRatio((unitCostMinor + aim.amountMinor) * 10000, netDenominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
+        throw new Error("السعر المقترح أكبر من الحد المسموح. أدخل نسباً أقل.");
       }
       return suggested;
     }
@@ -590,7 +589,7 @@ function suggestSellingPriceCommissioned(
       const denominator = 10000 - aim.marginPercentCenti - commissionPercentCenti;
       const suggested = ceilRatio(unitCostMinor * 10000, denominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
+        throw new Error("السعر المقترح أكبر من الحد المسموح. أدخل نسباً أقل.");
       }
       return suggested;
     }
@@ -599,7 +598,7 @@ function suggestSellingPriceCommissioned(
       assertMarkupPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
       const suggested = ceilRatio(unitCostMinor * (10000 + aim.markupPercentCenti), netDenominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
+        throw new Error("السعر المقترح أكبر من الحد المسموح. أدخل نسباً أقل.");
       }
       return suggested;
     }
@@ -641,7 +640,7 @@ export function perGroupUnitCostBases(
        * وفيض الدقة يُغلق بصدق لا بنتيجة عائمة صامتة (R2-F2). */
       const floorNow = floorRatio(sharedMinor * cumulative, totalWeight);
       if (floorNow === null) {
-        throw new Error("توزيع التكاليف المشتركة يتجاوز الدقة الآمنة؛ قلّل القيم.");
+        throw new Error("التكاليف المشتركة أكبر من الحد المسموح. أدخل أرقاماً أصغر.");
       }
       shares[index] = floorNow - floorBefore;
       floorBefore = floorNow;
@@ -675,7 +674,7 @@ export function calculateHourValue(input: HourValueInput): HourValueResult {
   const monthlyHoursMilli = hoursMilli * input.workDaysPerMonth;
   const hourValueMinor = roundHalfUp(input.monthlyCompensationMinor * 1000, monthlyHoursMilli);
   if (hourValueMinor === null) {
-    throw new Error("قيمة الساعة تتجاوز الدقة الآمنة؛ راجع المدخلات.");
+    throw new Error("قيمة الساعة أكبر من الحد المسموح. راجع ما أدخلته.");
   }
   return {
     monthlyHours: input.workDaysPerMonth * input.productiveHoursPerDay,
@@ -726,7 +725,7 @@ export function calculateInvoiceShare(input: InvoiceShareInput): InvoiceShareRes
     assertPercentCenti(input.percentCenti, "نسبة المشروع");
     /* R2-F2: فيض الدقة يُغلق بصدق لا صفرًا صامتًا. */
     const percentShare = roundHalfUp(input.billTotalMinor * input.percentCenti, 10000);
-    if (percentShare === null) throw new Error("النسبة على هذه الفاتورة تتجاوز الدقة الآمنة؛ قلّل القيمة.");
+    if (percentShare === null) throw new Error("قيمة الفاتورة أكبر من الحد المسموح. أدخل رقماً أصغر.");
     const shareMinor = percentShare;
     return {
       shareMinor,
@@ -744,8 +743,7 @@ export function calculateInvoiceShare(input: InvoiceShareInput): InvoiceShareRes
   }
   /* R2-F2: فيض الدقة يُغلق بصدق لا صفرًا صامتًا. */
   const usageShare = roundHalfUp(input.billTotalMinor * projectUsageMilli, totalUsageMilli);
-  if (usageShare === null)
-    throw new Error("حصة الاستخدام على هذه الفاتورة تتجاوز الدقة الآمنة؛ قلّل القيمة.");
+  if (usageShare === null) throw new Error("قيمة الفاتورة أكبر من الحد المسموح. أدخل رقماً أصغر.");
   const shareMinor = usageShare;
   return {
     shareMinor,
@@ -764,8 +762,8 @@ export const IDEA_REVIEW_QUESTIONS = {
   whatToSell: "ماذا ستبيع أو تقدم؟",
   whoBuys: "من سيشتري؟",
   costAndPrice: "كم تتوقع تكلفة الوحدة وسعرها؟",
-  firstCustomerReach: "كيف ستصل لأول عميل؟",
-  whatToVerify: "ما الذي تحتاج التأكد منه قبل البدء؟",
+  firstCustomerReach: "كيف ستصل إلى أول زبون؟",
+  whatToVerify: "ما الذي يجب التحقق منه قبل البدء؟",
 } as const;
 
 /** T05 — مراجعة أولية بثلاثة أقسام: ما حددته / ما يحتاج توضيحًا / خطوتك التالية — بلا درجة ولا حكم جدوى. */
@@ -792,11 +790,11 @@ export function reviewIdea(answers: IdeaReviewAnswers): IdeaReviewResult {
   if (defined.length === 0) {
     nextStep = `أجب عن سؤال واحد الآن — ابدأ بـ«${IDEA_REVIEW_QUESTIONS.whatToSell}»`;
   } else if (answers.whoBuys === null || answers.firstCustomerReach === null) {
-    nextStep = "اسأل عميلًا محتملًا عن رأيه في ما تخطط لتقديمه";
+    nextStep = "اسأل زبوناً محتملاً عن رأيه فيما تخطط لتقديمه";
   } else if (answers.costAndPrice === null) {
     nextStep = "احسب تكلفة أول نموذج بالأرقام في حاسبة التكلفة والتسعير";
   } else if (answers.whatToVerify === null) {
-    nextStep = "حدد أصغر معلومة تحتاج التأكد منها قبل أول التزام مالي";
+    nextStep = "حدّد أهم معلومة يجب التحقق منها قبل أول التزام مالي";
   } else {
     nextStep = "جرّب حساب تكلفة أول نسخة فعلية وقارنها بتقديرك الحالي";
   }

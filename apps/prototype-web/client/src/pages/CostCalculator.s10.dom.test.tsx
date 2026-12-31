@@ -121,7 +121,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await userEvent.click(addComponent);
     await typeInto("المكوّن 2", "شريط ساتان");
     /* لا سعر للمكوّن الثاني — يبقى غير محدد بعد. */
-    await screen.findByText(/غير محدد بعد/);
+    await screen.findByText(/لعدم تحديد سعره/);
     expect(screen.getByText(/شريط ساتان/).textContent).toContain("شريط ساتان");
   });
 
@@ -138,7 +138,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
 
     const saveButton = await screen.findByRole("button", { name: "احفظ الحساب" });
     await userEvent.click(saveButton);
-    await screen.findByText(/تم حفظ الحساب/);
+    await screen.findByText(/حُفظ الحساب، ويمكنك العودة إليه لاحقاً/);
 
     /* «حساباتي المحفوظة» تظهر داخل الحاسبة عند وجود محفوظ. */
     const savedRow = await screen.findByTestId("saved-calculation-row");
@@ -158,7 +158,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     /* التحديث يحدث السجل نفسه — لا ثاني. */
     await typeInto("سعر بيع الوحدة للمجموعة 1", "12");
     await userEvent.click(screen.getByRole("button", { name: /احفظ التعديلات/ }));
-    await screen.findByText(/حُفظ تعديل الحساب نفسه/);
+    await screen.findByText(/حُفظت التعديلات/);
     const list = await service.list();
     if (!list.ok) throw new Error(list.message);
     expect(list.value).toHaveLength(1);
@@ -186,7 +186,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "2");
     await typeInto("سعر بيع الوحدة للمجموعة 1", "10");
     await userEvent.click(await screen.findByRole("button", { name: "احفظ الحساب" }));
-    await screen.findByText(/تم حفظ الحساب/);
+    await screen.findByText(/حُفظ الحساب، ويمكنك العودة إليه لاحقاً/);
     await userEvent.click(screen.getByRole("button", { name: /احفظ نسخة جديدة/ }));
     await screen.findByText(/حُفظت نسخة جديدة/);
     const list = await service.list();
@@ -203,12 +203,12 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await typeInto("المكوّن 1", "خشب");
     await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "2");
     await userEvent.click(await screen.findByRole("button", { name: "احفظ الحساب" }));
-    await screen.findByText(/تم حفظ الحساب/);
+    await screen.findByText(/حُفظ الحساب، ويمكنك العودة إليه لاحقاً/);
 
     const row = screen.getByTestId("saved-calculation-row");
     await userEvent.click(within(row).getByRole("button", { name: /حذف حساب/ }));
     const confirmText = await screen.findByText(/احذف «صندوق» نهائيًا؟/);
-    expect(confirmText.textContent).toContain("لا يحذف هذا أي طلب أو منتج أو سجل مالي");
+    expect(confirmText.textContent).toContain("لن تتأثر الطلبات أو المنتجات أو السجلات المالية");
     await userEvent.click(within(row).getByRole("button", { name: "احذفه" }));
     await waitFor(async () => {
       const list = await service.list();
@@ -276,7 +276,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     const harness = createPlanningCalculatorHarness(() => NOW);
     searchState.search = "?estimate=estimate-gone";
     renderCalculator(harness);
-    await screen.findByText(/لم نجد الحساب المطلوب فتحه/);
+    await screen.findByText(/لم يُعثر على الحساب، وقد يكون محذوفاً/);
   });
 
   it("مساعدة اقتراح السعر: تكلفة 9 وهامش 25٪ ⇒ 12؛ وزيادة 25٪ ⇒ 11.25 (U031-AC11)", async () => {

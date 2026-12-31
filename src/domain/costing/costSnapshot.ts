@@ -33,7 +33,7 @@ export function assertValidQuantity(value: number): void {
     throw new Error("أدخل الكمية رقمًا أكبر من صفر.");
   }
   if (quantityMilliExact(value) === null) {
-    throw new Error("أدخل الكمية بدقة أجزاء من ألف؛ الدقة الأعلى غير ممثلة في هذا الإصدار.");
+    throw new Error("أدخل الكمية بثلاث منازل عشرية على الأكثر.");
   }
 }
 
@@ -158,7 +158,7 @@ function materialItemCostMinor(item: MaterialCostItem): number {
   if (quantityMilli === null) throw new Error(`أدخل كمية المادة ${item.name} بدقة أجزاء من ألف.`);
   const itemCostMinor = roundHalfUp(quantityMilli * item.unitPriceMinor, 1000);
   if (itemCostMinor === null)
-    throw new Error(`تكلفة المادة ${item.name} تتجاوز الدقة الآمنة للأرقام الصحيحة.`);
+    throw new Error(`تكلفة المادة ${item.name} أكبر من الحد المسموح. أدخل رقماً أصغر.`);
   return itemCostMinor;
 }
 
@@ -172,11 +172,11 @@ function unitCostCeilingMinor(plannedCostMinor: number, quantity: number): numbe
   const quantityMilli = quantityMilliExact(quantity);
   const numerator = plannedCostMinor * 1000;
   if (quantityMilli === null || !Number.isSafeInteger(numerator) || numerator < 0) {
-    throw new Error("تكلفة الوحدة تتجاوز الدقة الآمنة للأرقام الصحيحة؛ لم يُقرّب الرقم.");
+    throw new Error("تكلفة الوحدة أكبر من الحد المسموح. أدخل رقماً أصغر.");
   }
   const unitCostMinor = ceilRatio(numerator, quantityMilli);
   if (unitCostMinor === null) {
-    throw new Error("تكلفة الوحدة تتجاوز الدقة الآمنة للأرقام الصحيحة؛ لم يُقرّب الرقم.");
+    throw new Error("تكلفة الوحدة أكبر من الحد المسموح. أدخل رقماً أصغر.");
   }
   return unitCostMinor;
 }
@@ -208,7 +208,7 @@ export function calculateCostSnapshot(id: string, input: CostSnapshotInput): Cos
         }
         if (minutes === null || hourlyRateMinor === null) return 0;
         const timeCostMinor = roundHalfUp(minutes * hourlyRateMinor, 60);
-        if (timeCostMinor === null) throw new Error("تكلفة الوقت تتجاوز الدقة الآمنة للأرقام الصحيحة.");
+        if (timeCostMinor === null) throw new Error("تكلفة الوقت أكبر من الحد المسموح. أدخل رقماً أصغر.");
         return timeCostMinor;
       })()
     : 0;

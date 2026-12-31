@@ -567,15 +567,15 @@ describe("S10 T05 — فحص الفكرة الأولي", () => {
     });
     expect(result.defined).toEqual([
       { question: "ماذا ستبيع أو تقدم؟", answer: "صناديق هدايا مخصصة" },
-      { question: "كيف ستصل لأول عميل؟", answer: "إنستغرام" },
+      { question: "كيف ستصل إلى أول زبون؟", answer: "إنستغرام" },
     ]);
     expect(result.needsClarification).toEqual([
       "من سيشتري؟",
       "كم تتوقع تكلفة الوحدة وسعرها؟",
-      "ما الذي تحتاج التأكد منه قبل البدء؟",
+      "ما الذي يجب التحقق منه قبل البدء؟",
     ]);
     /* خطوة التحقق وفق الناقص: سؤال عميل محتمل */
-    expect(result.nextStep).toContain("عميل");
+    expect(result.nextStep).toContain("زبون");
   });
 
   it("كل الإجابات فارغة ⇒ دعوة لسؤال أول لا ملخص مصطنع (U030-AC15)", () => {
@@ -814,7 +814,7 @@ describe("نق2 (أمر المالك 28/12/2026 — manage-batch-a) — الزي
      * بالتكلفة يفوق الدقة الآمنة فيرجع المحلل null برسالة الدقة). */
     expect(() =>
       suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 10_000_000_000_000 }),
-    ).toThrow("الدقة الآمنة");
+    ).toThrow("أكبر من الحد المسموح");
     /* العمولة تبقى على حدها (مقيّد 0–100% لم يُمس — الخصم النسبي مع
      * الأسعار الناقصة صار null بت6 فلا يختبر هنا). */
     expect(() => suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 2_500 }, 10_000)).toThrow(
