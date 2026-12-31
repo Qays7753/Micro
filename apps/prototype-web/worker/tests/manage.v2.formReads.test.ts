@@ -616,7 +616,7 @@ describe("audit — POST /api/manage-v2/product-draft", () => {
       ],
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ unitCostFils: 18_500, unitCostText: "18.500" });
+    expect(await response.json()).toEqual({ unitCostFils: 18_500, unitCostText: "18.500", boundRows: [] });
   });
 
   it("no complete row → unknown (null, never 0); empty and malformed bodies included", async () => {
@@ -624,7 +624,7 @@ describe("audit — POST /api/manage-v2/product-draft", () => {
     for (const body of [{ projectId: ctx.projectId, components: [] }, { projectId: ctx.projectId }, {}]) {
       const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/product-draft", body);
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ unitCostFils: null, unitCostText: null });
+      expect(await response.json()).toEqual({ unitCostFils: null, unitCostText: null, boundRows: [] });
     }
   });
 
@@ -635,7 +635,7 @@ describe("audit — POST /api/manage-v2/product-draft", () => {
       components: [{ name: "ماء", costFils: 0 }],
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ unitCostFils: 0, unitCostText: "0.000" });
+    expect(await response.json()).toEqual({ unitCostFils: 0, unitCostText: "0.000", boundRows: [] });
   });
 });
 

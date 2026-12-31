@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "summary": "صاحب المشروع يجد طلباً أو اسماً أو منتجاً بكتابة جزء منه داخل الصفحة التي هو فيها، والبحث في كل صفحة يخص محتواها وحده. أمر المالك: قاعدة مطابقة واحدة بعد normalizeArabicText للطرفين (كل كلمة يجب أن توجد بأي ترتيب، والنص الفارغ يعيد كل الصفوف) وبحث «الحركات» يشمل الاسم والملاحظة وأسماء بنود الطلب ورقم الطلب (ش1)؛ وحقل بحث في «طلباتي» يبحث الطلبات الظاهرة بنتائج قائمة واحدة من كل الأيام ويعيد العرض واليوم المختار بعد المسح (ش2)؛ وبحث «منتجاتي» بالاسم و«لمين عليك» باسم الشخص في التبويب المفتوح مع زر التبويب الآخر وعدد نتائجه (ش3)؛ ومكوّن حقل واحد مشترك للصفحات الأربع: type=search واسم مقروء للقارئ الصوتي وزر «امسح البحث» بمساحة لمس 44 وenterKeyHint=search، والإعلان بالعدد بrole=status، والحقل مخفي في صفحة بلا أي صف، ونص البحث في ذاكرة الصفحة وحدها في الصفحات الثلاث الجديدة (ش4).",
   "root_cause": "المطابقة في matchesSearch حرفية بالاسم وحده («احمد» لا يجد «أحمد»)، و«طلباتي» و«منتجاتي» و«لمين عليك» بلا بحث رغم أن كل بياناتها محمّلة في الصفحة.",
   "source": {
@@ -60,7 +60,8 @@
     "docs/system/orders/page-search-2026-12-30.md"
   ],
   "evidence": [
-    "https://github.com/Qays7753/Micro/pull/499"
+    "https://github.com/Qays7753/Micro/pull/499",
+    "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
   ],
   "dependencies": [],
   "related_items": [
@@ -102,9 +103,16 @@
       "changed_at": "2026-12-31",
       "actor": "claude-review",
       "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent (saved-components)",
+      "reason": "checks أخضر على main عند d699b5a1 (كل الوظائف الست success — التشغيل 52858176565؛ SHA الدمج 4ea70727 فشل فيه static بخطوة Audit dependencies وحدها لانقطاع registry، وd699b5a1 أول SHA أخضر كاملاً يحتوي كود البند) — تسوية موثقة بالانتقال القانوني من وكيل أمر «المكونات المحفوظة»."
     }
   ],
   "migration_baseline": false,
-  "next_action": "لا عمل تنفيذي باقٍ — يبقى تثبيت التحقق على main (PR #499).",
-  "merge_sha": "4ea707279e92779e563efd2db611b07bce447040"
+  "next_action": "مكتمل: PR #499 دُمج (4ea70727) وchecks أخضر على main عند d699b5a1 الحاوي لكود البند — سوّي بالانتقال القانوني بتاريخ 31/12/2026.",
+  "merge_sha": "4ea707279e92779e563efd2db611b07bce447040",
+  "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
 }

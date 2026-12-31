@@ -318,8 +318,18 @@ describe("M3.1 — product save/list/archive (§3.3, R-17)", () => {
       const listed = listing.active.find(p => p.productId === monsaf);
       expect(listed).toMatchObject({ unitPriceFils: 25_000, unitCostFils: 18_000 });
       expect(listing.active.find(p => p.name === "شاي قديم")?.unitCostFils).toBeNull();
-      /* M5.3 (P-23 معبّاة): المكوّنات نفسها بترتيب position — مصدر المحرر. */
-      expect(listed?.components).toEqual([{ name: "لحم", costFils: 18_000 }]);
+      /* M5.3 (P-23 معبّاة): المكوّنات نفسها بترتيب position — مصدر المحرر.
+       * م3 (أمر «المكونات المحفوظة» 31/12/2026): الشكل وسّع بأعمدة الربط —
+       * الصف الحر يعبّئها null (تعديل مؤرخ: السلوك موسّع لا مخفّف). */
+      expect(listed?.components).toEqual([
+        {
+          name: "لحم",
+          costFils: 18_000,
+          savedComponentId: null,
+          quantityMilli: null,
+          unitCostFils: null,
+        },
+      ]);
       expect(listing.active.find(p => p.name === "شاي قديم")?.components).toEqual([]);
       /* المحفوظ يرجع مكوّناته كذلك (نفس الشكل). */
       const saved = await saveProduct(sql, {
@@ -332,9 +342,10 @@ describe("M3.1 — product save/list/archive (§3.3, R-17)", () => {
           { name: "رز", costFils: 2_500 },
         ],
       });
+      /* م3: أعمدة الربط الثلاثة في شكل الصف (null للصف الحر). */
       expect(saved.components).toEqual([
-        { name: "ورق عنب", costFils: 6_000 },
-        { name: "رز", costFils: 2_500 },
+        { name: "ورق عنب", costFils: 6_000, savedComponentId: null, quantityMilli: null, unitCostFils: null },
+        { name: "رز", costFils: 2_500, savedComponentId: null, quantityMilli: null, unitCostFils: null },
       ]);
     });
   });

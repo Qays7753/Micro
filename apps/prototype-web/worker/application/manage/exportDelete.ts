@@ -29,12 +29,20 @@ export const MANAGE_EXPORT_FORMAT = "micro-manage-export";
 /* M-30 (أمر حماية البيانات 26/12/2026): جدولا مواعيد الدفع من الترحيل 0040
  * يدخلان المظروف — والنسخة ترتفع إلى 3: النسخة 2 لم تكن تحملهما، فالخادم
  * والاستيراد يرفضان المظروف القديم صراحة (نفس عقد M2.13: لا قارئ للقديم
- * في المسار الجديد). */
-export const MANAGE_EXPORT_VERSION = 3;
+ * في المسار الجديد).
+ * أمر «المكونات المحفوظة» (31/12/2026): عائلة saved_component والأعمدة
+ * الثلاثة في product_component تدخلان المظروف — والنسخة ترتفع إلى 4.
+ * ملف النسخة 3 (بلا الجدول) يبقى مقبولاً عند الاستيراد بأمر المالك
+ * الصريح («ملف قديم بلا الجدول يُستورد كما اليوم») — والهضم للنسخة 3
+ * يُحسب على عائلات النسخة 3 نفسها (MANAGE_DATA_TABLES_V3) فلا يختل. */
+export const MANAGE_EXPORT_VERSION = 4;
 
 /** The §3 tables in the envelope (a stable, documented family order) —
  * M-30: payment_schedule وpayment_occurrence (0040) أُضيفا آخر القائمة
- * (ترتيب تسلسل موثّق جديد فوق ترتيب v2 المستقر). */
+ * (ترتيب تسلسل موثّق جديد فوق ترتيب v2 المستقر)؛ أمر «المكونات
+ * المحفوظة» (31/12/2026): saved_component (0059) آخر القائمة كذلك —
+ * إلحاق آخر القائمة يبقي ترتيب العائلات السابقة حرفياً فلا يتغير هضم
+ * مظروف النسخة 3 المشترك. */
 export const MANAGE_DATA_TABLES = [
   "box",
   "product",
@@ -51,7 +59,15 @@ export const MANAGE_DATA_TABLES = [
   "manage_v2_idempotency",
   "payment_schedule",
   "payment_occurrence",
+  "saved_component",
 ] as const;
+
+/** عائلات النسخة 3 (قبل saved_component) — هضم مظروف النسخة 3 يُحسب
+ * عليها وحدها فتبقى ملفات اليوم القديمة مستوردة كما هي (أمر المالك
+ * 31/12/2026 نصاً). */
+export const MANAGE_DATA_TABLES_V3 = MANAGE_DATA_TABLES.filter(
+  table => table !== "saved_component",
+) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "saved_component">[];
 
 /** The two append-only guards by name (M2.1's migration). */
 const APPEND_ONLY_TRIGGERS = [
@@ -83,6 +99,9 @@ export const MANAGE_DELETE_ORDER = [
   "operation",
   "sale",
   "product_component",
+  /* أمر «المكونات المحفوظة» (31/12/2026): بعد صفوف المنتجات وقبل
+   * المشروع — الأبناء قبل الآباء (product_component يشير إليها). */
+  "saved_component",
   "product",
   "box",
   "payment_schedule",
@@ -112,6 +131,8 @@ export interface ManageExportEnvelope {
   /* M-30: عائلتا مواعيد الدفع (0040) داخل المظروف. */
   paymentSchedules: Array<Record<string, unknown>>;
   paymentOccurrences: Array<Record<string, unknown>>;
+  /* أمر «المكونات المحفوظة» (31/12/2026): عائلة الجدول الجديد. */
+  savedComponents: Array<Record<string, unknown>>;
   /* M-12 (أمر 27/12/2026): إعدادات الحساب (الأدوار والبيانات الأساسية
    * والخطوة — جدول account_setup) داخل مظروف نسخة الحساب — خارج الهضم
    * (هضم المظروف المالي لعائلاته حصراً كما هو). */
@@ -135,6 +156,7 @@ const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExpor
   manage_v2_idempotency: "idempotency",
   payment_schedule: "paymentSchedules",
   payment_occurrence: "paymentOccurrences",
+  saved_component: "savedComponents",
 };
 
 /** SHA-256 hex of a UTF-8 serialization. */
@@ -190,12 +212,17 @@ async function digestSnapshot(
  * carries) — the ONE implementation of the envelope digest, shared by the
  * export and the import so the two can never drift. The families are
  * rebuilt in MANAGE_DATA_TABLES order (the canonical serialization). */
-export async function digestOfEnvelopeData(data: {
-  project: Record<string, unknown>;
-  [family: string]: unknown;
-}): Promise<string> {
+export async function digestOfEnvelopeData(
+  data: {
+    project: Record<string, unknown>;
+    [family: string]: unknown;
+  },
+  /** عائلات الهضم — الكاملة (النسخة 4) أو عائلات النسخة 3 وحدها
+   * (ملف قديم يُستورد كما اليوم — أمر المالك 31/12/2026). */
+  tables: readonly (keyof typeof FAMILY_KEYS)[] = MANAGE_DATA_TABLES,
+): Promise<string> {
   const families: Record<string, Array<Record<string, unknown>>> = {};
-  for (const table of MANAGE_DATA_TABLES) {
+  for (const table of tables) {
     const key = FAMILY_KEYS[table];
     const rows = data[key];
     if (!Array.isArray(rows)) {
@@ -251,6 +278,7 @@ export async function exportManageProject(
       idempotency: families.manage_v2_idempotency!,
       paymentSchedules: families.payment_schedule!,
       paymentOccurrences: families.payment_occurrence!,
+      savedComponents: families.saved_component!,
       accountSetup: setupRows[0] ?? null,
     } as ManageExportEnvelope;
     return { envelope, digest };

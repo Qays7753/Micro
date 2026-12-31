@@ -271,7 +271,10 @@ describe("H2 — سكربت مسح بيانات مانج للتجربة (manage-
     expect(backup.format).toBe("micro-manage-export");
     /* M-30 (أمر 26/12/2026): النسخة 3 — عائلتا مواعيد الدفع دخلتا المظروف
      * (كان الثابت الحرفي 2 قبل دخولهما). */
-    expect(backup.version).toBe(3);
+    /* أمر «المكونات المحفوظة» 31/12/2026 (م1/النقل والحذف): النسخة 4 — عائلة
+     * savedComponents دخلت مظروف النسخة الاحتياطية (كان الثابت الحرفي 3
+     * قبل عائلتَي مواعيد الدفع، ثم 4 بعد المكونات المحفوظة). */
+    expect(backup.version).toBe(4);
     expect(backup.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(backup.project.id).toBe(target.projectId);
     expect(backup.operations.length).toBeGreaterThan(0);

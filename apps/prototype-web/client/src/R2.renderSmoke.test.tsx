@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (125 — أمر «مواعيد الدفع» 30/12/2026 (د2): +1 شاشة مواعيد الدفع /manage/payment-dates؛ 124 — أمر «راجع فلوسك» 29/12/2026 (ر4): +1 شاشة المراجعة الواحدة /manage/review؛ 123 — M-17 (أمر 26/12/2026): حُذف مسار إيقاف المشروع المستقل /v2/admin/delivery/projects/suspend مع شاشته — الإيقاف داخل صفحة المشروع الإدارية نفسها؛ أمر ما قبل الإطلاق 6.3 23/12/2026: +1 مركز إشعارات المالك الموحّد /notifications (SYS-42/45)؛ الموجة 6 سوق Micro 19/12/2026: +2 مسارا
+/* كل مسارات الموجّه المسجّلة (126 — أمر «المكونات المحفوظة» 31/12/2026 (م2): +1 صفحة «مكوناتي» /manage/saved-components؛ 125 — أمر «مواعيد الدفع» 30/12/2026 (د2): +1 شاشة مواعيد الدفع /manage/payment-dates؛ 124 — أمر «راجع فلوسك» 29/12/2026 (ر4): +1 شاشة المراجعة الواحدة /manage/review؛ 123 — M-17 (أمر 26/12/2026): حُذف مسار إيقاف المشروع المستقل /v2/admin/delivery/projects/suspend مع شاشته — الإيقاف داخل صفحة المشروع الإدارية نفسها؛ أمر ما قبل الإطلاق 6.3 23/12/2026: +1 مركز إشعارات المالك الموحّد /notifications (SYS-42/45)؛ الموجة 6 سوق Micro 19/12/2026: +2 مسارا
  * المحفوظة /market/saved ومركز تنبيهات السوق /market/notifications؛ الموجة 4 سوق Micro 16/12/2026: +1 تعديل الإعلان على /market/vendor/listing/:id/edit؛ الموجة 1 سوق Micro 14/12/2026: +4
  * مسارات التصفح /market/categories و/market/category/:id و/market/search
  * و/market/search/panel — M-02/M-03/M-04/M-16؛ كانت 116 عند الخطوة 5
@@ -81,6 +81,8 @@ const ROUTES: readonly string[] = [
   "/manage/review",
   /* أمر «مواعيد الدفع» 30/12/2026 (د2): شاشة المواعيد. */
   "/manage/payment-dates",
+  /* أمر «المكونات المحفوظة» 31/12/2026 (م2): صفحة «مكوناتي». */
+  "/manage/saved-components",
   "/manage/return/orders",
   "/manage/return/balances",
   "/manage/return/confirm",

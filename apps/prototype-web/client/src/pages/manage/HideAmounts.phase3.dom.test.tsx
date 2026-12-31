@@ -524,6 +524,26 @@ const fixtures: Array<{ match: string; response: unknown }> = [
       remainingAfterCollectText: "20.000 د",
     },
   },
+  /* أمر «المكونات المحفوظة» 31/12/2026 (م2): قائمة «مكوناتي» — مكوّن واحد
+   * بمبلغ معبّأ ليمر فحص الإخفاء على سطره (التكلفة نص خادمي يُعرض عبر
+   * visibleMoneyText) والباقي فارغ. */
+  {
+    match: "/api/manage-v2/saved-components",
+    response: {
+      active: [
+        {
+          savedComponentId: "sc1",
+          name: "علبة",
+          unitLabel: "علبة",
+          costFils: 250,
+          archived: false,
+          usageCount: 2,
+          updatedAt: "2026-12-31T09:00:00.000Z",
+        },
+      ],
+      archived: [],
+    },
+  },
   {
     match: "/api/manage-v2/products",
     response: {

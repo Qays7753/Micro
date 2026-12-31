@@ -26,6 +26,7 @@ import {
   MANAGE_EXPORT_VERSION,
 } from "../application/manage/exportDelete.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
+import { saveSavedComponent } from "../application/manage/savedComponents.js";
 import { ledgerState } from "./manage.v2.helpers.ts";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planPay } from "../../../../src/domain/manage/operations/pay.js";
@@ -132,6 +133,9 @@ const MANAGE_TABLES = [
   "manage_v2_idempotency",
   "payment_schedule",
   "payment_occurrence",
+  /* أمر «المكونات المحفوظة» (31/12/2026): الجدول الجديد داخل فحص
+   * العائلات — المسح والحذف يفرغانه مع بقية الجداول. */
+  "saved_component",
 ] as const;
 
 async function manageRowCounts(sql: postgres.Sql, projectId: string): Promise<Record<string, number>> {
@@ -390,5 +394,68 @@ describe("M2.12 — the lifecycle route's manage branch", () => {
       headers: { cookie: session.cookieHeader },
     });
     expect(v1path.status).toBe(404);
+  });
+});
+
+/* ── أمر «المكونات المحفوظة» (31/12/2026) — المسح والحذف ─────────── */
+
+describe("المسح والحذف — المكونات المحفوظة (أمر المكونات المحفوظة 31/12/2026)", () => {
+  it("«امسح بيانات المشروع» وحذف الحساب يحذفان المكونات المحفوظة بترتيب لا يكسر المفاتيح", async () => {
+    const { projectId } = await populatedProject();
+    const componentId = crypto.randomUUID();
+    const productId = crypto.randomUUID();
+    await withSql(async sql => {
+      await saveSavedComponent(sql, {
+        projectId,
+        savedComponentId: componentId,
+        name: "علبة",
+        costFils: 250,
+      });
+      await sql`INSERT INTO product (id, project_id, name, unit_price_minor, archived, created_at, updated_at)
+                 VALUES (${productId}, ${projectId}, ${"قالب"}, ${9_000}, ${false}, now(), now())`;
+      await sql`INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position,
+                                               saved_component_id, quantity_milli, unit_cost_minor)
+                 VALUES (${crypto.randomUUID()}, ${projectId}, ${productId}, ${"علبة"}, ${750}, ${1},
+                         ${componentId}, ${3000}, ${250})`;
+    });
+
+    /* المسح (keepProjectRow): كل جداول بيانات المشروع تُفرَّغ — المشروع واسمه يبقيان. */
+    const wiped = await withSql(async sql => {
+      const digest = (await exportManageProject(sql, projectId)).digest;
+      return deleteManageProject(sql, projectId, {
+        keepProjectRow: true,
+        requireDigest: true,
+        expectedDigest: digest,
+      });
+    });
+    expect(wiped.deleted.saved_component).toBe(1);
+    expect(wiped.deleted.product_component).toBeGreaterThan(0);
+    const afterWipe = await withSql(sql => manageRowCounts(sql, projectId));
+    expect(afterWipe.saved_component).toBe(0);
+    expect(afterWipe.product).toBe(0);
+    /* المشروع نفسه باقٍ (س1: المسح لا يحذف الصف). */
+    const projectRow = await withSql(sql => sql`SELECT id FROM project WHERE id = ${projectId}`);
+    expect(projectRow).toHaveLength(1);
+
+    /* إعادة زرع ثم الحذف الكامل (حذف الحساب): الجدول يُحذف معه بترتيب
+     * المفاتيح (صفوف الربط قبله). */
+    await withSql(async sql => {
+      await saveSavedComponent(sql, {
+        projectId,
+        savedComponentId: crypto.randomUUID(),
+        name: "علبة",
+        costFils: 250,
+      });
+    });
+    const deleted = await withSql(async sql => {
+      const digest = (await exportManageProject(sql, projectId)).digest;
+      return deleteManageProject(sql, projectId, { requireDigest: true, expectedDigest: digest });
+    });
+    expect(deleted.deleted.saved_component).toBe(1);
+    expect(deleted.deleted.project).toBe(1);
+    const afterDelete = (await withSql(
+      sql => sql`SELECT count(*)::int AS n FROM saved_component`,
+    )) as unknown as Array<{ n: number }>;
+    expect(Number(afterDelete[0]!.n)).toBe(0);
   });
 });

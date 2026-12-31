@@ -29,6 +29,18 @@ export interface ProductDraftResponse {
   unitCostFils: number | null;
   /** نص الحقل («18.000») — null عند التكلفة المجهولة. */
   unitCostText: string | null;
+  /** م3 (أمر «المكونات المحفوظة»): الأرقام الحية للصفوف المربوطة —
+   * الاسم وتكلفة الواحد وتكلفة الصف بنصها الجاهز، كلها من الخادم حصراً. */
+  boundRows: Array<{
+    savedComponentId: string;
+    name: string;
+    unitCostFils: number;
+    rowCostFils: number;
+    /* ت1 (تصحيحات مراجعة PR 501): نص تكلفة الواحد من الخادم نفسه —
+     * المعروض في الصف من جواب الخادم حصراً. */
+    unitCostText: string;
+    rowCostText: string;
+  }>;
 }
 
 /** اقتراحات اختيار البند (M5.8 — P-61). */
@@ -642,7 +654,28 @@ export interface ProductItem {
   unitPriceFils: number;
   unitCostFils: number | null;
   archived: boolean;
-  components: Array<{ name: string; costFils: number }>;
+  /* م3 (أمر «المكونات المحفوظة»): costFils تبقى تكلفة الصف كاملة، والصف
+   * المربوط يحمل معرّف المكوّن والعدد وتكلفة الواحد. */
+  components: Array<{
+    name: string;
+    costFils: number;
+    savedComponentId: string | null;
+    quantityMilli: number | null;
+    unitCostFils: number | null;
+  }>;
+}
+
+/** عنصر مكوّن محفوظ (أمر «المكونات المحفوظة» 31/12/2026 — م2): شكل
+ * استجابة الخادم حرفياً — كل رقم من الخادم (D-5)، وusageCount عدد
+ * المنتجات التي تستعمله، وupdatedAt لرسالة «تغيّر من جهاز آخر» (م4). */
+export interface SavedComponentItem {
+  savedComponentId: string;
+  name: string;
+  unitLabel: string | null;
+  costFils: number;
+  archived: boolean;
+  usageCount: number;
+  updatedAt: string;
 }
 
 /** صف حركة C-10 (M5.4 — P-30 §10): آخر 5 حركات بنصوص الخادم. */

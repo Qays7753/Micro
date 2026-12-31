@@ -96,11 +96,13 @@ export function registerManageV2ProductRoutes(router: ApiRouter): void {
   // READ with the draft component rows as the body (the sale-draft
   // posture). The Σ lives on the server; the client only parses its own
   // input texts (parse-only) and renders the returned field text.
+  // م3 (أمر «المكونات المحفوظة» 31/12/2026): الصف المربوط يُقرأ تكلفته من
+  // المكوّن نفسه من قاعدة المشروع — القراءة صارت تجتلب sql والمشروع.
   router.post(
     "api/manage-v2/product-draft",
     authedRoute(async (ctx, auth) => {
-      const { body } = await projectWrite(ctx, auth);
-      return jsonResponse(readProductDraft(body));
+      const { sql, projectId, body } = await projectWrite(ctx, auth);
+      return jsonResponse(await readProductDraft(sql, projectId, body));
     }),
   );
 }

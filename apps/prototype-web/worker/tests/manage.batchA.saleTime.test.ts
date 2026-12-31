@@ -261,6 +261,8 @@ describe("نق1 (أمر المالك 28/12/2026 — manage-batch-a) — وقت �
             idempotency: e.idempotency,
             paymentSchedules: e.paymentSchedules,
             paymentOccurrences: e.paymentOccurrences,
+            /* أمر «المكونات المحفوظة» 31/12/2026: العائلة الرابعة عشرة في مظروف النسخة 4. */
+            savedComponents: e.savedComponents,
           },
         },
         { ownerAccountId: targetOwner },
