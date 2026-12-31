@@ -66,7 +66,7 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
       await Promise.all(databases.map(name => pool`drop database if exists ${pool(name)}`));
       await pool.end();
     }
-  }, 60_000);
+  });
 
   async function newDatabase(tag: string): Promise<postgres.Sql> {
     const base = process.env.MICRO_TEST_PG_CONNECTION;

@@ -722,6 +722,18 @@ The previous period is the same number of days ending right before f (`previousC
 
 `computeManageFiguresInRange(sql, projectId, today, range)` computes the same figures for any period `range = rangeOf(from, to)` (`from` and `to` are YYYY-MM-DD in Amman); the four kinds (week, month, year, since start) are calls to it with their own range, so every figure equals the screen's figure for the same period to the fils (the existing four-period tests run unchanged). `period.kind` gains `"range"` with `from`/`to`. A period that has not ended reads up to today only; its previous period is the same number of elapsed days right before it, and a finished two-date period is compared to a full period of the same length ending the day before it (`previousRangeOf`). The activity log accepts the same `from`/`to` (an invalid range returns no rows).
 
+### 8.5 «اسأل مايكرو» figure routes — dated 31/12/2026 (owner order, DOC-076)
+
+Read-only routes for the phone assistant, owner-only the same way as the manage reads (`authedRoute` + `requireProject`: the project is the caller's own; another project or none → 404 `not_found`), with no AI consent and no provider; one limit of 30 calls a minute per identity across the three (`enforceRate`, 429 `too_many_requests`). The shared shapes are in `src/domain/ask/contract.ts`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /api/ask/figures` | `{ workspaceId?, requests: AskFigureRequest[] }` — 1 to 6 requests | `{ today, answers: AskFigureAnswer[] }` in request order; a request that makes no sense → 400 `bad_request` with `{ request: index, reason }` |
+| `GET /api/ask/names` | `workspaceId?` query | `AskNamesResponse`: people (debts first, then most recently used, max 300), active products, components, active schedules, boxes, `firstOperationOn` |
+| `POST /api/ask/draft-check` | `{ workspaceId?, operations: AskOperationDraft[] }` | `AskDraftCheckResponse`: per draft in order — a duplicate recorded within 24 h, the cumulative box balance after it, the name's outstanding, whether the name is known, the matching due schedule |
+
+A `workspaceId` the caller does not hold is the same 404. Nothing here writes, and no figure comes from a second engine: `answerAskRequests` reads the ledger once per call and computes from the same functions as the manage screens.
+
 ---
 
 ## 9. Invariants (assert in tests and, where cheap, at runtime)
@@ -1220,18 +1232,6 @@ The previous period is the same number of days ending right before f (`previousC
 | px.days_2                       | المقارنة بأول يومين من الفترة السابقة |
 | px.days_few                     | المقارنة بأول {n} أيام من الفترة السابقة |
 | px.days_many                    | المقارنة بأول {n} يوماً من الفترة السابقة |
-
-### 10.10 «اسأل مايكرو» figure routes — dated 31/12/2026 (owner order, DOC-076)
-
-Read-only routes for the phone assistant, owner-only the same way as the manage reads (`authedRoute` + `requireProject`: the project is the caller's own; another project or none → 404 `not_found`), with no AI consent and no provider; one limit of 30 calls a minute per identity across the three (`enforceRate`, 429 `too_many_requests`). The shared shapes are in `src/domain/ask/contract.ts`.
-
-| Route | Request | Response |
-| --- | --- | --- |
-| `POST /api/ask/figures` | `{ workspaceId?, requests: AskFigureRequest[] }` — 1 to 6 requests | `{ today, answers: AskFigureAnswer[] }` in request order; a request that makes no sense → 400 `bad_request` with `{ request: index, reason }` |
-| `GET /api/ask/names` | `workspaceId?` query | `AskNamesResponse`: people (debts first, then most recently used, max 300), active products, components, active schedules, boxes, `firstOperationOn` |
-| `POST /api/ask/draft-check` | `{ workspaceId?, operations: AskOperationDraft[] }` | `AskDraftCheckResponse`: per draft in order — a duplicate recorded within 24 h, the cumulative box balance after it, the name's outstanding, whether the name is known, the matching due schedule |
-
-A `workspaceId` the caller does not hold is the same 404. Nothing here writes, and no figure comes from a second engine: `answerAskRequests` reads the ledger once per call and computes from the same functions as the manage screens.
 
 ## 11. Error messages (Arabic, use verbatim)
 
