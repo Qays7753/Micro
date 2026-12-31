@@ -179,7 +179,47 @@ async function withTimeout<T>(timeoutMs: number, call: () => Promise<T>): Promis
   }
 }
 
-/** نداء واحد على الربط: `run` كما في الإنتاج، أو `fetch` (مزوّد الاختبار). */
+/** نداء واحد على الربط مع المهلة: `run` كما في الإنتاج، أو `fetch` (مزوّد الاختبار). */
+async function callBinding(
+  binding: AskAiBinding,
+  model: string,
+  inputs: Record<string, unknown>,
+  timeoutMs: number,
+): Promise<unknown> {
+  try {
+    /* ربط الاختبار (Fetcher من الحامل) يملك `fetch` وربما `run` أيضاً، فيفحص
+     * `fetch` أولاً؛ وربط الإنتاج يملك `run` وحده. */
+    const fetcher = (binding as { fetch?: unknown }).fetch;
+    if (typeof fetcher !== "function") {
+      const runner = (binding as { run(model: string, inputs: Record<string, unknown>): Promise<unknown> })
+        .run;
+      if (typeof runner !== "function") throw new AskProviderError("failed", "no_ai_binding_method");
+      return await withTimeout(timeoutMs, () => runner.call(binding, model, inputs));
+    }
+    /* شكل الاختبار: نفس اسم الربط، وجسم الطلب نفسه، والجواب نتيجة خام أو
+     * { success: false, errors: [{ message }] } كما في REST. */
+    const response = await withTimeout(timeoutMs, () =>
+      (fetcher as (input: Request) => Promise<Response>).call(
+        binding,
+        new Request(`https://ai.mock.invalid/run/${encodeURIComponent(model)}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ model, inputs }),
+        }),
+      ),
+    );
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      throw classifyProviderError(response.status === 429 ? "rate limit 429" : (body.errors ?? "failed"));
+    }
+    return await response.json();
+  } catch (error) {
+    if (error instanceof AskProviderError) throw error;
+    throw classifyProviderError(error);
+  }
+}
+
+/** نداء النموذج اللغوي (فهم أو شرح) على الربط، وقراءة الجواب بالشكلين. */
 export async function runModel(
   binding: AskAiBinding,
   request: {
@@ -197,38 +237,52 @@ export async function runModel(
     timeoutMs: request.limits?.timeoutMs ?? ASK_TIMEOUTS_MS[request.task],
   };
   const inputs = buildModelRequest(spec.shape, request.messages, request.schema, limits);
-  try {
-    /* ربط الاختبار (Fetcher من الحامل) يملك `fetch` وربما `run` أيضاً، فيفحص
-     * `fetch` أولاً؛ وربط الإنتاج يملك `run` وحده. */
-    const fetcher = (binding as { fetch?: unknown }).fetch;
-    if (typeof fetcher !== "function") {
-      const runner = (binding as { run(model: string, inputs: Record<string, unknown>): Promise<unknown> })
-        .run;
-      if (typeof runner !== "function") throw new AskProviderError("failed", "no_ai_binding_method");
-      const result = await withTimeout(limits.timeoutMs, () => runner.call(binding, request.model, inputs));
-      return readModelResponse(result, limits);
-    }
-    /* شكل الاختبار: نفس اسم الربط، وجسم الطلب نفسه، والجواب نتيجة خام أو
-     * { success: false, errors: [{ message }] } كما في REST. */
-    const response = await withTimeout(limits.timeoutMs, () =>
-      (fetcher as (input: Request) => Promise<Response>).call(
-        binding,
-        new Request(`https://ai.mock.invalid/run/${encodeURIComponent(request.model)}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ model: request.model, inputs }),
-        }),
-      ),
-    );
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      throw classifyProviderError(response.status === 429 ? "rate limit 429" : (body.errors ?? "failed"));
-    }
-    return readModelResponse(await response.json(), limits);
-  } catch (error) {
-    if (error instanceof AskProviderError) throw error;
-    throw classifyProviderError(error);
+  return readModelResponse(await callBinding(binding, request.model, inputs, limits.timeoutMs), limits);
+}
+
+export interface AskVoiceOutcome {
+  /** النص المكتوب، مقصوص الأطراف؛ فارغ إن لم يُسمع كلام. */
+  text: string;
+  /** مدة الصوت بالثواني من `transcription_info.duration`، أو null إن لم تأت. */
+  duration: number | null;
+}
+
+/** قراءة جواب نموذج الصوت (whisper): `text` و`transcription_info.duration`. */
+export function readVoiceResponse(result: unknown): AskVoiceOutcome {
+  if (typeof result !== "object" || result === null || Array.isArray(result))
+    return { text: "", duration: null };
+  const record = result as Record<string, unknown>;
+  if (typeof record.error === "string" || (typeof record.error === "object" && record.error !== null)) {
+    throw classifyProviderError(record.error);
   }
+  if (record.success === false) throw classifyProviderError(record.errors ?? record.messages ?? "failed");
+  const info = record.transcription_info;
+  const rawDuration =
+    typeof info === "object" && info !== null ? (info as { duration?: unknown }).duration : undefined;
+  const duration =
+    typeof rawDuration === "number" && Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : null;
+  return { text: typeof record.text === "string" ? record.text.trim() : "", duration };
+}
+
+/**
+ * نداء نموذج الصوت على الربط بالواجهة نفسها (ذ9): جسم الطلب كما في الأمر
+ * حصراً `{ audio, task, language, vad_filter, condition_on_previous_text,
+ * initial_prompt }`، والمهلة 20 ثانية. الصوت base64 والنص لا يُسجَّلان هنا.
+ */
+export async function runVoiceModel(
+  binding: AskAiBinding,
+  request: { model: string; audio: string; initialPrompt: string; limits?: Partial<AskProviderLimits> },
+): Promise<AskVoiceOutcome> {
+  const timeoutMs = request.limits?.timeoutMs ?? ASK_TIMEOUTS_MS.voice;
+  const inputs = {
+    audio: request.audio,
+    task: "transcribe",
+    language: "ar",
+    vad_filter: true,
+    condition_on_previous_text: false,
+    initial_prompt: request.initialPrompt,
+  };
+  return readVoiceResponse(await callBinding(binding, request.model, inputs, timeoutMs));
 }
 
 /** أنواع خطأ المزوّد التي يُستدعى لها النموذج الاحتياطي — الحصة (`quota`: سقف
