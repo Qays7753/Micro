@@ -246,14 +246,14 @@ function paramsOf(
     ? names.products.find(candidate => candidate.name === hits.product?.name)
     : undefined;
   const percent = valueOf(mentions.find(mention => mention.kind === "percent"));
-  // السعر الجديد: الرقم بعد «بـ»، أو أي مبلغ مذكور («صار الطحين بدينارين»).
-  const afterBa = valueOf(
-    mentions.find(
-      mention =>
-        (mention.kind === "amount" || mention.kind === "unit_price") &&
-        (mention.afterBa || hits.component !== undefined),
-    ),
+  // السعر الجديد: الرقم بعد «بـ»، أو أي مبلغ مذكور («صار الطحين بدينارين») — بالفلس لا بالألف.
+  const priceMention = mentions.find(
+    mention =>
+      (mention.kind === "amount" || mention.kind === "unit_price") &&
+      (mention.afterBa || hits.component !== undefined) &&
+      mention.fils !== null,
   );
+  const afterBa = priceMention?.fils ?? undefined;
   const orderNumber = valueOf(mentions.find(mention => mention.kind === "order_number"));
   const quantity = valueOf(mentions.find(mention => mention.kind === "quantity"));
   return {

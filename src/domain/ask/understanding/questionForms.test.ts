@@ -22,7 +22,7 @@ const BY_ID = new Map<number, AskQuestion>(ASK_QUESTIONS.map(question => [questi
 type Piece = { filter: AskFilter; params: AskReportParams };
 
 /** هل امتلأ ما يحتاجه السؤال؟ */
-export function needFilled(need: AskQuestionNeed, piece: Piece): boolean {
+function needFilled(need: AskQuestionNeed, piece: Piece): boolean {
   switch (need) {
     case "category":
       return piece.filter.category !== undefined;
