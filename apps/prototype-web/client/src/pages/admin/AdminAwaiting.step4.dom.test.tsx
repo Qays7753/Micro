@@ -152,14 +152,14 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     const rows = [
       awaitingRow({ id: "delivery.case:ac-9", type: "delivery.case", targetId: "ac-9" }),
       awaitingRow({
-        id: "market.listing.photos:sl-2",
-        type: "market.listing.photos",
-        typeName: "صور جديدة لإعلان منشور",
+        id: "market.listing.report:sl-2",
+        type: "market.listing.report",
+        typeName: "بلاغ عن إعلان",
         section: "market",
         category: 3,
         subject: "الإعلان · أكواب",
-        line: "2 صور جديدة",
-        href: "/admin/market",
+        line: "2 بلاغات",
+        href: "/admin/market?tab=reports",
         targetId: "sl-2",
       }),
     ];

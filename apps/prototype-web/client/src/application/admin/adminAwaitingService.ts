@@ -71,7 +71,6 @@ const FAILED_SOURCE_SECTIONS: Record<string, "market" | "delivery"> = {
   documents: "delivery",
   route_requests: "delivery",
   market_listings: "market",
-  market_media: "market",
   market_reports: "market",
 };
 

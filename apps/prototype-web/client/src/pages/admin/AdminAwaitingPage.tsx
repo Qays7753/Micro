@@ -71,7 +71,6 @@ const SECTION_FILTERS: readonly { key: AdminAwaitingSectionFilter; label: string
  * بدل شاشة القرار القديمة المضمّنة التي حُذفت. */
 const MARKET_ROW_TABS: Readonly<Record<string, string>> = {
   "market.listing.review": "/admin/market?tab=listings",
-  "market.listing.photos": "/admin/market?tab=listings",
   "market.listing.report": "/admin/market?tab=reports",
 };
 

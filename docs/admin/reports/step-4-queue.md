@@ -21,7 +21,7 @@
 | 5 | «تقديم سائق» `delivery.driver.application` | A-02 (`listApplications` — الجديد والمعاد معاً) | 2 | A-03 `/admin/delivery/requests/:id` |
 | 6 | «تعديل ملف سائق» `delivery.driver.change` | A-02 (`listApplications` — التعديلات المعلقة) | 2 | A-04 `/admin/delivery/changes/:id` |
 | 7 | «إعلان قيد المراجعة» **بصوره داخله (أ.5)** `market.listing.review` | إعلانات مراجعة السوق (submitted أو نسخة معدلة قيد المراجعة) | 2 | الإعلان في MarketReview (وضع التركيز) |
-| 8 | «صور جديدة لإعلان منشور» `market.listing.photos` | صور مراجعة السوق **للإعلان المنشور فقط** (تجميع per إعلان) | 3 | الصور في MarketReview (وضع التركيز) |
+| 8 | ~~«صور جديدة لإعلان منشور»~~ `market.listing.photos` — **مُزال 31/12/2026 (أمر تصحيحات الإدارة إ6، DOC-075):** كان يعيد كل منشور بصوره فلا يخرج من القائمة، والصور تُراجع مع الإعلان | ~~صور مراجعة السوق **للإعلان المنشور فقط** (تجميع per إعلان)~~ | ~~3~~ | ~~الصور في MarketReview (وضع التركيز) |
 | 9 | «بلاغ عن إعلان» (غير الاحتيال) `market.listing.report` | بلاغات مراجعة السوق المفتوحة (تجميع per إعلان) | 3 | البلاغ في MarketReview (وضع التركيز) |
 | 10 | «إشارة متكررة» `delivery.flag` | A-11 (`listRepeatFlags` — سائقون ومشاريع) | 3 | A-11 `/admin/delivery/flags` |
 | 11 | «وثيقة تنتهي» `delivery.document` | A-12 (`listDriverDocuments` — المنتهية وتنتهي خلال 30 يوماً) | 4 | A-12 `/admin/delivery/documents` |
