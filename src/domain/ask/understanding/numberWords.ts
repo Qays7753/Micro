@@ -1,0 +1,201 @@
+/**
+ * الأعداد بالكلمات — عامية وفصحى — من 0 إلى 99,999، ومعها «نص» و«ربع».
+ * القيمة بألف الدينار (milli) دائماً: واحد = 1000، ونص = 500، ومية = 100000،
+ * وألف = 1000000. حساب صحيح بلا تقريب.
+ *
+ * التركيب: «ميه وخمسه وسبعين ونص» = 175.5. المئة تُضرب بما قبلها («تلات ميه»)،
+ * والألف يُضرب بما قبله («عشرين الف»)، والباقي يُجمع.
+ */
+import { normalizeArabic, stripClitic, tokenizeArabic, type Token } from "./normalize.js";
+
+const UNITS: Record<string, number> = {
+  صفر: 0,
+  واحد: 1000,
+  واحده: 1000,
+  احد: 1000,
+  احدى: 1000,
+  اثنين: 2000,
+  اثنا: 2000,
+  اثنان: 2000,
+  اثنتين: 2000,
+  اثنتان: 2000,
+  اثني: 2000,
+  اثنتي: 2000,
+  تلاته: 3000,
+  ثلاثه: 3000,
+  تلات: 3000,
+  ثلاث: 3000,
+  اربعه: 4000,
+  اربع: 4000,
+  خمسه: 5000,
+  خمس: 5000,
+  سته: 6000,
+  ست: 6000,
+  سبعه: 7000,
+  سبع: 7000,
+  تمانيه: 8000,
+  ثمانيه: 8000,
+  تمنيه: 8000,
+  تمان: 8000,
+  ثمان: 8000,
+  تسعه: 9000,
+  تسع: 9000,
+};
+const TEENS: Record<string, number> = {
+  عشر: 10_000,
+  عشره: 10_000,
+  حدعش: 11_000,
+  احدعش: 11_000,
+  احدعشر: 11_000,
+  حداشر: 11_000,
+  اثنعش: 12_000,
+  اثنعشر: 12_000,
+  تلتعش: 13_000,
+  اربعتعش: 14_000,
+  خمستعش: 15_000,
+  ستعش: 16_000,
+  سبتعش: 17_000,
+  تمانتعش: 18_000,
+  تستعش: 19_000,
+};
+const TENS: Record<string, number> = {
+  عشرين: 20_000,
+  عشرون: 20_000,
+  تلاتين: 30_000,
+  ثلاثين: 30_000,
+  ثلاثون: 30_000,
+  اربعين: 40_000,
+  اربعون: 40_000,
+  خمسين: 50_000,
+  خمسون: 50_000,
+  ستين: 60_000,
+  ستون: 60_000,
+  سبعين: 70_000,
+  سبعون: 70_000,
+  تمانين: 80_000,
+  ثمانين: 80_000,
+  تمانون: 80_000,
+  ثمانون: 80_000,
+  تسعين: 90_000,
+  تسعون: 90_000,
+};
+const FRACTIONS: Record<string, number> = { نص: 500, نصف: 500, ربع: 250 };
+const TWO_HUNDREDS: Record<string, number> = {
+  ميتين: 200_000,
+  مئتين: 200_000,
+  ميتان: 200_000,
+  مئتان: 200_000,
+};
+const TWO_THOUSANDS: Record<string, number> = { الفين: 2_000_000, الفان: 2_000_000 };
+/** 100 بذاتها: تُضرب بما قبلها، أو تُضاف إن لم يسبقها عدد. */
+const HUNDRED = 100_000;
+/** 1000 بذاتها: تُضرب بما قبلها، أو تُضاف إن لم يسبقها عدد. */
+const THOUSAND = 1_000_000;
+const HUNDRED_BASES = new Set(["ميه", "مئه", "مائه"]);
+const THOUSAND_BASES = new Set(["الف", "الاف"]);
+
+/** «خمسمائة» و«تلات ميه» الصيغ الملتصقة: كلمة الوحدة + مئة. */
+const FUSED_HUNDREDS: Record<string, number> = {};
+for (const [unit, value] of Object.entries(UNITS)) {
+  if (value < 1000 || value > 9000) continue;
+  for (const base of ["مائه", "مئه", "ميه"]) {
+    FUSED_HUNDREDS[`${unit}${base}`] = value * 100;
+  }
+}
+
+const WORDS: Record<string, number> = {
+  ...UNITS,
+  ...TEENS,
+  ...TENS,
+  ...FRACTIONS,
+  ...TWO_HUNDREDS,
+  ...TWO_THOUSANDS,
+  ...FUSED_HUNDREDS,
+  ميه: HUNDRED,
+  مئه: HUNDRED,
+  مائه: HUNDRED,
+  الف: THOUSAND,
+  الاف: THOUSAND,
+};
+
+/** بادئة لاصقة واحدة قبل كلمة عدد قصيرة: «ونص»، «بنص»، «وسبعين». */
+const SHORT_CLITICS = ["وال", "بال", "لل", "و", "ب", "ل", "ك", "ف"];
+
+/** قيمة كلمة عدد، أو null. «الاحد» و«وحده» ليستا عدداً. */
+export function numberWordValue(word: string): number | null {
+  const direct = WORDS[word];
+  if (direct !== undefined) return direct;
+  const stripped = WORDS[stripClitic(word)];
+  if (stripped !== undefined) return stripped;
+  for (const prefix of SHORT_CLITICS) {
+    if (word.length > prefix.length && word.startsWith(prefix)) {
+      const value = WORDS[word.slice(prefix.length)];
+      if (value !== undefined) return value;
+    }
+  }
+  return null;
+}
+
+export interface NumberWords {
+  /** القيمة بألف الدينار. */
+  milli: number;
+  /** فهرس أول رمز بعد العدد. */
+  end: number;
+}
+
+interface Accumulator {
+  total: number;
+  current: number;
+}
+
+/** يضع كلمة عدد في مكانها: المئة تُضرب بما قبلها، والألف يُضرب بما قبله، والكبيرة تُضاف كاملة. */
+function applyNumberWord(word: string, value: number, acc: Accumulator): void {
+  if (HUNDRED_BASES.has(word)) {
+    if (acc.current > 0 && acc.current < HUNDRED) acc.current *= 100;
+    else {
+      acc.total += acc.current + HUNDRED;
+      acc.current = 0;
+    }
+    return;
+  }
+  if (THOUSAND_BASES.has(word)) {
+    acc.total += acc.current > 0 ? acc.current * 1000 : THOUSAND;
+    acc.current = 0;
+    return;
+  }
+  if (value >= HUNDRED) {
+    // «الفين» و«ميتين» و«خمسمائة»: ما بعدها يُبنى فوقها.
+    acc.total += value;
+    acc.current = 0;
+    return;
+  }
+  acc.current += value;
+}
+
+/** يقرأ عدداً بالكلمات من الرمز `start`: كلمات عددية يصلها «و»، أو لا شيء. */
+export function readNumberWords(tokens: readonly Token[], start: number): NumberWords | null {
+  const acc: Accumulator = { total: 0, current: 0 };
+  let count = 0;
+  let index = start;
+  while (index < tokens.length) {
+    const word = tokens[index]?.text ?? "";
+    const nextValue = numberWordValue(tokens[index + 1]?.text ?? "");
+    if (word === "و" && index + 1 < tokens.length && nextValue !== null) {
+      index += 1;
+      continue;
+    }
+    const value = numberWordValue(word);
+    if (value === null) break;
+    count += 1;
+    applyNumberWord(word, value, acc);
+    index += 1;
+  }
+  return count === 0 ? null : { milli: acc.total + acc.current, end: index };
+}
+
+/** قيمة نص كله عدد بالكلمات، أو null إن بقي فيه ما ليس عدداً. */
+export function numberWordsMilli(text: string): number | null {
+  const tokens = tokenizeArabic(normalizeArabic(text).text);
+  const read = readNumberWords(tokens, 0);
+  return read && read.end === tokens.length ? read.milli : null;
+}

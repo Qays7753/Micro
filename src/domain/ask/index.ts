@@ -9,3 +9,12 @@ export {
   type AskQuestionNeed,
   type AskQuestionRequest,
 } from "./questions.js";
+
+/* فهم الكلام — أمر 31/12/2026 (ف1: التنظيف وقارئ المبالغ). */
+export {
+  readAmounts,
+  normalizeArabic,
+  type NumberMention,
+  type NumberKind,
+  type ReadAmountsOptions,
+} from "./understanding/index.js";

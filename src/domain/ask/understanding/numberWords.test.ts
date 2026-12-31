@@ -9,35 +9,66 @@ const UNITS_COLLOQUIAL = ["صفر", "واحد", "اثنين", "تلاته", "ا�
 const UNITS_FUSHA = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
 const TENS_COLLOQUIAL = ["", "", "عشرين", "تلاتين", "اربعين", "خمسين", "ستين", "سبعين", "تمانين", "تسعين"];
 const TENS_FUSHA = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
-const TEENS_COLLOQUIAL = ["عشر", "حدعش", "اثنعش", "تلتعش", "اربعتعش", "خمستعش", "ستتعش", "سبتعش", "تمانتعش", "تستعش"];
-const TEENS_FUSHA = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+const TEENS_COLLOQUIAL = [
+  "عشر",
+  "حدعش",
+  "اثنعش",
+  "تلتعش",
+  "اربعتعش",
+  "خمستعش",
+  "ستعش",
+  "سبتعش",
+  "تمانتعش",
+  "تستعش",
+];
+const TEENS_FUSHA = [
+  "عشرة",
+  "أحد عشر",
+  "اثنا عشر",
+  "ثلاثة عشر",
+  "أربعة عشر",
+  "خمسة عشر",
+  "ستة عشر",
+  "سبعة عشر",
+  "ثمانية عشر",
+  "تسعة عشر",
+];
+
+/** ما تحت المئة بصيغتين: العامية والفصحى. */
+function underHundred(
+  rest: number,
+  units: readonly string[],
+  tens: readonly string[],
+  teens: readonly string[],
+): string {
+  if (rest >= 20) {
+    const tensDigit = (rest - (rest % 10)) / 10;
+    const unit = rest % 10;
+    const ten = tens[tensDigit] ?? "";
+    return unit === 0 ? ten : `${units[unit] ?? ""} و${ten}`;
+  }
+  return rest >= 10 ? (teens[rest - 10] ?? "") : (units[rest] ?? "");
+}
 
 function colloquialWords(value: number): string {
-  const hundreds = Math.floor(value / 100);
+  const hundreds = (value - (value % 100)) / 100;
   const rest = value % 100;
   const parts: string[] = [];
   if (hundreds === 1) parts.push("ميه");
   else if (hundreds === 2) parts.push("ميتين");
-  else if (hundreds > 0) parts.push(`${UNITS_COLLOQUIAL[hundreds]} ميه`);
-  if (rest >= 20) {
-    const tens = Math.floor(rest / 10);
-    const unit = rest % 10;
-    parts.push(unit === 0 ? TENS_COLLOQUIAL[tens] : `${UNITS_COLLOQUIAL[unit]} و${TENS_COLLOQUIAL[tens]}`);
-  } else if (rest > 0 || value === 0) parts.push(rest >= 10 ? TEENS_COLLOQUIAL[rest - 10] : UNITS_COLLOQUIAL[rest]);
+  else if (hundreds > 0) parts.push(`${UNITS_COLLOQUIAL[hundreds] ?? ""} ميه`);
+  if (rest > 0 || value === 0)
+    parts.push(underHundred(rest, UNITS_COLLOQUIAL, TENS_COLLOQUIAL, TEENS_COLLOQUIAL));
   return parts.join(" و");
 }
 
 function fushaWords(value: number): string {
-  const hundreds = Math.floor(value / 100);
+  const hundreds = (value - (value % 100)) / 100;
   const rest = value % 100;
   const parts: string[] = [];
   if (hundreds === 1) parts.push("مئة");
-  else if (hundreds > 0) parts.push(`${UNITS_FUSHA[hundreds]}مائة`);
-  if (rest >= 20) {
-    const tens = Math.floor(rest / 10);
-    const unit = rest % 10;
-    parts.push(unit === 0 ? TENS_FUSHA[tens] : `${UNITS_FUSHA[unit]} و${TENS_FUSHA[tens]}`);
-  } else if (rest > 0 || value === 0) parts.push(rest >= 10 ? TEENS_FUSHA[rest - 10] : UNITS_FUSHA[rest]);
+  else if (hundreds > 0) parts.push(`${UNITS_FUSHA[hundreds] ?? ""}مائة`);
+  if (rest > 0 || value === 0) parts.push(underHundred(rest, UNITS_FUSHA, TENS_FUSHA, TEENS_FUSHA));
   return parts.join(" و");
 }
 
