@@ -90,6 +90,8 @@ export interface ExplainVariable {
   today: string;
   /** الحزمة: سطر لكل رقم برمزه ووحدته واتجاهه. */
   pack: string[];
+  /** ملاحظات العمليات التي في الحزمة (منظّفة، ≤ 200 حرف لكل ملاحظة)، أو لا شيء. */
+  notes: string[];
   /** ما في الذاكرة مما يخص الموضوع (منظّف)، أو لا شيء. */
   memory: string[];
   /** تنبيهات نقص البيانات، أو لا شيء. */
@@ -102,13 +104,14 @@ export interface ExplainVariable {
   rejectionReason: string | null;
 }
 
-/** الجزء المتغير للشرح: الحزمة، والذاكرة، ونقص البيانات، ثم السؤال. */
+/** الجزء المتغير للشرح: الحزمة، وملاحظات عملياتها، والذاكرة، ونقص البيانات، ثم السؤال. */
 export function explainVariableMessage(variable: ExplainVariable): AskMessage {
   const lines: Array<[string, string]> = [
     ["تاريخ اليوم", variable.today],
     ["الوضع", variable.mode],
   ];
-  lines.push(["حزمة الأرقام", variable.pack.join("\n")]);
+  lines.push(["حزمة الأرقام", variable.pack.length === 0 ? "لا شيء" : variable.pack.join("\n")]);
+  lines.push(["ملاحظات العمليات", variable.notes.length === 0 ? "لا شيء" : variable.notes.join("\n")]);
   lines.push(["الذاكرة", variable.memory.length === 0 ? "لا شيء" : variable.memory.join("\n")]);
   lines.push(["نقص البيانات", variable.gaps.length === 0 ? "لا شيء" : variable.gaps.join("\n")]);
   variable.recent.forEach((recent, index) => lines.push([`الرسالة السابقة ${index + 1}`, recent]));

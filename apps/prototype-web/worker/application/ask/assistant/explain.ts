@@ -143,6 +143,7 @@ export async function explainAsk(
     const messages = explainMessages(JSON.stringify(EXPLAIN_SCHEMA), {
       today,
       pack: pack.lines,
+      notes: pack.notes,
       memory,
       gaps: pack.gaps,
       mode: body.mode,
