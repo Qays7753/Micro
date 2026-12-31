@@ -24,9 +24,10 @@ function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<
   );
 }
 
-/** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. */
-export function dangerCase(words: readonly string[]): SpecialCase | null {
-  if (anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) return "return";
+/** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. والخصم والمرتجع في صيغة سؤال («كم المرتجعات؟») سؤال أرقام. */
+export function dangerCase(words: readonly string[], question: boolean): SpecialCase | null {
+  const returned = anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"));
+  if (returned) return question ? null : "return";
   const first = words.findIndex(
     word =>
       inGroup(DANGER.cancel, word) ||
@@ -39,7 +40,7 @@ export function dangerCase(words: readonly string[]): SpecialCase | null {
   if (inGroup(DANGER.cancel, word)) return "cancel_order";
   if (inGroup(DANGER.delete, word)) return "delete_data";
   if (inGroup(DANGER.undo, word)) return "undo";
-  return "discount";
+  return question ? null : "discount";
 }
 
 /** تحية أو شكر بلا كلام مالي. */
@@ -82,9 +83,10 @@ export function isHowto(words: readonly string[]): boolean {
   );
 }
 
-/** معنى مصطلح. */
-export function isTerm(words: readonly string[]): boolean {
-  return anyIn(INTENT_WORDS.term, words) && TERM_SUBJECTS.some(set => anyIn(set, words));
+/** معنى مصطلح؛ لا مقارنة بين فترتين («الفرق بين ربح هالشهر والشهر الماضي» سؤال أرقام). */
+export function isTerm(words: readonly string[], periodCount: number): boolean {
+  if (!anyIn(INTENT_WORDS.term, words) || !TERM_SUBJECTS.some(set => anyIn(set, words))) return false;
+  return periodCount < 2 && !anyIn(Q.why, words);
 }
 
 /** حالة خاصة من قسم 4 من النصوص. */

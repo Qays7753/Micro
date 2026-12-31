@@ -19,9 +19,15 @@ export interface TextFacts {
   notPaidIndex: number | null;
   /** «لسا ما سلمتها»: فهرس أداة النفي قبل فعل التسليم. */
   notDeliveredIndex: number | null;
+  /** «على شو»: حرف جر قبل أداة «ما». */
+  onWhatIndex: number | null;
+  /** «كم علي ولمين»: «علي» بمعنى ما عليّ. */
+  iOweIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
+  /** عدد الفترات المذكورة: فترتان معاً تعني مقارنة. */
+  periodCount: number;
 }
 
 export interface QuestionHit {
@@ -40,9 +46,19 @@ const MARKERS = [
   "__since__",
   "__today__",
   "__tomorrow__",
+  "__yesterday__",
+  "__day__",
+  "__week__",
+  "__month__",
+  "__year__",
+  "__last_days__",
+  "__range__",
+  "__two_periods__",
   "__order_number__",
   "__not_paid__",
   "__not_delivered__",
+  "__on_what__",
+  "__i_owe__",
 ];
 
 /** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
@@ -56,6 +72,7 @@ const PERIOD_KIND_BY_MARKER: Readonly<Record<string, string>> = { since: "since_
 
 /** كل علامة والدالة التي تعيد فهارس كلماتها في النص. */
 const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> = [
+  ["__two_periods__", facts => (facts.periodCount >= 2 ? [-1] : [])],
   ["__category__", facts => one(facts.categoryIndex)],
   ["__person__", facts => [...facts.persons]],
   ["__product__", facts => [...facts.products]],
@@ -64,6 +81,8 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
   ["__amount_ba__", facts => one(facts.amountAfterBaIndex)],
   ["__not_paid__", facts => one(facts.notPaidIndex)],
   ["__not_delivered__", facts => one(facts.notDeliveredIndex)],
+  ["__on_what__", facts => one(facts.onWhatIndex)],
+  ["__i_owe__", facts => one(facts.iOweIndex)],
   ["__order_number__", facts => one(facts.orderNumberIndex)],
 ];
 
@@ -83,10 +102,11 @@ function markerIndexes(marker: string, facts: TextFacts): number[] {
   return entry ? entry[1](facts) : periodMarkerIndexes(marker, facts);
 }
 
+/** فهارس كلمات المجموعة: العلامات (`__x__`) والكلمات معاً، فلا تبتلع العلامة كلمات المجموعة. */
 function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
-  const markers = MARKERS.filter(candidate => group.has(candidate));
-  if (markers.length > 0) return markers.flatMap(marker => markerIndexes(marker, facts));
-  const indexes: number[] = [];
+  const indexes: number[] = MARKERS.filter(candidate => group.has(candidate)).flatMap(marker =>
+    markerIndexes(marker, facts),
+  );
   facts.words.forEach((word, index) => {
     if (inGroup(group, word)) indexes.push(index);
   });

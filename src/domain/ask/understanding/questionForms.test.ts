@@ -55,11 +55,21 @@ interface Attempt {
 function attempt(id: number, form: string, names: AskNamesResponse): Attempt {
   const got = understandMessage({ text: form, today: DATA.today, names, openDraft: null, lastAnswer: null });
   const question = BY_ID.get(id);
-  const asked = got.choice?.reason === "which_question" && got.choice.options.some(option => option.understanding.questionIds.includes(id));
+  const asked =
+    got.choice?.reason === "which_question" &&
+    got.choice.options.some(option => option.understanding.questionIds.includes(id));
   const needs = question?.needs ?? [];
   const understood =
-    got.kind === "question" && got.confident && (got.questionIds.includes(id) || asked) && needs.every(need => needFilled(need, got));
-  const wrong = got.confident && got.kind === "question" && got.questionIds.length > 0 && !got.questionIds.includes(id) && got.choice === null;
+    got.kind === "question" &&
+    got.confident &&
+    (got.questionIds.includes(id) || asked) &&
+    needs.every(need => needFilled(need, got));
+  const wrong =
+    got.confident &&
+    got.kind === "question" &&
+    got.questionIds.length > 0 &&
+    !got.questionIds.includes(id) &&
+    got.choice === null;
   return {
     id,
     form,
@@ -78,7 +88,9 @@ function line(attempted: Attempt): string {
 }
 
 describe("عشر صيغ لكل سؤال (920)", () => {
-  const attempts = DATA.questions.flatMap(question => question.forms.map(form => attempt(question.id, form, NAMES)));
+  const attempts = DATA.questions.flatMap(question =>
+    question.forms.map(form => attempt(question.id, form, NAMES)),
+  );
 
   it("صفر جواب واثق عن سؤال آخر", () => {
     const wrong = attempts.filter(attempted => attempted.wrong);
@@ -89,7 +101,10 @@ describe("عشر صيغ لكل سؤال (920)", () => {
     const understood = attempts.filter(attempted => attempted.understood).length;
     const missing = attempts.filter(attempted => !attempted.understood);
     const ratio = understood / attempts.length;
-    expect(ratio, `understood ${understood}/${attempts.length}\n${missing.map(line).join("\n")}`).toBeGreaterThanOrEqual(0.95);
+    expect(
+      ratio,
+      `understood ${understood}/${attempts.length}\n${missing.map(line).join("\n")}`,
+    ).toBeGreaterThanOrEqual(0.95);
   });
 
   it("كل سؤال له عشر صيغ، والعدد 920", () => {

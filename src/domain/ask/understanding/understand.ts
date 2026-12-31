@@ -18,7 +18,7 @@ import {
   smalltalkKind,
   specialCase,
 } from "./intent.js";
-import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, isKnownWord, MONEY, Q, TOPIC } from "./lexicon.js";
+import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, isKnownWord, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
 import { ASK_PAIRS, matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { QUESTION_RULES } from "./questionRules.js";
 import { type Parts, readParts, wordsOf } from "./parts.js";
@@ -50,7 +50,7 @@ export interface UnderstandInput {
   lastAnswer: AskLastAnswer | null;
 }
 
-const QUESTION_WORDS = [Q.howMuch, Q.what, Q.who, Q.where, Q.why, Q.when, Q.compare];
+const QUESTION_WORDS = [Q.howMuch, Q.what, Q.who, Q.where, Q.why, Q.when, Q.compare, Q.which];
 const HOW_WORDS = cleanedGroup("كيف|شلون|ازاي");
 const ADVICE_TOPIC_BY_SET: ReadonlyArray<[AskTopic, ReadonlySet<string>]> = [
   ["big_purchase", ADVICE_TOPICS.big_purchase],
@@ -98,8 +98,10 @@ function askPair(hits: readonly QuestionHit[]): AskUnderstanding["choice"] {
 
 /** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */
 function vagueAmountChoice(words: readonly string[]): AskUnderstanding["choice"] {
-  const vague =
-    has(words, Q.howMuch) && has(words, Q.upDown) && !has(words, TOPIC.profit) && !has(words, MONEY.spent);
+  const specific = [TOPIC.profit, MONEY.spent, TOPIC.average, OPS.order, OPS.customer].some(group =>
+    has(words, group),
+  );
+  const vague = has(words, Q.howMuch) && has(words, Q.upDown) && !specific;
   if (!vague) return null;
   return askPair([
     { id: 11, score: 0, matched: [] },
@@ -230,6 +232,8 @@ function isRecordSentence(message: Message): boolean {
   if (!looksLikeRecord(words) || question || !hasAmountToRecord(message.text, message.names, words))
     return false;
   const pastVerb = words.some(word => isRecordVerb(word));
+  // «أكبر خمس مبالغ صرفتها»: صيغة سؤال أرقام ولو فيها فعل ماضٍ.
+  if (has(words, Q.moreLess)) return false;
   const questionish =
     [Q.moreLess, Q.what, Q.who, Q.where, Q.why].some(group => has(words, group)) && !pastVerb;
   return pastVerb || !questionish;
@@ -266,7 +270,7 @@ function messageOf(input: UnderstandInput): Message {
 function beforeParts(message: Message): AskUnderstanding | null {
   const { words, openDraft } = message;
   if (isHowto(words)) return emptyUnderstanding("howto");
-  const danger = dangerCase(words);
+  const danger = dangerCase(words, message.question);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
   const greeting = smalltalkKind(words);
   if (greeting) return emptyUnderstanding(greeting);
@@ -284,7 +288,7 @@ function directed(message: Message, parts: Parts): AskUnderstanding | null {
   if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (lastAnswer && isFollowup(words, true)) return followupPath(words, parts, lastAnswer);
-  if (isTerm(words)) return emptyUnderstanding("term");
+  if (isTerm(words, parts.readings.length)) return emptyUnderstanding("term");
   return specialPath(words);
 }
 

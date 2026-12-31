@@ -7,7 +7,7 @@ import type { AskFilter, AskNamesResponse, AskReportParams } from "../contract.j
 import { localDateDayNumber } from "../../shared/index.js";
 import { readAmounts, type NumberMention } from "./amounts.js";
 import { findCategory } from "./categories.js";
-import { MONEY, TOPIC } from "./lexicon.js";
+import { MONEY, Q, TOPIC } from "./lexicon.js";
 import { inGroup } from "./lexiconWords.js";
 import { findNames, hitIndexes, type NameHit } from "./names.js";
 import { normalizeArabic, tokenizeArabic } from "./normalize.js";
@@ -27,7 +27,7 @@ export interface Parts {
 }
 
 const WORD = /^[\p{Script=Arabic}\d]/u;
-const NEGATION = new Set(["ما", "وما", "لسا"]);
+const NEGATION = new Set(["ما", "وما", "لسا", "مو", "مش", "غير", "لم", "بانتظار"]);
 
 /** كلمات النص بعد التنظيف. */
 export function wordsOf(text: string): string[] {
@@ -62,6 +62,21 @@ function relativeKinds(readings: readonly PeriodReading[], today: string): Set<s
     else if (day === 1) kinds.add("tomorrow");
   }
   return kinds;
+}
+
+/** «على شو»، «على ايش»: حرف الجر قبل أداة «ما» يسأل عن المكان أو الشيء. */
+function onWhatIndex(words: readonly string[]): number {
+  return words.findIndex((word, index) => word === "علي" && inGroup(Q.what, words[index + 1] ?? ""));
+}
+
+/** «علي» بلا تمام بعدها («كم علي ولمين»): ما عليّ لا حرف جر. */
+function iOweIndex(words: readonly string[]): number {
+  const followers = [Q.who, Q.or, Q.howMuch];
+  return words.findIndex(
+    (word, index) =>
+      (word === "عليا" || word === "علي") &&
+      (index === words.length - 1 || followers.some(group => inGroup(group, words[index + 1] ?? ""))),
+  );
 }
 
 /** فهرس أداة النفي («ما»، «لسا») قبل كلمة من مجموعة؛ أو -1. */
@@ -104,8 +119,11 @@ function factsOf(
     amountAfterBaIndex: indexOf(afterBa),
     notPaidIndex: negationBefore(words, MONEY.paid),
     notDeliveredIndex: negationBefore(words, TOPIC.delivered),
+    onWhatIndex: onWhatIndex(words),
+    iOweIndex: iOweIndex(words),
     orderNumberIndex: indexOf(orderNumber),
     periodKinds: relativeKinds(readings, today),
+    periodCount: readings.length,
   };
 }
 

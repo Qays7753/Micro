@@ -91,7 +91,7 @@ const TWO_THOUSANDS: Record<string, number> = { الفين: 2_000_000, الفا�
 const HUNDRED = 100_000;
 /** 1000 بذاتها: تُضرب بما قبلها، أو تُضاف إن لم يسبقها عدد. */
 const THOUSAND = 1_000_000;
-const HUNDRED_BASES = new Set(["ميه", "مئه", "مائه"]);
+const HUNDRED_BASES = new Set(["ميه", "ميت", "مئه", "مائه"]);
 const THOUSAND_BASES = new Set(["الف", "الاف"]);
 
 /** «خمسمائة» و«تلات ميه» الصيغ الملتصقة: كلمة الوحدة + مئة. */
@@ -112,6 +112,7 @@ const WORDS: Record<string, number> = {
   ...TWO_THOUSANDS,
   ...FUSED_HUNDREDS,
   ميه: HUNDRED,
+  ميت: HUNDRED,
   مئه: HUNDRED,
   مائه: HUNDRED,
   الف: THOUSAND,
@@ -125,7 +126,10 @@ const SHORT_CLITICS = ["وال", "بال", "لل", "و", "ب", "ل", "ك", "ف"]
 export function numberWordValue(word: string): number | null {
   const direct = WORDS[word];
   if (direct !== undefined) return direct;
-  const stripped = WORDS[stripClitic(word)];
+  // «ونص» و«بنص» أعداد؛ و«لميت» (حصّلت) فعل، فالبادئة «ل» لا تُنزع هنا.
+  const stripped = SHORT_CLITICS.some(prefix => word.startsWith(prefix))
+    ? WORDS[stripClitic(word)]
+    : undefined;
   if (stripped !== undefined) return stripped;
   for (const prefix of SHORT_CLITICS) {
     if (word.length > prefix.length && word.startsWith(prefix)) {

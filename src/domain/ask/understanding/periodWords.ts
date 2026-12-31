@@ -23,11 +23,11 @@ export const PASSED_WORDS = cleaned(["فات", "فاتت", "فاتت"]);
 export const BEFORE_WORDS = cleaned(["قبل"]);
 
 export const WEEK_WORDS = cleaned(["الاسبوع", "اسبوع", "هالاسبوع"]);
-export const MONTH_WORDS = cleaned(["الشهر", "شهر", "هالشهر"]);
+export const MONTH_WORDS = cleaned(["الشهر", "شهر", "هالشهر", "شهور", "الشهور", "شهورات"]);
 export const YEAR_WORDS = cleaned(["السنه", "سنه", "هالسنه"]);
 
-export const TODAY_WORDS = cleaned(["اليوم"]);
-export const YESTERDAY_WORDS = cleaned(["امس", "مبارح", "امبارح", "البارحه"]);
+export const TODAY_WORDS = cleaned(["اليوم", "النهارده", "النهرده"]);
+export const YESTERDAY_WORDS = cleaned(["امس", "مبارح", "امبارح", "البارحه", "بارح", "البارح"]);
 export const TOMORROW_WORDS = cleaned(["بكرا", "بكره", "غدا"]);
 export const FROM_WORDS = cleaned(["من"]);
 export const TO_WORDS = cleaned(["ل", "لى", "الي", "الى", "حتى", "لحد", "لغايه"]);
@@ -35,7 +35,9 @@ export const LAST_WORDS = cleaned(["اخر", "الاخر"]);
 export const FIRST_WORDS = cleaned(["اول", "الاول"]);
 export const REST_WORDS = cleaned(["بقيه", "باقي", "الباقي"]);
 export const START_WORDS = cleaned(["البدايه", "البداية"]);
-export const OPENED_WORDS = cleaned(["فتحت", "فتحنا", "بدات", "بدأت"]);
+export const OPENED_WORDS = cleaned(["فتحت", "فتحنا", "بدات", "بدأت", "بلشت", "افتتحت", "باشرت"]);
+/** «من وقت ما بدأت»، «من يوم ما فتحت»: وقت البداية نفسه. */
+export const START_REF_WORDS = cleaned(["وقت", "يوم"]);
 /** «كل شهر لحاله»: قسمة فترة إلى شهور. */
 export const EACH_MONTH_WORDS = cleaned(["لحاله", "لحالها"]);
 
