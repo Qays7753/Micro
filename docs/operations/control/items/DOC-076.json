@@ -1,0 +1,147 @@
+{
+ "id": "DOC-076",
+ "title": "أمر المالك 31/12/2026 (ask-figures): «أرقام «اسأل مايكرو»» — أ1 إلى أ6 على feat/ask-figures — PR واحد بلا دمج وبلا ترحيل",
+ "type": "FEATURE",
+ "status": "IN_REVIEW",
+ "priority": "P1",
+ "stage": "ask-round1-20261231",
+ "summary": "طريق واحد يعطي أي رقم مالي في مايكرو لأي فترة ومعه العمليات التي كوّنته: أ1 الحساب الأساسي بفترة بتاريخين؛ أ2 answerAskRequests لكل المقاييس؛ أ3 التقارير الـ31؛ أ4 المسارات الثلاثة (figures/names/draft-check) لصاحب المشروع وحده؛ أ5 اختبار الأسئلة الـ92 على 4 مشاريع؛ أ6 ثبات اختبارات الخادم بمهلة أعلى في الإعداد العام.",
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "finding_classification": "NEW_FINDING",
+ "finding_state": "CONFIRMED",
+ "owner": "Qays7753 (owner order 31/12/2026) / ZAI Agent 1 (sole implementer under the order)",
+ "root_cause": "الحسابات اليوم تعرف أربع فترات فقط تنتهي كلها اليوم، ولا طريق عام يعيد رقماً مع عملياته لفترة أو تصفية أو تقسيم أو مقارنة؛ الشاشات تحسب كل رقم وحده.",
+ "source": {
+  "report": "docs/system/orders/ask-figures-2026-12-31.md",
+  "discovered_at_sha": "b15d4699",
+  "evidence": [
+   "docs/system/orders/ask-figures-2026-12-31.md",
+   "docs/system/orders/ask-round-2026-12-31.md",
+   "docs/ask/spec-2026-12-31/3-CALCULATIONS.md"
+  ]
+ },
+ "acceptance": [
+  "أ1: نتائج computeManageFigures للفترات الأربع كما كانت بالفلس (الاختبارات الموجودة بلا تعديل)؛ الشهر الماضي و«من 1 إلى 10» و29 شباط وآخر يوم في الشهر بأرقام محسوبة يدوياً.",
+  "أ2: مشروع اختبار ثابت ولكل مقياس رقم محسوب يدوياً؛ ولكل مقياس له شاشة مساواة مع computeManageFigures بالفلس؛ مجموع operations يساوي الرقم في كل مقياس مال.",
+  "أ3: اختبار لكل تقرير بالحالة العادية وحالة النقص؛ أجزاء profit_vs_balance تساوي الفرق بين الربح وتغيّر الرصيد بالفلس.",
+  "أ4: مستخدم لا يرى أرقام مشروع آخر ولا أسماءه في المسارات الثلاثة؛ مورد أو سائق بلا مشروع مانج: الرفض نفسه في قراءات مانج (404).",
+  "أ5: 92 سؤالاً × 4 مشاريع بلا خطأ 500 وبلا bad_request؛ زمن 6 طلبات على مشروع فيه 5,000 عملية مكتوب في التقرير.",
+  "أ6: المهلة في الإعداد العام مكان واحد، بلا تغيير أي توكيد، وCI أخضر من أول محاولة.",
+  "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل."
+ ],
+ "areas": [
+  "apps/prototype-web/worker/application/ask/figures/",
+  "apps/prototype-web/worker/api/askFigures.ts",
+  "apps/prototype-web/worker/routes.manage.ts",
+  "apps/prototype-web/worker/application/manage/readModel.ts",
+  "apps/prototype-web/worker/application/manage/activityLog.ts",
+  "apps/prototype-web/worker/application/manage/saleRows.ts",
+  "apps/prototype-web/worker/application/manage/paymentDatesRead.ts",
+  "apps/prototype-web/worker/application/manage/ordersCalendar.ts",
+  "apps/prototype-web/worker/application/manage/products.ts",
+  "apps/prototype-web/worker/application/manage/reconciliationLog.ts",
+  "src/domain/manage/figures/",
+  "apps/prototype-web/vitest.config.ts",
+  "apps/prototype-web/worker/tests/ask.figures.seed.ts",
+  "apps/prototype-web/worker/tests/ask.figures.period.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.measures.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.routes.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.questions.test.ts",
+  "docs/manage-v2/micro-manage-spec-final.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/system/reports/ask-figures-2026-12-31.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/operations/control/items/DOC-076.json",
+  "docs/operations/control/workstreams/WS-274.json",
+  "docs/operations/control/generated/",
+  "scripts/file-size-ratchet-reanchors.json",
+  "apps/prototype-web/worker/tests/ask.figures.seedContext.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports2.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports3.test.ts",
+  "apps/prototype-web/worker/tests/account.prelaunch.part4.test.ts",
+  "apps/prototype-web/worker/tests/adminAwaiting.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.bookingEvents.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.driverBalances.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.marketReasons.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.money.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.verificationQueue.test.ts",
+  "apps/prototype-web/worker/tests/adminSearch.test.ts",
+  "apps/prototype-web/worker/tests/clientCrashes.test.ts",
+  "apps/prototype-web/worker/tests/health.probe.test.ts",
+  "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctInputs.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctionRow.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.projectLock.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase3.m21.test.ts",
+  "apps/prototype-web/worker/tests/manage.v2.propertyStress.test.ts",
+  "apps/prototype-web/worker/tests/market.mostContactedPeople.test.ts",
+  "apps/prototype-web/worker/tests/market.securityfix.test.ts",
+  "apps/prototype-web/worker/tests/market.wave2.filters.test.ts",
+  "apps/prototype-web/worker/tests/marketDocSigning.test.ts",
+  "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+  "apps/prototype-web/worker/tests/marketVisitorViews.test.ts",
+  "apps/prototype-web/worker/tests/media.fileSignature.test.ts",
+  "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+  "apps/prototype-web/worker/tests/phaseE.guards.test.ts",
+  "apps/prototype-web/worker/tests/platform.prelaunch.part5.test.ts",
+  "apps/prototype-web/worker/tests/problemReports.test.ts",
+  "apps/prototype-web/worker/tests/security.hardening.test.ts",
+  "apps/prototype-web/worker/tests/webPush.vapid.test.ts"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/system/orders/ask-figures-2026-12-31.md",
+  "docs/ask/spec-2026-12-31/3-CALCULATIONS.md",
+  "src/domain/ask/contract.ts"
+ ],
+ "evidence": [
+  "docs/system/orders/ask-figures-2026-12-31.md",
+  "docs/system/reports/ask-figures-2026-12-31.md"
+ ],
+ "dependencies": [],
+ "related_items": [
+  "DOC-074",
+  "DOC-075"
+ ],
+ "owner_decision": "قرار المالك 31/12/2026 (D-044): مايكرو يحسب والذكاء لا يحسب؛ المال بالفلس الصحيح؛ «اليوم» بتوقيت عمّان والأسبوع يبدأ الأحد؛ لا تخمين صامت.",
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "updated_at": "2027-01-01",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أمر المالك 31/12/2026 (أرقام «اسأل مايكرو»): بند المتابعة DOC-076 ومطالبة WS-274 كما نص الأمر."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "بدء تنفيذ أ1 ← أ6 على الفرع؛ اختبار قبول يفشل قبله وينجح بعده، وcommit وpush بعد كل بند."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أ1 إلى أ6 منتهية كلها باختباراتها وcommitsها على feat/ask-figures؛ دمج origin/main والفحوص؛ PR واحد إلى main بلا دمج."
+  }
+ ],
+ "tests_required": [
+  "لكل بند اختبار قبول يفشل قبله وينجح بعده ثم typecheck ثم commit وpush (قاعدة §5).",
+  "الرقم المتوقع في اختبار مالي يُحسب يدوياً ويُكتب حسابه في تعليق — لا يُنسخ من ناتج الكود.",
+  "الفحوص النهائية كما في §7.3 من القواعد المشتركة؛ الفيصل CI على آخر commit."
+ ],
+ "layers": [
+  "worker",
+  "domain",
+  "documentation",
+  "operations-control"
+ ],
+ "migration_baseline": false,
+ "next_action": "PR #507 مفتوح وCI أخضر على 2dd02310 (أول مرة)؛ مراجعة المالك وCI على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main."
+}

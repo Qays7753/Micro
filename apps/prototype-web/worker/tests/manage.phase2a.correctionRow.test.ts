@@ -177,79 +177,75 @@ async function rawRow(sql: postgres.Sql, ctx: Ctx, operationId: string): Promise
 }
 
 describe("#4 — سطر التصحيح يحمل معلومات العملية الجديدة (لكل نوع يقبل التصحيح)", () => {
-  it(
-    "مصروف: تعديل كل حقل — السطر والتفاصيل بالجديد والنسخة السابقة بالقديم",
-    { timeout: 60_000 },
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await withSql(async sql => {
-        const original = resultOf(
-          await runPlan(sql, () =>
-            planExpense({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: rid("exp"),
-              today: AMMAN_TODAY,
-              amountFils: 10_000,
-              category: "gas",
-              payment: { type: "full" },
-              source: "cash",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          "applied",
-        ).operationId;
+  it("مصروف: تعديل كل حقل — السطر والتفاصيل بالجديد والنسخة السابقة بالقديم", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await withSql(async sql => {
+      const original = resultOf(
+        await runPlan(sql, () =>
+          planExpense({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: rid("exp"),
+            today: AMMAN_TODAY,
+            amountFils: 10_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        "applied",
+      ).operationId;
 
-        const newId = await correct(sql, ctx, original, {
-          amountFils: 12_000,
-          category: "transport",
-          payment: { type: "partial", paidFils: 4_000 },
-          source: "personal",
-          supplierName: "أحمد",
-          effectiveOn: AMMAN_YESTERDAY,
-          note: "ملاحظة جديدة",
-        });
-
-        /* السطر الخام: الأعمدة الجديدة لا الأصل. */
-        const row = await rawRow(sql, ctx, newId);
-        expect(row.counterparty_name).toBe("أحمد"); /* كان NULL (الأصل بلا مورد) */
-        expect(row.category).toBe("transport"); /* كان gas */
-        expect(row.note).toBe("ملاحظة جديدة"); /* كان NULL */
-        expect(Number(row.amount_minor)).toBe(12_000); /* كان 10_000 */
-        expect(row.effective_on).toBe(AMMAN_YESTERDAY);
-        expect(String(row.payload)).toContain('"category":"transport"');
-
-        /* التفاصيل: inputs = مدخلات العملية الفرعية (لا {operationId, inputs}). */
-        const details = await readOperationDetails(sql, ctx.projectId, newId, AMMAN_TODAY);
-        expect(details.inputs).toMatchObject({
-          amountFils: 12_000,
-          category: "transport",
-          payment: { type: "partial", paidFils: 4_000 },
-          source: "personal",
-          supplierName: "أحمد",
-          note: "ملاحظة جديدة",
-        });
-        expect((details.inputs as Record<string, unknown>).operationId).toBeUndefined();
-        expect(details.category).toBe("transport");
-        expect(details.name).toBe("أحمد");
-        expect(details.note).toBe("ملاحظة جديدة");
-
-        /* النسخ السابقة: القديم كما كان. */
-        expect(details.previousVersions).toHaveLength(1);
-        expect(details.previousVersions[0]!.inputs).toMatchObject({
-          amountFils: 10_000,
-          category: "gas",
-        });
-        expect(details.previousVersions[0]!.category).toBe("gas");
-        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+      const newId = await correct(sql, ctx, original, {
+        amountFils: 12_000,
+        category: "transport",
+        payment: { type: "partial", paidFils: 4_000 },
+        source: "personal",
+        supplierName: "أحمد",
+        effectiveOn: AMMAN_YESTERDAY,
+        note: "ملاحظة جديدة",
       });
-    },
-  );
 
-  it("تحصيل: تعديل المبلغ والصندوق — السطر بصندوق التحصيل الجديد", { timeout: 60_000 }, async () => {
+      /* السطر الخام: الأعمدة الجديدة لا الأصل. */
+      const row = await rawRow(sql, ctx, newId);
+      expect(row.counterparty_name).toBe("أحمد"); /* كان NULL (الأصل بلا مورد) */
+      expect(row.category).toBe("transport"); /* كان gas */
+      expect(row.note).toBe("ملاحظة جديدة"); /* كان NULL */
+      expect(Number(row.amount_minor)).toBe(12_000); /* كان 10_000 */
+      expect(row.effective_on).toBe(AMMAN_YESTERDAY);
+      expect(String(row.payload)).toContain('"category":"transport"');
+
+      /* التفاصيل: inputs = مدخلات العملية الفرعية (لا {operationId, inputs}). */
+      const details = await readOperationDetails(sql, ctx.projectId, newId, AMMAN_TODAY);
+      expect(details.inputs).toMatchObject({
+        amountFils: 12_000,
+        category: "transport",
+        payment: { type: "partial", paidFils: 4_000 },
+        source: "personal",
+        supplierName: "أحمد",
+        note: "ملاحظة جديدة",
+      });
+      expect((details.inputs as Record<string, unknown>).operationId).toBeUndefined();
+      expect(details.category).toBe("transport");
+      expect(details.name).toBe("أحمد");
+      expect(details.note).toBe("ملاحظة جديدة");
+
+      /* النسخ السابقة: القديم كما كان. */
+      expect(details.previousVersions).toHaveLength(1);
+      expect(details.previousVersions[0]!.inputs).toMatchObject({
+        amountFils: 10_000,
+        category: "gas",
+      });
+      expect(details.previousVersions[0]!.category).toBe("gas");
+      await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+
+  it("تحصيل: تعديل المبلغ والصندوق — السطر بصندوق التحصيل الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -288,7 +284,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("سداد على التزام سابق: تعديل المبلغ والصندوق والاسم", { timeout: 60_000 }, async () => {
+  it("سداد على التزام سابق: تعديل المبلغ والصندوق والاسم", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -334,7 +330,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("إيداع وسحب: تعديل النوع والاسم والصندوق — السطر باسم الطرف الجديد", { timeout: 60_000 }, async () => {
+  it("إيداع وسحب: تعديل النوع والاسم والصندوق — السطر باسم الطرف الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -406,7 +402,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("تحويل: تعديل المبلغ — السجل بالمبلغ الجديد", { timeout: 60_000 }, async () => {
+  it("تحويل: تعديل المبلغ — السجل بالمبلغ الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -442,7 +438,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("إعدام: تعديل المبلغ — السطر بالمبلغ الجديد", { timeout: 60_000 }, async () => {
+  it("إعدام: تعديل المبلغ — السطر بالمبلغ الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -475,173 +471,165 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it(
-    "دفعة مقدمة وتوصيل طلب ومرتجع (الأنواع المربوطة بالطلب): السطر بمراجع الطلب الجديدة وحمولة مدخلاتها",
-    { timeout: 60_000 },
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await withSql(async sql => {
-        /* دفعة مقدمة: طلب مفتوح، تعديل المبلغ والصندوق. */
-        const openSale = await sale(sql, ctx, 80_000, "ليلى", false, "2026-12-30");
-        const prepay = resultOf(
-          await runPlan(sql, () =>
-            planPrepayment({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: rid("prepay"),
-              today: AMMAN_TODAY,
-              saleId: openSale,
-              amountFils: 20_000,
-              box: "cash",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          "applied",
-        ).operationId;
-        const newPrepay = await correct(sql, ctx, prepay, {
-          saleId: openSale,
-          amountFils: 25_000,
-          box: "account",
-          effectiveOn: AMMAN_TODAY,
-        });
-        const prepayRow = await rawRow(sql, ctx, newPrepay);
-        expect(String(prepayRow.sale_id)).toBe(openSale);
-        const prepayDetails = await readOperationDetails(sql, ctx.projectId, newPrepay, AMMAN_TODAY);
-        expect(await boxKindOf(sql, ctx, newPrepay)).toBe("account");
-        expect(prepayDetails.inputs).toMatchObject({ amountFils: 25_000, box: "account" });
-        expect((prepayDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
-
-        /* توصيل طلب مسلَّم: تعديل المبلغ والمصدر. */
-        const deliveredSale = await sale(sql, ctx, 60_000, "نور", true);
-        const dcost = resultOf(
-          await runPlan(sql, () =>
-            planSaleDeliveryCost({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: rid("dcost"),
-              today: AMMAN_TODAY,
-              saleId: deliveredSale,
-              amountFils: 3_000,
-              source: "account",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          "applied",
-        ).operationId;
-        const newDcost = await correct(sql, ctx, dcost, {
-          saleId: deliveredSale,
-          amountFils: 4_000,
-          source: "personal",
-          effectiveOn: AMMAN_TODAY,
-        });
-        const dcostRow = await rawRow(sql, ctx, newDcost);
-        expect(Number(dcostRow.amount_minor)).toBe(4_000);
-        expect(dcostRow.category).toBe("sale_delivery");
-        const dcostDetails = await readOperationDetails(sql, ctx.projectId, newDcost, AMMAN_TODAY);
-        expect(dcostDetails.inputs).toMatchObject({ amountFils: 4_000, source: "personal" });
-        expect((dcostDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
-
-        /* مرتجع: تعديل المبلغ وطريقة الرد. */
-        const ret = resultOf(
-          await runPlan(sql, () =>
-            planReturn({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: rid("ret"),
-              today: AMMAN_TODAY,
-              saleId: deliveredSale,
-              amountFils: 10_000,
-              refund: { mode: "later" },
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          "applied",
-        ).operationId;
-        const newRet = await correct(sql, ctx, ret, {
-          saleId: deliveredSale,
-          amountFils: 8_000,
-          refund: { mode: "now", box: "cash" },
-          effectiveOn: AMMAN_TODAY,
-        });
-        const retRow = await rawRow(sql, ctx, newRet);
-        expect(Number(retRow.amount_minor)).toBe(8_000);
-        const retDetails = await readOperationDetails(sql, ctx.projectId, newRet, AMMAN_TODAY);
-        expect(retDetails.inputs).toMatchObject({ amountFils: 8_000, refund: { mode: "now", box: "cash" } });
-        expect((retDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
-        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+  it("دفعة مقدمة وتوصيل طلب ومرتجع (الأنواع المربوطة بالطلب): السطر بمراجع الطلب الجديدة وحمولة مدخلاتها", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await withSql(async sql => {
+      /* دفعة مقدمة: طلب مفتوح، تعديل المبلغ والصندوق. */
+      const openSale = await sale(sql, ctx, 80_000, "ليلى", false, "2026-12-30");
+      const prepay = resultOf(
+        await runPlan(sql, () =>
+          planPrepayment({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: rid("prepay"),
+            today: AMMAN_TODAY,
+            saleId: openSale,
+            amountFils: 20_000,
+            box: "cash",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        "applied",
+      ).operationId;
+      const newPrepay = await correct(sql, ctx, prepay, {
+        saleId: openSale,
+        amountFils: 25_000,
+        box: "account",
+        effectiveOn: AMMAN_TODAY,
       });
-    },
-  );
+      const prepayRow = await rawRow(sql, ctx, newPrepay);
+      expect(String(prepayRow.sale_id)).toBe(openSale);
+      const prepayDetails = await readOperationDetails(sql, ctx.projectId, newPrepay, AMMAN_TODAY);
+      expect(await boxKindOf(sql, ctx, newPrepay)).toBe("account");
+      expect(prepayDetails.inputs).toMatchObject({ amountFils: 25_000, box: "account" });
+      expect((prepayDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
 
-  it(
-    "قبول #4 الإضافي (رابط موعد الدفع): مصروف أغلق موعداً عُدّل مرتين — الموعد يبقى مدفوعاً بآخر نسخة وبمبلغها",
-    { timeout: 60_000 },
-    async () => {
-      const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
-      await withSql(async sql => {
-        const scheduleId = crypto.randomUUID();
-        await createPaymentSchedule(sql, {
-          projectId: ctx.projectId,
-          scheduleId,
-          name: "فاتورة الإنترنت",
-          amountFils: 10_000,
-          firstDueOn: AMMAN_TODAY,
-          repeat: "none",
-          category: "utilities",
-        });
+      /* توصيل طلب مسلَّم: تعديل المبلغ والمصدر. */
+      const deliveredSale = await sale(sql, ctx, 60_000, "نور", true);
+      const dcost = resultOf(
+        await runPlan(sql, () =>
+          planSaleDeliveryCost({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: rid("dcost"),
+            today: AMMAN_TODAY,
+            saleId: deliveredSale,
+            amountFils: 3_000,
+            source: "account",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        "applied",
+      ).operationId;
+      const newDcost = await correct(sql, ctx, dcost, {
+        saleId: deliveredSale,
+        amountFils: 4_000,
+        source: "personal",
+        effectiveOn: AMMAN_TODAY,
+      });
+      const dcostRow = await rawRow(sql, ctx, newDcost);
+      expect(Number(dcostRow.amount_minor)).toBe(4_000);
+      expect(dcostRow.category).toBe("sale_delivery");
+      const dcostDetails = await readOperationDetails(sql, ctx.projectId, newDcost, AMMAN_TODAY);
+      expect(dcostDetails.inputs).toMatchObject({ amountFils: 4_000, source: "personal" });
+      expect((dcostDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
 
-        const original = resultOf(
-          await runPlan(sql, () =>
-            planExpense({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: rid("exp"),
-              today: AMMAN_TODAY,
-              amountFils: 10_000,
-              category: "utilities",
-              payment: { type: "full" },
-              source: "cash",
-              effectiveOn: AMMAN_TODAY,
-              paymentOccurrence: { scheduleId, dueOn: AMMAN_TODAY },
-            }),
-          ),
-          "applied",
-        ).operationId;
+      /* مرتجع: تعديل المبلغ وطريقة الرد. */
+      const ret = resultOf(
+        await runPlan(sql, () =>
+          planReturn({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: rid("ret"),
+            today: AMMAN_TODAY,
+            saleId: deliveredSale,
+            amountFils: 10_000,
+            refund: { mode: "later" },
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        "applied",
+      ).operationId;
+      const newRet = await correct(sql, ctx, ret, {
+        saleId: deliveredSale,
+        amountFils: 8_000,
+        refund: { mode: "now", box: "cash" },
+        effectiveOn: AMMAN_TODAY,
+      });
+      const retRow = await rawRow(sql, ctx, newRet);
+      expect(Number(retRow.amount_minor)).toBe(8_000);
+      const retDetails = await readOperationDetails(sql, ctx.projectId, newRet, AMMAN_TODAY);
+      expect(retDetails.inputs).toMatchObject({ amountFils: 8_000, refund: { mode: "now", box: "cash" } });
+      expect((retDetails.inputs as Record<string, unknown>).operationId).toBeUndefined();
+      await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
 
-        /* التعديل الأول: المبلغ 12. */
-        const first = await correct(sql, ctx, original, {
-          amountFils: 12_000,
-          category: "utilities",
-          payment: { type: "full" },
-          source: "cash",
-          effectiveOn: AMMAN_TODAY,
-        });
-        /* التعديل الثاني: المبلغ 14 — حمولة سطر التعديل الأول (بعد #4)
-         * تحمل paymentOccurrence في مستواها الأول فيجدها loadOriginal. */
-        const second = await correct(sql, ctx, first, {
-          amountFils: 14_000,
-          category: "utilities",
-          payment: { type: "full" },
-          source: "cash",
-          effectiveOn: AMMAN_TODAY,
-        });
+  it("قبول #4 الإضافي (رابط موعد الدفع): مصروف أغلق موعداً عُدّل مرتين — الموعد يبقى مدفوعاً بآخر نسخة وبمبلغها", async () => {
+    const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
+    await withSql(async sql => {
+      const scheduleId = crypto.randomUUID();
+      await createPaymentSchedule(sql, {
+        projectId: ctx.projectId,
+        scheduleId,
+        name: "فاتورة الإنترنت",
+        amountFils: 10_000,
+        firstDueOn: AMMAN_TODAY,
+        repeat: "none",
+        category: "utilities",
+      });
 
-        const occurrences = (await sql`
+      const original = resultOf(
+        await runPlan(sql, () =>
+          planExpense({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: rid("exp"),
+            today: AMMAN_TODAY,
+            amountFils: 10_000,
+            category: "utilities",
+            payment: { type: "full" },
+            source: "cash",
+            effectiveOn: AMMAN_TODAY,
+            paymentOccurrence: { scheduleId, dueOn: AMMAN_TODAY },
+          }),
+        ),
+        "applied",
+      ).operationId;
+
+      /* التعديل الأول: المبلغ 12. */
+      const first = await correct(sql, ctx, original, {
+        amountFils: 12_000,
+        category: "utilities",
+        payment: { type: "full" },
+        source: "cash",
+        effectiveOn: AMMAN_TODAY,
+      });
+      /* التعديل الثاني: المبلغ 14 — حمولة سطر التعديل الأول (بعد #4)
+       * تحمل paymentOccurrence في مستواها الأول فيجدها loadOriginal. */
+      const second = await correct(sql, ctx, first, {
+        amountFils: 14_000,
+        category: "utilities",
+        payment: { type: "full" },
+        source: "cash",
+        effectiveOn: AMMAN_TODAY,
+      });
+
+      const occurrences = (await sql`
           SELECT status, operation_id::text AS operation_id, amount_minor
           FROM payment_occurrence WHERE project_id = ${ctx.projectId} AND schedule_id = ${scheduleId}`) as Array<{
-          status: string;
-          operation_id: string | null;
-          amount_minor: string | number;
-        }>;
-        expect(occurrences).toHaveLength(1);
-        expect(occurrences[0]!.status).toBe("paid");
-        expect(occurrences[0]!.operation_id).toBe(second);
-        expect(Number(occurrences[0]!.amount_minor)).toBe(14_000);
-        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
-      });
-    },
-  );
+        status: string;
+        operation_id: string | null;
+        amount_minor: string | number;
+      }>;
+      expect(occurrences).toHaveLength(1);
+      expect(occurrences[0]!.status).toBe("paid");
+      expect(occurrences[0]!.operation_id).toBe(second);
+      expect(Number(occurrences[0]!.amount_minor)).toBe(14_000);
+      await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
 });
