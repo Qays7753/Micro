@@ -108,7 +108,15 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 12,
     all: [TOPIC.profit, union(Q.moreLess, Q.upDown, Q.compare)],
-    none: [Q.why, TOPIC.byDay, cleanedGroup("__not_out__"), cleanedGroup("__not_profit__")],
+    none: [
+      Q.why,
+      TOPIC.byDay,
+      cleanedGroup("__not_out__"),
+      cleanedGroup("__not_profit__"),
+      cleanedGroup("__component__"),
+      OPS.withdrawal,
+      cleanedGroup("__percent__"),
+    ],
   },
   { id: 13, all: [Q.why, TOPIC.profit] },
   // «شو الفرق بين ربح هالشهر والشهر الماضي»: مقارنة بين فترتين.
@@ -122,7 +130,7 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 20,
     all: [union(Q.enough, TOPIC.breakeven), union(TOPIC.sell, MONEY.sold, MONEY.spent, MONEY.money)],
-    none: [TOPIC.refund, OPS.customer],
+    none: [TOPIC.refund, OPS.customer, cleanedGroup("__percent__")],
   },
   // «قديش المبيعات عشان أطلع من الخسارة»: حد التعادل.
   { id: 20, all: [union(TOPIC.sell, MONEY.sold), union(TOPIC.loss, Q.enough)], none: [MONTH_MARK] },
@@ -131,12 +139,18 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 15,
     all: [Q.moreLess, MONTH_WORDS, TOPIC.profit],
-    none: [Q.compare, Q.or, cleanedGroup("__two_periods__"), PAST_MONTH],
+    none: [Q.compare, Q.or, cleanedGroup("__two_periods__"), PAST_MONTH, OPS.withdrawal],
   },
   { id: 16, all: [union(TOPIC.loss, TOPIC.negative), MONTH_WORDS] },
   // «متى كانت الخسارة؟»: الشهر بلا ذكره.
   { id: 16, all: [union(TOPIC.loss, TOPIC.negative), union(Q.when, Q.which)] },
   { id: 76, all: [OPS.withdrawal, Q.moreLess, TOPIC.profit] },
+  // «هل السحوبات فاتت الربح؟»: تجاوز بلا كلمة «أكثر».
+  {
+    id: 76,
+    all: [OPS.withdrawal, TOPIC.profit, union(Q.compare, Q.what, cleanedGroup("فاتت|تجاوزت|فوق"))],
+    none: [MONTH_MARK],
+  },
   {
     id: 11,
     all: [TOPIC.profit],
@@ -145,11 +159,13 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
 
   /* المبيعات والطلبات */
   { id: 21, all: [ANY_SOLD, TODAY_WORDS, YESTERDAY_WORDS] },
-  { id: 22, all: [ANY_SOLD, WEEK_WORDS], none: [Q.compare, Q.or, TODAY_WORDS, YESTERDAY_WORDS] },
+  { id: 22, all: [ANY_SOLD, WEEK_WORDS], none: [Q.compare, Q.or, TODAY_WORDS, YESTERDAY_WORDS, cleanedGroup("__product__")] },
   { id: 24, all: [TOPIC.byDay, ANY_SOLD, Q.moreLess] },
   // «متى بيعي أكتر؟»: اليوم بذكر «متى».
   { id: 24, all: [union(TOPIC.byDay, Q.when), ANY_SOLD, Q.moreLess] },
   { id: 86, all: [TOPIC.average, ANY_SOLD, TOPIC.byDay] },
+  // «كم بيبيع المشروع كل يوم؟»: اليوم مع «كل» أو «كم» بلا كلمة «متوسط».
+  { id: 86, all: [ANY_SOLD, TOPIC.byDay, union(EVERY, Q.howMuch)], none: [WEEK_MARK, cleanedGroup("__day__")] },
   { id: 25, all: [TOPIC.average, INVOICE] },
   // «كم بيدفع الزبون بالمتوسط؟»: المتوسط مع الزبون أو الدفع.
   { id: 25, all: [TOPIC.average, union(OPS.customer, MONEY.paid)], none: [TOPIC.supplierTopic] },
@@ -181,10 +197,11 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 55,
     all: [
-      OPS.order,
-      union(TOPIC.delivered, cleanedGroup("استلم")),
+      union(OPS.order, TOPIC.delivered, cleanedGroup("استلم")),
       union(TOPIC.notPaidYet, cleanedGroup("__not_paid__")),
+      union(OPS.order, OPS.customer, Q.who, Q.what),
     ],
+    none: [NOT_DELIVERED_MARK],
   },
   {
     id: 58,
@@ -218,7 +235,15 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
     id: 23,
     // «أكثر أشي بينبع» (س61) سؤال منتجات؛ والاتجاه (س23) أفعاله: نزل، زاد، طلع.
     all: [ANY_SOLD, Q.upDown],
-    none: [TODAY_WORDS, YESTERDAY_WORDS, WEEK_WORDS, TOPIC.byDay, TOPIC.products, Q.enough],
+    none: [
+      TODAY_WORDS,
+      YESTERDAY_WORDS,
+      WEEK_WORDS,
+      TOPIC.byDay,
+      TOPIC.products,
+      Q.enough,
+      cleanedGroup("__not_out__"),
+    ],
   },
   {
     id: 85,
@@ -226,8 +251,6 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
     none: [
       Q.compare,
       Q.or,
-      TODAY_WORDS,
-      YESTERDAY_WORDS,
       TOPIC.average,
       TOPIC.products,
       TOPIC.unit,
@@ -256,15 +279,15 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 36, all: [union(MONEY.paid, TOPIC.fromMyPocket, OPS.deposit), MONEY.personal] },
   {
     id: 77,
-    all: [union(OPS.deposit, TOPIC.fromMyPocket), union(MONEY.personal, Q.howMuch)],
-    none: [OPS.customer],
+    all: [union(OPS.deposit, TOPIC.fromMyPocket, MONEY.received), union(MONEY.personal, Q.howMuch)],
+    none: [OPS.customer, OPS.collected, cleanedGroup("ديون|حصيله")],
   },
   { id: 33, all: [ANY_SPENT, cleanedGroup("__category__")] },
   // «قديش الإيجار الشهر الماضي؟»: النوع بلا فعل دفع.
   {
     id: 33,
     all: [union(Q.howMuch, Q.what), cleanedGroup("__category__")],
-    none: [TOPIC.average, OPS.order, TOPIC.price, TOPIC.cost, TOPIC.delivery],
+    none: [TOPIC.average, OPS.order, TOPIC.price, TOPIC.cost, TOPIC.delivery, cleanedGroup("__component__")],
   },
   {
     id: 29,
@@ -315,7 +338,7 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 43,
     all: [union(OPS.collected, cleanedGroup("ديون|حصيله|الحصيلات|المحصله")), union(Q.howMuch, Q.what, MONTH_MARK)],
-    none: [MONEY.paid, cleanedGroup("__i_owe__")],
+    none: [MONEY.paid, OPS.customer, cleanedGroup("__i_owe__")],
   },
   {
     id: 38,
@@ -330,6 +353,10 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
       TOPIC.refund,
       TOPIC.products,
       cleanedGroup("__product__"),
+      TOPIC.repeated,
+      TOPIC.stoppedBuying,
+      TOPIC.newCustomers,
+      TOPIC.schedule,
     ],
   },
 
@@ -338,7 +365,11 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   // «هل بدي أرجع مصاري لزبون؟»: الرد مع الزبون.
   { id: 51, all: [union(TOPIC.refund, OPS.prepayment, cleanedGroup("__owe_customer__")), union(MONEY.money, OPS.customer, OPS.prepayment)] },
   // «في زبون دفع زيادة»: دفع أكثر من حقه، مستحق الرد.
-  { id: 51, all: [union(MONEY.paid, OPS.prepayment), union(TOPIC.difference, Q.moreLess)], none: [TOPIC.profit, MONTH_MARK] },
+  {
+    id: 51,
+    all: [union(MONEY.paid, OPS.prepayment), union(TOPIC.difference, cleanedGroup("حقه|حقهم|حقها"))],
+    none: [TOPIC.profit, MONTH_MARK],
+  },
   { id: 49, all: [TOPIC.fixedMonthly, union(TOPIC.schedule, MONEY.spent, MONEY.paid, MONEY.money)] },
   // «اللي بدفعه كل شهر كم؟»: «كل شهر» صيغتان لا كلمة واحدة.
   { id: 49, all: [EVERY, MONTH_WORDS, union(MONEY.paid, MONEY.spent, TOPIC.schedule)] },
@@ -350,6 +381,8 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   // «شو الدفعات المستحقة هذا الأسبوع؟»: المستحق مع الأسبوع.
   { id: 46, all: [union(TOPIC.schedule, MONEY.spent, MONEY.paid), WEEK_MARK, union(TOPIC.dueToMe, Q.what)] },
   { id: 91, all: [union(TOPIC.schedule, IOWE, cleanedGroup("علي")), NEXT] },
+  // «أي مصاريف مسجلة للشهر القادم؟»: المصروف المستحق قادماً.
+  { id: 91, all: [MONEY.spent, NEXT, TOPIC.schedule] },
   { id: 50, all: [MONEY.paid, DIENS], none: [TOPIC.writtenOff] },
   // «كم سددت هذا الشهر؟»: المسدد بلا كلمة «ديون».
   { id: 50, all: [SETTLED, union(MONTH_MARK, Q.howMuch, Q.what)], none: [TOPIC.writtenOff, TOPIC.remained, TOPIC.collectFirst] },
@@ -370,21 +403,38 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   },
 
   /* المنتجات */
-  { id: 66, all: [union(TOPIC.expensive, Q.moreLess), TOPIC.component, cleanedGroup("__product__")] },
+  { id: 66, all: [union(TOPIC.expensive, Q.moreLess), union(TOPIC.component, cleanedGroup("__component__")), cleanedGroup("__product__")] },
+  // «في كيكة شو أكبر تكلفة؟»: التكلفة مع المنتج.
+  { id: 66, all: [union(TOPIC.expensive, Q.moreLess, TOPIC.cost), union(TOPIC.component, cleanedGroup("__component__")), cleanedGroup("__product__")] },
   { id: 67, all: [TOPIC.profit, cleanedGroup("__component__"), cleanedGroup("__amount_ba__")] },
-  { id: 68, all: [union(TOPIC.sell, TOPIC.price), cleanedGroup("__percent__")] },
-  { id: 64, all: [TOPIC.profit, cleanedGroup("__product__")] },
+  // «لو صار كيلو الطحين بدينارين»: السعر الجديد أي مبلغ مع المكوّن والربح و«لو».
+  {
+    id: 67,
+    all: [
+      TOPIC.profit,
+      cleanedGroup("__component__"),
+      union(cleanedGroup("__any_amount__"), cleanedGroup("__amount_ba__")),
+      union(Q.what, Q.howMuch, cleanedGroup("لو|اذا")),
+    ],
+  },
+  { id: 68, all: [union(TOPIC.sell, TOPIC.price, TOPIC.average), cleanedGroup("__percent__")] },
+  { id: 64, all: [TOPIC.profit, cleanedGroup("__product__")], none: [cleanedGroup("__percent__"), cleanedGroup("__component__")] },
   // «بنزل سعر الكيكة لدينارين بربح؟»: السعر الجديد مع المنتج والربح.
   {
     id: 64,
     all: [TOPIC.profit, cleanedGroup("__product__"), union(TOPIC.price, TOPIC.average, cleanedGroup("__amount_ba__"))],
+    none: [cleanedGroup("__percent__"), cleanedGroup("__component__")],
   },
   { id: 90, all: [cleanedGroup("__component__"), TOPIC.component] },
+  // «شو المنتجات التي فيها طحين؟»: المكوّن مع المنتجات أو صيغة السؤال.
+  { id: 90, all: [cleanedGroup("__component__"), union(TOPIC.component, TOPIC.products), union(Q.what, Q.which)] },
   { id: 69, all: [TOPIC.products, TOPIC.cost] },
   { id: 65, all: [TOPIC.products, STAGNANT], none: [Q.what] },
   // «اي منتجات ما انباعت من شهر؟»، «شو ما بيتباع؟»: بيع منفي.
   { id: 65, all: [union(TOPIC.products, cleanedGroup("__product__"), Q.what), cleanedGroup("__not_sold__")] },
   { id: 65, all: [TOPIC.products, STAGNANT, Q.what] },
+  // «الأكثر مبيعاً والأقل ربحاً»: صيغتا مقارنة في جملة واحدة.
+  { id: 63, all: [union(TOPIC.products, TOPIC.sells), TOPIC.profit, cleanedGroup("__two_more_less__")] },
   { id: 62, all: [TOPIC.products, TOPIC.profit, Q.moreLess] },
   // «أي حاجات ربحها عالي؟»: الأكثر ربحاً بلا كلمة «منتج».
   { id: 62, all: [union(Q.which, Q.what), TOPIC.profit, Q.moreLess], none: [MONTH_MARK, Q.compare, Q.or] },
@@ -406,27 +456,69 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   // «شو ببيع كثير وما بطلع منه اشي»: «بطلع» ليست اتجاهاً.
   { id: 63, all: [Q.what, union(TOPIC.sells, TOPIC.products), A_LOT] },
   { id: 61, all: [Q.moreLess, union(TOPIC.sells, TOPIC.products)], none: [TOPIC.profit] },
-  { id: 87, all: [MONEY.sold, cleanedGroup("__product__")] },
+  { id: 87, all: [union(MONEY.sold, TOPIC.sells), cleanedGroup("__product__")] },
 
   /* الزبائن والمورد */
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)], none: [OPS.customer] },
+  // «أكثر مورد مصاريف»: المورد مع المصروف.
+  { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid), union(MONEY.spent, MONEY.money)] },
   { id: 88, all: [Q.what, MONEY.bought, cleanedGroup("__person__")] },
-  { id: 71, all: [union(Q.who, OPS.customer), MONEY.paid, Q.moreLess], none: [TOPIC.supplierTopic] },
-  { id: 72, all: [OPS.customer, TOPIC.stoppedBuying] },
+  // «شو اشتريات سامر؟»: المشتريات مع الاسم.
+  { id: 88, all: [Q.what, union(MONEY.bought, TOPIC.bigPurchase), cleanedGroup("__person__")] },
+  { id: 71, all: [union(Q.who, OPS.customer, cleanedGroup("واحد")), MONEY.paid, Q.moreLess], none: [TOPIC.supplierTopic, TOPIC.refund] },
+  { id: 72, all: [OPS.customer, TOPIC.stoppedBuying], none: [TOPIC.repeated] },
+  // «الزبائن اللي ما طلبوا من زمان»: طلب منفي.
+  { id: 72, all: [OPS.customer, cleanedGroup("__not_ordered__")] },
+  // «مين قطعني؟»: من توقف بلا كلمة «زبائن».
+  { id: 72, all: [Q.who, TOPIC.stoppedBuying] },
   { id: 73, all: [OPS.customer, union(TOPIC.repeated, Q.howMuch)] },
+  // «كم زبون طلب أكتر من مرة؟»: التكرار مع الطلبات.
+  { id: 73, all: [OPS.customer, OPS.order, Q.moreLess, cleanedGroup("مره|مرة|مرات")] },
+  // «كم زبون رجع اشترى؟»: العودة مع الشراء.
+  { id: 73, all: [OPS.customer, MONEY.bought, Q.howMuch], none: [Q.who, Q.moreLess] },
   { id: 89, all: [OPS.customer, TOPIC.newCustomers] },
+  // «كم زبون جديد هذا الشهر؟»: الجديد مع «كم» أو الشهر.
+  { id: 89, all: [OPS.customer, TOPIC.newCustomers, union(Q.howMuch, Q.what, MONTH_MARK)] },
+  { id: 89, all: [OPS.customer, union(Q.howMuch, Q.what), MONTH_MARK], none: [TOPIC.repeated] },
   { id: 70, all: [OPS.customer, Q.moreLess], none: [Q.howMuch] },
+  // «من الزبائن مين بيشتري أكثر؟»: الشراء مع الزبون وصيغة «أكثر».
+  { id: 70, all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess] },
 
   /* المالك والوضع */
   { id: 79, all: [TOPIC.sources, union(TOPIC.netWorth, PROJECT)] },
+  // «مصادر صافي القيمة»: الصافي بلا كلمة «مشروع».
+  { id: 79, all: [TOPIC.sources, NET] },
+  // «فلوس المشروع من وين جات؟»: المصدر بمعنى من أين جاء المال.
+  {
+    id: 79,
+    all: [
+      union(PROJECT, NET, MONEY.money),
+      TOPIC.sources,
+      union(Q.howMuch, Q.what, MONEY.balance, Q.where),
+    ],
+  },
   { id: 78, all: [TOPIC.netWorth, union(PROJECT, Q.howMuch)] },
+  // «رصيدي الصافي كم؟»: الصافي مع «كم» بلا كلمة «مشروع».
+  { id: 78, all: [NET, union(Q.howMuch, Q.what)], none: [TOPIC.profit, MONTH_MARK] },
+  // «قيمة المشروع كم؟»: القيمة ملاصقة للمشروع.
+  { id: 78, all: [cleanedGroup("__project_value__"), union(Q.howMuch, Q.what)] },
   // «شو صافي قيمة المشروع»: الصافي هنا قيمة المشروع لا الربح.
   { id: 78, all: [NET, union(PROJECT, TOPIC.netWorth)] },
   { id: 75, all: [OPS.withdrawal], none: [TOPIC.profit, Q.moreLess] },
-  { id: 92, all: [TOPIC.lastOperation, Q.what], none: [Q.howMuch] },
+  // «كم مصاريفي الشخصية من المشروع؟»: السحب بمعنى المصروف الشخصي.
+  { id: 75, all: [MONEY.spent, MONEY.personal], none: [TOPIC.profit, Q.moreLess] },
+  { id: 92, all: [TOPIC.lastOperation, Q.what], none: [Q.howMuch, cleanedGroup("__not_recorded__")] },
+  { id: 92, all: [TOPIC.lastOperation, Q.where] },
   { id: 84, all: [TOPIC.dataGaps] },
+  // «هل في شي ما سجلته؟»: نفي قبل التسجيل.
+  { id: 84, all: [cleanedGroup("__not_recorded__"), union(Q.what, cleanedGroup("شي|اشي"))] },
   { id: 83, all: [TOPIC.summary] },
+  { id: 83, all: [TOPIC.summary, WEEK_MARK, Q.what] },
   { id: 82, all: [TOPIC.attention] },
-  { id: 81, all: [TOPIC.priority, union(Q.what, INTENT_HOWTO)] },
-  { id: 80, all: [TOPIC.situation] },
+  { id: 81, all: [TOPIC.priority, union(Q.what, INTENT_HOWTO)], none: [WEEK_MARK] },
+  // «أهم إجراء اليوم»: الأولوية مع اليوم بلا «ماذا».
+  { id: 81, all: [TOPIC.priority, TODAY_WORDS] },
+  { id: 80, all: [TOPIC.situation], none: [TOPIC.attention, WEEK_MARK] },
+  // «شو وضع الأسبوع؟»: ملخص الأسبوع.
+  { id: 83, all: [WEEK_MARK, Q.what, TOPIC.situation] },
 ];

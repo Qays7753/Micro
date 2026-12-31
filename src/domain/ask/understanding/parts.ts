@@ -27,7 +27,7 @@ export interface Parts {
 }
 
 const WORD = /^[\p{Script=Arabic}\d]/u;
-const NEGATION = new Set(["ما", "وما", "لسا", "مو", "مش", "غير", "لم", "بانتظار", "بلا"]);
+const NEGATION = new Set(["ما", "وما", "لسا", "مو", "مش", "غير", "والغير", "وغير", "لم", "بانتظار", "بلا"]);
 
 /** كلمات النص بعد التنظيف. */
 export function wordsOf(text: string): string[] {
@@ -71,6 +71,8 @@ function negationBefore(words: readonly string[], ...groups: ReadonlySet<string>
   );
 }
 
+const PROJECT_WORDS = cleanedGroup("المشروع|مشروعي|مشروع");
+
 /** «على شو»، «على ايش»: حرف الجر قبل أداة «ما» يسأل عن المكان أو الشيء. */
 function onWhatIndex(words: readonly string[]): number {
   return words.findIndex((word, index) => word === "علي" && inGroup(Q.what, words[index + 1] ?? ""));
@@ -87,8 +89,12 @@ function iOweIndex(words: readonly string[]): number {
           (word === "علي" && !asksWho.has(words[index - 1] ?? "") && !inGroup(Q.which, words[index - 1] ?? ""))) &&
         (index === words.length - 1 || followers.some(group => inGroup(group, words[index + 1] ?? ""))),
     ) >= 0;
+  const owedWords = [Q.howMuch, MONEY.money, TOPIC.schedule];
   const askedFromMe = words.some(
-    (word, index) => word === "المطلوب" && ["مني", "علي"].includes(words[index + 1] ?? ""),
+    (word, index) =>
+      word === "المطلوب" &&
+      ["مني", "علي"].includes(words[index + 1] ?? "") &&
+      owedWords.some(group => inGroup(group, words[index + 2] ?? "")),
   );
   const selfDebt = words.some(
     (word, index) => (word === "مديون" || inGroup(TOPIC.iOwe, word)) && words[index - 1] === "انا",
@@ -166,6 +172,14 @@ function factsOf(
     notPaidIndex: negationBefore(words, MONEY.paid, OPS.paidDebt, MONEY.received),
     notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells),
     notOutIndex: negationBefore(words, Q.upDown),
+    notOrderedIndex: negationBefore(words, OPS.order),
+    notRecordedIndex: negationBefore(words, cleanedGroup("سجل|سجلت|دخلت|حفظت|سجلنا")),
+    anyAmountIndex: mentions.find(mention => mention.kind === "amount" || mention.kind === "unit_price")
+      ? ranges.findIndex(range => range.start === (mentions.find(m => m.kind === "amount" || m.kind === "unit_price")?.start ?? -1))
+      : -1,
+    projectValueIndex: words.findIndex(
+      (word, index) => inGroup(TOPIC.value, word) && inGroup(PROJECT_WORDS, words[index + 1] ?? ""),
+    ),
     notProfitIndex: negationBefore(words, TOPIC.profit),
     notYetIndex: negationBefore(words, cleanedGroup("جه|وصل|صار|اجا|جاء")),
     fromWhoIndex: fromWhoIndex(words, periodWords),
@@ -204,8 +218,13 @@ function paramsOf(
     ? names.products.find(candidate => candidate.name === hits.product?.name)
     : undefined;
   const percent = valueOf(mentions.find(mention => mention.kind === "percent"));
+  // السعر الجديد: الرقم بعد «بـ»، أو أي مبلغ مذكور («صار الطحين بدينارين»).
   const afterBa = valueOf(
-    mentions.find(mention => mention.afterBa && (mention.kind === "amount" || mention.kind === "unit_price")),
+    mentions.find(
+      mention =>
+        (mention.kind === "amount" || mention.kind === "unit_price") &&
+        (mention.afterBa || hits.component !== undefined),
+    ),
   );
   const orderNumber = valueOf(mentions.find(mention => mention.kind === "order_number"));
   const quantity = valueOf(mentions.find(mention => mention.kind === "quantity"));

@@ -97,11 +97,12 @@ function askPair(hits: readonly QuestionHit[]): AskUnderstanding["choice"] {
 }
 
 /** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */
-function vagueAmountChoice(words: readonly string[]): AskUnderstanding["choice"] {
+function vagueAmountChoice(words: readonly string[], parts: Parts): AskUnderstanding["choice"] {
   const specific = [TOPIC.profit, MONEY.spent, TOPIC.average, OPS.order, OPS.customer].some(group =>
     has(words, group),
   );
-  const vague = has(words, Q.howMuch) && has(words, Q.upDown) && !specific;
+  const entity = parts.facts.products.length + parts.facts.persons.length + parts.facts.components.length;
+  const vague = entity === 0 && has(words, Q.howMuch) && has(words, Q.upDown) && !specific;
   if (!vague) return null;
   return askPair([
     { id: 11, score: 0, matched: [] },
@@ -128,9 +129,9 @@ function questionPath(
     period: parts.readings[0]?.period ?? null,
     filter: parts.filter,
     params,
-    choice: askPair(hits) ?? vagueAmountChoice(words),
+    choice: askPair(hits) ?? vagueAmountChoice(words, parts),
     unread,
-    confident: unread.length === 0 && (hits.length > 0 || vagueAmountChoice(words) !== null),
+    confident: unread.length === 0 && (hits.length > 0 || vagueAmountChoice(words, parts) !== null),
   };
 }
 
@@ -235,6 +236,8 @@ function isRecordSentence(message: Message): boolean {
   const pastVerb = words.some(word => isRecordVerb(word));
   // «أكبر خمس مبالغ صرفتها»: صيغة سؤال أرقام ولو فيها فعل ماضٍ.
   if (has(words, Q.moreLess)) return false;
+  // «آخر شي سجلته»: سؤال عن آخر عملية، لا أمر تسجيل.
+  if (words.some(word => word === "اخر" || word === "الاخر")) return false;
   const questionish =
     [Q.moreLess, Q.what, Q.who, Q.where, Q.why].some(group => has(words, group)) && !pastVerb;
   return pastVerb || !questionish;

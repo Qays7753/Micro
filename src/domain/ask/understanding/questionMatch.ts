@@ -37,6 +37,14 @@ export interface TextFacts {
   notYetIndex: number | null;
   /** «ما بطلع منه ربح»: نفي قبل فعل الاتجاه. */
   notOutIndex: number | null;
+  /** أي مبلغ أو سعر مذكور. */
+  anyAmountIndex: number | null;
+  /** «ما طلبوا»: نفي قبل الطلب. */
+  notOrderedIndex: number | null;
+  /** «ما سجلته»: نفي قبل التسجيل. */
+  notRecordedIndex: number | null;
+  /** «قيمة المشروع»: القيمة ملاصقة للمشروع. */
+  projectValueIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
@@ -81,6 +89,10 @@ const MARKERS = [
   "__not_delivered__",
   "__on_what__",
   "__i_owe__",
+  "__any_amount__",
+  "__project_value__",
+  "__not_ordered__",
+  "__not_recorded__",
 ];
 
 /** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
@@ -112,6 +124,10 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
   ["__not_profit__", facts => one(facts.notProfitIndex)],
   ["__not_yet__", facts => one(facts.notYetIndex)],
   ["__not_out__", facts => one(facts.notOutIndex)],
+  ["__any_amount__", facts => one(facts.anyAmountIndex)],
+  ["__not_ordered__", facts => one(facts.notOrderedIndex)],
+  ["__not_recorded__", facts => one(facts.notRecordedIndex)],
+  ["__project_value__", facts => one(facts.projectValueIndex)],
   [
     "__two_more_less__",
     facts => (facts.words.filter(word => inGroup(Q.moreLess, word)).length >= 2 ? [-1] : []),
