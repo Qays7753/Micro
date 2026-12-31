@@ -266,13 +266,20 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
             AI: async (request: Request) => {
               const call = (await request.json()) as { model: string; inputs: unknown; options: unknown };
               aiMock.calls.push(call);
+              /* بروتوكول REST نفسه: نتيجة خام، أو { success: false, errors }. */
               if (aiMock.throwError) {
-                return Response.json({ error: aiMock.throwError }, { status: 500 });
+                return Response.json(
+                  { success: false, errors: [{ code: 1000, message: aiMock.throwError }] },
+                  { status: 500 },
+                );
               }
               if (aiMock.nextResult === null) {
-                return Response.json({ error: "mock_not_configured" }, { status: 500 });
+                return Response.json(
+                  { success: false, errors: [{ code: 1000, message: "mock_not_configured" }] },
+                  { status: 500 },
+                );
               }
-              return Response.json({ result: aiMock.nextResult });
+              return Response.json(aiMock.nextResult);
             },
           }),
     },
