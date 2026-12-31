@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "f8736f530f8dae2e6e4207a6670e644167e5c7a5",
+  "head": "23d81a48943d636bc37a30e7453fc8598bef2550",
   "pages": {
-    "total": 132,
+    "total": 133,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -112,6 +112,9 @@
       "pages/admin/AdminBookingViewPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminBookingEvents.dom.test.tsx",
+          "pages/admin/AdminBookingMoney.dom.test.tsx",
+          "pages/admin/AdminMoneyVisibility.dom.test.tsx",
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
@@ -175,9 +178,15 @@
         "kind": "direct",
         "evidence": []
       },
+      "pages/delivery/AdminBookingEvents.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
       "pages/delivery/AdminCaseDetailPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminBookingMoney.dom.test.tsx",
+          "pages/admin/AdminMoneyVisibility.dom.test.tsx",
           "pages/delivery/AdminDeliveryCases.dom.test.tsx"
         ]
       },
@@ -202,7 +211,9 @@
       "pages/delivery/AdminDriverLogPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/delivery/AdminConsole.dom.test.tsx"
+          "pages/admin/AdminMoneyVisibility.dom.test.tsx",
+          "pages/delivery/AdminConsole.dom.test.tsx",
+          "pages/delivery/AdminDriverLog.money.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminDriverRequestsPage.tsx": {
@@ -214,6 +225,7 @@
       "pages/delivery/AdminDriverReviewPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminMoneyVisibility.dom.test.tsx",
           "pages/delivery/AdminDriverReviewPage.dom.test.tsx"
         ]
       },
@@ -238,6 +250,7 @@
       "pages/delivery/AdminProjectPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminMoneyVisibility.dom.test.tsx",
           "pages/delivery/AdminDeliveryCases.dom.test.tsx",
           "pages/delivery/AdminProjectRestore.dom.test.tsx",
           "pages/delivery/AdminProjectSuspend.dom.test.tsx"
@@ -844,6 +857,7 @@
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
       "pages/admin/adminMarketVerificationTab.tsx",
+      "pages/delivery/AdminBookingEvents.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",

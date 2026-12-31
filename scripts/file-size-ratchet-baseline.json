@@ -1241,6 +1241,10 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
+      "nbLoc": 406,
+      "band": "WATCH"
     }
   }
 }
