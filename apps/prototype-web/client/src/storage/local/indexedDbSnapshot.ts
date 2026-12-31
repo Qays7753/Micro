@@ -198,8 +198,7 @@ export async function replaceIndexedDbSnapshot(
             resolve({
               ok: false,
               code: "replacement_context_stale",
-              message:
-                "تغيّرت بيانات هذا الجهاز من مسار آخر بعد مراجعتك — أُلغي الاستبدال ولم يُكتب شيء؛ راجع النسخة مجددًا.",
+              message: "تغيّرت بيانات هذا الجهاز بعد المراجعة، فأُلغيت الاستعادة. راجع النسخة مرة أخرى.",
             });
           else resolve(failure(transaction.error, database));
         };

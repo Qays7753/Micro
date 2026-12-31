@@ -71,7 +71,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
 const figuresApi = vi.mocked(api.fetchManageFigures);
 
 /** مغلّفات الخادم الموحّد كما ترسلها واجهات العامل فعلاً (apiClient). */
-const INTERNAL_MESSAGE = "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.";
+const INTERNAL_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى.";
 const serverError = () => new ApiError(500, { code: "internal_error", message: INTERNAL_MESSAGE });
 const unauthorized = () =>
   new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." });

@@ -244,8 +244,7 @@ describe("4ج — قسم حذف الحساب (Profile)", () => {
     serviceMocks.deleteAccount.mockReset().mockRejectedValue(
       new ApiError(409, {
         code: "conflict",
-        message:
-          "لا يمكن حذف الحساب الآن — لديك حجز جارٍ. أكمله أو صفِّه أولًا؛ الحذف لا يلغي حجزًا تلقائيًا أبدًا.",
+        message: "لا يمكن حذف الحساب الآن، لأن لديك حجزاً جارياً. أكمله أو ألغِه أولاً.",
       }),
     );
     renderProfile();
@@ -254,7 +253,7 @@ describe("4ج — قسم حذف الحساب (Profile)", () => {
     fireEvent.change(input, { target: { value: "حذف حسابي" } });
     fireEvent.click(screen.getByRole("button", { name: "احذف الحساب نهائياً" }));
 
-    await waitFor(() => expect(screen.getByText(/لديك حجز جارٍ/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/لديك حجزاً جارياً/)).toBeTruthy());
     expect(wouterMocks.navigate).not.toHaveBeenCalled();
     expect(sessionMocks.refresh).not.toHaveBeenCalled();
     /* صندوق التراجع باقٍ — الحذف لم يتم والمستخدم يستطيع التراجع. */

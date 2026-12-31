@@ -408,10 +408,10 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في صف�
 
   it("خطأ 500: رسالة خطأ بلا انتقال", async () => {
     detailsApi.mockRejectedValueOnce(
-      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع. حاول مرة أخرى." }),
     );
     render(<SaleDetailPage />);
-    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(await screen.findByText("حدث خطأ غير متوقع. حاول مرة أخرى.")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 

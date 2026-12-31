@@ -206,10 +206,11 @@ describe("schema 35 rejects older backups explicitly (M6.1 — S6/D-11: لا ت�
     if (prepared.ok) return;
     expect(prepared.code).toBe("validation_error");
     expect(prepared.message).toBe(UNSUPPORTED_EXPORT_VERSION_MESSAGE);
-    /* الرسالة صريحة عن قرار عدم الترحيل وعن أن شيئًا لم يُمسّ. */
-    expect(prepared.message).toContain("لا تُرحَّل ولا تُستورد");
-    expect(prepared.message).toContain("بقيت بيانات هذا الجهاز دون تغيير");
-    expect(prepared.message).toContain(`${localExportVersion}`);
+    /* الرسالة المعتمدة (أمر المالك 31/12/2026) صريحة عن أن الملف قديم ولا يُستعاد
+     * وعن أن شيئًا لم يُمسّ؛ ولم تعد تذكر رقم الإصدار (الرقم في بوابة الزوج). */
+    expect(prepared.message).toBe(
+      "هذا الملف من إصدار قديم من Micro، ولا يمكن استعادته. لم تتغير بيانات هذا الجهاز.",
+    );
     const after = await store.readSnapshot();
     if (!after.ok) throw new Error(after.message);
     expect(after.value).toEqual(before.value);

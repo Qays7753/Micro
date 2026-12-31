@@ -53,9 +53,11 @@ describe("pair gate (current only — M6.1/S6: the legacy lane is gone)", () => 
   });
 
   it("carries the explicit no-migration rejection message for older backups (M6.1 — S6/D-11)", () => {
-    expect(UNSUPPORTED_EXPORT_VERSION_MESSAGE).toContain(`${localExportVersion}`);
-    expect(UNSUPPORTED_EXPORT_VERSION_MESSAGE).toContain("لا تُرحَّل ولا تُستورد");
-    expect(UNSUPPORTED_EXPORT_VERSION_MESSAGE).toContain("بقيت بيانات هذا الجهاز دون تغيير");
+    /* النص المعتمد (أمر المالك 31/12/2026): إصدار قديم ولا استعادة، وشيء لم يتغير —
+     * حرفيًا وبلا أي بادئة أداة (لا PH- ولا غيرها). */
+    expect(UNSUPPORTED_EXPORT_VERSION_MESSAGE).toBe(
+      "هذا الملف من إصدار قديم من Micro، ولا يمكن استعادته. لم تتغير بيانات هذا الجهاز.",
+    );
   });
 });
 
@@ -71,12 +73,12 @@ describe("integrity verification (sha256 envelope paths)", () => {
     const candidate = envelope(localExportVersion, localSchemaVersion, {
       integrity: { algorithm: "sha256", digest: syncSha256Hex(JSON.stringify(DATA)).slice(0, -1) + "0" },
     });
-    expect(verifyTransferIntegrity(candidate as never)).toContain("بصمة");
+    expect(verifyTransferIntegrity(candidate as never)).toContain("تغيّر الملف بعد إنشائه");
   });
 
   it("rejects a current envelope with no integrity block (AV-04 — envelope tampering)", () => {
     expect(verifyTransferIntegrity(envelope(localExportVersion, localSchemaVersion) as never)).toContain(
-      "بصمة",
+      "تبيّن أن الملف عُدّل بعد إنشائه",
     );
   });
 
@@ -84,6 +86,6 @@ describe("integrity verification (sha256 envelope paths)", () => {
     const candidate = envelope(34, 42, {
       integrity: { algorithm: "sha256", digest: "0".repeat(64) },
     });
-    expect(verifyTransferIntegrity(candidate as never)).toContain("بصمة");
+    expect(verifyTransferIntegrity(candidate as never)).toContain("تغيّر الملف بعد إنشائه");
   });
 });

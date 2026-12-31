@@ -22,9 +22,9 @@ describe("NotFound — UXR-02 one clear page destination (W01, F-008)", () => {
 
   it("renders a single clear heading without the architectural overline and with one safe escape", () => {
     render(<NotFound />);
-    expect(screen.getByRole("heading", { name: "هذه الصفحة ليست جزءًا من هذا الإصدار" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "الصفحة غير موجودة" })).toBeTruthy();
     expect(screen.queryByText("مسار غير متاح")).not.toBeTruthy();
-    expect(screen.queryByText("ارجع إلى الرئيسية لمتابعة المسار المحلي الأساسي.")).toBeTruthy();
+    expect(screen.queryByText("ارجع إلى الرئيسية للمتابعة.")).toBeTruthy();
     const escape = screen.getByRole("button", { name: "العودة إلى الرئيسية" });
     expect(escape).toBeTruthy();
     escape.click();

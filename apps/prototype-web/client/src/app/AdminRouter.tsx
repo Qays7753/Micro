@@ -163,7 +163,7 @@ export function AdminRouter() {
 function RouteLoadingState() {
   return (
     <div className="micro-route-loading" role="status">
-      جارٍ فتح المسار…
+      جارٍ فتح الصفحة…
     </div>
   );
 }

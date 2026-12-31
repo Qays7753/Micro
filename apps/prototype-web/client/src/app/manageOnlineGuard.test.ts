@@ -132,8 +132,9 @@ describe("manage online mode guard (M6)", () => {
     try {
       assertLocalFinancialWriteAllowed();
     } catch (error) {
-      expect((error as ManageOnlineOnlyError).message).toContain("متصلة فقط");
-      expect((error as ManageOnlineOnlyError).message).toContain("التصدير المحلي متاح دائمًا");
+      expect((error as ManageOnlineOnlyError).message).toBe(
+        "يتطلب تسجيل العمليات المالية اتصالاً بالإنترنت.",
+      );
     }
   });
 

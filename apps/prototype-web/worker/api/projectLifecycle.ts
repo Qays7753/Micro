@@ -284,13 +284,13 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
       throw new HttpError(400, "bad_request", {
         field: "confirm",
         reason: "confirmation_token_required",
-        message: "التأكيد يحتاج كتابة كلمة «حذف» نفسها — لا حذف بالخطأ أبدًا.",
+        message: "للتأكيد، اكتب كلمة «حذف».",
       });
     }
     if (typeof body.exportDigest !== "string" || body.exportDigest.length === 0) {
       throw new HttpError(409, "conflict", {
         reason: "export_required",
-        message: "صدّر بيانات مشروعك أولًا ثم أكّد الحذف — لا حذف بلا تصدير مسبق.",
+        message: "نزّل نسخة من بيانات مشروعك أولاً، ثم أكّد الحذف.",
       });
     }
     const sql = rawSqlOf(ctx.env);
@@ -307,7 +307,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
       if (/export_digest_mismatch/.test(String(error))) {
         throw new HttpError(409, "conflict", {
           reason: "export_required",
-          message: "صدّر بيانات مشروعك أولًا ثم أكّد الحذف — لا حذف بلا تصدير مسبق.",
+          message: "نزّل نسخة من بيانات مشروعك أولاً، ثم أكّد الحذف.",
         });
       }
       throw error;
@@ -324,7 +324,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
     throw new HttpError(400, "bad_request", {
       field: "confirm",
       reason: "confirmation_token_required",
-      message: "التأكيد يحتاج كتابة كلمة «حذف» نفسها — لا حذف بالخطأ أبدًا.",
+      message: "للتأكيد، اكتب كلمة «حذف».",
     });
   }
   /* Export FIRST: a recorded export of this workspace must exist (the
@@ -336,7 +336,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
   if (exportRow === null) {
     throw new HttpError(409, "conflict", {
       reason: "export_required",
-      message: "صدّر بيانات مشروعك أولًا ثم أكّد الحذف — لا حذف بلا تصدير مسبق.",
+      message: "نزّل نسخة من بيانات مشروعك أولاً، ثم أكّد الحذف.",
     });
   }
   /* An ONGOING booking blocks the deletion honestly (the owner's own
@@ -354,8 +354,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
   if (Number(ongoing?.n ?? 0) > 0) {
     throw new HttpError(409, "conflict", {
       reason: "ongoing_booking_blocks_deletion",
-      message:
-        "لا يمكن حذف المشروع الآن — لديك حجز جارٍ. أكمله أو صُفِّه أولًا؛ الحذف لا يلغي حجزًا تلقائيًا أبدًا.",
+      message: "لا يمكن حذف المشروع الآن، لأن لديك حجزاً جارياً. أكمله أو ألغِه أولاً.",
     });
   }
   const now = nowMs();

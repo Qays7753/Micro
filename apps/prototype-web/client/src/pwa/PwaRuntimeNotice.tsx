@@ -56,9 +56,7 @@ export function PwaRuntimeNotice() {
    * نفسها بسطر role=alert بدل ابتلاعه (WCAG 4.1.3)، وعنوان بطاقة الخطأ مستمد من
    * نوع الخطأ لا ثابتًا واحدًا لمسارين مختلفين. */
   const showError = Boolean(runtime.error) && !showUpdate && !showOffline;
-  const errorTitle = runtime.error?.includes("التحديث")
-    ? "تعذّر تطبيق التحديث"
-    : "تعذّر تفعيل وضع التطبيق المحلي";
+  const errorTitle = runtime.error?.includes("التحديث") ? "تعذّر تطبيق التحديث" : "تعذّر تفعيل العمل كتطبيق";
   if (!showUpdate && !showOffline && !showError) return null;
 
   return (
@@ -70,10 +68,10 @@ export function PwaRuntimeNotice() {
           </span>
           <div className="micro-runtime-copy">
             <h2>تحديث Micro جاهز</h2>
-            <p>التحديث ينتظر موافقتك؛ لن نعيد تحميل الصفحة أو نستبدل النسخة أثناء عملك دون اختيارك.</p>
+            <p>يمكنك التحديث الآن أو لاحقاً، ولن يُطبَّق دون موافقتك.</p>
             {dirtyBlocked ? (
               <p className="micro-field-error" role="alert">
-                عندك مدخلات غير محفوظة — احفظها أولًا ثم حدّث؛ التحديث لن يبدأ فوق عملك المفتوح.
+                لديك بيانات غير محفوظة. احفظها أولاً، ثم حدّث التطبيق.
               </p>
             ) : null}
             {runtime.error ? (
@@ -111,7 +109,7 @@ export function PwaRuntimeNotice() {
           </span>
           <div className="micro-runtime-copy">
             <h2>{errorTitle}</h2>
-            <p>{runtime.error ?? "تعذر تفعيل وضع التطبيق المحلي؛ سيستمر Micro من المتصفح."}</p>
+            <p>{runtime.error ?? "تعذّر تفعيل العمل كتطبيق. يمكنك متابعة استخدام Micro من المتصفح."}</p>
           </div>
         </aside>
       ) : null}

@@ -140,10 +140,10 @@ describe("M5.3 — P-22 منتجاتي", () => {
 
   it("#26/#27: خطأ 500 — رسالة خطأ بلا انتقال", async () => {
     productsApi.mockRejectedValueOnce(
-      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع. حاول مرة أخرى." }),
     );
     render(<ProductsPage />);
-    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(await screen.findByText("حدث خطأ غير متوقع. حاول مرة أخرى.")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 
