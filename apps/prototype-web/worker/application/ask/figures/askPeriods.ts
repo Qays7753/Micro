@@ -18,6 +18,7 @@ import {
   rangeOf,
   type PeriodRange,
 } from "../../../../../../src/domain/manage/figures/index.js";
+import type { AskPeriod } from "../../../../../../src/domain/ask/index.js";
 import { HttpError } from "../../../http.js";
 
 /** خطأ الطلب الذي لا معنى له — واضحاً برقم الطلب وسببه، لا رقماً خاطئاً. */
@@ -64,6 +65,7 @@ export function compareRangeOf(
     const elapsedFrom = shiftedWindowEnd(from, range.from, through);
     return elapsedFrom === null ? null : { kind: "range", from, to: elapsedFrom };
   }
+  if (typeof compare === "string") badRequest(index, "unknown_compare", { compare });
   const specific = askRangeOf(compare, today, index);
   if (specific === null || specific.kind === "since_start") return null;
   return specific;
@@ -76,8 +78,6 @@ function shiftedWindowEnd(from: string, start: string, through: string): string 
 }
 
 /** الفترة كما وصلت تعود في الجواب (تاريخاها بتوقيت عمّان). */
-export function askPeriodEcho(
-  period: { kind: string; from: string | null; to: string } | undefined,
-): { kind: string; from: string | null; to: string } | null {
+export function askPeriodEcho(period: AskPeriod | undefined): AskPeriod | null {
   return period === undefined ? null : { kind: period.kind, from: period.from, to: period.to };
 }

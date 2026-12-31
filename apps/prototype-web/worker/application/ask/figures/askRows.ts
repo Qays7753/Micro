@@ -5,13 +5,7 @@
  * والترتيب (الزمني بتسلسل الوقت وباقيه الأكبر أولاً، ثم sort إن طُلب)،
  * والمتوسط اليومي لكل دلو زمني بعدد أيامه داخل النافذة المقروءة.
  */
-import type {
-  AskGroupBy,
-  AskMeasure,
-  AskRow,
-  AskSort,
-  AskValue,
-} from "../../../../../../src/domain/ask/index.js";
+import type { AskGroupBy, AskMeasure, AskRow, AskValue } from "../../../../../../src/domain/ask/index.js";
 import type { PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
 import { divFils } from "../../../../../../src/domain/manage/money/index.js";
 import { daysInclusive } from "../../../../../../src/domain/manage/figures/index.js";
@@ -22,6 +16,7 @@ import {
   localDateWeekdayIndex,
 } from "../../../../../../src/domain/shared/index.js";
 import { topProductEntries } from "../../manage/readModel.js";
+import type { AskSort } from "./askValidate.js";
 import type { AskCall } from "./askCall.js";
 import { nameKey, opOf, personMatches, rowOf, type SumBy, type Unit } from "./askUnits.js";
 

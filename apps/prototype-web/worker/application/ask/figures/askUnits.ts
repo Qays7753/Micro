@@ -72,7 +72,7 @@ export interface Outcome {
   amount: number | null;
   units: Unit[];
   itemsCount: number;
-  status?: "no_data" | "unknown" | "not_found";
+  status?: "no_data" | "unknown" | "not_found" | "needs_input";
   gaps: AskGap[];
   missing?: string[];
 }

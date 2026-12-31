@@ -1,7 +1,8 @@
 /**
  * بذر مشروع الاختبار الثابت لأرقام «اسأل مايكرو» (أمر 31/12/2026 — DOC-076،
  * البنود أ2 وأ3 وأ5). كل عملية بالتخطيط الحقيقي (planX + runPlan)؛ لا كتابة
- * مباشرة إلا حيث لا يوجد مخطط (تاريخ استحقاق سطر دين).
+ * مباشرة إلا حيث لا يوجد مخطط (تاريخ استحقاق سطر دين). أدوات البذر (المشروع
+ * والمنتجات والبيع المسلَّم والسوابق) في `ask.figures.seedContext.ts`.
  *
  * «اليوم» في الاختبارات 2027-01-15 (عمّان). المشروع يبدأ 2026-11-01.
  * كل المبالغ بالفلس. المبيعات بأسعار بنودها، والتكلفة لقطة من المنتج.
@@ -34,17 +35,17 @@
  *  01-15  بيع س6 «سارة»: 1×شوكولاتة = 2.500 كاش (اليوم)    REV +2.500، BOX +2.500
  *  مواعيد: «اشتراك إنترنت» 1.000 شهرياً من 01-10 (اشتراكات)؛ «رخصة» 15.000 مرة
  *          واحدة 01-25 (أخرى). دين «مخبز الحكيم» (2.500) يستحق 2027-01-20.
- *
- * المنتجات: كيك شوكولاتة (سعر 2.500، مكوناته دقيق 300 + سكر 200 = 500)، كيك
- * فانيليا (2.000، دقيق 300 + فانيليا 100 = 400)، كيك بدون تكلفة (1.500، بلا
- * مكوّنات = مجهول).
  */
 import type postgres from "postgres";
-import { resultOf, runPlan, setupProject } from "./manage.v2.helpers.ts";
-import { saveProduct } from "../application/manage/products.js";
+import {
+  addAskPriorBalances,
+  ASK_TODAY,
+  beginAskSeed,
+  deliverAskSale,
+  lineOf,
+} from "./ask.figures.seedContext.ts";
 import { createPaymentSchedule } from "../application/manage/paymentSchedules.js";
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
-import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
 import { planCollect } from "../../../../src/domain/manage/operations/collect.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
@@ -58,15 +59,12 @@ import {
 } from "../../../../src/domain/manage/operations/ownerMoney.js";
 import { planTransfer } from "../../../../src/domain/manage/operations/transfer.js";
 import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
-import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planPay } from "../../../../src/domain/manage/operations/pay.js";
 import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
 import type { CorrectInput } from "../../../../src/domain/manage/operations/correct.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
 
-export const ASK_TODAY = "2027-01-15";
-/** يوم يصلح للتسجيل فيه كل تواريخ المشروع. */
-const SEED_TODAY = "2027-01-15";
+export { ASK_TODAY };
 
 export interface AskSeed {
   projectId: string;
@@ -79,117 +77,14 @@ export interface AskSeed {
 /** مشابه لseedDiverse لكن بأرقام ثابتة قابلة للحساب يدوياً. */
 export async function seedAskProject(
   sql: postgres.Sql,
-  options: { boxes?: SetupBoxSlot[] } = {},
+  options: { boxes?: SetupBoxSlot[]; startOn?: string } = {},
 ): Promise<AskSeed> {
-  const projectId = crypto.randomUUID();
-  const owner = `ask-owner-${crypto.randomUUID().slice(0, 8)}`;
-  const boxes: SetupBoxSlot[] = options.boxes ?? [
-    { kind: "cash", opening: { openingFils: 100_000 } },
-    { kind: "account", opening: { openingFils: 40_000 } },
-  ];
-  await setupProject(sql, { projectId, owner, today: "2026-11-01", boxes });
-  const applied = async <T>(make: () => T): Promise<T> =>
-    resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
-  const rid = () => crypto.randomUUID();
-  const ctx = { projectId, createdByAccountId: owner };
-  const P = { chocolate: crypto.randomUUID(), vanilla: crypto.randomUUID(), nocost: crypto.randomUUID() };
+  const c = await beginAskSeed(sql, options);
+  const { applied, ctx, rid, projectId, P } = c;
+  const bakeryLine = await addAskPriorBalances(c, sql);
 
-  /* المنتجات — قبل أي بيع حتى تأخذ بنوده تكلفتها لقطة. */
-  await saveProduct(sql, {
-    projectId,
-    productId: P.chocolate,
-    name: "كيك شوكولاتة",
-    unitPriceFils: 2_500,
-    components: [
-      { name: "دقيق", costFils: 300 },
-      { name: "سكر", costFils: 200 },
-    ],
-  });
-  await saveProduct(sql, {
-    projectId,
-    productId: P.vanilla,
-    name: "كيك فانيليا",
-    unitPriceFils: 2_000,
-    components: [
-      { name: "دقيق", costFils: 300 },
-      { name: "فانيليا", costFils: 100 },
-    ],
-  });
-  await saveProduct(sql, { projectId, productId: P.nocost, name: "كيك بدون تكلفة", unitPriceFils: 1_500 });
-
-  /* سوابق. */
-  await applied(() =>
-    planAddPriorBalance({
-      ...ctx,
-      requestId: rid(),
-      today: "2026-11-10",
-      direction: "to_me",
-      counterpartyName: "خالد",
-      amountFils: 3_000,
-      originOn: "2026-10-20",
-    }),
-  );
-  await applied(() =>
-    planAddPriorBalance({
-      ...ctx,
-      requestId: rid(),
-      today: "2026-11-10",
-      direction: "by_me",
-      counterpartyName: "مخبز الحكيم",
-      amountFils: 4_000,
-      originOn: "2026-11-01",
-    }),
-  );
-  const priorLines = (await sql`SELECT id, counterparty_name FROM balance_line
-    WHERE project_id = ${projectId} AND kind IN ('prior_receivable', 'prior_payable')`) as Array<{
-    id: string;
-    counterparty_name: string;
-  }>;
-  const bakeryLine = String(priorLines.find(l => l.counterparty_name === "مخبز الحكيم")!.id);
-
-  /* بيع مسلَّم: إنشاء ثم تسليم (بلا تحصيل أو بتحصيل فوري). */
-  async function deliverSale(input: {
-    day: string;
-    customer: string;
-    product: string;
-    quantity: number;
-    price: number;
-    collection?: { amountFils: number; box: "cash" | "account" };
-    plannedOn?: string;
-  }): Promise<string> {
-    const created = await applied(() =>
-      planSaleCreate({
-        ...ctx,
-        requestId: rid(),
-        today: input.day,
-        lines: [
-          {
-            description: "كيك",
-            productId: input.product,
-            quantityMilli: input.quantity * 1000,
-            unitPriceFils: input.price,
-          },
-        ],
-        plannedDeliveryOn: input.plannedOn ?? input.day,
-        finalPriceFils: input.price * input.quantity,
-        customerName: input.customer,
-      }),
-    );
-    const saleId = String((created.data as { saleId: string }).saleId);
-    if (input.plannedOn !== undefined) return saleId;
-    await applied(() =>
-      planDeliver({
-        ...ctx,
-        requestId: rid(),
-        today: input.day,
-        saleId,
-        ...(input.collection ? { collection: input.collection } : {}),
-      }),
-    );
-    return saleId;
-  }
-
-  const s1 = await deliverSale({
+  /* الطلبات المسلَّمة (والملغاة س10). */
+  const s1 = await deliverAskSale(c, {
     day: "2026-12-05",
     customer: "رنا",
     product: P.chocolate,
@@ -197,14 +92,14 @@ export async function seedAskProject(
     price: 2_500,
     collection: { amountFils: 5_000, box: "cash" },
   });
-  const s8 = await deliverSale({
+  const s8 = await deliverAskSale(c, {
     day: "2026-12-15",
     customer: "سارة",
     product: P.vanilla,
     quantity: 2,
     price: 2_000,
   });
-  const s2 = await deliverSale({
+  const s2 = await deliverAskSale(c, {
     day: "2026-12-20",
     customer: "سارة",
     product: P.vanilla,
@@ -231,14 +126,14 @@ export async function seedAskProject(
       saleId: String((s10Data.data as { saleId: string }).saleId),
     }),
   );
-  const s3 = await deliverSale({
+  const s3 = await deliverAskSale(c, {
     day: "2026-12-28",
     customer: "رنا",
     product: P.chocolate,
     quantity: 1,
     price: 2_500,
   });
-  const s4 = await deliverSale({
+  const s4 = await deliverAskSale(c, {
     day: "2027-01-03",
     customer: "ليان",
     product: P.nocost,
@@ -246,7 +141,7 @@ export async function seedAskProject(
     price: 1_500,
     collection: { amountFils: 3_000, box: "cash" },
   });
-  const s9 = await deliverSale({
+  const s9 = await deliverAskSale(c, {
     day: "2027-01-06",
     customer: "رنا",
     product: P.vanilla,
@@ -254,7 +149,7 @@ export async function seedAskProject(
     price: 2_000,
     collection: { amountFils: 2_000, box: "cash" },
   });
-  const s5 = await deliverSale({
+  const s5 = await deliverAskSale(c, {
     day: "2027-01-08",
     customer: "رنا",
     product: P.vanilla,
@@ -273,7 +168,7 @@ export async function seedAskProject(
       customerName: "هلا",
     }),
   );
-  const s6 = await deliverSale({
+  const s6 = await deliverAskSale(c, {
     day: "2027-01-15",
     customer: "سارة",
     product: P.chocolate,
@@ -282,7 +177,7 @@ export async function seedAskProject(
     collection: { amountFils: 2_500, box: "cash" },
   });
 
-  /* تصحيحات ومرتجع وشطب. */
+  /* تصحيح سعر، ومرتجع، وشطب. */
   await applied(() =>
     planPriceCorrection({ ...ctx, requestId: rid(), today: "2026-12-16", saleId: s8, newPriceFils: 3_500 }),
   );
@@ -296,14 +191,7 @@ export async function seedAskProject(
       refund: { mode: "later" },
     }),
   );
-  const lineOf = async (saleId: string, kind: string): Promise<string> => {
-    const rows =
-      (await sql`SELECT id FROM balance_line WHERE project_id = ${projectId} AND sale_id = ${saleId} AND kind = ${kind} LIMIT 1`) as Array<{
-        id: string;
-      }>;
-    return String(rows[0]!.id);
-  };
-  const s3Line = await lineOf(s3, "sale_remainder");
+  const s3Line = await lineOf(sql, projectId, s3, "sale_remainder");
   await applied(() =>
     planWriteOff({ ...ctx, requestId: rid(), today: "2027-01-10", balanceLineId: s3Line, amountFils: 500 }),
   );
@@ -333,32 +221,18 @@ export async function seedAskProject(
       inputs: { amountFils: 2_000, category: "rent", payment: { type: "full" }, source: "cash" },
     } as CorrectInput),
   );
-  await applied(() =>
+  const gas = (amountFils: number) => () =>
     planExpense({
       ...ctx,
       requestId: rid(),
       today: "2026-12-10",
-      amountFils: 3_000,
+      amountFils,
       category: "gas",
       payment: { type: "full" },
       source: "cash",
-    }),
-  );
-  const cancelledGasId = String(
-    (
-      await applied(() =>
-        planExpense({
-          ...ctx,
-          requestId: rid(),
-          today: "2026-12-10",
-          amountFils: 10_000,
-          category: "gas",
-          payment: { type: "full" },
-          source: "cash",
-        }),
-      )
-    ).operationId,
-  );
+    });
+  await applied(gas(3_000));
+  const cancelledGasId = String((await applied(gas(10_000))).operationId);
   await applied(() =>
     planCancelOperation({ ...ctx, requestId: rid(), today: "2026-12-11", operationId: cancelledGasId }),
   );
@@ -409,7 +283,7 @@ export async function seedAskProject(
     }),
   );
 
-  /* مال المالك، سداد، تحصيل. */
+  /* مال المالك، سداد، تحويل، تحصيل، دفعة مقدمة. */
   await applied(() =>
     planOwnerDeposit({
       ...ctx,
@@ -470,7 +344,7 @@ export async function seedAskProject(
       box: "cash",
     }),
   );
-  const s8Line = await lineOf(s8, "sale_remainder");
+  const s8Line = await lineOf(sql, projectId, s8, "sale_remainder");
   await applied(() =>
     planCollect({
       ...ctx,
@@ -505,7 +379,7 @@ export async function seedAskProject(
 
   return {
     projectId,
-    owner,
+    owner: c.owner,
     saleIds: {
       s1,
       s2,

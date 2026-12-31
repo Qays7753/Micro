@@ -12,7 +12,6 @@ import type {
   AskMeasureRequest,
   AskPeriod,
   AskReportRequest,
-  AskSort,
 } from "../../../../../../src/domain/ask/index.js";
 import { MEASURE_KIND } from "./askMeasures.js";
 import { badRequest } from "./askPeriods.js";
@@ -30,6 +29,8 @@ export const GROUP_BYS: readonly AskGroupBy[] = [
   "order",
   "schedule",
 ];
+/** الترتيب كما في العقد (حقل sort). */
+export type AskSort = NonNullable<AskMeasureRequest["sort"]>;
 const SORTS: readonly AskSort[] = ["largest", "smallest", "newest", "oldest"];
 export const PERIOD_KINDS: readonly AskPeriod["kind"][] = [
   "day",
