@@ -7,7 +7,7 @@ import {
 
 /** 6.3 (SYS-42/45): عدّادات الجرس الموحّد — غير المقروء و«يتطلب إجراءك» منفصلين. */
 describe("ownerNotifications — عدّادات جرس المالك", () => {
-  it("غير المقروء الكلي = السوق + التوصيل، و«يتطلب إجراءك» = سوق الخادم + أنواع إجراء التوصيل غير المقروءة", () => {
+  it("غير المقروء الكلي = السوق + التوصيل، و«يتطلب إجراءً» = سوق الخادم + أنواع إجراء التوصيل غير المقروءة", () => {
     const counts = ownerBellCounts({ unreadCount: 3, needsAction: 1 }, [
       { type: "dv2_o_driver_confirmed", readAt: null }, // غير مقروء، لا إجراء
       { type: "dv2_o_proposal_received", readAt: null }, // غير مقروء + إجراء
@@ -18,7 +18,7 @@ describe("ownerNotifications — عدّادات جرس المالك", () => {
     expect(counts).toEqual({ unreadCount: 3 + 4, needsActionCount: 1 + 2 });
   });
 
-  it("المقروء من أنواع الإجراء لا يشعل «يتطلب إجراءك» — الزيارة تعلّمه فينحصر بالمعروض", () => {
+  it("المقروء من أنواع الإجراء لا يشعل «يتطلب إجراءً» — الزيارة تعلّمه فينحصر بالمعروض", () => {
     const counts = ownerBellCounts({ unreadCount: 0, needsAction: 0 }, [
       { type: "dv2_o_delivered_recorded_cod", readAt: 99 },
     ]);

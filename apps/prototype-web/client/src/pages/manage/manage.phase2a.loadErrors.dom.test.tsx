@@ -74,7 +74,7 @@ const figuresApi = vi.mocked(api.fetchManageFigures);
 const INTERNAL_MESSAGE = "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.";
 const serverError = () => new ApiError(500, { code: "internal_error", message: INTERNAL_MESSAGE });
 const unauthorized = () =>
-  new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." });
+  new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." });
 const noProject = () =>
   new ApiError(404, {
     code: "not_found",

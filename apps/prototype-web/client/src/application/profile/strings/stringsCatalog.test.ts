@@ -30,7 +30,7 @@ describe("كتالوج pf.* — الخريطة المثبتة", () => {
   it("نصوص الجلسات والأمان كما تُعرض في القسمين", () => {
     expect(t("pf.sessions.title")).toBe("جلسات الأجهزة");
     expect(t("pf.sessions.revoke_current")).toBe("اخرج من هذا الجهاز");
-    expect(t("pf.sessions.revoke_other")).toBe("اسحب هذا الجهاز");
+    expect(t("pf.sessions.revoke_other")).toBe("إخراج هذا الجهاز");
     /* أمر دفعة السيرفر 30/12/2026 (س2): زر إخراج الأجهزة الأخرى. */
     expect(t("pf.sessions.signout_others")).toBe("أخرج الأجهزة الأخرى كلها");
     expect(t("pf.security.log_title")).toBe("سجل الأمان");

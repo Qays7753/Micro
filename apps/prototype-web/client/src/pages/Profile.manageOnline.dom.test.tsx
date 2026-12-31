@@ -211,7 +211,7 @@ describe("Profile manage-online section (M3): truthful states", () => {
     renderProfile();
     const input = await screen.findByTestId("manage-proof-input");
     expect(input).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "ولّد سرًا" }));
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء رمز" }));
     await waitFor(() => {
       expect((input as HTMLInputElement).value.length).toBeGreaterThanOrEqual(32);
     });
@@ -277,9 +277,7 @@ describe("Profile manage-online section (M3): truthful states", () => {
   it("shows the state-read failure with a retry (network down is not 'not signed in')", async () => {
     serviceMocks.fetchManageOnlineState.mockRejectedValue(new Error("network"));
     renderProfile();
-    expect(
-      await screen.findByText(/تعذر قراءة حالة ربط Manage الآن — أعد المحاولة؛ لم يتغير شيء/),
-    ).toBeDefined();
+    expect(await screen.findByText(/تعذّر عرض حالة الربط. حاول مرة أخرى. لم تتغير بياناتك/)).toBeDefined();
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeDefined();
   });
 
@@ -287,7 +285,7 @@ describe("Profile manage-online section (M3): truthful states", () => {
     sessionMocks.session = { authenticated: false, identity: undefined, workspaces: undefined };
     renderProfile();
     await waitFor(() => {
-      expect(screen.getByText(/لديك حساب Micro واحد لكل المنتجات/)).toBeDefined();
+      expect(screen.getByText(/حساب Micro واحد يكفي لاستخدام السوق والتوصيل/)).toBeDefined();
     });
     expect(screen.queryByTestId("manage-online-section")).toBeNull();
     expect(serviceMocks.fetchManageOnlineState).not.toHaveBeenCalled();

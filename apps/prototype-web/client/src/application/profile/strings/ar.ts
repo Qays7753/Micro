@@ -13,7 +13,7 @@ export const PF_STRINGS_AR: Record<ProfileStringKey, string> = {
   /* سحب الجلسة الحالية يخلي الخادم كوكيها فهذا خروج كامل من هذا الجهاز —
    * نفس سلوك سحب الكل (توثيق 4.6 في DeviceSessionsSection). */
   "pf.sessions.revoke_current": "اخرج من هذا الجهاز",
-  "pf.sessions.revoke_other": "اسحب هذا الجهاز",
+  "pf.sessions.revoke_other": "إخراج هذا الجهاز",
   /* أمر دفعة السيرفر 30/12/2026 (س2): زر «أخرج الأجهزة الأخرى كلها» — يُبقي هذا الهاتف داخلاً. */
   "pf.sessions.signout_others": "أخرج الأجهزة الأخرى كلها",
   // ─── قسم السجل الأمني (أمر 4.6 — SYS-23) ───

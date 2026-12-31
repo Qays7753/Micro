@@ -99,10 +99,10 @@ describe("Profile — owner identity and project profile", () => {
         <Profile />
       </UnsavedChangesProvider>,
     );
-    expect(await screen.findByText("هوية المالك")).toBeTruthy();
+    expect(await screen.findByText("بياناتك الشخصية")).toBeTruthy();
     expect(screen.getByText("ملف المشروع")).toBeTruthy();
     expect(screen.getByText("ليان")).toBeTruthy();
-    expect(screen.getByText("محلي على هذا الجهاز")).toBeTruthy();
+    expect(screen.getByText("على هذا الجهاز")).toBeTruthy();
     /* EX-D22 (Phase B): جسر الحساب المشترك حلّ محل الملاحظة المستقبلية —
      * القسم الجديد صادق: مال المشروع محلي وغير مرتبط، والدخول من الأسطح
      * المتصلة نفسها (لا زر دخول وهمي هنا). الجلسة غير موصولة في بيئة
@@ -112,7 +112,13 @@ describe("Profile — owner identity and project profile", () => {
      * M-01 (تصليح محطة المرحلة 1): منطق الجلب الموحد يعيد المحاولة مرتين
      * (500 ثم 1500مللي) قبل إعلان الفشل — انتظار يسع الإعادتين (نمط اختبار
      * البوابة نفسه)؛ التوكيد كما هو. */
-    expect(await screen.findByText(/تعذر التحقق من حسابك الآن/, {}, { timeout: 4000 })).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /تعذّر التحقق من حسابك. حاول مرة أخرى. لم تتغير بياناتك/,
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/حساب Micro/)).toBeTruthy();
     expect(screen.getByText("مشغل ليان")).toBeTruthy();
     /* لا زر دخول وهمي ولا Google في أي مكان. */
@@ -127,8 +133,9 @@ describe("Profile — owner identity and project profile", () => {
         <Profile />
       </UnsavedChangesProvider>,
     );
-    expect(await screen.findByText(/غير مكتوب بعد — اختياري/)).toBeTruthy();
-    expect(screen.getByText("لا نسخة بعد")).toBeTruthy();
+    /* نصّا الحقلين الاختياريين صارا النص المعتمد نفسه «لم يُضف بعد (اختياري)». */
+    expect(await screen.findAllByText(/لم يُضف بعد \(اختياري\)/)).toHaveLength(2);
+    expect(screen.getByText("لا توجد نسخة بعد")).toBeTruthy();
   });
 
   it("S03: التعديل يحفظ اسم المالك والبريد وحدهما — اسم المشروع للقراءة فقط ومحرره في الإعدادات", async () => {
@@ -164,7 +171,7 @@ describe("Profile — owner identity and project profile", () => {
       expect(saveOwner).toHaveBeenCalledWith({ displayName: "ليان خ", email: "layan@mail.com" }),
     );
     await waitFor(() => expect(notify).toHaveBeenCalled());
-    expect(await screen.findByText(/حُفظ ملفك محليًا/)).toBeTruthy();
+    expect(await screen.findByText(/حُفظ ملفك على هذا الجهاز/)).toBeTruthy();
     /* اسم المشروع يبقى معروضًا للقراءة مع مدخل التعديل القانوني. */
     expect(await screen.findByText("مشغل ليان")).toBeTruthy();
     const renameEntry = screen.getByRole("button", { name: "عدّله من الإعدادات" });
@@ -199,7 +206,7 @@ describe("Profile — owner identity and project profile", () => {
     fireEvent.click(screen.getByRole("button", { name: "احفظ ملفك" }));
     expect(await screen.findByText(/البريد الإلكتروني اختياري/)).toBeTruthy();
     /* لا نجاح معلنًا ولا حفظ للمشروع — الرفض عند خدمة المالك قبل أي كتابة أخرى. */
-    expect(screen.queryByText(/حُفظ ملفك محليًا/)).toBeNull();
+    expect(screen.queryByText(/حُفظ ملفك على هذا الجهاز/)).toBeNull();
   });
 
   it("إلغاء التعديل يعيد الحقول لقيمها دون حفظ", async () => {

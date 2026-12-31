@@ -149,7 +149,7 @@ describe("M5.3 — P-22 منتجاتي", () => {
 
   it("#26/#27: 401 — استدعاء refresh (شاشة الدخول الموجودة) لا الانتقال إلى البداية", async () => {
     productsApi.mockRejectedValueOnce(
-      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+      new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." }),
     );
     render(<ProductsPage />);
     await waitFor(() => expect(refreshSession).toHaveBeenCalled());

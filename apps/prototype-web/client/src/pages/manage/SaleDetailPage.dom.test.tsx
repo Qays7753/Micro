@@ -417,7 +417,7 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في صف�
 
   it("401: استدعاء refresh (شاشة الدخول الموجودة) — لا انتقال إلى البداية", async () => {
     detailsApi.mockRejectedValueOnce(
-      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+      new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." }),
     );
     render(<SaleDetailPage />);
     await waitFor(() => expect(refreshSession).toHaveBeenCalled());

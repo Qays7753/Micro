@@ -258,7 +258,7 @@ describe("4ج — قسم حذف الحساب (Profile)", () => {
     expect(wouterMocks.navigate).not.toHaveBeenCalled();
     expect(sessionMocks.refresh).not.toHaveBeenCalled();
     /* صندوق التراجع باقٍ — الحذف لم يتم والمستخدم يستطيع التراجع. */
-    const rollback = screen.getByRole("button", { name: "تراجع — حسابي يبقى" }) as HTMLButtonElement;
+    const rollback = screen.getByRole("button", { name: "رجوع دون حذف" }) as HTMLButtonElement;
     expect(rollback.disabled).toBe(false);
   });
 });

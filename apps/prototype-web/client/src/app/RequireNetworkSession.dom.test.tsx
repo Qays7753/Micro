@@ -77,11 +77,11 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
   it("الزائر: زر Google + سطر الموافقة برابط /privacy — لا checkbox ولا أي تخزين", async () => {
     render(<GatedProbe />);
     expect(await screen.findByTestId("network-session-gate")).toBeTruthy();
-    expect(screen.getByText("هذا الجزء يحتاج تسجيل الدخول")).toBeTruthy();
+    expect(screen.getByText("يتطلب هذا القسم تسجيل الدخول")).toBeTruthy();
     expect(screen.getByRole("button", { name: "الدخول عبر Google" })).toBeTruthy();
     expect(screen.queryByTestId("protected-child")).toBeNull();
     /* سطر الموافقة: نص حرفي + رابط سياسة الخصوصية إلى /privacy تحته. */
-    expect(screen.getByText("بدخولك بتوافق على", { exact: false })).toBeTruthy();
+    expect(screen.getByText("بتسجيل دخولك، فإنك توافق على", { exact: false })).toBeTruthy();
     const privacyLink = screen.getByTestId("privacy-link");
     expect(privacyLink.getAttribute("href")).toBe("/privacy");
     expect(privacyLink.textContent).toBe("سياسة الخصوصية");

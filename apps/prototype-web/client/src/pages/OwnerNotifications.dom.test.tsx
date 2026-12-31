@@ -289,7 +289,7 @@ describe("ش4 — التعليم والوجهات", () => {
     expect(screen.getAllByTestId("owner-notification-row").length).toBe(2);
   });
 
-  it("شارة «يتطلب إجراءك» من الصف نفسه كما يعيدها الخادم", async () => {
+  it("شارة «يتطلب إجراءً» من الصف نفسه كما يعيدها الخادم", async () => {
     centerMocks.fetchPage.mockResolvedValue(
       page([
         centerRow({

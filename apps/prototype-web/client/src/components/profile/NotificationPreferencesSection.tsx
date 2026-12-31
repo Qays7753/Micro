@@ -41,7 +41,7 @@ export function NotificationPreferencesSection() {
       setNotice(
         next
           ? "إشعارات السوق إلى الهاتف مفعّلة."
-          : "إطفاء السوق: لا يصل إشعار سوق إلى هاتفك، ويبقى ظاهراً في صندوق التنبيهات.",
+          : "إشعارات السوق متوقفة على هاتفك، وتبقى ظاهرة في صندوق التنبيهات.",
       );
     } catch (apiError) {
       const message =

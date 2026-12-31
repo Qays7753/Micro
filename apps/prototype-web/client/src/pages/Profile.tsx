@@ -123,7 +123,7 @@ export default function Profile() {
     }
     setIsSaving(false);
     notifyDataChanged();
-    setMessage({ text: "حُفظ ملفك محليًا على هذا الجهاز.", tone: "success" });
+    setMessage({ text: "حُفظ ملفك على هذا الجهاز.", tone: "success" });
     setIsEditing(false);
     return true;
   }
@@ -146,7 +146,7 @@ export default function Profile() {
   if (state.phase === "loading")
     return (
       <div className="micro-route-loading" role="status">
-        جارٍ فتح ملفك المحلي…
+        جارٍ فتح ملفك…
       </div>
     );
   if (state.phase === "error")
@@ -175,15 +175,15 @@ export default function Profile() {
         <ArrowRight aria-hidden="true" /> رجوع
       </button>
       <div className="micro-page-heading">
-        <span className="micro-overline">ملف محلي</span>
-        <h1>ملفك وملف مشروعك</h1>
-        <p>هوية المالك ومعلومات المشروع — منفصلان عن المال والسجلات.</p>
+        <span className="micro-overline">الملف الشخصي</span>
+        <h1>ملفك ومشروعك</h1>
+        <p>بياناتك الشخصية ومعلومات مشروعك.</p>
       </div>
       <section className="micro-profile-section" aria-labelledby="owner-identity-title">
         <div className="micro-section-title">
           <CircleUserRound aria-hidden="true" />
           <div>
-            <h2 id="owner-identity-title">هوية المالك</h2>
+            <h2 id="owner-identity-title">بياناتك الشخصية</h2>
           </div>
         </div>
         {isEditing ? (
@@ -207,18 +207,18 @@ export default function Profile() {
                 dir="ltr"
                 lang="en"
               />
-              <small>اختياري — لا يُستخدم لأي مزامنة في هذا الإصدار.</small>
+              <small>اختياري</small>
             </label>
           </div>
         ) : (
           <dl className="micro-profile-facts">
             <div>
               <dt>اسمك</dt>
-              <dd>{owner.displayName ?? "غير مكتوب بعد — اختياري"}</dd>
+              <dd>{owner.displayName ?? "لم يُضف بعد (اختياري)"}</dd>
             </div>
             <div>
               <dt>بريدك الإلكتروني</dt>
-              <dd>{owner.email ? <bdi dir="ltr">{owner.email}</bdi> : "غير مكتوب — اختياري"}</dd>
+              <dd>{owner.email ? <bdi dir="ltr">{owner.email}</bdi> : "لم يُضف بعد (اختياري)"}</dd>
             </div>
             <div>
               <dt>معرّف المالك المحلي</dt>
@@ -227,8 +227,8 @@ export default function Profile() {
               </dd>
             </div>
             <div>
-              <dt>حالة الهوية</dt>
-              <dd>محلي على هذا الجهاز</dd>
+              <dt>مكان الحفظ</dt>
+              <dd>على هذا الجهاز</dd>
             </div>
           </dl>
         )}
@@ -241,7 +241,7 @@ export default function Profile() {
           ) : sessionFailed ? (
             <>
               {/* R10-B4/F-017 (Phase E): خطأ مؤكد يعلن بـ alert لا status. */}
-              <p role="alert">تعذر التحقق من حسابك الآن — أعد المحاولة؛ لم يتغير شيء في بياناتك.</p>
+              <p role="alert">تعذّر التحقق من حسابك. حاول مرة أخرى. لم تتغير بياناتك.</p>
               {/* Phase F (review 2): زر إعادة المحاولة كالأسطح الشقيقة. */}
               <Button action="quiet" onClick={() => void refresh()}>
                 إعادة المحاولة
@@ -258,7 +258,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <dt>أين تُحفظ بياناتك المالية؟</dt>
-                  <dd>في حسابك على خادم Micro — ومحفوظات الحاسبة تبقى على هذا الجهاز</dd>
+                  <dd>في حسابك على خادم Micro. وتبقى حسابات الأدوات على هذا الجهاز</dd>
                 </div>
               </dl>
               {/* M-06 (أمر 27/12/2026): المشروع الواحد — عرض المشروع المشترك من
@@ -267,7 +267,7 @@ export default function Profile() {
               {session.project ? (
                 <p className="micro-profile-workspaces">
                   مشروعك: {session.project.name}
-                  {session.project.manageReady ? null : " — مانج لم يُنشأ لهذا المشروع بعد"}
+                  {session.project.manageReady ? null : " (لم تُفعَّل المالية لهذا المشروع بعد)"}
                 </p>
               ) : (
                 /* W1 (EX-D24 — قرار أ-3/أ-4): لا مشروع بعد — الإنشاء صريح
@@ -327,13 +327,10 @@ export default function Profile() {
             </>
           ) : (
             <>
-              <p>
-                لديك حساب Micro واحد لكل المنتجات (السوق، التوصيل، بوابة السائق، اسأل Micro) — والدخول من تلك
-                الأسطح نفسها.
-              </p>
+              <p>حساب Micro واحد يكفي لاستخدام السوق والتوصيل وبوابة السائق واسأل Micro.</p>
               <p className="micro-profile-future-note">
-                مشروعك المالي يحتاج الدخول بحساب Micro — وبياناته المالية محفوظة في حسابك على الخادم، ومحفوظات
-                الحاسبة تبقى على هذا الجهاز.
+                سجّل الدخول للوصول إلى بيانات مشروعك المالية المحفوظة في حسابك. وتبقى حسابات الأدوات على هذا
+                الجهاز.
               </p>
             </>
           )}
@@ -397,7 +394,7 @@ export default function Profile() {
               <dd>الدينار الأردني · العربية · من اليمين لليسار</dd>
             </div>
             <div>
-              <dt>آخر نسخة احتياطية متحققة</dt>
+              <dt>آخر نسخة احتياطية</dt>
               <dd>
                 {project.lastVerifiedExportAt
                   ? /* المجموعة ٦ (البند ٥): رقمي DD/MM/YYYY بجدار ثنائي الاتجاه —
@@ -406,7 +403,7 @@ export default function Profile() {
                       const display = formatLocalDate(localDateInAmman(project.lastVerifiedExportAt));
                       return display ? <bdi dir="ltr">{display}</bdi> : "—";
                     })()
-                  : "لا نسخة بعد"}
+                  : "لا توجد نسخة بعد"}
               </dd>
             </div>
           </dl>
@@ -418,8 +415,8 @@ export default function Profile() {
           {/* 6.5 (SYS-58/49/92) + M-07 (أمر 27/12/2026): عبارة الحقيقة حسب
               السياق — بيانات مانج المالية في حسابك على الخادم؛ والحساب
               والسوق والتوصيل سحابية، ومحفوظات الحاسبة على الجهاز. */}
-          <b>سطر حقيقة:</b> بيانات مشروعك المالية في حسابك على خادم Micro؛ وحسابك وإعلانات السوق وحجوزات
-          التوصيل سحابية، ومحفوظات الحاسبة على هذا الجهاز.
+          <b>مكان حفظ بياناتك:</b> بيانات مشروعك وإعلاناتك وحجوزاتك محفوظة في حسابك على خادم Micro، وحسابات
+          الأدوات محفوظة على هذا الجهاز.
         </p>
       </section>
     </section>

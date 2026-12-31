@@ -120,7 +120,7 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       await load();
     } catch (cause) {
       setBusyId(null);
-      setError(cause instanceof ApiError ? cause.message : "تعذر سحب الجلسة الآن — أعد المحاولة.");
+      setError(cause instanceof ApiError ? cause.message : "تعذّر إنهاء الجلسة. حاول مرة أخرى.");
     }
   }
 
@@ -167,7 +167,7 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
                   }}
                 >
                   {busyId === session.id
-                    ? "جارٍ السحب…"
+                    ? "جارٍ إنهاء الجلسة…"
                     : session.current
                       ? t("pf.sessions.revoke_current")
                       : t("pf.sessions.revoke_other")}
