@@ -7,7 +7,7 @@
  "classification": "BUILD_AFTER_EVIDENCE",
  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
  "owner": "Qays7753 (owner order 31/12/2026) / ZAI (sole implementer under the order)",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "summary": "ش1: دالة نقية في src/domain/manage/figures تحسب سبب تغيّر صافي الربح بين الفترة الحالية والسابقة (ثلاث جمل: النتيجة، السبب الأكبر من المبيعات/المرتجعات والخصومات/المصاريف، والعامل المعاكس) ويخرج حقل profitExplanation من الخادم بمفتاح كل جملة ومعاملاتها أو null؛ ش2: قسم «سبب تغيّر الربح» في قائمة الدخل بعد سطر صافي الربح مع سطر «المقارنة بأول N …» بلا حساب في الواجهة؛ ش3: تطبيق 426 نصاً معتمداً حرفياً من جدول النصوص في المالية والطلبات والخصوصية والحساب والإعدادات والأدوات ورسائل النظام؛ ش4: نص تنبيه واحد لمن فقد حساب Google في الإعدادات وصفحة الحساب والخصوصية.",
  "root_cause": "قائمة الدخل تعرض أرقام الفترة بلا سبب لتغيّر الربح؛ ونصوص كثيرة عامية أو غير مهنية؛ ولا نص يقول إن فقدان حساب Google يفقد البيانات.",
  "source": {
@@ -209,6 +209,12 @@
    "changed_at": "2026-12-31",
    "actor": "zai-agent",
    "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "البنود ش1–ش4 منفّذة على feat/number-explanations (ش1 bc0e4930، ش2 9ac2d2bc، ش3 ستة أقسام، ش4 1e935dc9) والإغلاق a90f1980؛ فُتح PR #503 إلى main بلا دمج — IN_REVIEW حتى المراجعة."
   }
  ],
  "tests_required": [
@@ -223,5 +229,5 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "ش1–ش4 منفّذة؛ بعد فتح PR: IN_REVIEW ثم MERGED_UNVERIFIED بعد الدمج وVERIFIED بSHA على main فقط."
+ "next_action": "مراجعة PR #503 وCI أخضر على آخر commit؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بSHA على main فقط."
 }

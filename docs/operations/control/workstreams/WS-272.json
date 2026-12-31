@@ -1,7 +1,7 @@
 {
  "id": "WS-272",
  "title": "أمر المالك 31/12/2026 — «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» (ش1–ش4) على feat/number-explanations",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "items": [
   "DOC-074"
  ],
@@ -167,10 +167,10 @@
   "docs/manage-v2/micro-manage-spec-final.md"
  ],
  "agent": "ZAI — number-explanations agent (sole implementer under the owner's order 31/12/2026)",
- "pr": null,
+ "pr": 503,
  "started_at": "2026-12-31",
  "updated_at": "2026-12-31",
- "next_action": "البنود ش1–ش4 منفّذة ومدفوعة؛ الإغلاق (وثائق وإرساءات وفحوص) في commit الإغلاق، ثم فتح PR واحد وIN_REVIEW.",
+ "next_action": "بانتظار مراجعة المالك وCI أخضر على آخر commit في PR #503؛ لا دمج من وكيل التنفيذ؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بSHA على main.",
  "notes": [
   "الفرع feat/number-explanations موجود وفيه الأمر، وHEAD عند ff65a3ba (على main d699b5a1).",
   "بند المتابعة DOC-074/WS-272؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى (نص الأمر).",
@@ -191,6 +191,12 @@
    "changed_at": "2026-12-31",
    "actor": "zai-agent",
    "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "البنود ش1–ش4 منفّذة على feat/number-explanations (ش1 bc0e4930، ش2 9ac2d2bc، ش3 ستة أقسام، ش4 1e935dc9) والإغلاق a90f1980؛ فُتح PR #503 إلى main بلا دمج — IN_REVIEW حتى المراجعة."
   }
  ],
  "migration_baseline": false,
