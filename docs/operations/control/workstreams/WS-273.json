@@ -1,7 +1,7 @@
 {
   "id": "WS-273",
   "title": "أمر المالك 31/12/2026 — «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» (إ1 إلى إ8) على fix/admin-corrections",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-075"
   ],
@@ -141,7 +141,7 @@
   "pr": 502,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "مراجعة المالك للـPR #502 ثم الدمج؛ VERIFIED بعد اخضرار main فقط.",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #502).",
   "notes": [
     "الفرع fix/admin-corrections موجود وفيه الأمر، مبني على main عند d699b5a1 (رأسه e99d16ab).",
     "الأرقام DOC-073/074 وWS-271/272 محجوزة لفروع أخرى (نص الأمر).",
@@ -167,15 +167,29 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "البنود إ1 إلى إ8 منفّذة بلا استثناء (لكل بند اختبار يفشل قبله وينجح بعده) والإغلاق كامل وPR #502 واحد إلى main مفتوح — بلا دمج وبلا ترحيل؛ VERIFIED بعد الدمج واخضرار main فقط."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #502 دُمج في main (31/12/2026) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 8982a5d3 (checks: static وapp-tests-1/2/3 وCloudflare Pages)."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "8982a5d31545b5080583d3ff30e405b51faf4212",
+  "verified_on_main_sha": "8982a5d31545b5080583d3ff30e405b51faf4212",
   "evidence": [
     "docs/system/orders/admin-corrections-2026-12-31.md",
     "docs/system/orders/app-texts-market-delivery-2026-12-31.md",
     "main عند d699b5a1 — CI أخضر (checks success) 31/12/2026.",
-    "PR #502 (fix/admin-corrections → main) مفتوح 31/12/2026 — إ1 fbb5483a، إ2 5cfd5352، إ3 554a45a5، إ4 e891720e، إ5 523aaae6، إ6 d816a15f، إ7 b50942a3، إ8 83098a9f/70857438/98ee43e5/23d81a48، الإغلاق 00b4a4aa."
+    "PR #502 (fix/admin-corrections → main) مفتوح 31/12/2026 — إ1 fbb5483a، إ2 5cfd5352، إ3 554a45a5، إ4 e891720e، إ5 523aaae6، إ6 d816a15f، إ7 b50942a3، إ8 83098a9f/70857438/98ee43e5/23d81a48، الإغلاق 00b4a4aa.",
+    "https://github.com/Qays7753/Micro/pull/502",
+    "https://github.com/Qays7753/Micro/commit/8982a5d31545b5080583d3ff30e405b51faf4212"
   ]
 }

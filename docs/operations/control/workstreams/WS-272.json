@@ -1,7 +1,7 @@
 {
   "id": "WS-272",
   "title": "أمر المالك 31/12/2026 — «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» (ش1–ش4) على feat/number-explanations",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-074"
   ],
@@ -152,7 +152,7 @@
   "pr": 503,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "بانتظار مراجعة المالك وCI أخضر على آخر commit في PR #503؛ لا دمج من وكيل التنفيذ؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بSHA على main. وcommit إصلاح الاعتماديات (glob/ws) مضاف للفحص الأخير.",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #503).",
   "notes": [
     "الفرع feat/number-explanations موجود وفيه الأمر، وHEAD عند ff65a3ba (على main d699b5a1).",
     "بند المتابعة DOC-074/WS-272؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى (نص الأمر).",
@@ -182,13 +182,27 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "البنود ش1–ش4 منفّذة على feat/number-explanations (ش1 bc0e4930، ش2 9ac2d2bc، ش3 ستة أقسام، ش4 1e935dc9) والإغلاق a90f1980؛ فُتح PR #503 إلى main بلا دمج — IN_REVIEW حتى المراجعة."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #503 دُمج في main (31/12/2026) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 8982a5d3 (checks: static وapp-tests-1/2/3 وCloudflare Pages)."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "9f00fdb8207b7c0115342fa29772589113e990ad",
+  "verified_on_main_sha": "8982a5d31545b5080583d3ff30e405b51faf4212",
   "evidence": [
     "docs/system/orders/number-explanations-2026-12-31.md",
-    "docs/system/reports/number-explanations.md"
+    "docs/system/reports/number-explanations.md",
+    "https://github.com/Qays7753/Micro/pull/503",
+    "https://github.com/Qays7753/Micro/commit/8982a5d31545b5080583d3ff30e405b51faf4212"
   ]
 }

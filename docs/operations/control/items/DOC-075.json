@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI (sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/admin-corrections-2026-12-31.md: إ1 أرقام الحجز بأسمائها (المطلوب من الزبون، المستلم من الزبون، الأجرة ومن يدفعها، الصافي) في عرض الحجز وشاشة الحالة؛ إ2 سجل السائق يجمع بـcodNetMinor نفسها ويفصل ما للمشروع عن ما للسائق؛ إ3 دالة عرض مال للمدير بلا إخفاء وحارس يمنع شاشات الإدارة من النسخة التي تخفي؛ إ4 حدث request_modified يحمل القديم والجديد لما تغيّر فقط وسجل أحداث الحجز يظهر للمدير؛ إ5 سبب كل قرار سوق في سجل الإدارة (meta.reason/before/after)؛ إ6 إزالة مصدر «صور جديدة لإعلان منشور»؛ إ7 مصدر «توثيق مورد» في «بانتظارك»؛ إ8 تطبيق 233 نصاً معتمداً حرفياً (السوق، التوصيل، رسائل واتساب، لوحة الإدارة) مع تحديث مواصفتي السوق والتوصيل.",
   "root_cause": "أسماء مبالغ مضللة في شاشات الإدارة، وجمع بمعادلة ثانية، وإخفاء المبالغ يمرّ على المدير، وحدث تعديل بلا مبالغ، وقرارات بلا سبب في السجل، ومصدرا «بانتظارك» ناقص/زائد، ونصوص عامية وغير مهنية في السوق والتوصيل ولوحة الإدارة.",
   "source": {
@@ -162,7 +162,8 @@
     "docs/system/orders/admin-corrections-2026-12-31.md",
     "docs/system/orders/app-texts-market-delivery-2026-12-31.md",
     "docs/system/reports/admin-corrections.md",
-    "https://github.com/Qays7753/Micro/pull/502"
+    "https://github.com/Qays7753/Micro/pull/502",
+    "https://github.com/Qays7753/Micro/commit/8982a5d31545b5080583d3ff30e405b51faf4212"
   ],
   "dependencies": [],
   "related_items": [
@@ -170,8 +171,8 @@
     "DOC-071"
   ],
   "owner_decision": "قرار المالك 31/12/2026: كل نص يراه المستخدم بفصحى بسيطة بمستوى مهني؛ يلغي استثناء «لهجة الكلام» لرسائل واتساب ونص المشاركة ونصيحة الأمان.",
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "8982a5d31545b5080583d3ff30e405b51faf4212",
+  "verified_on_main_sha": "8982a5d31545b5080583d3ff30e405b51faf4212",
   "updated_at": "2026-12-31",
   "status_history": [
     {
@@ -191,6 +192,18 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "البنود إ1 إلى إ8 منفّذة بلا استثناء (لكل بند اختبار يفشل قبله وينجح بعده) والإغلاق كامل وPR #502 واحد إلى main مفتوح — بلا دمج وبلا ترحيل؛ VERIFIED بعد الدمج واخضرار main فقط."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #502 دُمج في main (31/12/2026) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 8982a5d3 (checks: static وapp-tests-1/2/3 وCloudflare Pages)."
     }
   ],
   "tests_required": [
@@ -205,5 +218,5 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR #502 ودمجه — لا دمج من الوكيل."
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #502)."
 }
