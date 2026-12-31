@@ -1,5 +1,6 @@
 /** باب «اسأل مايكرو» الوحيد: `@micro-domain/ask`. */
 export * from "./contract.js";
+export * from "./conversation.js";
 export {
   ASK_QUESTIONS,
   type AskDefaultPeriod,

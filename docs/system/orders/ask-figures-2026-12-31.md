@@ -1,8 +1,8 @@
 # أمر: أرقام «اسأل مايكرو» (31/12/2026)
 
 **المنفّذ:** الوكيل الأول (ZAI). **الفرع:** `feat/ask-figures` (موجود، من آخر `main`، وفيه هذا الأمر).
-commit لكل بند، وPR واحد إلى `main`. **لا تدمج.** **عدد البنود:** 6. بلا ترحيل.
-**بند المتابعة:** `DOC-076` و`WS-274`. الأرقام `DOC-077` و`DOC-078` و`WS-275` و`WS-276` محجوزة لفرعين آخرين.
+**عدد البنود:** 6. بلا ترحيل.
+**اقرأ أولاً:** `docs/system/orders/ask-round-2026-12-31.md`: القرارات، والملكية، وطريقة العمل، والإغلاق، والتقرير.
 **المسارات:** `client/` و`worker/` تحت `apps/prototype-web/`.
 **المراجع:** `docs/ask/spec-2026-12-31/3-CALCULATIONS.md` (المعادلات والقواعد كلها)، و`src/domain/ask/contract.ts` (شكل الطلب والجواب)، و`src/domain/ask/questions.ts` (طلبات كل سؤال).
 
@@ -10,16 +10,9 @@ commit لكل بند، وPR واحد إلى `main`. **لا تدمج.** **عدد 
 
 طريق واحد يعطي أي رقم مالي في مايكرو، لأي فترة، ومعه العمليات التي كوّنته. كل أجوبة «اسأل مايكرو»، والمساعد الذكي لاحقاً، تأخذ أرقامها منه وحده. لا شاشة في هذا الأمر.
 
-## القواعد
+## قواعد هذا الأمر
 
-1. لا تتوقف ولا تسأل حتى نهاية الأمر. إن وجدت نقصاً، اختر أقرب حل يحقق «القبول» واكتبه في التقرير.
-2. لكل بند: اختبار يفشل قبل التغيير وينجح بعده، ثم typecheck، ثم commit وpush. لا تشغّل المجموعة الكاملة محلياً.
-3. **العقد `src/domain/ask/contract.ts` و`questions.ts` مشترك مع وكيلين آخرين يعملان الآن.** لا تغيّر فيه اسماً ولا معنى. إن لزم شيء، أضف حقلاً اختيارياً واذكره في التقرير.
-4. المال بالفلس الصحيح، بلا كسور عشرية في الحساب. «اليوم» من الخادم بتوقيت عمّان.
-5. لا تلمس ملفات الوكيلين الآخرين (القائمة في آخر الأمر).
-6. نصوص المستخدم من `docs/ask/spec-2026-12-31/1-TEXTS.md` حرفياً. نص غير موجود فيه: فصحى مهنية بسيطة، واذكره في التقرير.
-7. لا دمج، ولا ترحيل على الإنتاج، ولا حذف ملفات، ولا `git add -A`، ولا force-push، ولا `@micro/ds`، ولا رمز دخول في رابط أو ملف.
-8. لا محرك مالي ثانٍ. اقرأ من الدفتر والدوال الموجودة (`readModel.ts`، `saleRows.ts`، `paymentDatesRead.ts`، `ordersCalendar.ts`، `products.ts`، `activityLog.ts`، `reconciliationLog.ts`). أي رقم له شاشة اليوم يساويها بالفلس.
+- لا محرك مالي ثانٍ. اقرأ من الدفتر والدوال الموجودة (`readModel.ts`، `saleRows.ts`، `paymentDatesRead.ts`، `ordersCalendar.ts`، `products.ts`، `activityLog.ts`، `reconciliationLog.ts`). أي رقم له شاشة اليوم يساويها بالفلس.
 
 ## الموجود اليوم
 
@@ -76,13 +69,8 @@ commit لكل بند، وPR واحد إلى `main`. **لا تدمج.** **عدد 
 ## خارج الأمر
 الشاشة، وفهم الكلام، والمساعد الذكي، والصوت، و`worker/api/ask.ts` الحالي، والترحيلات.
 
-## ملفات الوكيلين الآخرين
-`src/domain/ask/understanding/` و`src/domain/ask/answers/` و`client/src/application/ask/` و`client/src/application/manage/api/writes.ts`، و`worker/api/ask*.ts` (عدا `askFigures.ts`) و`worker/application/ask/assistant/` و`worker/routes.ts` و`worker/env.ts` و`worker/application/manage/exportDelete.ts` والترحيل `0060`.
+## منتهٍ حين
 
-## الإغلاق
-
-1. حدّث `docs/manage-v2/micro-manage-spec-final.md` (الفترة بتاريخين، والمسارات الثلاثة)، و`docs/manage-v2/TRACKER.md` و`docs/system/TRACKER.md`، وتقرير قصير في `docs/system/reports/ask-figures.md`: لكل بند ما تغيّر واسم اختباره، ثم قائمة صريحة بما لم يكتمل.
-2. ادمج آخر `origin/main` في فرعك (merge لا rebase) قبل فتح الـPR. الملفات المولّدة تُعاد بأوامر المستودع ولا تُحل يدوياً. وفي `scripts/file-size-ratchet-reanchors.json` خذ نسخة `origin/main` كما هي وأضف مدخلاتك وحدها في آخر المصفوفة.
-3. مطالبة `WS` لفرع آخر بقيت `IN_REVIEW` وPR صاحبها مدموج: سوّها بالانتقال القانوني (`MERGED_UNVERIFIED` ثم `VERIFIED` بـSHA على `main` فحصه أخضر)، أو خذ نسخة `main` إن سُوّيت. وإن تداخلت المساحات مع مطالبة نشطة، ضيّق مساحاتك إلى الملفات التي تلمسها فعلاً.
-4. typecheck الجذر، و`tsc -p tsconfig.node.json` داخل `apps/prototype-web`، و`pnpm lint` و`pnpm format:check` و`pnpm guards` و`pnpm operations-control:check`، واختبارات `scripts/*.test.mjs` في الجذر، وإرساء أسطح الحزمة للبيئات الثلاث إن تغيّرت.
-5. PR واحد إلى `main` بلا دمج، ثم متابعة CI حتى يخضرّ على آخر commit.
+- كل بند منتهٍ باختباره، أو متوقف بسبب مكتوب.
+- حدّث `docs/manage-v2/micro-manage-spec-final.md`: الفترة بتاريخين، والمسارات الثلاثة.
+- الإغلاق والتقرير كما في القسمين 7 و9 من القواعد المشتركة، وCI أخضر على آخر commit.
