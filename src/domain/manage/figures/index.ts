@@ -256,3 +256,15 @@ export function expectedProfitFils(
 /* ر2 (أمر المالك — المرحلة 3 المالية 27/12/2026): العلامة على الحركة
  * التي أنزلت الصندوق تحت الصفر — دالة نقية مستقلة في wentNegative.ts. */
 export { wentNegativeOperationIds } from "./wentNegative.js";
+
+/* ش1 (أمر المالك 31/12/2026 — «سبب تغيّر الربح»): جمل سبب تغيّر صافي الربح
+ * بين الفترتين — دالة نقية مستقلة في profitExplanation.ts. */
+export {
+  profitExplanationOf,
+  profitFactorEffects,
+  type ProfitExplanationKey,
+  type ProfitExplanationPeriodFigures,
+  type ProfitExplanationSentence,
+  type ProfitFactorEffects,
+  type ProfitFactorName,
+} from "./profitExplanation.js";
