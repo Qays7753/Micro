@@ -109,49 +109,43 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
     expect((await rows()).length).toBe(0);
   });
 
-  it(
-    "المسجل يرسل: 201 وسطر واحد بنصّه وقالب شاشته ونسخته — والهوية من الجلسة",
-    async () => {
-      const user = await signInAs(worker, { sub: "problem-user", email: "problem-user@example.test" });
-      const res = await report(VALID, user.cookieHeader);
-      expect(res.status).toBe(201);
-      const body = (await res.json()) as { ok: boolean; text?: unknown };
-      expect(body.ok).toBe(true);
-      expect(JSON.stringify(body)).not.toContain(VALID.text);
-      const stored = await rows();
-      expect(stored.length).toBe(1);
-      expect(String(stored[0]?.report_text)).toBe(VALID.text);
-      expect(String(stored[0]?.screen)).toBe("/market");
-      expect(String(stored[0]?.app_version)).toBe(VALID.appVersion);
-      expect(String(stored[0]?.identity_id)).toBe(await identityIdOf("problem-user@example.test"));
-      expect(stored[0]?.handled_at).toBeNull();
-    },
-  );
+  it("المسجل يرسل: 201 وسطر واحد بنصّه وقالب شاشته ونسخته — والهوية من الجلسة", async () => {
+    const user = await signInAs(worker, { sub: "problem-user", email: "problem-user@example.test" });
+    const res = await report(VALID, user.cookieHeader);
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { ok: boolean; text?: unknown };
+    expect(body.ok).toBe(true);
+    expect(JSON.stringify(body)).not.toContain(VALID.text);
+    const stored = await rows();
+    expect(stored.length).toBe(1);
+    expect(String(stored[0]?.report_text)).toBe(VALID.text);
+    expect(String(stored[0]?.screen)).toBe("/market");
+    expect(String(stored[0]?.app_version)).toBe(VALID.appVersion);
+    expect(String(stored[0]?.identity_id)).toBe(await identityIdOf("problem-user@example.test"));
+    expect(stored[0]?.handled_at).toBeNull();
+  });
 
-  it(
-    "أي حقل زائد أو قيمة خارج القوائم أو شكل فاسد: 400 بحقل معلن — بلا كتابة",
-    async () => {
-      const user = await signInAs(worker, { sub: "problem-bad", email: "problem-bad@example.test" });
-      const cases: { body: unknown; field: string }[] = [
-        { body: { ...VALID, message: "إضافي" }, field: "body" },
-        { body: { ...VALID, id: "short" }, field: "id" },
-        { body: { ...VALID, text: "قصير" }, field: "text" },
-        { body: { ...VALID, text: "أ".repeat(501) }, field: "text" },
-        { body: { ...VALID, text: 42 }, field: "text" },
-        { body: { ...VALID, screen: "market" }, field: "screen" },
-        { body: { ...VALID, screen: "/market?q=1" }, field: "screen" },
-        { body: { ...VALID, appVersion: "" }, field: "appVersion" },
-        { body: { ...VALID, appVersion: "نسخة عربية" }, field: "appVersion" },
-      ];
-      for (const { body, field } of cases) {
-        const res = await report(body, user.cookieHeader);
-        expect(res.status, JSON.stringify(body)).toBe(400);
-        const parsed = (await res.json()) as { error: { details?: { field?: string } } };
-        expect(parsed.error.details?.field).toBe(field);
-      }
-      expect((await rows()).length).toBe(0);
-    },
-  );
+  it("أي حقل زائد أو قيمة خارج القوائم أو شكل فاسد: 400 بحقل معلن — بلا كتابة", async () => {
+    const user = await signInAs(worker, { sub: "problem-bad", email: "problem-bad@example.test" });
+    const cases: { body: unknown; field: string }[] = [
+      { body: { ...VALID, message: "إضافي" }, field: "body" },
+      { body: { ...VALID, id: "short" }, field: "id" },
+      { body: { ...VALID, text: "قصير" }, field: "text" },
+      { body: { ...VALID, text: "أ".repeat(501) }, field: "text" },
+      { body: { ...VALID, text: 42 }, field: "text" },
+      { body: { ...VALID, screen: "market" }, field: "screen" },
+      { body: { ...VALID, screen: "/market?q=1" }, field: "screen" },
+      { body: { ...VALID, appVersion: "" }, field: "appVersion" },
+      { body: { ...VALID, appVersion: "نسخة عربية" }, field: "appVersion" },
+    ];
+    for (const { body, field } of cases) {
+      const res = await report(body, user.cookieHeader);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      const parsed = (await res.json()) as { error: { details?: { field?: string } } };
+      expect(parsed.error.details?.field).toBe(field);
+    }
+    expect((await rows()).length).toBe(0);
+  });
 
   it("إعادة الإرسال بالمعرّف نفسه لا تنشئ بلاغاً ثانياً", async () => {
     const user = await signInAs(worker, { sub: "problem-dup", email: "problem-dup@example.test" });
@@ -188,45 +182,42 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
 });
 
 describe("ب1: قائمة الإدارة والتعليم", () => {
-  it(
-    "الإدارة وحدها: الضيف 401 وغير الإدارة 403 — غير المعالج أولاً ثم الأحدث",
-    async () => {
-      const guest = await listReports(null);
-      expect(guest.status).toBe(401);
-      const plain = await signInAs(worker, { sub: "problem-plain", email: "problem-plain@example.test" });
-      const refused = await listReports(plain.cookieHeader);
-      expect(refused.status).toBe(403);
+  it("الإدارة وحدها: الضيف 401 وغير الإدارة 403 — غير المعالج أولاً ثم الأحدث", async () => {
+    const guest = await listReports(null);
+    expect(guest.status).toBe(401);
+    const plain = await signInAs(worker, { sub: "problem-plain", email: "problem-plain@example.test" });
+    const refused = await listReports(plain.cookieHeader);
+    expect(refused.status).toBe(403);
 
-      const db = await rawDb(worker);
-      const now = Date.now();
-      const identity = await identityIdOf("problem-admin@example.test");
-      await db
-        .prepare(
-          "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at, handled_at) VALUES " +
-            "('report-old-handled', ?, 'بلاغ قديم معالج', '/settings', 'v1', ?, ?), " +
-            "('report-new-unhandled', ?, 'بلاغ أحدث غير معالج', '/market', 'v2', ?, NULL), " +
-            "('report-older-unhandled', ?, 'بلاغ أقدم غير معالج', '/tools', 'v3', ?, NULL)",
-        )
-        .bind(identity, now - 5000, now - 4000, identity, now - 1000, identity, now - 3000)
-        .run();
+    const db = await rawDb(worker);
+    const now = Date.now();
+    const identity = await identityIdOf("problem-admin@example.test");
+    await db
+      .prepare(
+        "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at, handled_at) VALUES " +
+          "('report-old-handled', ?, 'بلاغ قديم معالج', '/settings', 'v1', ?, ?), " +
+          "('report-new-unhandled', ?, 'بلاغ أحدث غير معالج', '/market', 'v2', ?, NULL), " +
+          "('report-older-unhandled', ?, 'بلاغ أقدم غير معالج', '/tools', 'v3', ?, NULL)",
+      )
+      .bind(identity, now - 5000, now - 4000, identity, now - 1000, identity, now - 3000)
+      .run();
 
-      const list = await listReports(adminCookie);
-      expect(list.status).toBe(200);
-      const body = (await list.json()) as {
-        rows: { id: string; text: string; reporterName: string; handledAt: number | null }[];
-        nextOffset: number | null;
-      };
-      expect(body.rows.map(row => row.id)).toEqual([
-        "report-new-unhandled",
-        "report-older-unhandled",
-        "report-old-handled",
-      ]);
-      expect(body.rows[0]?.text).toBe("بلاغ أحدث غير معالج");
-      expect(body.rows[0]?.reporterName).toBe("قيس");
-      expect(body.rows[0]?.handledAt).toBeNull();
-      expect(body.nextOffset).toBeNull();
-    },
-  );
+    const list = await listReports(adminCookie);
+    expect(list.status).toBe(200);
+    const body = (await list.json()) as {
+      rows: { id: string; text: string; reporterName: string; handledAt: number | null }[];
+      nextOffset: number | null;
+    };
+    expect(body.rows.map(row => row.id)).toEqual([
+      "report-new-unhandled",
+      "report-older-unhandled",
+      "report-old-handled",
+    ]);
+    expect(body.rows[0]?.text).toBe("بلاغ أحدث غير معالج");
+    expect(body.rows[0]?.reporterName).toBe("قيس");
+    expect(body.rows[0]?.handledAt).toBeNull();
+    expect(body.nextOffset).toBeNull();
+  });
 
   it("50 في الصفحة مع nextOffset — والصفحة التالية تبقى بلا تكرار", async () => {
     const db = await rawDb(worker);
@@ -264,79 +255,73 @@ describe("ب1: قائمة الإدارة والتعليم", () => {
     expect(bad.status).toBe(400);
   });
 
-  it(
-    "تعليم البلاغ ينقله إلى آخر القائمة ويبقى بعد إعادة التحميل — والتراجع يعيده",
-    async () => {
-      const db = await rawDb(worker);
-      const now = Date.now();
-      const identity = await identityIdOf("problem-admin@example.test");
-      await db
-        .prepare(
-          "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at, handled_at) VALUES " +
-            "('report-mark-a', ?, 'بلاغ أ', '/market', 'v1', ?, NULL), " +
-            "('report-mark-b', ?, 'بلاغ ب', '/market', 'v1', ?, NULL)",
-        )
-        .bind(identity, now - 2000, identity, now - 1000)
-        .run();
-      const handled = await mark(adminCookie, "report-mark-b", true);
-      expect(handled.status).toBe(200);
-      expect(((await handled.json()) as { handledAt: number | null }).handledAt).not.toBeNull();
-      /* القائمة بعد التعليم: غير المعالج أولاً ثم المعالج. */
-      const list = (await (await listReports(adminCookie)).json()) as {
-        rows: { id: string; handledAt: number | null }[];
-      };
-      expect(list.rows.map(row => row.id)).toEqual(["report-mark-a", "report-mark-b"]);
-      /* يبقى بعد إعادة التحميل (قيمة القاعدة نفسها). */
-      const dbRows = await db
-        .prepare("SELECT id, handled_at FROM user_problem_report ORDER BY id")
-        .all<{ id: string; handled_at: number | null }>();
-      expect(dbRows.results.find(row => row.id === "report-mark-b")?.handled_at).not.toBeNull();
-      /* التراجع يعيده غير معالج. */
-      const undone = await mark(adminCookie, "report-mark-b", false);
-      expect(undone.status).toBe(200);
-      expect(((await undone.json()) as { handledAt: number | null }).handledAt).toBeNull();
-      /* معرّف مجهول: 404. */
-      const missing = await mark(adminCookie, "report-missing-0000", true);
-      expect(missing.status).toBe(404);
-      /* جسم بغير {handled}: 400. */
-      const badBody = await apiPost(worker, adminCookie, "/api/admin/problem-reports/report-mark-a/handled", {
-        handled: true,
-        extra: 1,
-      });
-      expect(badBody.status).toBe(400);
-    },
-  );
+  it("تعليم البلاغ ينقله إلى آخر القائمة ويبقى بعد إعادة التحميل — والتراجع يعيده", async () => {
+    const db = await rawDb(worker);
+    const now = Date.now();
+    const identity = await identityIdOf("problem-admin@example.test");
+    await db
+      .prepare(
+        "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at, handled_at) VALUES " +
+          "('report-mark-a', ?, 'بلاغ أ', '/market', 'v1', ?, NULL), " +
+          "('report-mark-b', ?, 'بلاغ ب', '/market', 'v1', ?, NULL)",
+      )
+      .bind(identity, now - 2000, identity, now - 1000)
+      .run();
+    const handled = await mark(adminCookie, "report-mark-b", true);
+    expect(handled.status).toBe(200);
+    expect(((await handled.json()) as { handledAt: number | null }).handledAt).not.toBeNull();
+    /* القائمة بعد التعليم: غير المعالج أولاً ثم المعالج. */
+    const list = (await (await listReports(adminCookie)).json()) as {
+      rows: { id: string; handledAt: number | null }[];
+    };
+    expect(list.rows.map(row => row.id)).toEqual(["report-mark-a", "report-mark-b"]);
+    /* يبقى بعد إعادة التحميل (قيمة القاعدة نفسها). */
+    const dbRows = await db
+      .prepare("SELECT id, handled_at FROM user_problem_report ORDER BY id")
+      .all<{ id: string; handled_at: number | null }>();
+    expect(dbRows.results.find(row => row.id === "report-mark-b")?.handled_at).not.toBeNull();
+    /* التراجع يعيده غير معالج. */
+    const undone = await mark(adminCookie, "report-mark-b", false);
+    expect(undone.status).toBe(200);
+    expect(((await undone.json()) as { handledAt: number | null }).handledAt).toBeNull();
+    /* معرّف مجهول: 404. */
+    const missing = await mark(adminCookie, "report-missing-0000", true);
+    expect(missing.status).toBe(404);
+    /* جسم بغير {handled}: 400. */
+    const badBody = await apiPost(worker, adminCookie, "/api/admin/problem-reports/report-mark-a/handled", {
+      handled: true,
+      extra: 1,
+    });
+    expect(badBody.status).toBe(400);
+  });
 });
 
 describe("ب1: غياب الجدول وحذف الحساب والاستبقاء", () => {
-  it(
-    "الجدول غائب: الإرسال 503 واضحاً لا «وصل»، والقائمة فارغة، والتعليم 503",
-    async () => {
-      const db = await rawDb(worker);
-      await db.prepare("DROP TABLE user_problem_report").run();
-      const user = await signInAs(worker, { sub: "problem-missing", email: "problem-missing@example.test" });
-      const res = await report(VALID, user.cookieHeader);
-      expect(res.status).toBe(503);
-      const parsed = (await res.json()) as { error: { code: string } };
-      expect(parsed.error.code).toBe("problem_reports_unavailable");
-      const list = await listReports(adminCookie);
-      expect(list.status).toBe(200);
-      expect(((await list.json()) as { rows: unknown[] }).rows).toEqual([]);
-      const markRes = await mark(adminCookie, "report-missing-0000", true);
-      expect(markRes.status).toBe(503);
-      /* حذف الحساب والمهمة المجدولة يعملان بلا جدول. */
-      const deleted = await apiPost(worker, user.cookieHeader, "/api/account/delete", {
-        confirm: "حذف حسابي",
-      });
-      expect(deleted.status).toBe(200);
-      expect(
-        ((await deleted.json()) as { deleted: { problemReportsDeleted: number } }).deleted
-          .problemReportsDeleted,
-      ).toBe(0);
-      expect(await purgeStaleProblemReports(db, Date.now())).toBe(0);
-      await recreateProblemReportTable(db);
-    },
-  );
+  it("الجدول غائب: الإرسال 503 واضحاً لا «وصل»، والقائمة فارغة، والتعليم 503", async () => {
+    const db = await rawDb(worker);
+    await db.prepare("DROP TABLE user_problem_report").run();
+    const user = await signInAs(worker, { sub: "problem-missing", email: "problem-missing@example.test" });
+    const res = await report(VALID, user.cookieHeader);
+    expect(res.status).toBe(503);
+    const parsed = (await res.json()) as { error: { code: string } };
+    expect(parsed.error.code).toBe("problem_reports_unavailable");
+    const list = await listReports(adminCookie);
+    expect(list.status).toBe(200);
+    expect(((await list.json()) as { rows: unknown[] }).rows).toEqual([]);
+    const markRes = await mark(adminCookie, "report-missing-0000", true);
+    expect(markRes.status).toBe(503);
+    /* حذف الحساب والمهمة المجدولة يعملان بلا جدول. */
+    const deleted = await apiPost(worker, user.cookieHeader, "/api/account/delete", {
+      confirm: "حذف حسابي",
+    });
+    expect(deleted.status).toBe(200);
+    expect(
+      ((await deleted.json()) as { deleted: { problemReportsDeleted: number } }).deleted
+        .problemReportsDeleted,
+    ).toBe(0);
+    expect(await purgeStaleProblemReports(db, Date.now())).toBe(0);
+    await recreateProblemReportTable(db);
+  });
 
   it("حذف الحساب يحذف بلاغاته — وعدّها في الرد", async () => {
     const user = await signInAs(worker, { sub: "problem-del", email: "problem-del@example.test" });

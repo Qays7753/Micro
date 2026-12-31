@@ -187,15 +187,63 @@ async function deliveredSaleWithRemainder(
 }
 
 describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغيير لا يغيّر شيئاً", () => {
-  it(
-    "مصروف جزئي بمصدر المال الشخصي وتوصيل وتصنيف ومورد وملاحظة (#9/#36): inputs بالمبلغ وحده والحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
+  it("مصروف جزئي بمصدر المال الشخصي وتوصيل وتصنيف ومورد وملاحظة (#9/#36): inputs بالمبلغ وحده والحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "مصروف جزئي",
+      create: async sql =>
+        resultOf(
+          await runPlan(sql, () =>
+            planExpense({
+              projectId: ctx.projectId,
+              createdByAccountId: ctx.owner,
+              requestId: `m237-exp-${Math.random().toString(36).slice(2, 10)}`,
+              today: AMMAN_TODAY,
+              amountFils: 10_000,
+              deliveryCostFils: 2_000,
+              category: "gas",
+              payment: { type: "partial", paidFils: 5_000 },
+              source: "personal",
+              supplierName: "أحمد",
+              effectiveOn: AMMAN_TODAY,
+              note: "ملاحظة المصروف",
+            }),
+          ),
+          "applied",
+        ).operationId,
+      expectInputs: inputs => {
+        /* #36: المبلغ 10 لا الإجمالي 12 — التوصيل 2 وحده. */
+        expect(inputs.amountFils).toBe(10_000);
+        expect(inputs.deliveryCostFils).toBe(2_000);
+        /* #9: نوع الدفع والمدفوع والمصدر والمورد والتصنيف مفتاحاً. */
+        expect(inputs.payment).toEqual({ type: "partial", paidFils: 5_000 });
+        expect(inputs.source).toBe("personal");
+        expect(inputs.supplierName).toBe("أحمد");
+        expect(inputs.category).toBe("gas");
+        expect(inputs.effectiveOn).toBe(AMMAN_TODAY);
+        expect(inputs.note).toBe("ملاحظة المصروف");
+      },
+      correctInputs: inputs => ({
+        amountFils: inputs.amountFils,
+        category: inputs.category,
+        deliveryCostFils: inputs.deliveryCostFils,
+        payment: inputs.payment,
+        supplierName: inputs.supplierName,
+        source: inputs.source,
+        effectiveOn: inputs.effectiveOn,
+        note: inputs.note,
+      }),
+    });
+  });
+
+  it("مصروف مدفوع كاملاً ومصروف آجل (كل نوع دفع — #9): inputs بنوع الدفع والحفظ بلا تغيير", async () => {
+    for (const payment of [{ type: "full" } as const, { type: "credit" } as const]) {
+      const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
       await roundTrip(ctx, {
-        label: "مصروف جزئي",
+        label: `مصروف ${payment.type}`,
         create: async sql =>
           resultOf(
             await runPlan(sql, () =>
@@ -204,424 +252,352 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
                 createdByAccountId: ctx.owner,
                 requestId: `m237-exp-${Math.random().toString(36).slice(2, 10)}`,
                 today: AMMAN_TODAY,
-                amountFils: 10_000,
-                deliveryCostFils: 2_000,
-                category: "gas",
-                payment: { type: "partial", paidFils: 5_000 },
-                source: "personal",
-                supplierName: "أحمد",
+                amountFils: 7_000,
+                category: "transport",
+                payment,
+                ...(payment.type === "full" ? { source: "cash" } : { supplierName: "مؤسسة النقل" }),
                 effectiveOn: AMMAN_TODAY,
-                note: "ملاحظة المصروف",
               }),
             ),
             "applied",
           ).operationId,
         expectInputs: inputs => {
-          /* #36: المبلغ 10 لا الإجمالي 12 — التوصيل 2 وحده. */
-          expect(inputs.amountFils).toBe(10_000);
-          expect(inputs.deliveryCostFils).toBe(2_000);
-          /* #9: نوع الدفع والمدفوع والمصدر والمورد والتصنيف مفتاحاً. */
-          expect(inputs.payment).toEqual({ type: "partial", paidFils: 5_000 });
-          expect(inputs.source).toBe("personal");
-          expect(inputs.supplierName).toBe("أحمد");
-          expect(inputs.category).toBe("gas");
-          expect(inputs.effectiveOn).toBe(AMMAN_TODAY);
-          expect(inputs.note).toBe("ملاحظة المصروف");
+          expect(inputs.payment).toEqual(payment);
+          expect(inputs.category).toBe("transport");
+          if (payment.type === "credit") expect(inputs.supplierName).toBe("مؤسسة النقل");
         },
         correctInputs: inputs => ({
           amountFils: inputs.amountFils,
           category: inputs.category,
-          deliveryCostFils: inputs.deliveryCostFils,
           payment: inputs.payment,
-          supplierName: inputs.supplierName,
-          source: inputs.source,
+          ...(inputs.supplierName === undefined ? {} : { supplierName: inputs.supplierName }),
+          ...(inputs.source === undefined ? {} : { source: inputs.source }),
           effectiveOn: inputs.effectiveOn,
-          note: inputs.note,
+        }),
+        /* حقل التوصيل: غيابه = صفر — الشاشة تفرغه في الحالتين. */
+        formView: details => ({
+          ...(details.inputs ?? {}),
+          deliveryCostFils: details.inputs?.deliveryCostFils ?? 0,
         }),
       });
-    },
-  );
+    }
+  });
 
-  it(
-    "مصروف مدفوع كاملاً ومصروف آجل (كل نوع دفع — #9): inputs بنوع الدفع والحفظ بلا تغيير",
-    async () => {
-      for (const payment of [{ type: "full" } as const, { type: "credit" } as const]) {
-        const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
-        await roundTrip(ctx, {
-          label: `مصروف ${payment.type}`,
-          create: async sql =>
-            resultOf(
-              await runPlan(sql, () =>
-                planExpense({
-                  projectId: ctx.projectId,
-                  createdByAccountId: ctx.owner,
-                  requestId: `m237-exp-${Math.random().toString(36).slice(2, 10)}`,
-                  today: AMMAN_TODAY,
-                  amountFils: 7_000,
-                  category: "transport",
-                  payment,
-                  ...(payment.type === "full" ? { source: "cash" } : { supplierName: "مؤسسة النقل" }),
-                  effectiveOn: AMMAN_TODAY,
-                }),
-              ),
-              "applied",
-            ).operationId,
-          expectInputs: inputs => {
-            expect(inputs.payment).toEqual(payment);
-            expect(inputs.category).toBe("transport");
-            if (payment.type === "credit") expect(inputs.supplierName).toBe("مؤسسة النقل");
-          },
-          correctInputs: inputs => ({
-            amountFils: inputs.amountFils,
-            category: inputs.category,
-            payment: inputs.payment,
-            ...(inputs.supplierName === undefined ? {} : { supplierName: inputs.supplierName }),
-            ...(inputs.source === undefined ? {} : { source: inputs.source }),
-            effectiveOn: inputs.effectiveOn,
+  it("مستحق سابق: inputs يضم الاسم والمبلغ من العمودين (نموذجه #5 يبقى 2-ج)", async () => {
+    const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
+    await withSql(async sql => {
+      const operationId = resultOf(
+        await runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m237-prior-${Math.random().toString(36).slice(2, 10)}`,
+            today: AMMAN_TODAY,
+            direction: "to_me",
+            counterpartyName: "سامي",
+            amountFils: 100_000,
           }),
-          /* حقل التوصيل: غيابه = صفر — الشاشة تفرغه في الحالتين. */
-          formView: details => ({
-            ...(details.inputs ?? {}),
-            deliveryCostFils: details.inputs?.deliveryCostFils ?? 0,
-          }),
-        });
-      }
-    },
-  );
+        ),
+        "applied",
+      ).operationId;
+      const details = await readOperationDetails(sql, ctx.projectId, operationId, AMMAN_TODAY);
+      expect(details.inputs).not.toBeNull();
+      /* الحمولة المحفوظة {direction, originOn} بلا اسم ولا مبلغ —
+       * يضمّهما #37 من العمودين فتعبّئهما الشاشة. */
+      expect(details.inputs!.direction).toBe("to_me");
+      expect(details.inputs!.counterpartyName).toBe("سامي");
+      expect(details.inputs!.amountFils).toBe(100_000);
+      await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
 
-  it(
-    "مستحق سابق: inputs يضم الاسم والمبلغ من العمودين (نموذجه #5 يبقى 2-ج)",
-    async () => {
-      const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
-      await withSql(async sql => {
-        const operationId = resultOf(
+  it("تحصيل من النقد وآخر حركة من الحساب (#10): inputs.box = النقد والحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "تحصيل",
+      create: async sql => {
+        await deliveredSaleWithRemainder(sql, ctx, 100_000, "سامي");
+        const collectId = resultOf(
           await runPlan(sql, () =>
-            planAddPriorBalance({
+            planCollect({
               projectId: ctx.projectId,
               createdByAccountId: ctx.owner,
-              requestId: `m237-prior-${Math.random().toString(36).slice(2, 10)}`,
+              requestId: `m237-collect-${Math.random().toString(36).slice(2, 10)}`,
               today: AMMAN_TODAY,
-              direction: "to_me",
+              amountFils: 40_000,
+              box: "cash",
               counterpartyName: "سامي",
-              amountFils: 100_000,
+              effectiveOn: AMMAN_TODAY,
+              note: "تحصيل أول",
             }),
           ),
           "applied",
         ).operationId;
-        const details = await readOperationDetails(sql, ctx.projectId, operationId, AMMAN_TODAY);
-        expect(details.inputs).not.toBeNull();
-        /* الحمولة المحفوظة {direction, originOn} بلا اسم ولا مبلغ —
-         * يضمّهما #37 من العمودين فتعبّئهما الشاشة. */
-        expect(details.inputs!.direction).toBe("to_me");
-        expect(details.inputs!.counterpartyName).toBe("سامي");
-        expect(details.inputs!.amountFils).toBe(100_000);
-        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
-      });
-    },
-  );
+        /* آخر حركة من الحساب — حتى يثبت أن التعديل لا يأخذ آخر صندوق
+         * بل صندوق الحركة نفسها من inputs (#10). */
+        await runPlan(sql, () =>
+          planOwnerDeposit({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m237-dep-${Math.random().toString(36).slice(2, 10)}`,
+            today: AMMAN_TODAY,
+            amountFils: 20_000,
+            box: "account",
+            source: { type: "personal" },
+            effectiveOn: AMMAN_TODAY,
+          }),
+        );
+        return collectId;
+      },
+      expectInputs: inputs => {
+        expect(inputs.box).toBe("cash");
+        expect(inputs.amountFils).toBe(40_000);
+        expect(inputs.counterpartyName).toBe("سامي");
+        expect(inputs.note).toBe("تحصيل أول");
+      },
+      /* كما ترسلها الشاشة: المبلغ والصندوق والتاريخ والملاحظة — الاسم
+       * يحقنه الخادم من الأصل. */
+      correctInputs: inputs => ({
+        amountFils: inputs.amountFils,
+        box: inputs.box,
+        effectiveOn: inputs.effectiveOn,
+        note: inputs.note,
+      }),
+      /* حقول الشاشة وحدها: المبلغ والصندوق والتاريخ والملاحظة والاسم —
+       * من inputs أولاً وإلا عمود الاسم (سطر تصحيح قبل #4 لا يكرر
+       * الاسم؛ وبعده يحقن الخادم balanceLineId للهدف نفسه — الشاشة
+       * تتجاهله فلا يدخل المقارنة). */
+      formView: details => ({
+        amountFils: details.inputs?.amountFils,
+        box: details.inputs?.box,
+        effectiveOn: details.inputs?.effectiveOn,
+        note: details.inputs?.note,
+        counterpartyName: details.inputs?.counterpartyName ?? details.name,
+      }),
+    });
+  });
 
-  it(
-    "تحصيل من النقد وآخر حركة من الحساب (#10): inputs.box = النقد والحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await roundTrip(ctx, {
-        label: "تحصيل",
-        create: async sql => {
-          await deliveredSaleWithRemainder(sql, ctx, 100_000, "سامي");
-          const collectId = resultOf(
-            await runPlan(sql, () =>
-              planCollect({
-                projectId: ctx.projectId,
-                createdByAccountId: ctx.owner,
-                requestId: `m237-collect-${Math.random().toString(36).slice(2, 10)}`,
-                today: AMMAN_TODAY,
-                amountFils: 40_000,
-                box: "cash",
-                counterpartyName: "سامي",
-                effectiveOn: AMMAN_TODAY,
-                note: "تحصيل أول",
-              }),
-            ),
-            "applied",
-          ).operationId;
-          /* آخر حركة من الحساب — حتى يثبت أن التعديل لا يأخذ آخر صندوق
-           * بل صندوق الحركة نفسها من inputs (#10). */
+  it("سداد من الحساب على التزام سابق: inputs بالصندوق والاسم والحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "سداد",
+      create: async sql => {
+        await runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m237-prior-${Math.random().toString(36).slice(2, 10)}`,
+            today: AMMAN_TODAY,
+            direction: "by_me",
+            counterpartyName: "مؤسسة الكهرباء",
+            amountFils: 50_000,
+          }),
+        );
+        return resultOf(
+          await runPlan(sql, () =>
+            planPay({
+              projectId: ctx.projectId,
+              createdByAccountId: ctx.owner,
+              requestId: `m237-pay-${Math.random().toString(36).slice(2, 10)}`,
+              today: AMMAN_TODAY,
+              amountFils: 50_000,
+              box: "account",
+              counterpartyName: "مؤسسة الكهرباء",
+              effectiveOn: AMMAN_TODAY,
+            }),
+          ),
+          "applied",
+        ).operationId;
+      },
+      expectInputs: inputs => {
+        expect(inputs.box).toBe("account");
+        expect(inputs.amountFils).toBe(50_000);
+        expect(inputs.counterpartyName).toBe("مؤسسة الكهرباء");
+      },
+      correctInputs: inputs => ({
+        amountFils: inputs.amountFils,
+        box: inputs.box,
+        effectiveOn: inputs.effectiveOn,
+      }),
+      /* كالتحصيل: حقول الشاشة وحدها والاسم من inputs أو من العمود. */
+      formView: details => ({
+        amountFils: details.inputs?.amountFils,
+        box: details.inputs?.box,
+        effectiveOn: details.inputs?.effectiveOn,
+        note: details.inputs?.note,
+        counterpartyName: details.inputs?.counterpartyName ?? details.name,
+      }),
+    });
+  });
+
+  it("إيداع قرض باسم وسحب شخصي (#10): inputs بالمصدر/النوع والاسم والصندوق والحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "إيداع قرض",
+      create: async sql =>
+        resultOf(
           await runPlan(sql, () =>
             planOwnerDeposit({
               projectId: ctx.projectId,
               createdByAccountId: ctx.owner,
               requestId: `m237-dep-${Math.random().toString(36).slice(2, 10)}`,
               today: AMMAN_TODAY,
-              amountFils: 20_000,
+              amountFils: 30_000,
+              box: "cash",
+              source: { type: "borrowed", name: "خالد" },
+              effectiveOn: AMMAN_TODAY,
+              note: "قرض من خالد",
+            }),
+          ),
+          "applied",
+        ).operationId,
+      expectInputs: inputs => {
+        expect(inputs.box).toBe("cash");
+        expect(inputs.source).toEqual({ type: "borrowed", name: "خالد" });
+        expect(inputs.note).toBe("قرض من خالد");
+      },
+      correctInputs: inputs => ({
+        amountFils: inputs.amountFils,
+        box: inputs.box,
+        source: inputs.source,
+        effectiveOn: inputs.effectiveOn,
+        note: inputs.note,
+      }),
+    });
+    await roundTrip(ctx, {
+      label: "سحب شخصي",
+      create: async sql =>
+        resultOf(
+          await runPlan(sql, () =>
+            planOwnerWithdrawal({
+              projectId: ctx.projectId,
+              createdByAccountId: ctx.owner,
+              requestId: `m237-wd-${Math.random().toString(36).slice(2, 10)}`,
+              today: AMMAN_TODAY,
+              amountFils: 8_000,
               box: "account",
-              source: { type: "personal" },
+              type: { type: "personal" },
               effectiveOn: AMMAN_TODAY,
             }),
-          );
-          return collectId;
-        },
-        expectInputs: inputs => {
-          expect(inputs.box).toBe("cash");
-          expect(inputs.amountFils).toBe(40_000);
-          expect(inputs.counterpartyName).toBe("سامي");
-          expect(inputs.note).toBe("تحصيل أول");
-        },
-        /* كما ترسلها الشاشة: المبلغ والصندوق والتاريخ والملاحظة — الاسم
-         * يحقنه الخادم من الأصل. */
-        correctInputs: inputs => ({
-          amountFils: inputs.amountFils,
-          box: inputs.box,
-          effectiveOn: inputs.effectiveOn,
-          note: inputs.note,
-        }),
-        /* حقول الشاشة وحدها: المبلغ والصندوق والتاريخ والملاحظة والاسم —
-         * من inputs أولاً وإلا عمود الاسم (سطر تصحيح قبل #4 لا يكرر
-         * الاسم؛ وبعده يحقن الخادم balanceLineId للهدف نفسه — الشاشة
-         * تتجاهله فلا يدخل المقارنة). */
-        formView: details => ({
-          amountFils: details.inputs?.amountFils,
-          box: details.inputs?.box,
-          effectiveOn: details.inputs?.effectiveOn,
-          note: details.inputs?.note,
-          counterpartyName: details.inputs?.counterpartyName ?? details.name,
-        }),
-      });
-    },
-  );
+          ),
+          "applied",
+        ).operationId,
+      expectInputs: inputs => {
+        expect(inputs.box).toBe("account");
+        expect(inputs.type).toEqual({ type: "personal" });
+      },
+      correctInputs: inputs => ({
+        amountFils: inputs.amountFils,
+        box: inputs.box,
+        type: inputs.type,
+        effectiveOn: inputs.effectiveOn,
+      }),
+    });
+  });
 
-  it(
-    "سداد من الحساب على التزام سابق: inputs بالصندوق والاسم والحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
+  it("تحويل من الحساب إلى النقد ثم العكس (#38): inputs بالاتجاهين والحفظ بلا تغيير يبقي الرصيدين", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    for (const direction of [
+      { fromBox: "account", toBox: "cash" } as const,
+      { fromBox: "cash", toBox: "account" } as const,
+    ]) {
       await roundTrip(ctx, {
-        label: "سداد",
-        create: async sql => {
-          await runPlan(sql, () =>
-            planAddPriorBalance({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m237-prior-${Math.random().toString(36).slice(2, 10)}`,
-              today: AMMAN_TODAY,
-              direction: "by_me",
-              counterpartyName: "مؤسسة الكهرباء",
-              amountFils: 50_000,
-            }),
-          );
-          return resultOf(
-            await runPlan(sql, () =>
-              planPay({
-                projectId: ctx.projectId,
-                createdByAccountId: ctx.owner,
-                requestId: `m237-pay-${Math.random().toString(36).slice(2, 10)}`,
-                today: AMMAN_TODAY,
-                amountFils: 50_000,
-                box: "account",
-                counterpartyName: "مؤسسة الكهرباء",
-                effectiveOn: AMMAN_TODAY,
-              }),
-            ),
-            "applied",
-          ).operationId;
-        },
-        expectInputs: inputs => {
-          expect(inputs.box).toBe("account");
-          expect(inputs.amountFils).toBe(50_000);
-          expect(inputs.counterpartyName).toBe("مؤسسة الكهرباء");
-        },
-        correctInputs: inputs => ({
-          amountFils: inputs.amountFils,
-          box: inputs.box,
-          effectiveOn: inputs.effectiveOn,
-        }),
-        /* كالتحصيل: حقول الشاشة وحدها والاسم من inputs أو من العمود. */
-        formView: details => ({
-          amountFils: details.inputs?.amountFils,
-          box: details.inputs?.box,
-          effectiveOn: details.inputs?.effectiveOn,
-          note: details.inputs?.note,
-          counterpartyName: details.inputs?.counterpartyName ?? details.name,
-        }),
-      });
-    },
-  );
-
-  it(
-    "إيداع قرض باسم وسحب شخصي (#10): inputs بالمصدر/النوع والاسم والصندوق والحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await roundTrip(ctx, {
-        label: "إيداع قرض",
+        label: `تحويل ${direction.fromBox}→${direction.toBox}`,
         create: async sql =>
           resultOf(
             await runPlan(sql, () =>
-              planOwnerDeposit({
+              planTransfer({
                 projectId: ctx.projectId,
                 createdByAccountId: ctx.owner,
-                requestId: `m237-dep-${Math.random().toString(36).slice(2, 10)}`,
+                requestId: `m237-tr-${Math.random().toString(36).slice(2, 10)}`,
                 today: AMMAN_TODAY,
-                amountFils: 30_000,
-                box: "cash",
-                source: { type: "borrowed", name: "خالد" },
-                effectiveOn: AMMAN_TODAY,
-                note: "قرض من خالد",
-              }),
-            ),
-            "applied",
-          ).operationId,
-        expectInputs: inputs => {
-          expect(inputs.box).toBe("cash");
-          expect(inputs.source).toEqual({ type: "borrowed", name: "خالد" });
-          expect(inputs.note).toBe("قرض من خالد");
-        },
-        correctInputs: inputs => ({
-          amountFils: inputs.amountFils,
-          box: inputs.box,
-          source: inputs.source,
-          effectiveOn: inputs.effectiveOn,
-          note: inputs.note,
-        }),
-      });
-      await roundTrip(ctx, {
-        label: "سحب شخصي",
-        create: async sql =>
-          resultOf(
-            await runPlan(sql, () =>
-              planOwnerWithdrawal({
-                projectId: ctx.projectId,
-                createdByAccountId: ctx.owner,
-                requestId: `m237-wd-${Math.random().toString(36).slice(2, 10)}`,
-                today: AMMAN_TODAY,
-                amountFils: 8_000,
-                box: "account",
-                type: { type: "personal" },
+                fromBox: direction.fromBox,
+                toBox: direction.toBox,
+                amountFils: 15_000,
                 effectiveOn: AMMAN_TODAY,
               }),
             ),
             "applied",
           ).operationId,
         expectInputs: inputs => {
-          expect(inputs.box).toBe("account");
-          expect(inputs.type).toEqual({ type: "personal" });
+          /* #38: الاتجاه من inputs لا من صندوق أول قيد (LIMIT 1
+           * على قيدين قد يعكسه). */
+          expect(inputs.fromBox).toBe(direction.fromBox);
+          expect(inputs.toBox).toBe(direction.toBox);
+          expect(inputs.amountFils).toBe(15_000);
         },
         correctInputs: inputs => ({
+          fromBox: inputs.fromBox,
+          toBox: inputs.toBox,
           amountFils: inputs.amountFils,
-          box: inputs.box,
-          type: inputs.type,
           effectiveOn: inputs.effectiveOn,
         }),
       });
-    },
-  );
+    }
+  });
 
-  it(
-    "تحويل من الحساب إلى النقد ثم العكس (#38): inputs بالاتجاهين والحفظ بلا تغيير يبقي الرصيدين",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      for (const direction of [
-        { fromBox: "account", toBox: "cash" } as const,
-        { fromBox: "cash", toBox: "account" } as const,
-      ]) {
-        await roundTrip(ctx, {
-          label: `تحويل ${direction.fromBox}→${direction.toBox}`,
-          create: async sql =>
-            resultOf(
-              await runPlan(sql, () =>
-                planTransfer({
-                  projectId: ctx.projectId,
-                  createdByAccountId: ctx.owner,
-                  requestId: `m237-tr-${Math.random().toString(36).slice(2, 10)}`,
-                  today: AMMAN_TODAY,
-                  fromBox: direction.fromBox,
-                  toBox: direction.toBox,
-                  amountFils: 15_000,
-                  effectiveOn: AMMAN_TODAY,
-                }),
-              ),
-              "applied",
-            ).operationId,
-          expectInputs: inputs => {
-            /* #38: الاتجاه من inputs لا من صندوق أول قيد (LIMIT 1
-             * على قيدين قد يعكسه). */
-            expect(inputs.fromBox).toBe(direction.fromBox);
-            expect(inputs.toBox).toBe(direction.toBox);
-            expect(inputs.amountFils).toBe(15_000);
-          },
-          correctInputs: inputs => ({
-            fromBox: inputs.fromBox,
-            toBox: inputs.toBox,
-            amountFils: inputs.amountFils,
-            effectiveOn: inputs.effectiveOn,
+  it("دفعة مقدمة على طلب مفتوح (#10): inputs بالصندوق والتاريخ والحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "دفعة مقدمة",
+      create: async sql => {
+        const created = await runPlan(sql, () =>
+          planSaleCreate({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m237-sale-${Math.random().toString(36).slice(2, 10)}`,
+            today: AMMAN_TODAY,
+            lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 80_000 }],
+            finalPriceFils: 80_000,
+            customerName: "ليلى",
+            plannedDeliveryOn: "2026-12-30",
           }),
-        });
-      }
-    },
-  );
-
-  it(
-    "دفعة مقدمة على طلب مفتوح (#10): inputs بالصندوق والتاريخ والحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await roundTrip(ctx, {
-        label: "دفعة مقدمة",
-        create: async sql => {
-          const created = await runPlan(sql, () =>
-            planSaleCreate({
+        );
+        const saleId = String((resultOf(created, "applied").data as { saleId: string }).saleId);
+        return resultOf(
+          await runPlan(sql, () =>
+            planPrepayment({
               projectId: ctx.projectId,
               createdByAccountId: ctx.owner,
-              requestId: `m237-sale-${Math.random().toString(36).slice(2, 10)}`,
+              requestId: `m237-prepay-${Math.random().toString(36).slice(2, 10)}`,
               today: AMMAN_TODAY,
-              lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 80_000 }],
-              finalPriceFils: 80_000,
-              customerName: "ليلى",
-              plannedDeliveryOn: "2026-12-30",
+              saleId,
+              amountFils: 20_000,
+              box: "cash",
+              effectiveOn: AMMAN_TODAY,
             }),
-          );
-          const saleId = String((resultOf(created, "applied").data as { saleId: string }).saleId);
-          return resultOf(
-            await runPlan(sql, () =>
-              planPrepayment({
-                projectId: ctx.projectId,
-                createdByAccountId: ctx.owner,
-                requestId: `m237-prepay-${Math.random().toString(36).slice(2, 10)}`,
-                today: AMMAN_TODAY,
-                saleId,
-                amountFils: 20_000,
-                box: "cash",
-                effectiveOn: AMMAN_TODAY,
-              }),
-            ),
-            "applied",
-          ).operationId;
-        },
-        expectInputs: inputs => {
-          expect(inputs.box).toBe("cash");
-          expect(inputs.amountFils).toBe(20_000);
-          expect(typeof inputs.saleId).toBe("string");
-        },
-        correctInputs: inputs => ({
-          saleId: inputs.saleId,
-          amountFils: inputs.amountFils,
-          box: inputs.box,
-          effectiveOn: inputs.effectiveOn,
-        }),
-      });
-    },
-  );
+          ),
+          "applied",
+        ).operationId;
+      },
+      expectInputs: inputs => {
+        expect(inputs.box).toBe("cash");
+        expect(inputs.amountFils).toBe(20_000);
+        expect(typeof inputs.saleId).toBe("string");
+      },
+      correctInputs: inputs => ({
+        saleId: inputs.saleId,
+        amountFils: inputs.amountFils,
+        box: inputs.box,
+        effectiveOn: inputs.effectiveOn,
+      }),
+    });
+  });
 
   it("توصيل طلب مدفوع من الحساب (#10): inputs بالمصدر والحفظ بلا تغيير", async () => {
     const ctx = await newProject([
@@ -662,48 +638,45 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
     });
   });
 
-  it(
-    "مرتجع برد فوري إلى النقد (طريقة الرد من inputs — #10): الحفظ بلا تغيير",
-    async () => {
-      const ctx = await newProject([
-        { kind: "cash", opening: { openingFils: 0 } },
-        { kind: "account", opening: { openingFils: 0 } },
-      ]);
-      await roundTrip(ctx, {
-        label: "مرتجع برد فوري",
-        create: async sql => {
-          const saleId = await deliveredSaleWithRemainder(sql, ctx, 90_000, "هند");
-          return resultOf(
-            await runPlan(sql, () =>
-              planReturn({
-                projectId: ctx.projectId,
-                createdByAccountId: ctx.owner,
-                requestId: `m237-ret-${Math.random().toString(36).slice(2, 10)}`,
-                today: AMMAN_TODAY,
-                saleId,
-                amountFils: 10_000,
-                refund: { mode: "now", box: "cash" },
-                effectiveOn: AMMAN_TODAY,
-              }),
-            ),
-            "applied",
-          ).operationId;
-        },
-        expectInputs: inputs => {
-          /* طريقة الرد محفوظة في inputs — الشاشة تتعبّى منها. */
-          expect(inputs.refund).toEqual({ mode: "now", box: "cash" });
-          expect(inputs.amountFils).toBe(10_000);
-          expect(typeof inputs.saleId).toBe("string");
-        },
-        correctInputs: inputs => ({
-          saleId: inputs.saleId,
-          amountFils: inputs.amountFils,
-          refund: inputs.refund,
-          effectiveOn: inputs.effectiveOn,
-        }),
-      });
-    },
-  );
+  it("مرتجع برد فوري إلى النقد (طريقة الرد من inputs — #10): الحفظ بلا تغيير", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 0 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    await roundTrip(ctx, {
+      label: "مرتجع برد فوري",
+      create: async sql => {
+        const saleId = await deliveredSaleWithRemainder(sql, ctx, 90_000, "هند");
+        return resultOf(
+          await runPlan(sql, () =>
+            planReturn({
+              projectId: ctx.projectId,
+              createdByAccountId: ctx.owner,
+              requestId: `m237-ret-${Math.random().toString(36).slice(2, 10)}`,
+              today: AMMAN_TODAY,
+              saleId,
+              amountFils: 10_000,
+              refund: { mode: "now", box: "cash" },
+              effectiveOn: AMMAN_TODAY,
+            }),
+          ),
+          "applied",
+        ).operationId;
+      },
+      expectInputs: inputs => {
+        /* طريقة الرد محفوظة في inputs — الشاشة تتعبّى منها. */
+        expect(inputs.refund).toEqual({ mode: "now", box: "cash" });
+        expect(inputs.amountFils).toBe(10_000);
+        expect(typeof inputs.saleId).toBe("string");
+      },
+      correctInputs: inputs => ({
+        saleId: inputs.saleId,
+        amountFils: inputs.amountFils,
+        refund: inputs.refund,
+        effectiveOn: inputs.effectiveOn,
+      }),
+    });
+  });
 
   it("إعدام باقي خط مفتوح: inputs بالمبلغ والحفظ بلا تغيير", async () => {
     const ctx = await newProject([

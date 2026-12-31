@@ -227,33 +227,29 @@ describe("المهمة 4 — VAPID من البيئة", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it(
-    "GET /api/auth/push-config: 200 بلا جلسة ويعيد المفتاح العام فقط",
-    /* أمر «مواعيد الدفع» (DOC-067، 30/12/2026): مهلة صريحة — توليد مفاتيح
-     * VAPID الأثرية + تشغيل عامل كامل يستغرق على عدّادات CI تحت الحمل
-     * المتوازي للمجموعة الكاملة فوق المهلة الافتراضية 5ث (رُصد في CI
-     * #1784) فيسقط لا لخلل سلوكي؛ مهلة ميزانية وقت لا تخفيفًا لسلوك
-     * مثبَّت — التوكيدات كما هي حرفيًا. */
-    async () => {
-      const { config } = await ephemeralVapid();
-      const worker = await startWorker({
-        bindings: {
-          PUSH_VAPID_PUBLIC_KEY: config.publicKey,
-          PUSH_VAPID_PRIVATE_KEY: config.privateKey,
-        },
-      });
-      try {
-        const response = await worker.fetch("/api/auth/push-config");
-        expect(response.status).toBe(200);
-        const body = (await response.json()) as { configured: boolean; publicKey: string | null };
-        expect(body.configured).toBe(true);
-        expect(body.publicKey).toBe(config.publicKey);
-        expect(JSON.stringify(body)).not.toContain(config.privateKey);
-      } finally {
-        await worker.close();
-      }
-    },
-  );
+  it("GET /api/auth/push-config: 200 بلا جلسة ويعيد المفتاح العام فقط", /* أمر «مواعيد الدفع» (DOC-067، 30/12/2026): كانت هنا مهلة صريحة 30ث
+   * ل CI #1784؛ أ6 (أمر «اسأل مايكرو» — DOC-076) نقل مهل الاختبارات إلى
+   * إعداد vitest العام (vitest.config.ts) فلا مهلة في ملف — التوكيدات كما
+   * هي حرفيًا. */
+  async () => {
+    const { config } = await ephemeralVapid();
+    const worker = await startWorker({
+      bindings: {
+        PUSH_VAPID_PUBLIC_KEY: config.publicKey,
+        PUSH_VAPID_PRIVATE_KEY: config.privateKey,
+      },
+    });
+    try {
+      const response = await worker.fetch("/api/auth/push-config");
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { configured: boolean; publicKey: string | null };
+      expect(body.configured).toBe(true);
+      expect(body.publicKey).toBe(config.publicKey);
+      expect(JSON.stringify(body)).not.toContain(config.privateKey);
+    } finally {
+      await worker.close();
+    }
+  });
 
   it("attemptWebPush: بلا مفاتيح skipped_not_configured، وبلا اشتراكات no_subscription", async () => {
     const { db, deleted } = fakeDb([]);

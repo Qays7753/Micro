@@ -61,23 +61,20 @@ async function mediaRowsOf(email: string): Promise<number> {
 }
 
 describe("أمر ما قبل التجربة ح2: محتوى الملف يطابق النوع المعلن", () => {
-  it(
-    "HTML باسم image/png مرفوض 400 بحقل content_type — بلا أثر في المخزن أو القاعدة",
-    async () => {
-      const user = await signInAs(worker, { sub: "sig-html", email: "sig-html@example.test" });
-      const html = new TextEncoder().encode("<html><body>مبلغ 25 ديناراً واسم أحمد</body></html>");
-      const rejected = await uploadMedia(user.cookieHeader, "market_listing_media", html, "image/png");
-      expect(rejected.status).toBe(400);
-      const body = (await rejected.json()) as { error: { code: string; details?: { field?: string } } };
-      expect(body.error.code).toBe("bad_request");
-      expect(body.error.details?.field).toBe("content_type");
-      /* لا أثر: لا صف في media_object ولا كائن في المخزن. */
-      expect(await mediaRowsOf("sig-html@example.test")).toBe(0);
-      const bucket = await mediaBucket();
-      const listing = await bucket.list();
-      expect(listing.objects.length).toBe(0);
-    },
-  );
+  it("HTML باسم image/png مرفوض 400 بحقل content_type — بلا أثر في المخزن أو القاعدة", async () => {
+    const user = await signInAs(worker, { sub: "sig-html", email: "sig-html@example.test" });
+    const html = new TextEncoder().encode("<html><body>مبلغ 25 ديناراً واسم أحمد</body></html>");
+    const rejected = await uploadMedia(user.cookieHeader, "market_listing_media", html, "image/png");
+    expect(rejected.status).toBe(400);
+    const body = (await rejected.json()) as { error: { code: string; details?: { field?: string } } };
+    expect(body.error.code).toBe("bad_request");
+    expect(body.error.details?.field).toBe("content_type");
+    /* لا أثر: لا صف في media_object ولا كائن في المخزن. */
+    expect(await mediaRowsOf("sig-html@example.test")).toBe(0);
+    const bucket = await mediaBucket();
+    const listing = await bucket.list();
+    expect(listing.objects.length).toBe(0);
+  });
 
   it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", async () => {
     const user = await signInAs(worker, { sub: "sig-mismatch", email: "sig-mismatch@example.test" });

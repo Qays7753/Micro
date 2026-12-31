@@ -323,41 +323,38 @@ describe("MK-36 الخطوة 1 — الحارس على النقاط الست (أ
 });
 
 describe("MK-36 الخطوة 2 — حد كتابات المستخدم المسجل في سوق v2 (60/دقيقة)", () => {
-  it(
-    "الطلب رقم 60 مسموح ورقم 61 في الدقيقة نفسها 429، والدقيقة التالية تعود مسموحة",
-    async () => {
-      /* نافذة الدقيقة حائطية ثابتة (مفتاح الدلو يحمل رقم الدقيقة) — إن
-       * كنا في آخر الدقيقة ننتظر تجاوز الحد حتى تبدأ دقيقة كاملة، فتقع
-       * الطلبات الاثنان والستون داخل دقيقة واحدة (نمط تثبيت F-09 نفسه). */
-      const msLeftInMinute = 60_000 - (Date.now() % 60_000);
-      if (msLeftInMinute < 10_000) {
-        await new Promise(resolve => setTimeout(resolve, msLeftInMinute + 250));
-      }
-      /* هوية الفحص الخاصة (دلو مستقل عن مستخدم النقاط الست). */
-      for (let i = 0; i < 60; i += 1) {
-        const allowed = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
-        expect(allowed.status).toBe(200);
-      }
-      const sixtyFirst = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
-      expect(sixtyFirst.status).toBe(429);
-      const throttled = (await sixtyFirst.json()) as {
-        error: { code: string; details?: { retryAfterMs?: number } };
-      };
-      expect(throttled.error.code).toBe("too_many_requests");
-      expect(typeof throttled.error.details?.retryAfterMs).toBe("number");
-      /* الدقيقة التالية: نافذة الدقيقة التالية تفتح دلوها الجديد — نحاكي
-       * مرور الدقيقة بإرجاع نافذة الدلو المخزنة دقيقة إلى الوراء، فيبدأ
-       * العداد من جديد (نفس ما يفعله مرور الوقت الحقيقي بالمفتاح المجزأ). */
-      const db = await rawDb(worker);
-      await db
-        .prepare(
-          "UPDATE rate_counter SET window_start = window_start - 60001 WHERE bucket LIKE 'market-write:%'",
-        )
-        .run();
-      const nextMinute = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
-      expect(nextMinute.status).toBe(200);
-    },
-  );
+  it("الطلب رقم 60 مسموح ورقم 61 في الدقيقة نفسها 429، والدقيقة التالية تعود مسموحة", async () => {
+    /* نافذة الدقيقة حائطية ثابتة (مفتاح الدلو يحمل رقم الدقيقة) — إن
+     * كنا في آخر الدقيقة ننتظر تجاوز الحد حتى تبدأ دقيقة كاملة، فتقع
+     * الطلبات الاثنان والستون داخل دقيقة واحدة (نمط تثبيت F-09 نفسه). */
+    const msLeftInMinute = 60_000 - (Date.now() % 60_000);
+    if (msLeftInMinute < 10_000) {
+      await new Promise(resolve => setTimeout(resolve, msLeftInMinute + 250));
+    }
+    /* هوية الفحص الخاصة (دلو مستقل عن مستخدم النقاط الست). */
+    for (let i = 0; i < 60; i += 1) {
+      const allowed = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
+      expect(allowed.status).toBe(200);
+    }
+    const sixtyFirst = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
+    expect(sixtyFirst.status).toBe(429);
+    const throttled = (await sixtyFirst.json()) as {
+      error: { code: string; details?: { retryAfterMs?: number } };
+    };
+    expect(throttled.error.code).toBe("too_many_requests");
+    expect(typeof throttled.error.details?.retryAfterMs).toBe("number");
+    /* الدقيقة التالية: نافذة الدقيقة التالية تفتح دلوها الجديد — نحاكي
+     * مرور الدقيقة بإرجاع نافذة الدلو المخزنة دقيقة إلى الوراء، فيبدأ
+     * العداد من جديد (نفس ما يفعله مرور الوقت الحقيقي بالمفتاح المجزأ). */
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "UPDATE rate_counter SET window_start = window_start - 60001 WHERE bucket LIKE 'market-write:%'",
+      )
+      .run();
+    const nextMinute = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
+    expect(nextMinute.status).toBe(200);
+  });
 
   it("المفتاح المخزن مجزأ بلا معرف خام — بادئة SHA-256 المقطوعة 24 محرفاً (SRV-06)", async () => {
     const db = await rawDb(worker);

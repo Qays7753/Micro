@@ -33,8 +33,6 @@ import { ASK_TODAY, seedAskProject, type AskSeed } from "./ask.figures.seed.js";
 let worker: WorkerInstance;
 let dbUrl = "";
 const STATUS = new Set(["ok", "no_data", "unknown", "needs_input", "not_found"]);
-/** زمن اختبار بذر 5,000 عملية (ينتقل إلى إعداد vitest العام في أ6). */
-const HEAVY_TIMEOUT_MS = 120_000;
 
 beforeAll(async () => {
   worker = await startWorker();
@@ -101,7 +99,11 @@ function requestsOf(q: AskQuestion, fill: Fill): AskFigureRequest[] {
   return q.requests.map((r): AskFigureRequest => {
     if (r.type === "report") {
       const { period, ...rest } = r;
-      return { ...rest, ...(needs.length > 0 ? { params } : {}), ...(period ? { period: periodOf(period) } : {}) };
+      return {
+        ...rest,
+        ...(needs.length > 0 ? { params } : {}),
+        ...(period ? { period: periodOf(period) } : {}),
+      };
     }
     const { period, filter, ...rest } = r;
     const filled = {
@@ -134,7 +136,10 @@ async function askAll(sql: postgres.Sql, projectId: string, fill: Fill): Promise
     for (const a of answers) {
       if (!STATUS.has(a.status)) throw new Error(`س${q.id}: حالة مجهولة ${String(a.status)}`);
     }
-    summary.set(q.id, answers.map(a => a.status));
+    summary.set(
+      q.id,
+      answers.map(a => a.status),
+    );
   }
   return summary;
 }
@@ -151,7 +156,10 @@ describe("أ5 — الأسئلة الـ92 على أربعة مشاريع", () =>
       const applied = appliedOf(sql);
       /* خاسر: صندوق 5.000 ومصاريف 5.000 بلا مبيعات. */
       const l = await beginAskSeed(sql, { boxes: [{ kind: "cash", opening: { openingFils: 5_000 } }] });
-      for (const [category, amountFils] of [["rent", 3_000], ["gas", 2_000]] as const) {
+      for (const [category, amountFils] of [
+        ["rent", 3_000],
+        ["gas", 2_000],
+      ] as const) {
         await applied(() =>
           planExpense({
             projectId: l.projectId,
@@ -207,7 +215,11 @@ describe("أ5 — الأسئلة الـ92 على أربعة مشاريع", () =>
       const notOk = [...summary].filter(([, statuses]) => statuses.some(s => s !== "ok"));
       /* 8 و9 «آخر مطابقة»: لم تُطابق بعد → no_data مع reconciliation_due. */
       expect(notOk.map(([id]) => id)).toEqual([8, 9]);
-      for (const [id, statuses] of notOk) expect(statuses.every(s => s === "no_data"), `س${id}`).toBe(true);
+      for (const [id, statuses] of notOk)
+        expect(
+          statuses.every(s => s === "no_data"),
+          `س${id}`,
+        ).toBe(true);
     });
   });
 
@@ -245,7 +257,13 @@ describe("أ5 — الأسئلة الـ92 على أربعة مشاريع", () =>
       const requests: AskFigureRequest[] = [
         { type: "measure", measure: "sales", period: periodOf("this_month"), compare: "previous" },
         { type: "measure", measure: "expenses", period: periodOf("this_month"), groupBy: "category" },
-        { type: "measure", measure: "net_profit", period: periodOf("last_90_days"), groupBy: "day", limit: 50 },
+        {
+          type: "measure",
+          measure: "net_profit",
+          period: periodOf("last_90_days"),
+          groupBy: "day",
+          limit: 50,
+        },
         { type: "measure", measure: "receivables", groupBy: "person" },
         { type: "report", report: "profit_vs_balance", period: periodOf("this_month") },
         { type: "report", report: "situation", period: periodOf("this_month") },
@@ -257,6 +275,6 @@ describe("أ5 — الأسئلة الـ92 على أربعة مشاريع", () =>
       const ms = Date.now() - started;
       for (const a of answers) expect(a.status).toBe("ok");
       process.stdout.write(`\n[أ5] 6 طلبات على ${(count[0] as { n: number }).n} عملية: ${ms} ms\n`);
-    }, HEAVY_TIMEOUT_MS);
+    });
   });
 });
