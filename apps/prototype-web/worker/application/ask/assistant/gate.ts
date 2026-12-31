@@ -9,7 +9,11 @@
 import type { Db } from "../../../db/db.ts";
 import type { Env } from "../../../env.ts";
 import { HttpError } from "../../../http.ts";
-import { ASK_CONSENT_VERSION, type AskAssistantStatus, type AskUnavailableReason } from "../../../../../src/domain/ask/conversation.js";
+import {
+  ASK_CONSENT_VERSION,
+  type AskAssistantStatus,
+  type AskUnavailableReason,
+} from "../../../../../../src/domain/ask/conversation.js";
 import { isMissingRelationError, readAskSettings, type AskSettings } from "./settings.ts";
 import { ammanDayStartMs } from "./clock.ts";
 
@@ -33,7 +37,10 @@ export async function askRequireProject(db: Db, identityId: string, claimed: unk
   if (claimed !== undefined && claimed !== null && typeof claimed !== "string") {
     throw new HttpError(400, "bad_request", { field: "workspaceId" });
   }
-  const row = await db.prepare("SELECT id FROM project WHERE owner_account_id = ?").bind(identityId).first<{ id: string }>();
+  const row = await db
+    .prepare("SELECT id FROM project WHERE owner_account_id = ?")
+    .bind(identityId)
+    .first<{ id: string }>();
   if (row === null || (typeof claimed === "string" && claimed.length > 0 && claimed !== row.id)) {
     throw new HttpError(404, "not_found", { surface: "ask_manage_project" });
   }
@@ -46,7 +53,10 @@ interface ConsentRow {
 }
 
 /** حالة الإذن: never / revoked / outdated (نسخة أقدم) / granted. */
-export async function readAskConsent(db: Db, identityId: string): Promise<{ state: AskConsentState; version: number }> {
+export async function readAskConsent(
+  db: Db,
+  identityId: string,
+): Promise<{ state: AskConsentState; version: number }> {
   let row: ConsentRow | null;
   try {
     row = await db

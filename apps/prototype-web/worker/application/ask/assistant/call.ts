@@ -1,0 +1,108 @@
+/**
+ * تشغيل نداء واحد على المزوّد داخل حدّي الحساب (أمر خادم المساعد الذكي
+ * 31/12/2026 — ذ3): الحجز قبل الطلب، والوسم في السجل، والتصحيح بعده في كل
+ * مسار (نجاح أو رمي)، وتنظيف الحجز العالق عند تعذّر السقف، وتنبيه 80%.
+ *
+ * النداء نفسه يُمرَّر دالة، فلا يعرف هذا الملف شيئاً عن المزوّد (ذ4 يربطه).
+ * عدّاد المستخدم اليومي خارج هذا الملف: يُحجز في المسار مرة لكل طلب،
+ * فالمحاولة الثانية بعد رفض الفحص تُحسب على الحساب وحده.
+ */
+import { randomUUID } from "node:crypto";
+import type { Db } from "../../../db/db.ts";
+import { utcDayStartMs } from "./clock.ts";
+import {
+  askReserveLimit,
+  finishAskCallLog,
+  readAskUsageTotal,
+  reserveAskNeurons,
+  settleAskNeurons,
+  startAskCallLog,
+  sweepStaleAskReservations,
+  warnAskCapacityIfDue,
+  type AskTask,
+} from "./limits.ts";
+
+export interface AskCallInput {
+  task: AskTask;
+  model: string;
+  promptVersion: string;
+  /** تقدير الاستهلاك قبل الطلب (يُحجز به). */
+  estimatedNeurons: number;
+  dailyNeuronsCap: number;
+  now: number;
+}
+
+export interface AskCallOutput<T> {
+  value: T;
+  outcome: string;
+  /** الاستهلاك الفعلي إن عُرف، وإلا التقدير. */
+  neurons: number;
+  tokensIn: number | null;
+  tokensOut: number | null;
+}
+
+export type AskCallResult<T> = { ok: true; value: T; neurons: number } | { ok: false; reason: "capacity" };
+
+/**
+ * حجز على حساب كله ← وسم في السجل ← النداء ← تصحيح. النداء الذي يرمي
+ * يصحَّق حجزه أيضاً (يُحسب التقدير، لأن المستهلَك الفعلي مجهول) ثم يُرمى
+ * الخطأ كما هو للمسار ليصنّفه. السقف: الشرح والاستشارة حتى 90%، والفهم
+ * والصوت حتى 100%. عند تعذّر الحجز تُنظَّف الحجوزات العالقة ثم يُعاد مرة.
+ */
+export async function runAskCall<T>(
+  db: Db,
+  input: AskCallInput,
+  call: () => Promise<AskCallOutput<T>>,
+): Promise<AskCallResult<T>> {
+  const windowStart = utcDayStartMs(input.now);
+  const limit = askReserveLimit(input.task, input.dailyNeuronsCap);
+  let reserved = await reserveAskNeurons(db, windowStart, input.estimatedNeurons, limit);
+  if (!reserved) {
+    await sweepStaleAskReservations(db, input.now);
+    reserved = await reserveAskNeurons(db, windowStart, input.estimatedNeurons, limit);
+    if (!reserved) return { ok: false, reason: "capacity" };
+  }
+  const id = randomUUID();
+  await startAskCallLog(db, {
+    id,
+    now: input.now,
+    task: input.task,
+    model: input.model,
+    promptVersion: input.promptVersion,
+    reserved: input.estimatedNeurons,
+  });
+  let output: AskCallOutput<T>;
+  try {
+    output = await call();
+  } catch (error) {
+    await settleAskNeurons(db, windowStart, input.estimatedNeurons, input.estimatedNeurons);
+    await finishAskCallLog(db, id, {
+      outcome: "failed",
+      durationMs: Date.now() - input.now,
+      tokensIn: null,
+      tokensOut: null,
+      neurons: input.estimatedNeurons,
+    });
+    throw error;
+  }
+  await settleAskNeurons(db, windowStart, input.estimatedNeurons, output.neurons);
+  await finishAskCallLog(db, id, {
+    outcome: output.outcome,
+    durationMs: Date.now() - input.now,
+    tokensIn: output.tokensIn,
+    tokensOut: output.tokensOut,
+    neurons: output.neurons,
+  });
+  await warnIfDue(db, windowStart, input);
+  return { ok: true, value: output.value, neurons: output.neurons };
+}
+
+/** تنبيه 80% بعد التصحيح؛ فشله لا يفشل الطلب. */
+async function warnIfDue(db: Db, windowStart: number, input: AskCallInput): Promise<void> {
+  try {
+    const total = await readAskUsageTotal(db, windowStart);
+    await warnAskCapacityIfDue(db, windowStart, total.used, input.dailyNeuronsCap, input.now);
+  } catch {
+    /* التنبيه أفضل جهد؛ العدّاد نفسه صُحِّح قبلها. */
+  }
+}

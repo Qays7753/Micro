@@ -122,7 +122,13 @@ export interface Env {
 
 /** ربط Workers AI: الدالة `run` كما في الإنتاج، أو `fetch` (الاختبارات). */
 export type AskAiBinding =
-  | { run(model: string, inputs: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> }
+  | {
+      run(
+        model: string,
+        inputs: Record<string, unknown>,
+        options?: Record<string, unknown>,
+      ): Promise<unknown>;
+    }
   | { fetch(input: Request | string, init?: RequestInit): Promise<Response> };
 
 export const DB_BINDING_NAME = "DB";

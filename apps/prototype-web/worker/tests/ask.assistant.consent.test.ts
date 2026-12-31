@@ -7,8 +7,17 @@
  * مانج وحده؛ وتشغيل المفتاح بلا ربط `AI` لا يقول «يعمل».
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { apiGet, apiPost, rawDb, signInAs, startWorker, type AskAiMock, type WorkerInstance } from "./harness.ts";
+import {
+  apiGet,
+  apiPost,
+  rawDb,
+  signInAs,
+  startWorker,
+  type AskAiMock,
+  type WorkerInstance,
+} from "./harness.ts";
 import { askGate, readAskAssistantStatus } from "../application/ask/assistant/gate.ts";
+import { aiEnv, identityIdOf, setAskSettings, setupManageProject } from "./askAssistant.helpers.ts";
 import { ASK_CONSENT_VERSION } from "../../../../src/domain/ask/conversation.js";
 
 let worker: WorkerInstance;
@@ -24,30 +33,9 @@ afterEach(async () => {
 });
 
 /** مشروع مانج حقيقي عبر المسار نفسه، ومعرّفه من القاعدة. */
-async function setupManageProject(cookie: string, label: string): Promise<string> {
-  const setup = await apiPost(worker, cookie, "/api/manage-v2/setup", {
-    requestId: `ask-setup-${label}`,
-    projectName: `مشروع ${label}`,
-    boxes: [{ kind: "cash", opening: { openingFils: 30_000 } }],
-  });
-  expect(setup.status).toBe(200);
-  const db = await rawDb(worker);
-  const row = await db
-    .prepare("SELECT id FROM project WHERE name = ?")
-    .bind(`مشروع ${label}`)
-    .first<{ id: string }>();
-  if (!row) throw new Error("manage project missing");
-  return row.id;
-}
-
-async function identityIdOf(email: string): Promise<string> {
-  const db = await rawDb(worker);
-  const row = await db.prepare("SELECT id FROM network_identity WHERE email = ?").bind(email).first<{ id: string }>();
-  if (!row) throw new Error(`identity ${email} missing`);
-  return row.id;
-}
-
-async function consentRow(identityId: string): Promise<{ granted_at: number; revoked_at: number | null; consent_version: number } | null> {
+async function consentRow(
+  identityId: string,
+): Promise<{ granted_at: number; revoked_at: number | null; consent_version: number } | null> {
   const db = await rawDb(worker);
   return db
     .prepare("SELECT granted_at, revoked_at, consent_version FROM ask_consent WHERE identity_id = ?")
@@ -70,8 +58,8 @@ async function status(cookie: string): Promise<{
 describe("ذ2: الإذن والحالة", () => {
   it("موافقة قديمة تصير outdated، وبعد الموافقة بالنسخة الحالية granted ولا تُطلب ثانية", async () => {
     const owner = await signInAs(worker, { sub: "ask-c-1", email: "ask-c-1@example.test" });
-    await setupManageProject(owner.cookieHeader, "الإذن");
-    const identityId = await identityIdOf("ask-c-1@example.test");
+    await setupManageProject(worker, owner.cookieHeader, "الإذن");
+    const identityId = await identityIdOf(worker, "ask-c-1@example.test");
     // طلب قديم بلا version: يسجّل 0 — كما كان قبل الأمر.
     const oldGrant = await apiPost(worker, owner.cookieHeader, "/api/ask/consent", {});
     expect(oldGrant.status).toBe(201);
@@ -83,13 +71,17 @@ describe("ذ2: الإذن والحالة", () => {
     expect(outdated.adviceUsed).toBe(0);
     expect(outdated.adviceLimit).toBe(20);
     // الموافقة بالنسخة الحالية: granted.
-    const grant = await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: ASK_CONSENT_VERSION });
+    const grant = await apiPost(worker, owner.cookieHeader, "/api/ask/consent", {
+      version: ASK_CONSENT_VERSION,
+    });
     expect(grant.status).toBe(201);
     expect((await status(owner.cookieHeader)).consent).toBe("granted");
     const first = await consentRow(identityId);
     expect(first?.consent_version).toBe(ASK_CONSENT_VERSION);
     // النسخة نفسها مرة ثانية: لا تحرك granted_at ولا تُطلب ثانية.
-    const again = await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: ASK_CONSENT_VERSION });
+    const again = await apiPost(worker, owner.cookieHeader, "/api/ask/consent", {
+      version: ASK_CONSENT_VERSION,
+    });
     expect(again.status).toBe(201);
     expect((await consentRow(identityId))?.granted_at).toBe(first?.granted_at);
     expect((await status(owner.cookieHeader)).consent).toBe("granted");
@@ -97,7 +89,9 @@ describe("ذ2: الإذن والحالة", () => {
     await apiPost(worker, owner.cookieHeader, "/api/ask/consent", {});
     expect((await consentRow(identityId))?.consent_version).toBe(ASK_CONSENT_VERSION);
     // نسخة غير صحيحة: 400 ولا يتغير شيء.
-    expect((await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: "1" })).status).toBe(400);
+    expect((await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: "1" })).status).toBe(
+      400,
+    );
     expect((await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: -1 })).status).toBe(400);
     expect((await consentRow(identityId))?.consent_version).toBe(ASK_CONSENT_VERSION);
     // المسار القديم يرى الموافقة كما كان.
@@ -109,41 +103,45 @@ describe("ذ2: الإذن والحالة", () => {
 
   it("الإلغاء يوقف الطلب التالي فوراً: الباب يعيد consent_needed بعد الإلغاء مباشرة", async () => {
     const owner = await signInAs(worker, { sub: "ask-c-2", email: "ask-c-2@example.test" });
-    await setupManageProject(owner.cookieHeader, "الإلغاء");
-    const identityId = await identityIdOf("ask-c-2@example.test");
+    await setupManageProject(worker, owner.cookieHeader, "الإلغاء");
+    const identityId = await identityIdOf(worker, "ask-c-2@example.test");
     const db = await rawDb(worker);
-    await db.prepare("UPDATE ask_settings SET assistant_enabled = true, voice_enabled = true").run();
-    expect((await askGate(db, { AI: {} }, identityId, undefined, "assistant")).ok).toBe(false);
+    await setAskSettings(db, { assistantEnabled: true, voiceEnabled: true });
+    expect((await askGate(db, aiEnv(), identityId, undefined, "assistant")).ok).toBe(false);
     await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: ASK_CONSENT_VERSION });
-    const open = await askGate(db, { AI: {} }, identityId, undefined, "assistant");
+    const open = await askGate(db, aiEnv(), identityId, undefined, "assistant");
     expect(open.ok).toBe(true);
     expect(open.ok && open.projectId).toBeDefined();
     const revoked = await apiPost(worker, owner.cookieHeader, "/api/ask/consent/revoke", {});
     expect(revoked.status).toBe(200);
-    const next = await askGate(db, { AI: {} }, identityId, undefined, "assistant");
+    const next = await askGate(db, aiEnv(), identityId, undefined, "assistant");
     expect(next).toEqual({ ok: false, reason: "consent_needed" });
     expect((await status(owner.cookieHeader)).consent).toBe("revoked");
     // منح جديد بعد الإلغاء يعيد التشغيل ويحدّث granted_at.
     await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: ASK_CONSENT_VERSION });
-    expect((await askGate(db, { AI: {} }, identityId, undefined, "assistant")).ok).toBe(true);
+    expect((await askGate(db, aiEnv(), identityId, undefined, "assistant")).ok).toBe(true);
   });
 
   it("المسارات الجديدة لصاحب مشروع مانج وحده: بلا مشروع 404، ومشروع غيره 404، ومشروعه يمرّ", async () => {
     const owner = await signInAs(worker, { sub: "ask-c-3", email: "ask-c-3@example.test" });
-    const projectId = await setupManageProject(owner.cookieHeader, "الملكية");
+    const projectId = await setupManageProject(worker, owner.cookieHeader, "الملكية");
     const outsider = await signInAs(worker, { sub: "ask-c-4", email: "ask-c-4@example.test" });
     const db = await rawDb(worker);
-    await db.prepare("UPDATE ask_settings SET assistant_enabled = true").run();
+    await setAskSettings(db, { assistantEnabled: true });
     await apiPost(worker, owner.cookieHeader, "/api/ask/consent", { version: ASK_CONSENT_VERSION });
-    const ownerId = await identityIdOf("ask-c-3@example.test");
-    const outsiderId = await identityIdOf("ask-c-4@example.test");
+    const ownerId = await identityIdOf(worker, "ask-c-3@example.test");
+    const outsiderId = await identityIdOf(worker, "ask-c-4@example.test");
     // الطالب بلا مشروع مانج: 404 واحدة، ولا يُطلب منه إذن.
-    await expect(askGate(db, { AI: {} }, outsiderId, undefined, "assistant")).rejects.toMatchObject({ status: 404 });
-    // مشروع غيره ولو كرره في workspaceId: 404 نفسها.
-    await expect(askGate(db, { AI: {} }, ownerId, "00000000-0000-0000-0000-000000000000", "assistant")).rejects.toMatchObject({
+    await expect(askGate(db, aiEnv(), outsiderId, undefined, "assistant")).rejects.toMatchObject({
       status: 404,
     });
-    const own = await askGate(db, { AI: {} }, ownerId, projectId, "assistant");
+    // مشروع غيره ولو كرره في workspaceId: 404 نفسها.
+    await expect(
+      askGate(db, aiEnv(), ownerId, "00000000-0000-0000-0000-000000000000", "assistant"),
+    ).rejects.toMatchObject({
+      status: 404,
+    });
+    const own = await askGate(db, aiEnv(), ownerId, projectId, "assistant");
     expect(own.ok).toBe(true);
     // حالة غير المسجل ترى إذنها فقط (لا بيانات مشروع).
     const outsiderStatus = await status(outsider.cookieHeader);
@@ -152,7 +150,7 @@ describe("ذ2: الإذن والحالة", () => {
     const noBinding = await readAskAssistantStatus(db, {}, ownerId, Date.now());
     expect(noBinding.enabled).toBe(false);
     expect(noBinding.voiceEnabled).toBe(false);
-    const bound = await readAskAssistantStatus(db, { AI: {} }, ownerId, Date.now());
+    const bound = await readAskAssistantStatus(db, aiEnv(), ownerId, Date.now());
     expect(bound.enabled).toBe(true);
   });
 });
