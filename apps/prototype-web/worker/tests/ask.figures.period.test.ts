@@ -90,7 +90,8 @@ async function seedProject(
   /* أول يوم في المشروع 1/10/2026: قبل أول نافذة سابقة في الاختبار (31/10)
    * فلا تكون المقارنة فارغة («مشروع بدأ بعد أول الفترة الماضية»). */
   await setupProject(sql, { projectId, owner, today: "2026-10-01", boxes });
-  const applied = async (make: () => { write: never }) => resultOf(await runPlan(sql, make as never), "applied");
+  const applied = async (make: () => { write: never }) =>
+    resultOf(await runPlan(sql, make as never), "applied");
   for (const sale of [...SALES, ...(extra.sales ?? [])]) {
     const created = await applied(() =>
       planSaleCreate({
@@ -139,12 +140,7 @@ describe("أ1 — الفترات الأربع كما كانت (استدعاءا�
       const projectId = await seedProject(sql);
       for (const kind of ["week", "month", "year", "since_start"] as const) {
         const byKind = await computeManageFigures(sql, projectId, TODAY, kind);
-        const byRange = await computeManageFiguresInRange(
-          sql,
-          projectId,
-          TODAY,
-          periodRangeOf(kind, TODAY),
-        );
+        const byRange = await computeManageFiguresInRange(sql, projectId, TODAY, periodRangeOf(kind, TODAY));
         expect(byRange).toEqual(byKind);
         expect(byRange.period.kind).toBe(kind);
       }
@@ -211,12 +207,25 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
       /* تراكمي الربح: أول نقطة 1/12 = 0 وآخرها 31/12 = 38.000 (لا نقاط بعدها). */
       expect(figures.cumulativeProfit.current[0]).toEqual({ date: "2026-12-01", netProfitFils: 0 });
       expect(figures.cumulativeProfit.current.at(-1)).toEqual({ date: "2026-12-31", netProfitFils: 38_000 });
-      expect(figures.cumulativeProfit.previous?.at(-1)).toEqual({ date: "2026-11-30", netProfitFils: 10_000 });
+      expect(figures.cumulativeProfit.previous?.at(-1)).toEqual({
+        date: "2026-11-30",
+        netProfitFils: 10_000,
+      });
       /* أعمدة الشهر الذي تنتهي فيه الفترة (كانون الأول): آخر عمود ربحه 38.000. */
-      expect(figures.bars.at(-1)).toEqual({ label: "12/2026", from: "2026-12-01", to: "2026-12-31", netProfitFils: 38_000, incomplete: false });
+      expect(figures.bars.at(-1)).toEqual({
+        label: "12/2026",
+        from: "2026-12-01",
+        to: "2026-12-31",
+        netProfitFils: 38_000,
+        incomplete: false,
+      });
       /* نسب الطلبات (الموعَد داخل الفترة): 3 مواعيد في كانون الأول، سلُّمت كلها
        * في موعدها ← التسليم 3/3 والموعد 3/3 = 100% = 10.000. */
-      expect(figures.orderRatios.delivery).toEqual({ numerator: 3, denominator: 3, ratioPercentCenti: 10_000 });
+      expect(figures.orderRatios.delivery).toEqual({
+        numerator: 3,
+        denominator: 3,
+        ratioPercentCenti: 10_000,
+      });
       expect(figures.orderRatios.onTime).toEqual({ numerator: 3, denominator: 3, ratioPercentCenti: 10_000 });
       expect(figures.standingOrders).toEqual({ scheduled: 0, overdue: 0, deliveredUnpaid: 0, completed: 7 });
     });
@@ -245,7 +254,11 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
         changePercentCenti: -1429,
       });
       /* مبيعات: (20.000 − 21.000) ÷ 21.000 = −4.7619% → −476 (نصف أعلى: −476.19). */
-      expect(figures.periodComparison?.sales).toEqual({ currentFils: 20_000, previousFils: 21_000, changePercentCenti: -476 });
+      expect(figures.periodComparison?.sales).toEqual({
+        currentFils: 20_000,
+        previousFils: 21_000,
+        changePercentCenti: -476,
+      });
       /* 10 أيام: 2.000 ÷ 10 = 200. طلبان (3، 8) مجموع 20.000 ← 10.000. */
       expect(figures.dailyFigures).toEqual({
         expense: { totalFils: 2_000, days: 10, perDayFils: 200 },
@@ -270,7 +283,11 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
         ],
         expenses: [{ day: "2028-02-29", fils: 7_000, category: "gas" }],
       });
-      expect(rangeOf("2028-02-29", "2028-02-29")).toEqual({ kind: "range", from: "2028-02-29", to: "2028-02-29" });
+      expect(rangeOf("2028-02-29", "2028-02-29")).toEqual({
+        kind: "range",
+        from: "2028-02-29",
+        to: "2028-02-29",
+      });
       expect(rangeOf("2027-02-29", "2027-02-29")).toBeNull();
       expect(rangeOf("2028-02-30", "2028-02-30")).toBeNull();
       expect(rangeOf("2028-02-02", "2028-02-01")).toBeNull();
@@ -281,8 +298,16 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
       expect(figures.expenses.fils).toBe(7_000);
       expect(figures.netProfit.fils).toBe(33_000);
       expect(figures.dailyFigures.expense).toEqual({ totalFils: 7_000, days: 1, perDayFils: 7_000 });
-      expect(previousRangeOf(range, LEAP_TODAY)).toEqual({ kind: "range", from: "2028-02-28", to: "2028-02-28" });
-      expect(figures.periodComparison?.netProfit).toEqual({ currentFils: 33_000, previousFils: 30_000, changePercentCenti: 1000 });
+      expect(previousRangeOf(range, LEAP_TODAY)).toEqual({
+        kind: "range",
+        from: "2028-02-28",
+        to: "2028-02-28",
+      });
+      expect(figures.periodComparison?.netProfit).toEqual({
+        currentFils: 33_000,
+        previousFils: 30_000,
+        changePercentCenti: 1000,
+      });
       expect(daysInclusive("2028-02-28", "2028-03-01")).toBe(3);
     });
   });
@@ -297,7 +322,11 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
       const figures = await computeManageFiguresInRange(sql, projectId, TODAY, lastDay);
       expect(figures.sales.fils).toBe(6_000);
       expect(figures.netProfit.fils).toBe(6_000);
-      expect(figures.periodComparison?.netProfit).toEqual({ currentFils: 6_000, previousFils: 0, changePercentCenti: null });
+      expect(figures.periodComparison?.netProfit).toEqual({
+        currentFils: 6_000,
+        previousFils: 0,
+        changePercentCenti: null,
+      });
       expect(figures.dailyFigures.expense.days).toBe(1);
       /* فترة 1–31/1 لم تنتهِ بعد (اليوم 31/1: to == today): السابقة بالأيام
        * نفسها التي مضت (31) = 1–31/12 كاملة: مبيعات 41.000 − 3.000 = 38.000.
@@ -305,11 +334,19 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
        * وهي هنا فترة «الشهر» بنوعها — النتيجتان متطابقتان. */
       const thisMonthRange = rangeOf("2027-01-01", "2027-01-31");
       if (thisMonthRange === null) throw new Error("rangeOf failed");
-      expect(previousRangeOf(thisMonthRange, "2027-01-31")).toEqual({ kind: "range", from: "2026-12-01", to: "2026-12-31" });
+      expect(previousRangeOf(thisMonthRange, "2027-01-31")).toEqual({
+        kind: "range",
+        from: "2026-12-01",
+        to: "2026-12-31",
+      });
       const byRange = await computeManageFiguresInRange(sql, projectId, "2027-01-31", thisMonthRange);
       expect(byRange.sales.fils).toBe(25_000);
       expect(byRange.netProfit.fils).toBe(22_000);
-      expect(byRange.periodComparison?.netProfit).toEqual({ currentFils: 22_000, previousFils: 38_000, changePercentCenti: -4211 });
+      expect(byRange.periodComparison?.netProfit).toEqual({
+        currentFils: 22_000,
+        previousFils: 38_000,
+        changePercentCenti: -4211,
+      });
       const byKind = await computeManageFigures(sql, projectId, "2027-01-31", "month");
       /* كل شيء متطابق إلا وصف الفترة (النوع والعنوان). */
       expect({ ...byRange, period: null }).toEqual({ ...byKind, period: null });
@@ -327,8 +364,14 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
       /* بيع 28/12 وبيع 31/12 — كل منهما مجموعة «بيع اليوم نفسه» (طلب +
        * تسليم بتحصيل) في اليوم نفسه. */
       expect(log.rows.length).toBe(2);
-      expect(log.rows.every(row => row.compound && row.effectiveOn >= "2026-12-28" && row.effectiveOn <= "2026-12-31")).toBe(true);
-      expect(log.rows.map(row => row.amountFils).sort((x, y) => Number(x) - Number(y))).toEqual([6_000, 15_000]);
+      expect(
+        log.rows.every(
+          row => row.compound && row.effectiveOn >= "2026-12-28" && row.effectiveOn <= "2026-12-31",
+        ),
+      ).toBe(true);
+      expect(log.rows.map(row => row.amountFils).sort((x, y) => Number(x) - Number(y))).toEqual([
+        6_000, 15_000,
+      ]);
       /* مصروف 10/12 وحده في 10–11/12. */
       const two = await readActivityLog(sql, projectId, TODAY, { from: "2026-12-10", to: "2026-12-11" });
       expect(two.rows.map(row => row.kind)).toEqual(["OP-EXPENSE"]);

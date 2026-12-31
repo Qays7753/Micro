@@ -73,15 +73,27 @@ export function groupingAllowed(measure: AskMeasure, groupBy: AskGroupBy): boole
   const time = groupBy === "day" || groupBy === "weekday" || groupBy === "week" || groupBy === "month";
   if (time) return kind === "money" || kind === "order" || measure === "due_payments";
   if (groupBy === "person") {
-    return kind === "money" || ["receivables", "payables", "refunds_due", "open_prepayments"].includes(measure);
+    return (
+      kind === "money" || ["receivables", "payables", "refunds_due", "open_prepayments"].includes(measure)
+    );
   }
-  if (groupBy === "category") return measure === "expenses" || measure === "cash_out" || measure === "paid_personally";
+  if (groupBy === "category")
+    return measure === "expenses" || measure === "cash_out" || measure === "paid_personally";
   if (groupBy === "box") return measure === "balance" || measure === "cash_in" || measure === "cash_out";
   if (groupBy === "operation") return kind === "money";
   if (groupBy === "product") {
-    return ["sales", "net_sales", "net_profit", "returns", "units_sold", "product_sales", "product_profit"].includes(measure);
+    return [
+      "sales",
+      "net_sales",
+      "net_profit",
+      "returns",
+      "units_sold",
+      "product_sales",
+      "product_profit",
+    ].includes(measure);
   }
-  if (groupBy === "order") return measure === "orders_count" || measure === "orders_value" || measure === "open_prepayments";
+  if (groupBy === "order")
+    return measure === "orders_count" || measure === "orders_value" || measure === "open_prepayments";
   if (groupBy === "schedule") return kind === "schedule";
   return false;
 }
@@ -91,7 +103,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function validatePeriod(period: unknown, index: number, field: string): void {
-  if (!isRecord(period) || !PERIOD_KINDS.includes(period.kind as AskPeriod["kind"])) badRequest(index, "invalid_period", { field });
+  if (!isRecord(period) || !PERIOD_KINDS.includes(period.kind as AskPeriod["kind"]))
+    badRequest(index, "invalid_period", { field });
   if (typeof period.to !== "string") badRequest(index, "invalid_period", { field });
   if (period.from !== null && typeof period.from !== "string") badRequest(index, "invalid_period", { field });
 }
@@ -114,41 +127,75 @@ export function validateMeasureRequest(request: AskMeasureRequest, index: number
   const filter: AskFilter = request.filter ?? {};
   if (request.groupBy !== undefined) {
     if (!GROUP_BYS.includes(request.groupBy)) badRequest(index, "unknown_group_by");
-    if (!groupingAllowed(measure, request.groupBy)) badRequest(index, "group_by_not_for_measure", { measure, groupBy: request.groupBy });
+    if (!groupingAllowed(measure, request.groupBy))
+      badRequest(index, "group_by_not_for_measure", { measure, groupBy: request.groupBy });
   }
   if (request.sort !== undefined && !SORTS.includes(request.sort)) badRequest(index, "unknown_sort");
   if (request.average !== undefined && request.average !== "day") badRequest(index, "unknown_average");
-  if (request.limit !== undefined && (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100)) {
+  if (
+    request.limit !== undefined &&
+    (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100)
+  ) {
     badRequest(index, "limit_out_of_range");
   }
   if (request.limit !== undefined && request.groupBy === undefined && !LIST_MEASURES.has(measure)) {
     badRequest(index, "limit_needs_grouping");
   }
   if (request.period !== undefined) validatePeriod(request.period, index, "period");
-  if (request.compare !== undefined && request.compare !== "previous" && request.compare !== "same_last_year") {
+  if (
+    request.compare !== undefined &&
+    request.compare !== "previous" &&
+    request.compare !== "same_last_year"
+  ) {
     validatePeriod(request.compare, index, "compare");
   }
   if (kind === "position" && request.period !== undefined) badRequest(index, "position_has_no_period");
-  if (request.compare !== undefined && (kind === "position" || measure === "fixed_monthly_payments")) badRequest(index, "compare_needs_period");
-  if (request.average !== undefined && (kind === "position" || measure === "on_time_delivery" || measure === "fixed_monthly_payments")) {
+  if (request.compare !== undefined && (kind === "position" || measure === "fixed_monthly_payments"))
+    badRequest(index, "compare_needs_period");
+  if (
+    request.average !== undefined &&
+    (kind === "position" || measure === "on_time_delivery" || measure === "fixed_monthly_payments")
+  ) {
     badRequest(index, "average_not_for_measure", { measure });
   }
-  if (filter.overdueOnly !== undefined && measure !== "receivables") badRequest(index, "overdue_only_for_receivables");
-  if ((filter.orderStatus !== undefined || filter.orderNumber !== undefined) && kind !== "order") badRequest(index, "order_filters_only_for_orders");
-  if (filter.orderStatus !== undefined && !ORDER_STATUSES.includes(filter.orderStatus)) badRequest(index, "unknown_order_status");
-  if (filter.componentName !== undefined && measure !== "component_costs") badRequest(index, "component_only_for_component_costs");
-  if (filter.category !== undefined && !["expenses", "cash_out", "paid_personally"].includes(measure)) badRequest(index, "category_not_for_measure");
-  if (filter.box !== undefined && !["balance", "cash_in", "cash_out"].includes(measure)) badRequest(index, "box_not_for_measure");
-  if (filter.box !== undefined && filter.box !== "cash" && filter.box !== "account") badRequest(index, "unknown_box");
-  if (filter.productId !== undefined && kind !== "product" && kind !== "order") badRequest(index, "product_not_for_measure");
-  if (filter.personName !== undefined && NO_PERSON_MEASURES.has(measure)) badRequest(index, "person_not_for_measure");
+  if (filter.overdueOnly !== undefined && measure !== "receivables")
+    badRequest(index, "overdue_only_for_receivables");
+  if ((filter.orderStatus !== undefined || filter.orderNumber !== undefined) && kind !== "order")
+    badRequest(index, "order_filters_only_for_orders");
+  if (filter.orderStatus !== undefined && !ORDER_STATUSES.includes(filter.orderStatus))
+    badRequest(index, "unknown_order_status");
+  if (filter.componentName !== undefined && measure !== "component_costs")
+    badRequest(index, "component_only_for_component_costs");
+  if (filter.category !== undefined && !["expenses", "cash_out", "paid_personally"].includes(measure))
+    badRequest(index, "category_not_for_measure");
+  if (filter.box !== undefined && filter.box !== "cash" && filter.box !== "account")
+    badRequest(index, "unknown_box");
+  if (filter.box !== undefined && !["balance", "cash_in", "cash_out"].includes(measure))
+    badRequest(index, "box_not_for_measure");
+  if (filter.productId !== undefined && kind !== "product" && kind !== "order")
+    badRequest(index, "product_not_for_measure");
+  if (filter.personName !== undefined && NO_PERSON_MEASURES.has(measure))
+    badRequest(index, "person_not_for_measure");
 }
 
 /** تحقق طلب واحد من العقد (مقياس أو تقرير) والحقول المجهولة مرفوضة. */
 export function validateRequest(request: unknown, index: number): AskFigureRequest {
   if (!isRecord(request)) badRequest(index, "request_not_object");
-  const allowed = new Set(["type", "measure", "report", "period", "filter", "groupBy", "compare", "average", "sort", "limit", "params"]);
-  for (const key of Object.keys(request)) if (!allowed.has(key)) badRequest(index, "unknown_field", { field: key });
+  const allowed = new Set([
+    "type",
+    "measure",
+    "report",
+    "period",
+    "filter",
+    "groupBy",
+    "compare",
+    "average",
+    "sort",
+    "limit",
+    "params",
+  ]);
+  for (const key of Object.keys(request))
+    if (!allowed.has(key)) badRequest(index, "unknown_field", { field: key });
   if (request.type === "report") {
     if (typeof request.report !== "string") badRequest(index, "report_name_missing");
     if (request.params !== undefined && !isRecord(request.params)) badRequest(index, "params_not_object");
@@ -157,7 +204,8 @@ export function validateRequest(request: unknown, index: number): AskFigureReque
     return report;
   }
   if (request.type !== "measure") badRequest(index, "unknown_type");
-  if (typeof request.measure !== "string" || !(request.measure in MEASURE_KIND)) badRequest(index, "unknown_measure");
+  if (typeof request.measure !== "string" || !(request.measure in MEASURE_KIND))
+    badRequest(index, "unknown_measure");
   if (request.filter !== undefined) {
     if (!isRecord(request.filter)) badRequest(index, "filter_not_object");
     for (const [key, value] of Object.entries(request.filter)) {

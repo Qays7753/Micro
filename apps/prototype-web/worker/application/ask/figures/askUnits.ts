@@ -8,9 +8,17 @@
  * الموجودة في المستودع)؛ اسمان مختلفان مفتاحان مختلفان فلا يُدمجان،
  * ويُعرض آخر شكل مكتوب (أحدث وقت تسجيل). نقي: لا قاعدة ولا ساعة.
  */
-import type { AskBox, AskFilter, AskGap, AskOperationRef, AskRow, AskUnit, AskValue } from "../../../../../../src/domain/ask/index.js";
+import type {
+  AskBox,
+  AskFilter,
+  AskGap,
+  AskOperationRef,
+  AskRow,
+  AskUnit,
+  AskValue,
+} from "../../../../../../src/domain/ask/index.js";
 import { localDateDayNumber } from "../../../../../../src/domain/shared/index.js";
-import { normalizeArabicText } from "../../domain/marketText.js";
+import { normalizeArabicText } from "../../../domain/marketText.js";
 import type { AskData, AskOperationRow } from "./askData.js";
 import type { LineRow, SaleRow } from "../../manage/readModel.js";
 
@@ -114,11 +122,9 @@ export function titleOfOperation(d: AskData, op: AskOperationRow | undefined): s
   return personOfOperation(d, op);
 }
 
-/** وقت التسجيل كرقم للترتيب (0 لتاريخ غير مفهوم). */
+/** وقت التسجيل كرقم للترتيب (0 قبل أي عملية). */
 export function writtenAtOf(op: AskOperationRow | undefined): number {
-  if (op === undefined) return 0;
-  const ms = Date.parse(String(op.created_at));
-  return Number.isNaN(ms) ? 0 : ms;
+  return op === undefined ? 0 : Number(op.created_ms);
 }
 
 /** مجموع الوحدات بالوحدة المطلوبة. */
@@ -146,25 +152,32 @@ export interface Group {
 /** تجميع الوحدات بمفتاح: الوحدة بلا مفتاح (اسم مجهول) تُعدّ ولا تُعرض. */
 export function groupUnits(
   units: readonly Unit[],
-  keyOf: (u: Unit) => string | null,
-  labelOf: (u: Unit) => string | null,
+  keyOf: (u: Unit, index: number) => string | null,
+  labelOf: (u: Unit, index: number) => string | null,
 ): { groups: Group[]; unkeyed: number } {
   const byKey = new Map<string, Group>();
   let unkeyed = 0;
-  for (const u of units) {
-    const key = keyOf(u);
+  for (const [index, u] of units.entries()) {
+    const key = keyOf(u, index);
     if (key === null) {
       unkeyed += 1;
       continue;
     }
     const g = byKey.get(key);
     if (g === undefined) {
-      byKey.set(key, { key, label: labelOf(u), box: u.box, units: [u], on: u.on, writtenAt: u.writtenAt });
+      byKey.set(key, {
+        key,
+        label: labelOf(u, index),
+        box: u.box,
+        units: [u],
+        on: u.on,
+        writtenAt: u.writtenAt,
+      });
       continue;
     }
     g.units.push(u);
     /* آخر شكل مكتوب: أحدث وقت تسجيل، وعند التعادل آخر وحدة في ترتيب القراءة. */
-    const label = labelOf(u);
+    const label = labelOf(u, index);
     if (label !== null && (g.label === null || u.writtenAt >= g.writtenAt)) {
       g.label = label;
       g.writtenAt = u.writtenAt;
@@ -176,7 +189,10 @@ export function groupUnits(
 
 /** سرد العمليات: الوحدات ذات معرف عملية مجمّعة بالعملية (مجموعها بالإشارة
  * يساوي مساهمتها)، الأحدث أولاً حتى 50 مع العدد الكامل. */
-export function operationsOf(units: readonly Unit[], d: AskData): {
+export function operationsOf(
+  units: readonly Unit[],
+  d: AskData,
+): {
   operations: AskOperationRef[];
   operationsTotal: number;
 } {
@@ -184,7 +200,8 @@ export function operationsOf(units: readonly Unit[], d: AskData): {
   for (const u of units) {
     if (u.operationId === null) continue;
     const g = byOp.get(u.operationId);
-    if (g === undefined) byOp.set(u.operationId, { fils: u.fils, on: u.on ?? "", opId: u.operationId, first: u.writtenAt });
+    if (g === undefined)
+      byOp.set(u.operationId, { fils: u.fils, on: u.on ?? "", opId: u.operationId, first: u.writtenAt });
     else {
       g.fils += u.fils;
       if (u.on !== null && u.on > g.on) g.on = u.on;
@@ -227,7 +244,12 @@ export function rowOf(
 }
 
 export function groupRow(g: Group, by: SumBy, open?: AskRow["open"]): AskRow {
-  return rowOf(g.key, g.label, sumUnits(g.units, by), by, { on: g.on, count: g.units.length, box: g.box, open });
+  return rowOf(g.key, g.label, sumUnits(g.units, by), by, {
+    on: g.on,
+    count: g.units.length,
+    box: g.box,
+    open,
+  });
 }
 
 export function valueOf(u: AskUnit, amount: number | null): AskValue | null {

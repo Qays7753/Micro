@@ -5,11 +5,17 @@
  * والترتيب (الزمني بتسلسل الوقت وباقيه الأكبر أولاً، ثم sort إن طُلب)،
  * والمتوسط اليومي لكل دلو زمني بعدد أيامه داخل النافذة المقروءة.
  */
-import type { AskGroupBy, AskMeasure, AskRow, AskSort, AskValue } from "../../../../../../src/domain/ask/index.js";
+import type {
+  AskGroupBy,
+  AskMeasure,
+  AskRow,
+  AskSort,
+  AskValue,
+} from "../../../../../../src/domain/ask/index.js";
 import type { PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
 import { divFils } from "../../../../../../src/domain/manage/money/index.js";
+import { daysInclusive } from "../../../../../../src/domain/manage/figures/index.js";
 import {
-  daysInclusive,
   localDateDayNumber,
   localDateMonthEnd,
   localDatePlusDays,
@@ -36,7 +42,9 @@ export function keyOf(call: AskCall, groupBy: AskGroupBy, u: Unit): Keyed {
     case "weekday":
       return u.on === null ? noDate : { key: WEEKDAY_KEYS[localDateWeekdayIndex(u.on) ?? 0], label: null };
     case "week":
-      return u.on === null ? noDate : { key: localDatePlusDays(u.on, -(localDateWeekdayIndex(u.on) ?? 0)), label: null };
+      return u.on === null
+        ? noDate
+        : { key: localDatePlusDays(u.on, -(localDateWeekdayIndex(u.on) ?? 0)), label: null };
     case "month":
       return u.on === null ? noDate : { key: u.on.slice(0, 7), label: null };
     case "category": {
@@ -45,6 +53,8 @@ export function keyOf(call: AskCall, groupBy: AskGroupBy, u: Unit): Keyed {
       return { key: u.category ?? (op === undefined ? "none" : `op:${op.kind}`), label: null };
     }
     case "person":
+      /* الدفعات المقدمة دين بلا شخص: سطر وحده بمفتاحه. */
+      if (u.lineId === "prepayments") return { key: "prepayments", label: null };
       return { key: nameKey(u.person), label: u.person };
     case "product":
       return { key: u.productId, label: u.title };
@@ -87,7 +97,11 @@ function timeFirst(a: AskRow, b: AskRow): number {
 
 /** ترتيب الصفوف: sort إن طُلب؛ وإلا الزمني تسلسلاً والباقي الأكبر أولاً؛
  * * وقياس التعادل بالمفتاح (حتمي). */
-export function sortRows(rows: AskRow[], sort: AskSort | undefined, groupBy: AskGroupBy | undefined): AskRow[] {
+export function sortRows(
+  rows: AskRow[],
+  sort: AskSort | undefined,
+  groupBy: AskGroupBy | undefined,
+): AskRow[] {
   const byKey = (a: AskRow, b: AskRow) => a.key.localeCompare(b.key);
   const byValue = (a: AskRow, b: AskRow) => a.value.amount - b.value.amount || byKey(a, b);
   const byOn = (a: AskRow, b: AskRow) => (a.on ?? "").localeCompare(b.on ?? "") || byKey(a, b);
@@ -134,12 +148,16 @@ export function averageByDay(
     }
     return Math.max(count, 1);
   };
-  const scaled = (row: AskRow, days: number): AskRow => ({ ...row, value: { unit, amount: divFils(row.value.amount, days) } });
+  const scaled = (row: AskRow, days: number): AskRow => ({
+    ...row,
+    value: { unit, amount: divFils(row.value.amount, days) },
+  });
   if (groupBy === undefined || !TIME_GROUPS.has(groupBy)) return rows.map(row => scaled(row, windowDays));
   return rows.map(row => {
     if (groupBy === "day") return scaled(row, 1);
     if (groupBy === "weekday") return scaled(row, weekdayCount(row.key));
-    if (groupBy === "week") return scaled(row, clippedDays(row.key, localDatePlusDays(row.key, 6) ?? row.key));
+    if (groupBy === "week")
+      return scaled(row, clippedDays(row.key, localDatePlusDays(row.key, 6) ?? row.key));
     const bounds = monthBounds(row.key);
     return bounds === null ? scaled(row, windowDays) : scaled(row, clippedDays(bounds[0], bounds[1]));
   });
@@ -157,7 +175,9 @@ export function listRow(measure: AskMeasure, u: Unit, by: SumBy): AskRow {
           ? ({ kind: "person", id: u.lineId } as const)
           : undefined;
   return rowOf(
-    measure === "balance" ? (u.box ?? "cash") : u.scheduleId ?? u.lineId ?? u.saleId ?? u.productId ?? "row",
+    measure === "balance"
+      ? (u.box ?? "cash")
+      : (u.scheduleId ?? u.lineId ?? u.saleId ?? u.productId ?? u.title ?? "row"),
     u.title,
     amount,
     by,

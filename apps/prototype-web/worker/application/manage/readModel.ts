@@ -396,7 +396,10 @@ export function percentCentiOf(numerator: number, denominator: number): number |
  * مكان واحد — الحساب الأساسي وقراءة أرقام «اسأل مايكرو» يستعملانها معاً
  * (لا صيغة ثانية للمبيعات ولا للقيود التي تُحسب حركة مال). */
 export function isSalesRev(p: Pick<PostingRow, "account" | "rev_kind">): boolean {
-  return p.account === "REV" && (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment");
+  return (
+    p.account === "REV" &&
+    (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment")
+  );
 }
 export function isReturnRev(p: Pick<PostingRow, "account" | "rev_kind">): boolean {
   return p.account === "REV" && (p.rev_kind === "return" || p.rev_kind === "write_off");
@@ -1023,7 +1026,8 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
     lineFigures.reduce((sum, l) => sum + l.outstanding * (l.line.direction === "to_me" ? 1 : -1), 0) -
     Math.max(sumAccount(s, "PRE"), 0);
   const netProfitSinceStart =
-    sumWhere(s, "REV", isSalesRev, sinceStart) + sumWhere(s, "REV", isReturnRev, sinceStart) -
+    sumWhere(s, "REV", isSalesRev, sinceStart) +
+    sumWhere(s, "REV", isReturnRev, sinceStart) -
     sumAccount(s, "EXP", sinceStart);
   /* المصادر (§8): الافتتاح وحده مجهول مع صندوق مجهول (§8.2 — P-33 يعرض
    * «غير معروف حتى المطابقة» على الرصيد الافتتاحي وصافي القيمة فقط، وباقي
@@ -1082,7 +1086,11 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
 
   // The profit bars (§8) with the incomplete marking (§8).
   /* فترة بتاريخين: أعمدة الشهر الذي ينتهي فيه (ما تعرضه شاشة ذلك الشهر). */
-  const bars = (range.kind === "range" ? profitBarsOf("month", range.to, s.firstDate) : profitBarsOf(range.kind, today, s.firstDate)).map(bar => {
+  const bars = (
+    range.kind === "range"
+      ? profitBarsOf("month", range.to, s.firstDate)
+      : profitBarsOf(range.kind, today, s.firstDate)
+  ).map(bar => {
     const barRange: PeriodRange = { kind: range.kind, from: bar.from, to: bar.to };
     const barSales = sumWhere(s, "REV", isSalesRev, barRange);
     const barReturns = -sumWhere(s, "REV", isReturnRev, barRange);

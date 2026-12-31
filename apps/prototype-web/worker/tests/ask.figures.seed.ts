@@ -52,7 +52,10 @@ import { planPriceCorrection } from "../../../../src/domain/manage/operations/pr
 import { planCancelSale } from "../../../../src/domain/manage/operations/cancelSale.js";
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import { planCorrect } from "../../../../src/domain/manage/operations/correct.js";
-import { planOwnerDeposit, planOwnerWithdrawal } from "../../../../src/domain/manage/operations/ownerMoney.js";
+import {
+  planOwnerDeposit,
+  planOwnerWithdrawal,
+} from "../../../../src/domain/manage/operations/ownerMoney.js";
 import { planTransfer } from "../../../../src/domain/manage/operations/transfer.js";
 import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
@@ -65,16 +68,19 @@ export const ASK_TODAY = "2027-01-15";
 /** يوم يصلح للتسجيل فيه كل تواريخ المشروع. */
 const SEED_TODAY = "2027-01-15";
 
-export const P = { chocolate: "ask-p-chocolate", vanilla: "ask-p-vanilla", nocost: "ask-p-nocost" } as const;
-
 export interface AskSeed {
   projectId: string;
   owner: string;
   saleIds: Record<string, string>;
+  /** معرّفات المنتجات الثلاثة (UUID عشوائية لكل بذر — المعرّف فريد عالمياً). */
+  products: { chocolate: string; vanilla: string; nocost: string };
 }
 
 /** مشابه لseedDiverse لكن بأرقام ثابتة قابلة للحساب يدوياً. */
-export async function seedAskProject(sql: postgres.Sql, options: { boxes?: SetupBoxSlot[] } = {}): Promise<AskSeed> {
+export async function seedAskProject(
+  sql: postgres.Sql,
+  options: { boxes?: SetupBoxSlot[] } = {},
+): Promise<AskSeed> {
   const projectId = crypto.randomUUID();
   const owner = `ask-owner-${crypto.randomUUID().slice(0, 8)}`;
   const boxes: SetupBoxSlot[] = options.boxes ?? [
@@ -86,6 +92,7 @@ export async function seedAskProject(sql: postgres.Sql, options: { boxes?: Setup
     resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
   const rid = () => crypto.randomUUID();
   const ctx = { projectId, createdByAccountId: owner };
+  const P = { chocolate: crypto.randomUUID(), vanilla: crypto.randomUUID(), nocost: crypto.randomUUID() };
 
   /* المنتجات — قبل أي بيع حتى تأخذ بنوده تكلفتها لقطة. */
   await saveProduct(sql, {
@@ -147,32 +154,65 @@ export async function seedAskProject(sql: postgres.Sql, options: { boxes?: Setup
     product: string;
     quantity: number;
     price: number;
-    collection?: { amount: number; box: "cash" | "account" };
+    collection?: { amountFils: number; box: "cash" | "account" };
     plannedOn?: string;
   }): Promise<string> {
-    const created = await applied<{ saleId: string }>(() =>
+    const created = await applied(() =>
       planSaleCreate({
         ...ctx,
         requestId: rid(),
         today: input.day,
-        lines: [{ description: "كيك", productId: input.product, quantityMilli: input.quantity * 1000, unitPriceFils: input.price }],
+        lines: [
+          {
+            description: "كيك",
+            productId: input.product,
+            quantityMilli: input.quantity * 1000,
+            unitPriceFils: input.price,
+          },
+        ],
         plannedDeliveryOn: input.plannedOn ?? input.day,
         finalPriceFils: input.price * input.quantity,
         customerName: input.customer,
       }),
     );
-    const saleId = created.saleId;
+    const saleId = String((created.data as { saleId: string }).saleId);
     if (input.plannedOn !== undefined) return saleId;
     await applied(() =>
-      planDeliver({ ...ctx, requestId: rid(), today: input.day, saleId, ...(input.collection ? { collection: input.collection } : {}) }),
+      planDeliver({
+        ...ctx,
+        requestId: rid(),
+        today: input.day,
+        saleId,
+        ...(input.collection ? { collection: input.collection } : {}),
+      }),
     );
     return saleId;
   }
 
-  const s1 = await deliverSale({ day: "2026-12-05", customer: "رنا", product: P.chocolate, quantity: 2, price: 2_500, collection: { amount: 5_000, box: "cash" } });
-  const s8 = await deliverSale({ day: "2026-12-15", customer: "سارة", product: P.vanilla, quantity: 2, price: 2_000 });
-  const s2 = await deliverSale({ day: "2026-12-20", customer: "سارة", product: P.vanilla, quantity: 3, price: 2_000, collection: { amount: 6_000, box: "account" } });
-  const s10 = await applied<{ saleId: string }>(() =>
+  const s1 = await deliverSale({
+    day: "2026-12-05",
+    customer: "رنا",
+    product: P.chocolate,
+    quantity: 2,
+    price: 2_500,
+    collection: { amountFils: 5_000, box: "cash" },
+  });
+  const s8 = await deliverSale({
+    day: "2026-12-15",
+    customer: "سارة",
+    product: P.vanilla,
+    quantity: 2,
+    price: 2_000,
+  });
+  const s2 = await deliverSale({
+    day: "2026-12-20",
+    customer: "سارة",
+    product: P.vanilla,
+    quantity: 3,
+    price: 2_000,
+    collection: { amountFils: 6_000, box: "account" },
+  });
+  const s10Data = await applied(() =>
     planSaleCreate({
       ...ctx,
       requestId: rid(),
@@ -183,12 +223,46 @@ export async function seedAskProject(sql: postgres.Sql, options: { boxes?: Setup
       customerName: "عمر",
     }),
   );
-  await applied(() => planCancelSale({ ...ctx, requestId: rid(), today: "2026-12-21", saleId: s10.saleId }));
-  const s3 = await deliverSale({ day: "2026-12-28", customer: "رنا", product: P.chocolate, quantity: 1, price: 2_500 });
-  const s4 = await deliverSale({ day: "2027-01-03", customer: "ليان", product: P.nocost, quantity: 2, price: 1_500, collection: { amount: 3_000, box: "cash" } });
-  const s9 = await deliverSale({ day: "2027-01-06", customer: "رنا", product: P.vanilla, quantity: 1, price: 2_000, collection: { amount: 2_000, box: "cash" } });
-  const s5 = await deliverSale({ day: "2027-01-08", customer: "رنا", product: P.vanilla, quantity: 4, price: 2_000, collection: { amount: 5_000, box: "cash" } });
-  const s7 = await applied<{ saleId: string }>(() =>
+  await applied(() =>
+    planCancelSale({
+      ...ctx,
+      requestId: rid(),
+      today: "2026-12-21",
+      saleId: String((s10Data.data as { saleId: string }).saleId),
+    }),
+  );
+  const s3 = await deliverSale({
+    day: "2026-12-28",
+    customer: "رنا",
+    product: P.chocolate,
+    quantity: 1,
+    price: 2_500,
+  });
+  const s4 = await deliverSale({
+    day: "2027-01-03",
+    customer: "ليان",
+    product: P.nocost,
+    quantity: 2,
+    price: 1_500,
+    collection: { amountFils: 3_000, box: "cash" },
+  });
+  const s9 = await deliverSale({
+    day: "2027-01-06",
+    customer: "رنا",
+    product: P.vanilla,
+    quantity: 1,
+    price: 2_000,
+    collection: { amountFils: 2_000, box: "cash" },
+  });
+  const s5 = await deliverSale({
+    day: "2027-01-08",
+    customer: "رنا",
+    product: P.vanilla,
+    quantity: 4,
+    price: 2_000,
+    collection: { amountFils: 5_000, box: "cash" },
+  });
+  const s7Data = await applied(() =>
     planSaleCreate({
       ...ctx,
       requestId: rid(),
@@ -199,46 +273,214 @@ export async function seedAskProject(sql: postgres.Sql, options: { boxes?: Setup
       customerName: "هلا",
     }),
   );
-  const s6 = await deliverSale({ day: "2027-01-15", customer: "سارة", product: P.chocolate, quantity: 1, price: 2_500, collection: { amount: 2_500, box: "cash" } });
+  const s6 = await deliverSale({
+    day: "2027-01-15",
+    customer: "سارة",
+    product: P.chocolate,
+    quantity: 1,
+    price: 2_500,
+    collection: { amountFils: 2_500, box: "cash" },
+  });
 
   /* تصحيحات ومرتجع وشطب. */
-  await applied(() => planPriceCorrection({ ...ctx, requestId: rid(), today: "2026-12-16", saleId: s8, newPriceFils: 3_500 }));
-  await applied(() => planReturn({ ...ctx, requestId: rid(), today: "2027-01-07", saleId: s9, amountFils: 500, refund: { mode: "later" } }));
+  await applied(() =>
+    planPriceCorrection({ ...ctx, requestId: rid(), today: "2026-12-16", saleId: s8, newPriceFils: 3_500 }),
+  );
+  await applied(() =>
+    planReturn({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-07",
+      saleId: s9,
+      amountFils: 500,
+      refund: { mode: "later" },
+    }),
+  );
   const lineOf = async (saleId: string, kind: string): Promise<string> => {
-    const rows = (await sql`SELECT id FROM balance_line WHERE project_id = ${projectId} AND sale_id = ${saleId} AND kind = ${kind} LIMIT 1`) as Array<{ id: string }>;
+    const rows =
+      (await sql`SELECT id FROM balance_line WHERE project_id = ${projectId} AND sale_id = ${saleId} AND kind = ${kind} LIMIT 1`) as Array<{
+        id: string;
+      }>;
     return String(rows[0]!.id);
   };
   const s3Line = await lineOf(s3, "sale_remainder");
-  await applied(() => planWriteOff({ ...ctx, requestId: rid(), today: "2027-01-10", balanceLineId: s3Line, amountFils: 500 }));
+  await applied(() =>
+    planWriteOff({ ...ctx, requestId: rid(), today: "2027-01-10", balanceLineId: s3Line, amountFils: 500 }),
+  );
 
   /* مصاريف. */
-  const rentId = (await applied<{ operationId: string }>(() =>
-    planExpense({ ...ctx, requestId: rid(), today: "2026-12-01", amountFils: 2_500, category: "rent", payment: { type: "full" }, source: "cash" }),
-  )).operationId;
-  await applied(() =>
-    planCorrect({ ...ctx, requestId: rid(), today: "2026-12-02", operationId: rentId, inputs: { amountFils: 2_000, category: "rent", payment: { type: "full" }, source: "cash" } } as CorrectInput),
+  const rentId = String(
+    (
+      await applied(() =>
+        planExpense({
+          ...ctx,
+          requestId: rid(),
+          today: "2026-12-01",
+          amountFils: 2_500,
+          category: "rent",
+          payment: { type: "full" },
+          source: "cash",
+        }),
+      )
+    ).operationId,
   );
-  await applied(() => planExpense({ ...ctx, requestId: rid(), today: "2026-12-10", amountFils: 3_000, category: "gas", payment: { type: "full" }, source: "cash" }));
-  const cancelledGasId = (await applied<{ operationId: string }>(() =>
-    planExpense({ ...ctx, requestId: rid(), today: "2026-12-10", amountFils: 10_000, category: "gas", payment: { type: "full" }, source: "cash" }),
-  )).operationId;
-  await applied(() => planCancelOperation({ ...ctx, requestId: rid(), today: "2026-12-11", operationId: cancelledGasId }));
-  await applied(() => planExpense({ ...ctx, requestId: rid(), today: "2026-12-22", amountFils: 800, category: "tools", payment: { type: "full" }, source: "personal" }));
   await applied(() =>
-    planExpense({ ...ctx, requestId: rid(), today: "2027-01-02", amountFils: 1_200, category: "wages", payment: { type: "partial", paidFils: 500 }, source: "cash", supplierName: "عامل" }),
+    planCorrect({
+      ...ctx,
+      requestId: rid(),
+      today: "2026-12-02",
+      operationId: rentId,
+      inputs: { amountFils: 2_000, category: "rent", payment: { type: "full" }, source: "cash" },
+    } as CorrectInput),
   );
-  await applied(() => planExpense({ ...ctx, requestId: rid(), today: "2027-01-05", amountFils: 2_000, category: "other", payment: { type: "full" }, source: "cash", supplierName: "كهرباء" }));
-  await applied(() => planExpense({ ...ctx, requestId: rid(), today: "2027-01-14", amountFils: 1_500, category: "materials_packaging", payment: { type: "credit" }, supplierName: "بكداش" }));
+  await applied(() =>
+    planExpense({
+      ...ctx,
+      requestId: rid(),
+      today: "2026-12-10",
+      amountFils: 3_000,
+      category: "gas",
+      payment: { type: "full" },
+      source: "cash",
+    }),
+  );
+  const cancelledGasId = String(
+    (
+      await applied(() =>
+        planExpense({
+          ...ctx,
+          requestId: rid(),
+          today: "2026-12-10",
+          amountFils: 10_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
+        }),
+      )
+    ).operationId,
+  );
+  await applied(() =>
+    planCancelOperation({ ...ctx, requestId: rid(), today: "2026-12-11", operationId: cancelledGasId }),
+  );
+  await applied(() =>
+    planExpense({
+      ...ctx,
+      requestId: rid(),
+      today: "2026-12-22",
+      amountFils: 800,
+      category: "tools",
+      payment: { type: "full" },
+      source: "personal",
+    }),
+  );
+  await applied(() =>
+    planExpense({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-02",
+      amountFils: 1_200,
+      category: "wages",
+      payment: { type: "partial", paidFils: 500 },
+      source: "cash",
+      supplierName: "عامل",
+    }),
+  );
+  await applied(() =>
+    planExpense({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-05",
+      amountFils: 2_000,
+      category: "other",
+      payment: { type: "full" },
+      source: "cash",
+      supplierName: "كهرباء",
+    }),
+  );
+  await applied(() =>
+    planExpense({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-14",
+      amountFils: 1_500,
+      category: "materials_packaging",
+      payment: { type: "credit" },
+      supplierName: "بكداش",
+    }),
+  );
 
   /* مال المالك، سداد، تحصيل. */
-  await applied(() => planOwnerDeposit({ ...ctx, requestId: rid(), today: "2027-01-01", amountFils: 3_000, source: { type: "personal" }, box: "cash" }));
-  await applied(() => planTransfer({ ...ctx, requestId: rid(), today: "2027-01-04", fromBox: "cash", toBox: "account", amountFils: 4_000 }));
-  await applied(() => planPay({ ...ctx, requestId: rid(), today: "2027-01-05", balanceLineId: bakeryLine, amountFils: 1_500, box: "cash" }));
-  await applied(() => planOwnerWithdrawal({ ...ctx, requestId: rid(), today: "2027-01-09", amountFils: 2_000, type: { type: "personal" }, box: "cash" }));
-  await applied(() => planPrepayment({ ...ctx, requestId: rid(), today: "2027-01-10", saleId: s7.saleId, amountFils: 1_000, box: "cash" }));
-  await applied(() => planCollect({ ...ctx, requestId: rid(), today: "2027-01-12", balanceLineId: s3Line, amountFils: 1_000, box: "cash" }));
+  await applied(() =>
+    planOwnerDeposit({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-01",
+      amountFils: 3_000,
+      source: { type: "personal" },
+      box: "cash",
+    }),
+  );
+  await applied(() =>
+    planTransfer({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-04",
+      fromBox: "cash",
+      toBox: "account",
+      amountFils: 4_000,
+    }),
+  );
+  await applied(() =>
+    planPay({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-05",
+      balanceLineId: bakeryLine,
+      amountFils: 1_500,
+      box: "cash",
+    }),
+  );
+  await applied(() =>
+    planOwnerWithdrawal({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-09",
+      amountFils: 2_000,
+      type: { type: "personal" },
+      box: "cash",
+    }),
+  );
+  await applied(() =>
+    planPrepayment({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-10",
+      saleId: String((s7Data.data as { saleId: string }).saleId),
+      amountFils: 1_000,
+      box: "cash",
+    }),
+  );
+  await applied(() =>
+    planCollect({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-12",
+      balanceLineId: s3Line,
+      amountFils: 1_000,
+      box: "cash",
+    }),
+  );
   const s8Line = await lineOf(s8, "sale_remainder");
-  await applied(() => planCollect({ ...ctx, requestId: rid(), today: "2027-01-13", balanceLineId: s8Line, amountFils: 3_500, box: "account" }));
+  await applied(() =>
+    planCollect({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-13",
+      balanceLineId: s8Line,
+      amountFils: 3_500,
+      box: "account",
+    }),
+  );
 
   /* مواعيد الدفع وتاريخ استحقاق دين المخبز (لا مخطط له: تحديث عمود). */
   await createPaymentSchedule(sql, {
@@ -264,6 +506,18 @@ export async function seedAskProject(sql: postgres.Sql, options: { boxes?: Setup
   return {
     projectId,
     owner,
-    saleIds: { s1, s2, s3, s4, s5, s6, s7: s7.saleId, s8, s9, s10: s10.saleId },
+    saleIds: {
+      s1,
+      s2,
+      s3,
+      s4,
+      s5,
+      s6,
+      s8,
+      s9,
+      s7: String((s7Data.data as { saleId: string }).saleId),
+      s10: String((s10Data.data as { saleId: string }).saleId),
+    },
+    products: P,
   };
 }

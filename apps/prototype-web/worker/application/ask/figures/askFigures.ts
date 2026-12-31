@@ -45,11 +45,17 @@ function applyPersonFilter(outcome: Outcome, filter: AskFilter): Outcome {
   const by = sumByOf(outcome.unit);
   const units = outcome.units.filter(u => personMatches(filter, u.person));
   let amount: number | null = outcome.amount === null ? null : 0;
-  for (const u of units) amount = (amount ?? 0) + (by === "count" ? u.count : by === "milli" ? u.milli : u.fils);
+  for (const u of units)
+    amount = (amount ?? 0) + (by === "count" ? u.count : by === "milli" ? u.milli : u.fils);
   return { ...outcome, units, amount, itemsCount: units.length };
 }
 
-function echoPeriod(requestPeriod: AskPeriod | undefined, range: PeriodRange | null, kind: string, today: string): AskPeriod | null {
+function echoPeriod(
+  requestPeriod: AskPeriod | undefined,
+  range: PeriodRange | null,
+  kind: string,
+  today: string,
+): AskPeriod | null {
   if (range === null) return kind === "position" ? null : askPeriodEcho(requestPeriod);
   if (requestPeriod !== undefined) return askPeriodEcho(requestPeriod);
   /* مقياس مال بلا فترة: الشهر الحالي معلناً. */
@@ -64,6 +70,7 @@ function emptyAnswer(
     status,
     ...(extra.missing === undefined ? {} : { missing: extra.missing }),
     period: extra.period,
+    compare: null,
     value: null,
     itemsCount: extra.itemsCount,
     rows: [],
@@ -89,13 +96,25 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
 
   /* مدخلات ناقصة أو هدف غير موجود: لا رقم. */
   if (outcome.status === "needs_input" || outcome.status === "not_found") {
-    return emptyAnswer(outcome.status, { missing: outcome.missing, period: periodEcho(null), itemsCount: 0, gaps });
+    return emptyAnswer(outcome.status, {
+      missing: outcome.missing,
+      period: periodEcho(null),
+      itemsCount: 0,
+      gaps,
+    });
   }
 
   /* فترة كلها قبل أول بيانات المشروع: لا رقم، ويُذكر أول يوم. */
   if (usedRange !== null && usedRange.kind !== "since_start" && usedRange.to < call.d.s.firstDate) {
-    if (!gaps.some(g => g.kind === "no_data_in_period")) gaps.push({ kind: "no_data_in_period", firstOn: call.d.s.firstDate });
+    if (!gaps.some(g => g.kind === "no_data_in_period"))
+      gaps.push({ kind: "no_data_in_period", firstOn: call.d.s.firstDate });
     return emptyAnswer("no_data", { period: periodEcho(usedRange), itemsCount: 0, gaps });
+  }
+  /* ثغرة المقياس تُذكر مرة (تكلفة المنتجات تأتي من المقياس إن ذكرها، وإلا
+   * من المشترك). */
+  if (outcome.gaps.some(g => g.kind === "products_without_cost")) {
+    const common = gaps.findIndex(g => g.kind === "products_without_cost");
+    if (common !== -1) gaps.splice(common, 1);
   }
   gaps.push(...outcome.gaps);
 
@@ -109,8 +128,12 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
     rows = productRows(call, usedRange, filter);
     rowsTotal = rows.length;
   } else if (groupBy !== undefined) {
-    const keyed = outcome.units.map(u => ({ u, k: keyOf(call, groupBy, u) }));
-    const grouped = groupUnits(keyed, x => x.k.key, x => x.k.label);
+    const keys = outcome.units.map(u => keyOf(call, groupBy, u));
+    const grouped = groupUnits(
+      outcome.units,
+      (_u, i) => keys[i]!.key,
+      (_u, i) => keys[i]!.label,
+    );
     unnamed = grouped.unkeyed;
     rowsTotal = grouped.groups.length;
     rows = grouped.groups.map(g => groupRow(g, by, openOf(groupBy, g.key)));
@@ -122,8 +145,12 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
   rows = sortRows(rows, request.sort, groupBy).slice(0, request.limit ?? (groupBy === undefined ? 50 : 5));
 
   const through = usedRange === null ? call.today : usedRange.to < call.today ? usedRange.to : call.today;
-  const elapsedFrom = usedRange === null ? call.today : usedRange.kind === "since_start" ? call.d.s.firstDate : usedRange.from;
-  const elapsedDays = Math.max((localDateDayNumber(through) ?? 0) - (localDateDayNumber(elapsedFrom) ?? 0) + 1, 1);
+  const elapsedFrom =
+    usedRange === null ? call.today : usedRange.kind === "since_start" ? call.d.s.firstDate : usedRange.from;
+  const elapsedDays = Math.max(
+    (localDateDayNumber(through) ?? 0) - (localDateDayNumber(elapsedFrom) ?? 0) + 1,
+    1,
+  );
 
   /* «أكثر يوم» (3-CALCULATIONS §4 «24»): يلزم 28 يوماً مسجلاً على الأقل. */
   if (groupBy === "weekday" && request.average === "day" && elapsedDays < 28) {
@@ -189,8 +216,6 @@ export async function answerAskRequests(
   const d = await loadAskData(sql, projectId, today);
   const call = newAskCall(d);
   return validated.map((request, index) =>
-    request.type === "measure"
-      ? answerMeasure(call, index, request)
-      : answerReport(call, index, request),
+    request.type === "measure" ? answerMeasure(call, index, request) : answerReport(call, index, request),
   );
 }

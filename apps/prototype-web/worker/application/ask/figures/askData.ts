@@ -24,7 +24,8 @@ export interface AskOperationRow {
   category: string | null;
   status: string;
   payload: unknown;
-  created_at: string | Date;
+  /** وقت التسجيل بالملّي ثانية منذ الحقبة (دقة مايكروثانية القاعدة). */
+  created_ms: string | number;
 }
 
 export interface AskComponentRow {
@@ -70,16 +71,12 @@ export function firstDateOf(d: AskData): string {
 }
 
 /** تحميل كل ما تحتاجه الأرقام — نداء واحد، استعلامات متتالية على اتصال واحد. */
-export async function loadAskData(
-  sql: postgres.Sql,
-  projectId: string,
-  today: string,
-): Promise<AskData> {
+export async function loadAskData(sql: postgres.Sql, projectId: string, today: string): Promise<AskData> {
   const s = await loadSnapshot(sql, projectId, today);
   const operations = (await sql`
     SELECT o.id::text AS id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.sale_id::text AS sale_id, o.balance_line_id::text AS balance_line_id, o.category, o.status,
-           o.payload, o.created_at::text AS created_at
+           o.payload, (EXTRACT(EPOCH FROM o.created_at) * 1000)::bigint AS created_ms
     FROM operation o WHERE o.project_id = ${projectId}
     ORDER BY o.created_at, o.id`) as unknown as AskOperationRow[];
   const opById = new Map(operations.map(o => [String(o.id), o]));
@@ -140,9 +137,10 @@ export async function loadAskData(
     performed_on: string;
     created_at: string;
   }>;
-  const project = (await sql`SELECT created_at::text AS created_at FROM project WHERE id = ${projectId}`) as Array<{
-    created_at: string;
-  }>;
+  const project =
+    (await sql`SELECT created_at::text AS created_at FROM project WHERE id = ${projectId}`) as Array<{
+      created_at: string;
+    }>;
   const projectCreatedAt = project[0] === undefined ? "" : String(project[0].created_at);
   return {
     projectId,

@@ -71,7 +71,8 @@ function postings(
   const out: PostingRow[] = [];
   for (const p of call.d.s.postings) {
     if (!pred(p) || !inRange(p.effective_on, range)) continue;
-    if (filter.box !== undefined && p.account === "BOX" && call.boxKindOf.get(p.ref_id ?? "") !== filter.box) continue;
+    if (filter.box !== undefined && p.account === "BOX" && call.boxKindOf.get(p.ref_id ?? "") !== filter.box)
+      continue;
     out.push(p);
   }
   return out;
@@ -107,7 +108,8 @@ export function expenseUnits(call: AskCall, range: PeriodRange | null, filter: A
 export function discountUnits(call: AskCall, range: PeriodRange | null): Unit[] {
   const byOp = new Map<string, PostingRow[]>();
   for (const p of call.d.s.postings) {
-    if (p.operation_kind !== "OP-PRICE-CORRECTION" || !isSalesRev(p) || !inRange(p.effective_on, range)) continue;
+    if (p.operation_kind !== "OP-PRICE-CORRECTION" || !isSalesRev(p) || !inRange(p.effective_on, range))
+      continue;
     const list = byOp.get(p.operation_id) ?? [];
     list.push(p);
     byOp.set(p.operation_id, list);
@@ -126,7 +128,12 @@ export function discountUnits(call: AskCall, range: PeriodRange | null): Unit[] 
 /** الدفعات المقدمة (OP-PREPAYMENT) والقبض عند التسليم (تحصيل OP-DELIVER)
  * والتحصيل (OP-COLLECT) ناقص ما رُدّ للزبون (مرتجع بمال OP-RETURN، وسداد
  * سطر ردّ لزبون) — قيود BOX الفعّالة غير المرآة بإشارتها. */
-const CUSTOMER_IN_KINDS: ReadonlySet<string> = new Set(["OP-PREPAYMENT", "OP-DELIVER", "OP-COLLECT", "OP-RETURN"]);
+const CUSTOMER_IN_KINDS: ReadonlySet<string> = new Set([
+  "OP-PREPAYMENT",
+  "OP-DELIVER",
+  "OP-COLLECT",
+  "OP-RETURN",
+]);
 function customerPaymentUnits(call: AskCall, range: PeriodRange | null): Unit[] {
   return unitsOf(
     call,
@@ -172,6 +179,19 @@ function isPersonalExpense(p: PostingRow): boolean {
   return p.account === "EXP" && p.is_active && p.entry_type !== "Q20";
 }
 
+/** حمولة العملية ككائن (تُخزَّن نصاً) — أو null. */
+function payloadOf(op: AskOperationRow | undefined): Record<string, unknown> | null {
+  const raw = op?.payload;
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "object") return raw as Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(String(raw));
+    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** المصروف المدفوع من المال الخاص — المدفوع منه: كاملاً (full) أو الجزء
  * المدفوع فقط (partial). من قيود EXP الفعّالة عبر عملية كل قيد. */
 function paidPersonallyUnits(call: AskCall, range: PeriodRange | null, filter: AskFilter): Unit[] {
@@ -180,7 +200,11 @@ function paidPersonallyUnits(call: AskCall, range: PeriodRange | null, filter: A
     if (!isPersonalExpense(p) || !inRange(p.effective_on, range)) continue;
     if (filter.category !== undefined && (p.category ?? "") !== filter.category) continue;
     const op = opOf(call.d, p.operation_id);
-    const payload = (op?.payload ?? null) as { source?: unknown; payment?: { type?: unknown; paidFils?: unknown }; amountFils?: unknown } | null;
+    const payload = payloadOf(op) as {
+      source?: unknown;
+      payment?: { type?: unknown; paidFils?: unknown };
+      amountFils?: unknown;
+    } | null;
     if (payload === null || payload.source !== "personal") continue;
     const paid =
       payload.payment?.type === "partial" ? Number(payload.payment.paidFils) : Number(payload.amountFils);
@@ -199,7 +223,8 @@ export function moneyMeasure(
   const sales = salesUnits(call, range, filter);
   const returns = returnUnits(call, range, filter);
   const expenses = expenseUnits(call, range, filter);
-  const live = (kinds: string[]) => (p: PostingRow) => isLiveBoxPosting(p) && kinds.includes(p.operation_kind);
+  const live = (kinds: string[]) => (p: PostingRow) =>
+    isLiveBoxPosting(p) && kinds.includes(p.operation_kind);
   let units: Unit[];
   switch (measure) {
     case "sales":
@@ -225,7 +250,7 @@ export function moneyMeasure(
       const isIn = measure === "cash_in";
       units = unitsOf(
         call,
-        postings(call, range, filter, p => isCashPosting(p) && (delta(p) > 0) === isIn),
+        postings(call, range, filter, p => isCashPosting(p) && delta(p) > 0 === isIn),
         isIn ? 1 : -1,
       );
       break;
@@ -239,24 +264,45 @@ export function moneyMeasure(
     case "prepayments_received":
       units = unitsOf(
         call,
-        postings(call, range, filter, p => p.account === "PRE" && p.is_active && p.entry_type !== "Q20" && delta(p) > 0),
+        postings(
+          call,
+          range,
+          filter,
+          p => p.account === "PRE" && p.is_active && p.entry_type !== "Q20" && delta(p) > 0,
+        ),
         1,
       );
       break;
     case "personal_withdrawals":
-      units = unitsOf(call, postings(call, range, filter, p => p.account === "OWN_OUT"), 1);
+      units = unitsOf(
+        call,
+        postings(call, range, filter, p => p.account === "OWN_OUT"),
+        1,
+      );
       break;
     case "owner_deposits":
-      units = unitsOf(call, postings(call, range, filter, p => p.account === "OWN_IN"), 1);
+      units = unitsOf(
+        call,
+        postings(call, range, filter, p => p.account === "OWN_IN"),
+        1,
+      );
       break;
     case "paid_personally":
       units = paidPersonallyUnits(call, range, filter);
       break;
     case "written_off":
-      units = unitsOf(call, postings(call, range, filter, p => p.account === "REV" && p.rev_kind === "write_off"), -1);
+      units = unitsOf(
+        call,
+        postings(call, range, filter, p => p.account === "REV" && p.rev_kind === "write_off"),
+        -1,
+      );
       break;
     case "unexplained_difference":
-      units = unitsOf(call, postings(call, range, filter, p => p.account === "UNEXP"), 1);
+      units = unitsOf(
+        call,
+        postings(call, range, filter, p => p.account === "UNEXP"),
+        1,
+      );
       break;
     case "customer_payments":
       units = customerPaymentUnits(call, range);
@@ -267,6 +313,11 @@ export function moneyMeasure(
     default:
       throw new Error(`moneyMeasure: مقياس مجهول «${measure}».`);
   }
-  return { unit: "fils", amount: units.reduce((sum, u) => sum + u.fils, 0), units, itemsCount: units.length, gaps: [] };
+  return {
+    unit: "fils",
+    amount: units.reduce((sum, u) => sum + u.fils, 0),
+    units,
+    itemsCount: units.length,
+    gaps: [],
+  };
 }
-

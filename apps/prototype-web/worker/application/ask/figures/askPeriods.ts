@@ -7,7 +7,11 @@
  * السابقة واحدة (previousRangeOf): منتهية ← بعدد أيامها قبلها، ولم تنتهِ ←
  * بالأيام الممضية. نقي، بلا ساعة ولا كائن Date.
  */
-import { isValidLocalDate, localDatePlusDays, localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
+import {
+  isValidLocalDate,
+  localDatePlusDays,
+  localDatePlusMonthsClamped,
+} from "../../../../../../src/domain/shared/index.js";
 import {
   daysInclusive,
   previousRangeOf,
@@ -31,7 +35,7 @@ export function askRangeOf(
   const kind = period.kind;
   const known = ["day", "week", "month", "year", "range", "last_days", "since_start"].includes(kind);
   if (!known) badRequest(index, "unknown_period_kind", { kind });
-  if (!isValidLocalDate(period.to)) badRequest(index, "invalid_period_to", { to: period.to });
+  if (!isValidLocalDate(period.to)) badRequest(index, "invalid_period", { to: period.to });
   if (kind === "since_start") {
     if (period.from !== null) badRequest(index, "since_start_takes_no_from");
     return { kind: "since_start", from: "0001-01-01", to: today };
