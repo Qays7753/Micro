@@ -25907,6 +25907,215 @@
         "trigger": "قسم «الإغلاق» في الأمر: manage.css يدخل WATCH عند 405 nbLOC بعد الدمج — صف جرد جديد في الأساس",
         "ocRef": "DOC-072"
       }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-01",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 163,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 173,
+        "band": "NORMAL"
+      },
+      "reason": "م2: تسجيل مسار /manage/saved-components في سجل التنقل القارئ الذي يبقي الشريط السفلي (U-005) — سطر واحد.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو navigation.ts من قيمة الأساس 163 إلى 173 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-02",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 773,
+        "band": "WATCH"
+      },
+      "reason": "م2/م3: أشكال قراءة قائمة المكونات المحفوظة وورقة التحرير وحفظها وأرشفتها فوق قراءة product-draft الموسعة (boundRows باسم المكوّن وتكلفة الواحد والعدد وتكلفة الصف بنصها الجاهز) — نمو مقصود من أوامرنا فوق نمو سابق موثق من أوامر أخرى؛ لا صعيد شريط.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو shapes.ts من قيمة الأساس 421 إلى 773 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-03",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 804,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "م2/م3/م4: كتابات حفظ المكوّن (بسؤال تحديث المنتجات عند تغيّر السعر) وأرشفته وإلغاؤها وكتابة صف المكوّن المربوط داخل المنتج — نمو مقصود من أوامرنا؛ صعيد شريط موثق من WATCH إلى SPLIT_CANDIDATE في diff الـPR نفسه بقرار البند م4 (معاملة تحديث المنتجات داخل حفظ المكوّن) — لا تقليل مسؤولية كاذب ولا تحرر أساس.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو writes.ts من قيمة الأساس 519 إلى 804 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-04",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 445,
+        "band": "WATCH"
+      },
+      "reason": "م2/م3/م4: نصوص الكتالوج الجديدة (14 مفتاحاً و3 رموز أخطاء) كما في §10.9 و§11 من المواصفة حرفياً — نمو نصوص مراجعها الأمر.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو ar.ts من قيمة الأساس 426 إلى 445 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-05",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "reason": "م2/م3/م4: المفاتيح الجديدة الـ17 في الكتالوج (14 مفتاحاً و3 رموز أخطاء) — نظير ar.ts.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو keys.ts من قيمة الأساس 406 إلى 426 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-06",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "reason": "م3: زر «اختر من مكوناتي» بجانب «أضف مكوّن» والصف المربوط بحقل «العدد» (كسور حتى 3 منازل وأرقام عربية-هندية) وتكلفة الصف من قراءة الخادم وزر «احفظه في مكوناتي» find-or-create؛ وم4: ورقة سؤال «هذا المكوّن مستعمل في {N} منتجات.» بخيارين حيّين — الملف كان NORMAL (366 على main) فدخل WATCH بهذا الأمر؛ صف الجرد أُضيف للأساس نفس-الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو ProductEditorPage.tsx من قيمة الأساس 0 إلى 614 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-07",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "م2: شاشة «مكوناتي» الجديدة كاملة (القائمة بكل سطرها وورقة الإضافة والتعديل والأرشفة بتأكيد وقسم المؤرشف المطوي والحالات الأربع بنمط P-22) — ملف إنتاج جديد؛ صف الجرد أُضيف للأساس نفس-الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو SavedComponentsPage.tsx من قيمة الأساس 0 إلى 433 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-08",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/api/projectLifecycle.ts",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 436,
+        "band": "WATCH"
+      },
+      "reason": "النقل والحذف: «امسح بيانات المشروع» وحذف الحساب يحذفان saved_component بترتيب لا يكسر المفاتيح (بعد صفوف المنتجات وقبل المشروع، وفي فحص فراغ الجداول) — نمو مقصود صغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو projectLifecycle.ts من قيمة الأساس 409 إلى 436 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-09",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/manage/exportDelete.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "النقل والحذف: عائلة saved_component في التصدير (نسخة المظروف 4) وروابط صفوف المنتج بالأعمدة الثلاثة وحذف الجدول بالترتيب الآمن للمفاتيح — الملف كان NORMAL (390 على main) فدخل WATCH بهذا الأمر؛ صف الجرد أُضيف للأساس نفس-الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو exportDelete.ts من قيمة الأساس 0 إلى 417 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-10",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
+      "from": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 515,
+        "band": "WATCH"
+      },
+      "reason": "النقل والحذف: استيراد النسخة 4 (عائلة savedComponents والأعمدة الثلاثة بإعادة توليد المعرّفات) وهضم ملف النسخة 3 على عائلاتها نفسها MANAGE_DATA_TABLES_V3 — نمو مقصود من البند.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو importTransfer.ts من قيمة الأساس 401 إلى 515 nbLOC"
+      }
+    },
+    {
+      "id": "SAVED-COMPONENTS-2026-12-31-11",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 628,
+        "band": "WATCH"
+      },
+      "reason": "م1: مسارات /api/manage-v2/saved-components الثلاثة (القائمة والحفظ والأرشفة وإلغاؤها) فوق نمو سابق موثق من أوامر أخرى — نمو مقصود من البند.",
+      "authorization": {
+        "ownerReview": "أمر المالك «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) — تنفيذ البنود م1–م4 مع النقل والحذف على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "ocRef": "DOC-073",
+        "trigger": "قسم «الإغلاق» في أمر المالك 31/12/2026: نمو routes.ts من قيمة الأساس 521 إلى 628 nbLOC"
+      }
     }
   ]
 }
