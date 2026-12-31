@@ -66,6 +66,7 @@ function ordersByName(input: ReportInput): Map<string, PersonOrders> {
 }
 
 const INACTIVE_DAYS = 45;
+const OLD_RECEIVABLE_DAYS = 14;
 const MIN_NAMES_FOR_RATIO = 10;
 
 export const inactiveCustomers: ReportFn = input => {
@@ -197,8 +198,12 @@ export function prioritiesOf(input: ReportInput): Array<[string, number]> {
   const balance = known ? ((figures.totalBalance as { fils: number | null }).fils ?? 0) : 0;
   const within7 = call.paymentDates.rows.filter(r => r.dueOn <= (localDatePlusDays(today, 7) ?? today));
   const within7Fils = within7.reduce((sum, r) => sum + r.amountFils, 0);
+  /* «مستحق عمره 14 يوماً أو أكثر»: لسطر لنا قائم، من تاريخ أصله. */
   const old = figures.balanceLines.filter(
-    l => l.direction === "to_me" && l.outstandingFils > 0 && l.overdue,
+    l =>
+      l.direction === "to_me" &&
+      l.outstandingFils > 0 &&
+      daysBetween(l.originOn, today) >= OLD_RECEIVABLE_DAYS,
   ).length;
   const items: Array<[string, number]> = [
     ["payment_overdue", call.paymentDates.rows.filter(r => r.dueOn < today).length],

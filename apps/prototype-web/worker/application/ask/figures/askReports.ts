@@ -18,6 +18,7 @@ import { askPeriodEcho, askRangeOf, badRequest } from "./askPeriods.js";
 import {
   lastTwelveMonths,
   monthRangeOf,
+  reportAnswer,
   validateParams,
   type ReportFn,
   type ReportInput,
@@ -130,6 +131,20 @@ export function answerReport(call: AskCall, index: number, request: AskReportReq
   if (echo === null && range !== null) {
     echo = { kind: spec.period === "month" ? "month" : "range", from: range.from, to: range.to };
   }
+  const gaps = commonGaps(call, hasPeriod ? range : null, hasPeriod && range !== null);
+  /* الفترة كلها قبل أول يوم مسجَّل: لا بيانات فيها — لا أصفاراً. */
+  if (hasPeriod && range !== null && range.to < call.d.s.firstDate) {
+    return reportAnswer(
+      { call, index, range, params, echo, factNames: ASK_REPORT_FACTS[name as AskReportName], gaps },
+      {
+        facts: Object.fromEntries(ASK_REPORT_FACTS[name as AskReportName].map(f => [f, null])),
+        value: null,
+        status: "no_data",
+        extraGaps: [{ kind: "no_data_in_period", firstOn: call.d.s.firstDate }],
+        period: echo,
+      },
+    );
+  }
   const input: ReportInput = {
     call,
     index,
@@ -137,7 +152,7 @@ export function answerReport(call: AskCall, index: number, request: AskReportReq
     params,
     echo,
     factNames: ASK_REPORT_FACTS[name as AskReportName],
-    gaps: commonGaps(call, hasPeriod ? range : null, hasPeriod && range !== null),
+    gaps,
   };
   return spec.fn(input);
 }

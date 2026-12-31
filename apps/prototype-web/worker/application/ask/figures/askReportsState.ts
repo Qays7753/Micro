@@ -17,14 +17,13 @@ import type { AskGap, AskReportParams } from "../../../../../../src/domain/ask/i
 import { percentCentiOf } from "../../manage/readModel.js";
 import {
   daysInclusive,
-  localDatePlusDays,
-  localDatePlusMonthsClamped,
   periodRangeOf,
   previousRangeOf,
   reconciliationDue,
   wentNegativeOperationIds,
   type PeriodRange,
 } from "../../../../../../src/domain/manage/figures/index.js";
+import { localDatePlusDays, localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
 import { divFils, mulFilsByQuantityMilli } from "../../../../../../src/domain/manage/money/index.js";
 import { measureOutcome } from "./askMeasures.js";
 import type { AskCall } from "./askCall.js";
@@ -131,7 +130,7 @@ export const negativeBalanceMoves: ReportFn = input => {
     itemsCount: moves.length,
     rows: moves.map(op => ({
       key: op.id,
-      label: titleOfOperation(call, op),
+      label: titleOfOperation(call.d, op),
       value: { unit: "fils" as const, amount: Number(op.amount_minor ?? 0) },
       on: op.effective_on,
       open: { kind: "operation" as const, id: op.id },
@@ -191,21 +190,29 @@ export const breakEven: ReportFn = input => {
     .reduce((sum, s) => sum + Number(s.amount_minor), 0);
   const salesSoFarFils = measureOf(input, "net_sales", input.range ?? monthRangeOf(call));
   const base = { fixedCostsFils: fixedFils, salesSoFarFils };
-  /* هامش السعر من الطلبات المسلّمة في النافذة وبنودها كلها مسعّرة ومكلفة. */
+  /* هامش السعر من الطلبات المسلَّمة في النافذة: سعر الطلب سعره النهائي (بعد
+   * التصحيح)، وتكلفته لقطة بنوده. الطلب بلا سعر أو ببند بلا تكلفة لا يدخل
+   * الهامش ويُعدّ سبباً. */
   let pricedTotal = 0;
   let costTotal = 0;
   let costedPrice = 0;
   let uncostedOrders = 0;
+  let unpricedOrders = 0;
+  let firstDeliveredOn: string | null = null;
+  for (const sale of call.d.s.sales) {
+    if (sale.cancelled_on !== null || sale.delivered_on === null) continue;
+    if (firstDeliveredOn === null || sale.delivered_on < firstDeliveredOn) firstDeliveredOn = sale.delivered_on;
+  }
   for (const row of call.figuresFor(window).salesList) {
     if (row.status === "cancelled" || row.deliveredOn === null || row.deliveredOn < window.from) continue;
-    const lines = call.d.s.indexes.saleLinesBySale.get(row.id) ?? [];
-    const priceOf = (l: (typeof lines)[number]) =>
-      l.unit_price_minor === null ? 0 : mulFilsByQuantityMilli(l.unit_price_minor, l.quantity_milli);
-    const priced = lines.map(priceOf).reduce((sum, p) => sum + p, 0);
+    const priced = row.finalPriceFils;
+    if (priced === null) {
+      unpricedOrders += 1;
+      continue;
+    }
     pricedTotal += priced;
-    const costed =
-      lines.length > 0 && lines.every(l => l.unit_price_minor !== null && l.unit_cost_minor !== null);
-    if (!costed) {
+    const lines = call.d.s.indexes.saleLinesBySale.get(row.id) ?? [];
+    if (lines.length === 0 || lines.some(l => l.unit_cost_minor === null)) {
       uncostedOrders += 1;
       continue;
     }
@@ -216,21 +223,26 @@ export const breakEven: ReportFn = input => {
     );
   }
   const marginCenti = percentCentiOf(costedPrice - costTotal, costedPrice);
-  const unknownWith = (gap: AskGap): ReturnType<ReportFn> =>
+  const unknownWith = (gap: AskGap, more: AskGap[] = []): ReturnType<ReportFn> =>
     reportAnswer(input, {
       facts: pick(names, { ...base, marginCenti, salesNeededFils: null }),
       value: null,
       status: "unknown",
-      extraGaps: [gap],
+      extraGaps: [gap, ...more],
       period: input.echo,
     });
   if (fixedFils === 0) return unknownWith({ kind: "no_monthly_payments" });
   if (daysInclusive(recordedFrom, call.today) < 28) {
     return unknownWith({ kind: "too_few_days", days: daysInclusive(recordedFrom, call.today) });
   }
+  /* لا طلب مسلَّم مسعَّر في النافذة: لا هامش أصلاً (يُذكر أول تسليم). */
+  if (pricedTotal <= 0) return unknownWith({ kind: "no_data_in_period", firstOn: firstDeliveredOn });
   /* غطّت الطلبات المكلفة أقل من نصف المبيعات: الناقص سببه (منتجات بلا تكلفة). */
-  if (pricedTotal <= 0 || costedPrice * 2 < pricedTotal) {
-    return unknownWith({ kind: "products_without_cost", count: uncostedOrders });
+  if (costedPrice * 2 < pricedTotal) {
+    return unknownWith(
+      { kind: "products_without_cost", count: uncostedOrders },
+      unpricedOrders > 0 ? [{ kind: "orders_without_price", count: unpricedOrders }] : [],
+    );
   }
   if (marginCenti === null || marginCenti <= 0) {
     /* لا ربح في السعر: الحقائق معروفة والمبيعات اللازمة لا تُحسب. */
@@ -285,7 +297,7 @@ export const lastOperation: ReportFn = input => {
     rows: [
       {
         key: last.id,
-        label: titleOfOperation(call, last),
+        label: titleOfOperation(call.d, last),
         value: { unit: "fils" as const, amount: amountFils ?? 0 },
         on: last.effective_on,
         open: { kind: "operation" as const, id: last.id },
@@ -295,9 +307,10 @@ export const lastOperation: ReportFn = input => {
 };
 
 export const nextMonthRecorded: ReportFn = input => {
+  /* فترة معلنة تُحترم؛ وإلا الشهر القادم (بعد الشهر الحالي). */
   const current = monthRangeOf(input.call);
   const from = localDatePlusMonthsClamped(current.from, 1) ?? current.from;
-  const next: PeriodRange = { kind: "range", from, to: periodRangeOf("month", from).to };
+  const next: PeriodRange = input.range ?? { kind: "range", from, to: periodRangeOf("month", from).to };
   const ordersFils = measureOf(input, "orders_value", next, { orderStatus: "open" }) ?? 0;
   const paymentsFils = measureOf(input, "due_payments", next) ?? 0;
   return reportAnswer(input, {

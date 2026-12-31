@@ -77,7 +77,7 @@ export interface AskSeed {
 /** مشابه لseedDiverse لكن بأرقام ثابتة قابلة للحساب يدوياً. */
 export async function seedAskProject(
   sql: postgres.Sql,
-  options: { boxes?: SetupBoxSlot[] } = {},
+  options: { boxes?: SetupBoxSlot[]; startOn?: string } = {},
 ): Promise<AskSeed> {
   const c = await beginAskSeed(sql, options);
   const { applied, ctx, rid, projectId, P } = c;

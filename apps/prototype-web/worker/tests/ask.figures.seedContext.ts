@@ -33,7 +33,7 @@ export interface AskSeedContext {
  */
 export async function beginAskSeed(
   sql: postgres.Sql,
-  options: { boxes?: SetupBoxSlot[] } = {},
+  options: { boxes?: SetupBoxSlot[]; startOn?: string } = {},
 ): Promise<AskSeedContext> {
   const projectId = crypto.randomUUID();
   const owner = `ask-owner-${crypto.randomUUID().slice(0, 8)}`;
@@ -41,7 +41,11 @@ export async function beginAskSeed(
     { kind: "cash", opening: { openingFils: 100_000 } },
     { kind: "account", opening: { openingFils: 40_000 } },
   ];
-  await setupProject(sql, { projectId, owner, today: "2026-11-01", boxes });
+  const startOn = options.startOn ?? "2026-11-01";
+  await setupProject(sql, { projectId, owner, today: startOn, boxes });
+  /* وقت إنشاء المشروع ثابت (لا مخطط له: تحديث عمود) حتى تكون «مطابقة
+   * مستحقة» (7 أيام منذ الإنشاء) محسوباً لا تابعاً لساعة الجهاز. */
+  await sql`UPDATE project SET created_at = ${`${startOn} 06:00:00+00`} WHERE id = ${projectId}`;
   const applied = async <T>(make: () => T): Promise<T> =>
     resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
   const rid = () => crypto.randomUUID();
