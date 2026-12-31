@@ -291,8 +291,7 @@ function directed(message: Message, parts: Parts): AskUnderstanding | null {
   if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (lastAnswer && isFollowup(words, true)) return followupPath(words, parts, lastAnswer);
-  if (isTerm(words, parts.readings.length)) return emptyUnderstanding("term");
-  return specialPath(words);
+  return isTerm(words, parts.readings.length) ? emptyUnderstanding("term") : null;
 }
 
 /** الحالة الخاصة من قسم 4 من النصوص: توجيه لا رقماً. */
@@ -311,10 +310,12 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
   if (early) return early;
   const parts = readParts(message.text, message.words, message.names, message.today);
   const hits = matchQuestions(QUESTION_RULES, parts.facts);
+  // سؤال محدد من القائمة أخص من حالة عامة («توقع»، «قلق») تشترك معه في كلمة.
   return (
     directed(message, parts) ??
     advicePath(message, parts, hits) ??
     (isRecordSentence(message) ? recordPath(message) : null) ??
+    (hits.length === 0 ? specialPath(message.words) : null) ??
     outsideOrQuestion(message, parts, hits)
   );
 }

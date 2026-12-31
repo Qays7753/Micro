@@ -7,6 +7,7 @@ import formsJson from "./questionForms.fixture.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { ASK_QUESTIONS, type AskQuestion, type AskQuestionNeed } from "../questions.js";
 import type { AskNamesResponse, AskReportParams, AskFilter } from "../contract.js";
+import type { AskUnderstanding } from "../conversation.js";
 import { understandMessage } from "./understand.js";
 import { NAMES } from "./sentences.fixture.js";
 
@@ -52,24 +53,36 @@ interface Attempt {
   wrong: boolean;
 }
 
+/** خيار «أي سؤال» يعرض السؤال المقصود بين خياراته. */
+function askedAbout(understanding: AskUnderstanding, id: number): boolean {
+  return (
+    understanding.choice?.reason === "which_question" &&
+    understanding.choice.options.some(option => option.understanding.questionIds.includes(id))
+  );
+}
+
+/** واثق بلا حق: رقم سؤال آخر، أو خيار «أي سؤال» لا يحوي السؤال المقصود. */
+function wrongAbout(understanding: AskUnderstanding, id: number): boolean {
+  return (
+    understanding.confident &&
+    understanding.kind === "question" &&
+    understanding.questionIds.length > 0 &&
+    !understanding.questionIds.includes(id) &&
+    !askedAbout(understanding, id)
+  );
+}
+
 function attempt(id: number, form: string, names: AskNamesResponse): Attempt {
   const got = understandMessage({ text: form, today: DATA.today, names, openDraft: null, lastAnswer: null });
   const question = BY_ID.get(id);
-  const asked =
-    got.choice?.reason === "which_question" &&
-    got.choice.options.some(option => option.understanding.questionIds.includes(id));
+  const asked = askedAbout(got, id);
   const needs = question?.needs ?? [];
   const understood =
     got.kind === "question" &&
     got.confident &&
     (got.questionIds.includes(id) || asked) &&
     needs.every(need => needFilled(need, got));
-  const wrong =
-    got.confident &&
-    got.kind === "question" &&
-    got.questionIds.length > 0 &&
-    !got.questionIds.includes(id) &&
-    got.choice === null;
+  const wrong = wrongAbout(got, id);
   return {
     id,
     form,

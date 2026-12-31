@@ -43,8 +43,12 @@ export interface TextFacts {
   notOrderedIndex: number | null;
   /** «ما سجلته»: نفي قبل التسجيل. */
   notRecordedIndex: number | null;
+  /** «ما رجع يطلب»: نفي قبل العودة. */
+  notReturnedIndex: number | null;
   /** «قيمة المشروع»: القيمة ملاصقة للمشروع. */
   projectValueIndex: number | null;
+  /** «من المشروع»: من داخل المشروع إلى الخارج. */
+  fromProjectIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
@@ -91,8 +95,10 @@ const MARKERS = [
   "__i_owe__",
   "__any_amount__",
   "__project_value__",
+  "__from_project__",
   "__not_ordered__",
   "__not_recorded__",
+  "__not_returned__",
 ];
 
 /** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
@@ -127,10 +133,14 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
   ["__any_amount__", facts => one(facts.anyAmountIndex)],
   ["__not_ordered__", facts => one(facts.notOrderedIndex)],
   ["__not_recorded__", facts => one(facts.notRecordedIndex)],
+  ["__not_returned__", facts => one(facts.notReturnedIndex)],
   ["__project_value__", facts => one(facts.projectValueIndex)],
+  ["__from_project__", facts => one(facts.fromProjectIndex)],
   [
     "__two_more_less__",
-    facts => (facts.words.filter(word => inGroup(Q.moreLess, word)).length >= 2 ? [-1] : []),
+    // «واقلها»: واو العطف قبل صيغة المقارنة.
+    facts =>
+      facts.words.filter(word => inGroup(Q.moreLess, word.replace(/^و/u, ""))).length >= 2 ? [-1] : [],
   ],
   ["__order_number__", facts => one(facts.orderNumberIndex)],
 ];
@@ -186,12 +196,14 @@ function merge(picks: QuestionHit[], candidate: QuestionHit): QuestionHit[] {
   return picks.length < 3 && disjoint(candidate.matched, taken) ? [...picks, candidate] : picks;
 }
 
-/** أعلى القواعد تطابقاً، وعندها قواعد أخرى بنفس القوة تُدمج إن تفرقت كلماتها. */
-function topHits(hits: QuestionHit[]): QuestionHit[] {
-  const sorted = hits.sort((left, right) => right.score - left.score);
-  const top = sorted[0];
-  if (!top) return [];
-  return sorted.slice(1).reduce((picks, hit) => (hit.score === top.score ? merge(picks, hit) : picks), [top]);
+/** صيغة عامة كلماتها كلها داخل صيغة أخرى أخص بكلمة زائدة: «قديش طلع» أمام «قديش بيع طلع». */
+function coveredBy(hit: QuestionHit, tied: readonly QuestionHit[]): boolean {
+  return tied.some(
+    other =>
+      other !== hit &&
+      other.matched.length > hit.matched.length &&
+      hit.matched.every(index => other.matched.includes(index)),
+  );
 }
 
 /** سؤالان متعادلان على الكلمات نفسها (زوج معروف): يُسأل أيّهما بدل اختيار أحدهما. */
@@ -204,10 +216,22 @@ function paired(tied: readonly QuestionHit[]): QuestionHit[] | null {
     .filter((hit): hit is QuestionHit => !!hit);
 }
 
+/** أخص القواعد المتعادلة: تسقط الصيغة العامة المغطاة، وتُدمج المتفرقة الكلمات (سؤالان في جملة). */
+function specificHits(tied: readonly QuestionHit[]): QuestionHit[] {
+  const specific = tied.filter(hit => !coveredBy(hit, tied));
+  const first = specific[0];
+  if (!first) return [];
+  return specific.slice(1).reduce((picks, hit) => merge(picks, hit), [first]);
+}
+
 /** الأسئلة التي تحققها النص، من الأخص إلى الأعم. */
 export function matchQuestions(rules: readonly QuestionRule[], facts: TextFacts): QuestionHit[] {
   const hits = rules.map(rule => matchRule(rule, facts)).filter((hit): hit is QuestionHit => hit !== null);
-  const picks = topHits(hits);
-  const tied = hits.filter(hit => hit.score === (picks[0]?.score ?? 0));
-  return paired(tied) ?? picks;
+  const sorted = hits.sort((left, right) => right.score - left.score);
+  const top = sorted[0];
+  if (!top) return [];
+  // سؤالان متعادلان على الكلمات نفسها (زوج معروف): يُسأل أيّهما بدل اختيار أحدهما.
+  const tied = sorted.filter(hit => hit.score === top.score);
+  const specific = tied.filter(hit => !coveredBy(hit, tied));
+  return paired(specific) ?? specificHits(tied);
 }

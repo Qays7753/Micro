@@ -8,7 +8,7 @@ import { localDateDayNumber } from "../../shared/index.js";
 import { readAmounts, type NumberMention } from "./amounts.js";
 import { findCategory } from "./categories.js";
 import { MONEY, OPS, Q, TOPIC } from "./lexicon.js";
-import { cleanedGroup, inGroup } from "./lexiconWords.js";
+import { cleanedGroup, inGroup, inGroupBare } from "./lexiconWords.js";
 import { findNames, hitIndexes, type NameHit } from "./names.js";
 import { normalizeArabic, tokenizeArabic } from "./normalize.js";
 import { readPeriods, type PeriodReading } from "./periods.js";
@@ -64,14 +64,28 @@ function relativeKinds(readings: readonly PeriodReading[], today: string): Set<s
   return kinds;
 }
 
-/** فهرس أداة النفي («ما»، «لسا») قبل كلمة من إحدى المجموعات؛ أو -1. */
+/** فهرس أداة النفي («ما»، «لسا») قبل كلمة من إحدى المجموعات؛ أو -1.
+ * بلا نزع البادئة اللاصقة: «ما بطلع منه ربح» ليست «ما دفع». */
 function negationBefore(words: readonly string[], ...groups: ReadonlySet<string>[]): number {
   return words.findIndex(
-    (word, index) => NEGATION.has(word) && groups.some(group => inGroup(group, words[index + 1] ?? "")),
+    (word, index) => NEGATION.has(word) && groups.some(group => inGroupBare(group, words[index + 1] ?? "")),
   );
 }
 
+const LONG_AGO = cleanedGroup("زمان|قديم|بدايه|سنين");
+
+/** «من المشروع»: من داخل المشروع إلى الخارج (سحب)، لا عكس «للمشروع». */
+function fromProjectIndex(words: readonly string[]): number {
+  return words.findIndex((word, index) => word === "من" && inGroup(PROJECT_WORDS, words[index + 1] ?? ""));
+}
+
 const PROJECT_WORDS = cleanedGroup("المشروع|مشروعي|مشروع");
+
+/** «لسا ما سلمتها»: نفي قبل التسليم؛ و«ما استلمت فلوسها» نفي قبض المال فلا. */
+function notDelivered(words: readonly string[], notPaid: number): number {
+  if (notPaid >= 0 && inGroup(MONEY.money, words[notPaid + 2] ?? "")) return -1;
+  return negationBefore(words, TOPIC.delivered);
+}
 
 /** «على شو»، «على ايش»: حرف الجر قبل أداة «ما» يسأل عن المكان أو الشيء. */
 function onWhatIndex(words: readonly string[]): number {
@@ -86,7 +100,9 @@ function iOweIndex(words: readonly string[]): number {
     words.findIndex(
       (word, index) =>
         (word === "عليا" ||
-          (word === "علي" && !asksWho.has(words[index - 1] ?? "") && !inGroup(Q.which, words[index - 1] ?? ""))) &&
+          (word === "علي" &&
+            !asksWho.has(words[index - 1] ?? "") &&
+            !inGroup(Q.which, words[index - 1] ?? ""))) &&
         (index === words.length - 1 || followers.some(group => inGroup(group, words[index + 1] ?? ""))),
     ) >= 0;
   const owedWords = [Q.howMuch, MONEY.money, TOPIC.schedule];
@@ -115,6 +131,8 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
       words[index + 1] !== undefined &&
       !/^\d/.test(words[index + 1] ?? "") &&
       !inGroup(OPS.customer, words[index + 1] ?? "") &&
+      // «من زمان» ظرف زمان، لا سؤال عن الشخص.
+      !inGroup(LONG_AGO, words[index + 1] ?? "") &&
       ![MONEY.received, OPS.collected, MONEY.bought, MONEY.paid].some(group =>
         inGroup(group, words[index - 1] ?? ""),
       ),
@@ -124,16 +142,20 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
 /** «رنا عليها كم»، «قديش على سلمى»: «علي» ملاصقة لاسم شخص. */
 function personOwed(words: readonly string[], persons: readonly number[]): number {
   const ON = new Set(["علي", "عليها", "عليهم"]);
-  return persons.find(person => [person - 1, person + 1, person + 2].some(at => ON.has(words[at] ?? ""))) ?? -1;
+  return (
+    persons.find(person => [person - 1, person + 1, person + 2].some(at => ON.has(words[at] ?? ""))) ?? -1
+  );
 }
 
 /** «علي لزبون»: ما عليه لزبون، مستحق الرد له. */
 function oweCustomerIndex(words: readonly string[]): number {
   return words.findIndex(
-    (word, index) => word === "علي" && (words[index + 1] ?? "").startsWith("ل") && inGroup(OPS.customer, words[index + 1] ?? ""),
+    (word, index) =>
+      word === "علي" &&
+      (words[index + 1] ?? "").startsWith("ل") &&
+      inGroup(OPS.customer, words[index + 1] ?? ""),
   );
 }
-
 
 function boxOf(words: readonly string[]): AskFilter["box"] {
   if (words.some(word => inGroup(MONEY.account, word))) return "account";
@@ -160,6 +182,7 @@ function factsOf(
     mention => mention.afterBa && (mention.kind === "amount" || mention.kind === "unit_price"),
   );
   const orderNumber = mentions.find(mention => mention.kind === "order_number");
+  const notPaid = negationBefore(words, MONEY.paid, OPS.paidDebt, MONEY.received);
   return {
     words,
     category: null,
@@ -169,13 +192,17 @@ function factsOf(
     components: [],
     percentIndex: indexOf(percent),
     amountAfterBaIndex: indexOf(afterBa),
-    notPaidIndex: negationBefore(words, MONEY.paid, OPS.paidDebt, MONEY.received),
+    notPaidIndex: notPaid,
     notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells),
     notOutIndex: negationBefore(words, Q.upDown),
     notOrderedIndex: negationBefore(words, OPS.order),
     notRecordedIndex: negationBefore(words, cleanedGroup("سجل|سجلت|دخلت|حفظت|سجلنا")),
+    notReturnedIndex: negationBefore(words, cleanedGroup("رجع|رجعوا|رجعو|رجعت")),
     anyAmountIndex: mentions.find(mention => mention.kind === "amount" || mention.kind === "unit_price")
-      ? ranges.findIndex(range => range.start === (mentions.find(m => m.kind === "amount" || m.kind === "unit_price")?.start ?? -1))
+      ? ranges.findIndex(
+          range =>
+            range.start === (mentions.find(m => m.kind === "amount" || m.kind === "unit_price")?.start ?? -1),
+        )
       : -1,
     projectValueIndex: words.findIndex(
       (word, index) => inGroup(TOPIC.value, word) && inGroup(PROJECT_WORDS, words[index + 1] ?? ""),
@@ -183,7 +210,8 @@ function factsOf(
     notProfitIndex: negationBefore(words, TOPIC.profit),
     notYetIndex: negationBefore(words, cleanedGroup("جه|وصل|صار|اجا|جاء")),
     fromWhoIndex: fromWhoIndex(words, periodWords),
-    notDeliveredIndex: negationBefore(words, TOPIC.delivered),
+    fromProjectIndex: fromProjectIndex(words),
+    notDeliveredIndex: notDelivered(words, notPaid),
     onWhatIndex: onWhatIndex(words),
     iOweIndex: iOweIndex(words),
     oweCustomerIndex: oweCustomerIndex(words),
@@ -196,14 +224,14 @@ function factsOf(
 
 function filterOf(
   words: readonly string[],
-  category: ReturnType<typeof findCategory>,
+  category: string | null,
   person: NameHit | undefined,
   orderNumber: number | undefined,
 ): AskFilter {
   const box = boxOf(words);
   return {
     ...(box ? { box } : {}),
-    ...(category ? { category: category.category } : {}),
+    ...(category !== null ? { category } : {}),
     ...(person ? { personName: person.name } : {}),
     ...(orderNumber !== undefined ? { orderNumber } : {}),
   };
@@ -286,9 +314,9 @@ export function readParts(
   facts.personOwedIndex = personOwed(words, facts.persons);
   facts.products = [...hitIndexes(products)];
   facts.components = [...hitIndexes(components)];
-  // اسم منتج («علبة البقلاوة») ليس نوع مصروف («علب»).
-  const productIndexes = hitIndexes(products);
-  if (category && !productIndexes.has(category.index)) {
+  // اسم منتج أو مكوّن («علبة البقلاوة»، «الطحين») ليس نوع مصروف، وإن تشابهت الكلمة.
+  const entityIndexes = new Set([...hitIndexes(products), ...hitIndexes(components)]);
+  if (category && !entityIndexes.has(category.index)) {
     facts.category = category.category;
     facts.categoryIndex = category.index;
     known.add(category.index);
@@ -300,7 +328,7 @@ export function readParts(
   return {
     facts,
     readings,
-    filter: filterOf(words, category, people[0], orderNumber),
+    filter: filterOf(words, facts.category, people[0], orderNumber),
     params: paramsOf(names, { person: people[0], product: products[0], component: components[0] }, mentions),
     known,
     amount: money?.fils ?? null,

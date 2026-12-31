@@ -16,17 +16,22 @@ function nameTokens(name: string): string[] {
   return normalizeArabic(name).text.split(" ").filter(Boolean);
 }
 
-function sameWord(token: string, expected: string, isFirst: boolean): boolean {
-  if (token === expected) return true;
-  if (!isFirst) return false;
-  if (token.startsWith("ال") && token.slice(2) === expected) return true;
-  for (const prefix of ["وال", "بال", "لل", "كال", "فال", "و", "ب", "ل", "ك", "ف"]) {
-    if (token.length > prefix.length && token.slice(0, prefix.length) === prefix) {
-      const rest = token.slice(prefix.length);
-      if (rest === expected || (rest.startsWith("ال") && rest.slice(2) === expected)) return true;
-    }
-  }
-  return false;
+/** «ال» اختيارية على كل كلمة من الاسم: «طحين» و«الطحين» اسم واحد، و«علبة بقلاوة» هي «علبة البقلاوة». */
+function bare(word: string): string {
+  return word.startsWith("ال") && word.length > 3 ? word.slice(2) : word;
+}
+
+const CLITICS = ["وال", "بال", "لل", "كال", "فال", "و", "ب", "ل", "ك", "ف"];
+
+function sameWord(token: string, expected: string): boolean {
+  if (bare(token) === bare(expected)) return true;
+  // بادئة لاصقة واحدة: «ورنا»، «بكيكة»، «للكنافة».
+  return CLITICS.some(
+    prefix =>
+      token.length > prefix.length &&
+      token.startsWith(prefix) &&
+      bare(token.slice(prefix.length)) === bare(expected),
+  );
 }
 
 /** كل اسم من القائمة وُجد في الكلمات، بأطول ظهور أولاً. */
@@ -37,9 +42,7 @@ export function findNames(words: readonly string[], names: readonly string[]): N
     if (expected.length === 0) continue;
     for (let start = 0; start + expected.length <= words.length; start += 1) {
       const found = expected.every((part, offset) =>
-        offset === 0
-          ? sameFirst(words[start + offset] ?? "", part)
-          : sameWord(words[start + offset] ?? "", part, false),
+        offset === 0 ? sameFirst(words[start] ?? "", part) : sameWord(words[start + offset] ?? "", part),
       );
       if (found) hits.push({ name, indexes: expected.map((_, offset) => start + offset) });
     }
@@ -47,14 +50,14 @@ export function findNames(words: readonly string[], names: readonly string[]): N
   return hits;
 }
 
-/** الكلمة الأولى تقبل البادئة اللاصقة قبل «ال» أو قبل الاسم: «للكنافة»، «بكيكة»، «ولرنا». */
+/** الكلمة الأولى تقبل بادئتين معاً: «ولرنا»، «وبالكيكة». */
 function sameFirst(word: string, part: string): boolean {
-  if (sameWord(word, part, true)) return true;
+  if (sameWord(word, part)) return true;
   // الجمع: «كيكات» جمع «كيكة»، و«علبات» جمع «علبة».
   if (word.length > 3 && part.length > 3 && word === `${part.slice(0, -1)}ات`) return true;
   if (word.length > 3 && word === `${part}ات`) return true;
-  const clitic = word.match(/^(ولل|بال|وال|فل|ول|كال|فال|لل|ل|ب|و|ف|ك)(.*)$/u);
-  return clitic !== null && sameWord(clitic[2] ?? "", part, true) && (clitic[2] ?? "").length > 2;
+  const clitic = word.match(/^(ول|فل|ولل|فلل|وبال|فبال)(.*)$/u);
+  return clitic !== null && sameWord(clitic[2] ?? "", part) && (clitic[2] ?? "").length > 2;
 }
 
 /** الكلمات التي دخلت في أسماء (حتى لا تُعدّ غير مقروءة). */

@@ -26,7 +26,9 @@ export const Q = {
   or: cleanedGroup("ولا|او|ام"),
   now: cleanedGroup("هلا|هسا|هسه|الحين|الان|حاليا"),
   compare: cleanedGroup("مقارنه|قارن|قارني|قارنها|بالمقارنه"),
-  moreLess: cleanedGroup("اكثر|اكتر|ازيد|اعلى|اكبر|احسن|اقل|انقص|ادنى|اصغر|اسوا|افضل|اكتير|أعلى|أكبر|أقل|اغلى|أغلى|الاغلى|عالي|عاليه|كبير|كبيره|أكثر|أكتر"),
+  moreLess: cleanedGroup(
+    "اكثر|اكتر|ازيد|اعلى|اكبر|احسن|اقل|انقص|ادنى|اصغر|اسوا|افضل|اكتير|أعلى|أكبر|أقل|اغلى|أغلى|الاغلى|عالي|عاليه|كبير|كبيره|أكثر|أكتر",
+  ),
   upDown: cleanedGroup(
     "زاد|نزل|طلع|ارتفع|انخفض|بطلع|بنزل|نازل|طالع|بزيد|بيقل|يرتفع|ينخفض|ينزل|يطلع|يزيد|ينقص|نزول|ارتفاع|انخفاض|نازله|طالعه|بتزيد|بتنقص|بتقل|رايحه|توجه|اتجاه",
   ),
@@ -42,13 +44,17 @@ export const MONEY = {
   credit: cleanedGroup("بالدين|دين|عالدفتر|لبعدين|اجل"),
   balance: cleanedGroup("رصيد|رصيدي|بضل|ضايل|معي|عندي|ضايله"),
   paid: cleanedGroup(
-    "دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي|ادفعه|ادفع|بدفع|المدفوع|المدفوعات|اسدد|اسددت|خارج|الخارج|الخارجه|الخارجة|خارجه|خرج|خرجت|راح|راحت|طلع|طلعت|بيدفع|بيدفعه|بيدفعها|دفعوا|دفعو|دفعها|دفعته|دفعتها|سدت|سدتها|سدتهم|اندفعت|اندفع|دفعا",
+    "دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي|ادفعه|ادفع|بدفع|المدفوع|المدفوعات|اسدد|اسددت|خارج|الخارج|الخارجه|الخارجة|خارجه|خرج|خرجت|راح|راحت|طلع|طلعت|بيدفع|بيدفعه|بيدفعها|دفعوا|دفعو|دفعها|دفعته|دفعتها|سدت|سدتها|سدتهم|اندفعت|اندفع|دفعا|مسددات",
   ),
   received: cleanedGroup(
-    "قبضت|لميت|حصلت|رجعلي|دخل|دخلت|مقبوض|متحصل|استلمت|استلم|قبض|جابلي|الم|اجاني|جاني|جتني|اجتني|جتلي|اجتلي|جا|جت|جات|جاب|جابت|المقبوض|المقبوضات|الداخل|الداخله|الداخلة|داخله|جاتني",
+    "قبضت|لميت|حصلت|رجعلي|دخل|دخلت|داخل|مقبوض|متحصل|استلمت|استلم|قبض|جابلي|الم|اجاني|جاني|جتني|اجتني|جتلي|اجتلي|جا|جت|جات|جاي|جاب|جابت|المقبوض|المقبوضات|الداخل|الداخله|الداخلة|داخله|جاتني|جاتلي",
   ),
-  spent: cleanedGroup("صرفت|صرف|مصروف|مصاريف|مصروفات|انفقت|انفاق|نفقات|نفقه"),
-  bought: cleanedGroup("اشتريت|جبت|شريت|اخذت|اشتري|شراء|اشترت|يشتري|اشترى|بياخذ|ياخذ|اشتراه|اشترتها|اشتريات|جابت|جاب|جابتها|جابوا"),
+  spent: cleanedGroup(
+    "صرفت|صرف|مصروف|مصاريف|مصروفات|انفقت|انفاق|نفقات|نفقه|بصرف|بصرفه|بصرفها|بصرفو|بمشي|امشي",
+  ),
+  bought: cleanedGroup(
+    "اشتريت|جبت|شريت|اخذت|اشتري|شراء|اشترت|يشتري|اشترى|بياخذ|ياخذ|اشتراه|اشترتها|اشتريات|جابت|جاب|جابتها|جابوا|بياخد|ياخد|باخد|اخد|ياخدون|بياخدوا",
+  ),
   sold: cleanedGroup("بعت|بيع|مبيعات|انباع|نباع|بيتبع|بيبيع|ببيع|مبيع|بيعي|مبيعاتي|ابيع|بعتاه|بيعت|الغاءات"),
 } as const;
 
@@ -122,19 +128,31 @@ function stemInGroup(words: ReadonlySet<string>, text: string): boolean {
   );
 }
 
+/** الكلمة أو نواتها بعد «ال»، بلا بادئة لاصقة. */
+function bareInGroup(words: ReadonlySet<string>, text: string): boolean {
+  return words.has(text) || (text.startsWith("ال") && words.has(text.slice(2)));
+}
+
+/** النوات بعد نزع ضمير متصل أو اثنين: «سلمتها» ← «سلمت» ← «سلم». */
+function suffixStems(text: string, depth: number): string[] {
+  if (depth === 0) return [];
+  return SUFFIXES.filter(suffix => text.length - suffix.length >= 3 && text.endsWith(suffix)).flatMap(
+    suffix => {
+      const stem = text.slice(0, -suffix.length);
+      return [stem, ...suffixStems(stem, depth - 1)];
+    },
+  );
+}
+
+/** الكلمة مع ضمير المتصل أو بدونه، بلا نزع البادئة اللاصقة: «بطلع» (سيخرج) ليست «طلع» (خرج). */
+export function inGroupBare(words: ReadonlySet<string>, text: string): boolean {
+  // تُجرَّب كل الضمائر: «زبائني» تنتهي بـ«ني» و«ي»، ونواتها «زبائن».
+  return [text, ...suffixStems(text, 2)].some(stem => bareInGroup(words, stem));
+}
+
 /** الكلمة تطابق المجموعة مع «ال» والبادئة اللاصقة وضمير المتصل أو بدونها. */
 export function inGroup(words: ReadonlySet<string>, text: string): boolean {
   if (text.length >= 3 && text.startsWith("و") && PREPOSITIONS.has(text.slice(1))) return false;
   if (stemInGroup(words, text)) return true;
-  let stem = text;
-  for (let round = 0; round < 2; round++) {
-    const suffix = SUFFIXES.find(
-      candidate => stem.length - candidate.length >= 3 && stem.endsWith(candidate),
-    );
-    if (suffix === undefined) break;
-    stem = stem.slice(0, stem.length - suffix.length);
-    // بعد نزع الضمير لا تُنزع بادئة أخرى: «لميت» (حصّلت) ليست «مي».
-    if (words.has(stem) || (stem.startsWith("ال") && words.has(stem.slice(2)))) return true;
-  }
-  return false;
+  return inGroupBare(words, text);
 }
