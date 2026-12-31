@@ -128,7 +128,7 @@ function figuresOf(expect: string, type: Expected["type"]): Partial<Expected> {
   const paid = /المدفوع (\d+\.\d{3})/.exec(expect)?.[1];
   const quantity = /الكمية (\d+)/.exec(expect)?.[1];
   const unitPrice = /سعر الوحدة (\d+\.\d{3})/.exec(expect)?.[1];
-  const onCredit = expect.includes("بالدين") && type === "sale";
+  const onCredit = expect.includes("بالدين") && type === "sale" && !expect.includes("أم بالدين");
   return {
     ...(paid ? { paid: money(paid) } : {}),
     ...(quantity ? { quantity: Number(quantity) * 1000 } : {}),
@@ -177,8 +177,9 @@ function missingOf(expect: string): Partial<Expected> {
 
 function editOf(expect: string): Partial<Expected> {
   if (expect.includes("تعديل البطاقة: الصندوق: الحساب")) return { kind: "edit", box: "account" };
-  if (expect.includes("تعديل البطاقة:")) return { kind: "edit" };
-  return {};
+  if (!expect.includes("تعديل البطاقة:")) return {};
+  const amount = /المبلغ (\d+\.\d{3})/.exec(expect)?.[1];
+  return { kind: "edit", ...(amount ? { amount: money(amount) } : {}) };
 }
 
 const SPECIAL_BY_LABEL: Record<string, AskSpecialCase> = {

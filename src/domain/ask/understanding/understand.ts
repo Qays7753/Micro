@@ -156,6 +156,7 @@ function followupPath(
   };
 }
 
+/** تعديل البطاقة: «خليها 8»، «مش 20 قصدي 12» — الصحيح آخر رقم ذُكر، أو الصندوق، أو التاريخ. */
 function editPath(words: readonly string[], openDraft: AskOperationDraft, parts: Parts): AskUnderstanding {
   const amounts = readAmounts(words.join(" ")).filter(
     mention => mention.kind === "amount" && mention.fils !== null,
@@ -168,7 +169,7 @@ function editPath(words: readonly string[], openDraft: AskOperationDraft, parts:
   if (day) resolved.add("date");
   const draft: AskOperationDraft = {
     ...openDraft,
-    amountFils: amounts[0]?.fils ?? openDraft.amountFils,
+    amountFils: amounts.at(-1)?.fils ?? openDraft.amountFils,
     box: box ?? openDraft.box,
     effectiveOn: day?.period.from ?? openDraft.effectiveOn,
     missing: openDraft.missing.filter(field => !resolved.has(field)),

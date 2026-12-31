@@ -71,85 +71,143 @@ function run(sentence: Sentence): AskUnderstanding {
   return understandMessage(contextOf(sentence));
 }
 
+interface Check {
+  sentence: Sentence;
+  got: AskUnderstanding;
+  want: Expected;
+  first: AskOperationDraft | undefined;
+  errors: string[];
+}
+
+function check(context: Check, ok: boolean, message: string): void {
+  if (!ok) context.errors.push(message);
+}
+
+/** نوع النتيجة والحالة الخاصة والأسئلة. */
+function checkRouting(context: Check): void {
+  const { got, want } = context;
+  check(context, !want.kind || got.kind === want.kind, `kind ${got.kind} ≠ ${want.kind}`);
+  check(
+    context,
+    !want.special || got.special === want.special,
+    `special ${got.special ?? "none"} ≠ ${want.special}`,
+  );
+  const routing =
+    want.ids.length > 0 && !want.eitherIds && want.kind !== "followup" && want.kind !== "advice";
+  check(
+    context,
+    !routing || want.ids.every(id => got.questionIds.includes(id)),
+    `ids [${got.questionIds}] ⊉ [${want.ids}]`,
+  );
+  check(
+    context,
+    !want.eitherIds || got.choice?.reason === "which_question",
+    `choice ${got.choice?.reason ?? "none"} ≠ which_question`,
+  );
+}
+
+/** السؤال القصير المطلوب. */
+function checkChoice(context: Check): void {
+  const { got, want } = context;
+  const asked = got.choice !== null || (want.missing ?? []).length > 0;
+  const wanted = want.choice !== undefined && want.choice !== "which_question" && !want.eitherIds;
+  check(context, !wanted || asked, `no question asked (${want.choice})`);
+  check(
+    context,
+    want.choice !== "which_question" || got.choice?.reason === "which_person",
+    `choice ${got.choice?.reason}`,
+  );
+}
+
+/** قيمة متوقعة إن حُدّدت في «المتوقع»، وإلا لا فحص. */
+function expectValue<T>(context: Check, actual: T | undefined, expected: T | undefined, label: string): void {
+  check(context, expected === undefined || actual === expected, `${label} ${actual} ≠ ${expected}`);
+}
+
+/** أرقام العملية: المبلغ والمدفوع والكمية وسعر الوحدة. */
+function checkAmounts(context: Check): void {
+  const { got, want, first } = context;
+  const amounts = got.operations.map(operation => operation.amountFils);
+  const asksAmount = got.choice?.reason === "is_amount";
+  check(
+    context,
+    want.amount === undefined || amounts.includes(want.amount) || asksAmount,
+    `amount [${amounts}] ∌ ${want.amount}`,
+  );
+  check(
+    context,
+    want.amounts === undefined || JSON.stringify(amounts) === JSON.stringify(want.amounts),
+    `amounts [${amounts}] ≠ [${want.amounts}]`,
+  );
+  const asksPerson = got.choice?.reason === "which_person";
+  expectValue(context, asksPerson ? undefined : first?.paidFils, want.paid, "paid");
+  expectValue(context, first?.quantityMilli ?? got.params.quantityMilli, want.quantity, "quantity");
+  expectValue(context, first?.unitPriceFils, want.unitPrice, "unitPrice");
+}
+
+/** نوع العملية والصناديق. */
+function checkType(context: Check): void {
+  const { got, want, first } = context;
+  const types = got.operations.map(operation => operation.type);
+  check(
+    context,
+    !want.type || types.includes(want.type) || got.choice !== null,
+    `type [${types}] ∌ ${want.type}`,
+  );
+  expectValue(context, first?.box, want.box, "box");
+  expectValue(context, first?.toBox, want.toBox, "toBox");
+}
+
+/** النوع والنقص والتخمين. */
+function checkFields(context: Check): void {
+  const { got, want, first } = context;
+  expectValue(context, first?.category ?? got.filter.category, want.category, "category");
+  const categories = got.operations.map(operation => operation.category);
+  check(
+    context,
+    want.categories === undefined || JSON.stringify(categories) === JSON.stringify(want.categories),
+    `categories ${JSON.stringify(categories)} ≠ ${JSON.stringify(want.categories)}`,
+  );
+  for (const field of want.missing ?? [])
+    check(context, (first?.missing ?? []).includes(field) || got.choice !== null, `missing ∌ ${field}`);
+  const guessed =
+    want.guessed === undefined ||
+    (first !== undefined && want.guessed.every(field => first.guessed.includes(field)));
+  check(context, guessed, `guessed ⊉ ${want.guessed}`);
+}
+
+/** الفترة والثقة والسعر الجديد. */
+function checkContext(context: Check): void {
+  const { got, want } = context;
+  check(
+    context,
+    !want.periodKind || got.period?.kind === want.periodKind,
+    `period ${got.period?.kind ?? "none"} ≠ ${want.periodKind}`,
+  );
+  check(
+    context,
+    !want.periodsCount || (got.periods ?? []).length === want.periodsCount,
+    `periods ${(got.periods ?? []).length}`,
+  );
+  check(context, want.confident !== false || got.confident === false, "confident but should not be");
+  check(
+    context,
+    want.newPrice === undefined || got.params.newPriceFils === want.newPrice,
+    `newPrice ${got.params.newPriceFils} ≠ ${want.newPrice}`,
+  );
+}
+
 /** فحص جملة واحدة: يعيد أخطاءها، أو فارغاً إن كانت مطابقة. */
 function problems(sentence: Sentence, got: AskUnderstanding): string[] {
   const want = parseExpect(sentence.id, sentence.expect);
-  const errors: string[] = [];
-  const check = (ok: boolean, message: string) => {
-    if (!ok) errors.push(message);
-  };
-  if (want.kind) check(got.kind === want.kind, `kind ${got.kind} ≠ ${want.kind}`);
-  if (want.special) check(got.special === want.special, `special ${got.special ?? "none"} ≠ ${want.special}`);
-  if (want.ids.length > 0 && !want.eitherIds && want.kind !== "followup" && want.kind !== "advice") {
-    check(
-      want.ids.every(id => got.questionIds.includes(id)),
-      `ids [${got.questionIds}] ⊉ [${want.ids}]`,
-    );
-  }
-  if (want.eitherIds) {
-    check(got.choice?.reason === "which_question", `choice ${got.choice?.reason ?? "none"} ≠ which_question`);
-  }
-  if (want.choice && want.choice !== "which_question" && !want.eitherIds) {
-    const asked = got.choice !== null || (want.missing ?? []).length > 0;
-    check(asked, `no question asked (${want.choice})`);
-  }
-  if (want.choice === "which_question")
-    check(got.choice?.reason === "which_person", `choice ${got.choice?.reason ?? "none"}`);
-  const first = got.operations[0];
-  if (want.type) {
-    const types = got.operations.map(operation => operation.type);
-    check(types.includes(want.type) || got.choice !== null, `type [${types}] ∌ ${want.type}`);
-  }
-  if (want.amount !== undefined) {
-    const amounts = got.operations.map(operation => operation.amountFils);
-    check(
-      amounts.includes(want.amount) || got.choice?.reason === "is_amount",
-      `amount [${amounts}] ∌ ${want.amount}`,
-    );
-  }
-  if (want.amounts) {
-    const amounts = got.operations.map(operation => operation.amountFils);
-    check(
-      JSON.stringify(amounts) === JSON.stringify(want.amounts),
-      `amounts [${amounts}] ≠ [${want.amounts}]`,
-    );
-  }
-  if (want.box && first) check(first.box === want.box, `box ${first.box} ≠ ${want.box}`);
-  if (want.category && first)
-    check(first.category === want.category, `category ${first.category} ≠ ${want.category}`);
-  if (want.categories) {
-    const categories = got.operations.map(operation => operation.category);
-    check(
-      JSON.stringify(categories) === JSON.stringify(want.categories),
-      `categories ${JSON.stringify(categories)} ≠ ${JSON.stringify(want.categories)}`,
-    );
-  }
-  for (const field of want.missing ?? []) {
-    check((first?.missing ?? []).includes(field) || got.choice !== null, `missing ∌ ${field}`);
-  }
-  if (want.guessed && first)
-    check(
-      want.guessed.every(field => first.guessed.includes(field)),
-      `guessed ⊉ ${want.guessed}`,
-    );
-  if (want.paid !== undefined && first && got.choice === null)
-    check(first.paidFils === want.paid, `paid ${first.paidFils} ≠ ${want.paid}`);
-  if (want.quantity !== undefined && first)
-    check(first.quantityMilli === want.quantity, `quantity ${first.quantityMilli} ≠ ${want.quantity}`);
-  if (want.unitPrice !== undefined && first)
-    check(first.unitPriceFils === want.unitPrice, `unitPrice ${first.unitPriceFils} ≠ ${want.unitPrice}`);
-  if (want.periodKind)
-    check(got.period?.kind === want.periodKind, `period ${got.period?.kind ?? "none"} ≠ ${want.periodKind}`);
-  if (want.periodsCount)
-    check((got.periods ?? []).length === want.periodsCount, `periods ${(got.periods ?? []).length}`);
-  if (want.confident === false) check(got.confident === false, "confident but should not be");
-  if (want.newPrice !== undefined)
-    check(
-      got.params.newPriceFils === want.newPrice,
-      `newPrice ${got.params.newPriceFils} ≠ ${want.newPrice}`,
-    );
-  if (want.toBox && first) check(first.toBox === want.toBox, `toBox ${first.toBox} ≠ ${want.toBox}`);
-  return errors;
+  const context: Check = { sentence, got, want, first: got.operations[0], errors: [] };
+  checkRouting(context);
+  checkChoice(context);
+  checkAmounts(context);
+  checkType(context);
+  checkFields(context);
+  checkContext(context);
+  return context.errors;
 }
 
 describe("understandMessage — الـ200 جملة", () => {

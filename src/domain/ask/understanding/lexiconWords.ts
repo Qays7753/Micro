@@ -59,7 +59,7 @@ export const OPS = {
   collected: cleanedGroup("لميت|حصيله|تحصيل|لمي|المحصل|رجعتلي|رجعولي|رجعلي|رجعوا"),
   paidDebt: cleanedGroup("وفيت|وفي"),
   withdrawal: cleanedGroup("سحبت|سحب|لنفسي|لالي|ليا|مصروف البيت|سحوبات|اخذت"),
-  deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس مال|وديعه"),
+  deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس|راس مال|وديعه"),
   transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت"),
 } as const;
 
