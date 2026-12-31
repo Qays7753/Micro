@@ -286,7 +286,7 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
     await screen.findByTestId("market-editor-step-2", {}, { timeout: 3000 });
     await waitFor(
       () => {
-        expect(screen.getByText("اكتب أقل كمية تقبلها.")).toBeTruthy();
+        expect(screen.getByText("أدخل الحد الأدنى للطلب.")).toBeTruthy();
       },
       { timeout: 3000 },
     );
@@ -310,7 +310,7 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
     await screen.findByTestId("market-editor-step-2", {}, { timeout: 3000 });
     await waitFor(
       () => {
-        expect(screen.getByText("اكتب السعر.")).toBeTruthy();
+        expect(screen.getByText("أدخل السعر.")).toBeTruthy();
       },
       { timeout: 3000 },
     );
@@ -376,7 +376,7 @@ describe("سوق-10: فشل أفعال إعلاناتي والتحديث الس�
     fireEvent.click(button);
     const notice = await screen.findByTestId("market-ml-action-error", {}, { timeout: 3000 });
     expect(notice.getAttribute("role")).toBe("alert");
-    expect(notice.textContent).toContain("تعذّر إتمام الفعل. حاول مرة أخرى.");
+    expect(notice.textContent).toContain("تعذّر إتمام الإجراء. حاول مرة أخرى.");
     /* ولا انتقال — الصفحة كما هي والصف باق */
     expect(wouterState.path).toBe("/market/vendor?tab=needsAction");
     expect(screen.getByTestId("market-ml-row-lst_c")).toBeTruthy();

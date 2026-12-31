@@ -12,7 +12,7 @@ export const MK_WAVE6_STRINGS_AR = {
   "mk.m11.remove": "أزل",
   "mk.m11.unavailable": "لم يعد متاحاً",
   "mk.m11.price_changed": "تغيّر السعر",
-  "mk.m11.empty_title": "لا إعلانات محفوظة بعد.",
+  "mk.m11.empty_title": "لا توجد إعلانات محفوظة بعد.",
   "mk.m11.empty_body": "احفظ الإعلانات لترجع إليها بسرعة.",
   "mk.m11.browse": "تصفح السوق",
   // ─── مركز تنبيهات السوق (G-03 كما هو) ───
@@ -20,7 +20,7 @@ export const MK_WAVE6_STRINGS_AR = {
   "mk.nc.today": "اليوم",
   "mk.nc.yesterday": "أمس",
   "mk.nc.earlier": "سابقاً",
-  "mk.nc.mark_all_read": "علّم الكل مقروءاً",
+  "mk.nc.mark_all_read": "تحديد الكل كمقروء",
   "mk.nc.empty": "لا توجد إشعارات.",
   /* سوق-77 (أمر phase4-final): «عرض المزيد» لقائمة التنبيهات المقسمة. */
   "mk.nc.more_loading": "جارٍ تحميل المزيد…",
@@ -58,7 +58,7 @@ export const MK_WAVE6_STRINGS_AR = {
   "mk.vf.photo_required": "أضف صورة الوثيقة.",
   "mk.vf.doc_type_required": "اختر نوع الوثيقة.",
   // ─── S-10: أضف Micro لشاشتك الرئيسية ───
-  "mk.inv.title": "أضف Micro لشاشتك الرئيسية",
+  "mk.inv.title": "أضف Micro إلى شاشتك الرئيسية",
   "mk.inv.body": "لتصلك تنبيهات إعلاناتك.",
   "mk.inv.step_iphone_share": "اضغط زر المشاركة في أسفل Safari.",
   "mk.inv.step_iphone_add": 'اختر "إضافة إلى الشاشة الرئيسية".',

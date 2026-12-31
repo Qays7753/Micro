@@ -150,7 +150,7 @@ describe("M-01 — الرئيسية (الزائر)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "السوق" })).toBeTruthy();
     // الزائر يرى الأسعار (0.3(4)) والكمية والوسم.
     expect((await screen.findAllByText("12.500")).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("أقل طلب: 10 كراتين")).toHaveLength(2);
+    expect(screen.getAllByText("الحد الأدنى للطلب: 10 كراتين")).toHaveLength(2);
     expect(screen.getAllByText("مستعمل").length).toBeGreaterThanOrEqual(1);
   });
 
@@ -287,7 +287,7 @@ describe("M-03 — القسم", () => {
     expect((await screen.findAllByText("التغليف والتعبئة")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("الكل")).toBeTruthy();
     expect(screen.getByText("علب وصناديب كرتون")).toBeTruthy();
-    expect(await screen.findByText("لا إعلانات في التغليف والتعبئة بعد.")).toBeTruthy();
+    expect(await screen.findByText("لا توجد إعلانات في التغليف والتعبئة بعد.")).toBeTruthy();
     expect(screen.getByText("تصفح أقساماً أخرى")).toBeTruthy();
   });
 });
@@ -498,7 +498,7 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     /* سوق-28 (أمر market-part1): صفوف معلومات التعامل كاملة — أقل طلب
      * بالمضاعف والتوصيل والدفع والساعات بحالتها (كلها من رد الخادم). */
     expect(screen.getByText(/10 كرتونة · يُطلب بمضاعفات 10/)).toBeTruthy();
-    expect(screen.getByText("يوصّل إلى عمان")).toBeTruthy();
+    expect(screen.getByText("التوصيل إلى عمان")).toBeTruthy();
     expect(screen.getByText("نقداً")).toBeTruthy();
     expect(screen.getByText("في أي وقت · متاح الآن")).toBeTruthy();
   });

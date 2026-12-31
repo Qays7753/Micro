@@ -136,7 +136,7 @@ describe("M-08 — الوضع filter", () => {
     const apply = screen.getByTestId("market-loc-apply") as HTMLButtonElement;
     expect(apply.textContent).toContain("عرض النتائج");
     await new Promise(resolve => setTimeout(resolve, 500));
-    expect(apply.textContent).toContain("لا نتائج");
+    expect(apply.textContent).toContain("لا توجد نتائج");
     expect(apply.disabled).toBe(true);
     expect(screen.getByText("امسح")).toBeTruthy();
   });
@@ -285,7 +285,7 @@ describe("M-08 — البحث (جميع الأوضاع)", () => {
   it("«لا مكان بهذا الاسم.» عند الاستعلام بلا تطابق عربي ولا لاتيني", () => {
     openSheet();
     fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "لا" } });
-    expect(screen.getByText("لا مكان بهذا الاسم.")).toBeTruthy();
+    expect(screen.getByText("لا يوجد مكان بهذا الاسم.")).toBeTruthy();
   });
 
   it("صف المدينة نفسها في النتائج «عمان · مدينة» يفتح صفحتها في picker ويختارها كاملة في filter", () => {

@@ -87,7 +87,7 @@ describe("بطاقة الإعلان (2.1.1 / §9)", () => {
     expect(style.getPropertyValue("text-overflow").trim() || "clip").not.toBe("ellipsis");
     expect(screen.getByText("د")).toBeTruthy();
     expect(screen.getByText(/كرتونة/)).toBeTruthy();
-    expect(screen.getByText("أقل طلب: 10 كراتين")).toBeTruthy();
+    expect(screen.getByText("الحد الأدنى للطلب: 10 كراتين")).toBeTruthy();
   });
 
   it("«السعر عند التواصل» بلا مبلغ، و«من» لحسب الكمية، و«يبدأ من» للخدمات", () => {
@@ -113,7 +113,7 @@ describe("بطاقة الإعلان (2.1.1 / §9)", () => {
       />,
     );
     expect(screen.getByText("من")).toBeTruthy();
-    expect(screen.getByText("أقل طلب: 500 حبة")).toBeTruthy();
+    expect(screen.getByText("الحد الأدنى للطلب: 500 حبة")).toBeTruthy();
     rerender(
       <ListingCard
         listing={listingCardData({ priceMode: "from", price: "15.000", unitId: null, minQty: null })}
@@ -168,7 +168,7 @@ describe("بطاقة الإعلان (2.1.1 / §9)", () => {
     expect(label).toContain("12 دينار و500 فلس");
     expect(label).toContain("مستعمل");
     expect(label).toContain("موثّق");
-    expect(label).toContain("يوصّل");
+    expect(label).toContain("توصيل متاح");
   });
 });
 
@@ -512,7 +512,7 @@ describe("الصيغ (0.5 / 10.6 / 2.1.1)", () => {
   });
 
   it("العدد مع المعدود بقواعد 10.6 حرفياً", () => {
-    expect(formatListingCount(0)).toBe("لا إعلانات");
+    expect(formatListingCount(0)).toBe("لا توجد إعلانات");
     expect(formatListingCount(1)).toBe("إعلان واحد");
     expect(formatListingCount(2)).toBe("إعلانان");
     expect(formatListingCount(5)).toBe("5 إعلانات");

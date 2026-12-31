@@ -197,7 +197,7 @@ describe("M-05 — ورقة فلتر واحد", () => {
       <FilterSheet
         open={true}
         onDismiss={() => undefined}
-        title="يوصّل إلى"
+        title="التوصيل إلى"
         kind="multi"
         rows={[{ key: "1", label: "عمان", count: 4 }]}
         selected={[]}
@@ -236,7 +236,7 @@ describe("M-05 — ورقة فلتر واحد", () => {
     const apply = screen.getByTestId("market-filter-sheet-apply") as HTMLButtonElement;
     expect(apply.textContent).toContain("12"); /* الرقم القديم أول الفتح */
     await new Promise(resolve => setTimeout(resolve, 500));
-    expect(apply.textContent).toContain("لا نتائج");
+    expect(apply.textContent).toContain("لا توجد نتائج");
     expect(apply.disabled).toBe(true);
   });
 });

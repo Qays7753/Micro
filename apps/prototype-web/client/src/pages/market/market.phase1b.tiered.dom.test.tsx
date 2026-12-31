@@ -285,7 +285,7 @@ describe("سوق-9: التسعير حسب الكمية", () => {
     });
     /* أقل طلب فارغ: الزر معطّل والنص الموجود تحته. */
     expect((screen.getByTestId("market-tier-add") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId("market-tier-add-hint").textContent).toBe("تبدأ من أقل طلب.");
+    expect(screen.getByTestId("market-tier-add-hint").textContent).toBe("تبدأ من الحد الأدنى للطلب.");
 
     /* مع أقل طلب: الحفظ بالسعر الفارغ لا يحفظ ولا يغلق (الورقة تبقى). */
     fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "10" } });

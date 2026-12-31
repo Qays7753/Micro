@@ -54,8 +54,8 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.card.tag_new": "جديد",
   "mk.card.tag_made_in_jordan": "صنع في الأردن",
   "mk.card.stale": "قد لا يكون محدّثاً",
-  "mk.card.min_order": "أقل طلب: {الكمية}",
-  "mk.card.delivery_aria": "يوصّل",
+  "mk.card.min_order": "الحد الأدنى للطلب: {الكمية}",
+  "mk.card.delivery_aria": "توصيل متاح",
   // ─── السعر (0.5 / 3.4) ───
   "mk.price.currency": "د",
   /* سوق-85: عنوان شاشة البحث لقارئ الشاشة. */
@@ -88,7 +88,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.time.day_two": "منذ يومين",
   "mk.time.days_few": "منذ {N} أيام",
   // ─── العدد مع المعدود (10.6) ───
-  "mk.count.listing_none": "لا إعلانات",
+  "mk.count.listing_none": "لا توجد إعلانات",
   "mk.count.listing_one": "إعلان واحد",
   "mk.count.listing_two": "إعلانان",
   "mk.count.listing_few": "{N} إعلانات",
@@ -99,14 +99,14 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.count.view_listing_few": "عرض {N} إعلانات",
   "mk.count.view_listing_many": "عرض {N} إعلاناً",
   "mk.count.view_listing_hundred": "عرض {N} إعلان",
-  "mk.count.view_listing_none": "لا نتائج",
+  "mk.count.view_listing_none": "لا توجد نتائج",
   // ─── M-08: المدينة والمنطقة (الموجة 2 — الخطوة 5) ───
   "mk.loc.sheet_title": "الموقع",
   "mk.loc.sheet_picker_title": "الموقع",
   "mk.loc.search": "ابحث عن مدينة أو منطقة",
   "mk.loc.search_cities": "ابحث عن مدينة",
   "mk.loc.search_in_city": "ابحث في مناطق {المدينة}",
-  "mk.loc.no_match": "لا مكان بهذا الاسم.",
+  "mk.loc.no_match": "لا يوجد مكان بهذا الاسم.",
   "mk.loc.city_label": "مدينة",
   "mk.loc.whole_city": "كل المدينة",
   "mk.loc.one_area": "منطقة واحدة",
@@ -116,7 +116,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.loc.top_areas": "الأكثر إعلانات",
   "mk.loc.all_areas": "كل المناطق",
   "mk.loc.other": "أخرى",
-  "mk.loc.show_empty_areas": "عرض المناطق التي لا إعلانات فيها ({N})",
+  "mk.loc.show_empty_areas": "عرض المناطق الخالية من الإعلانات ({N})",
   "mk.loc.all_cities": "كل المدن",
   "mk.loc.confirm": "اعتمد",
   "mk.loc.where_project": "أين مشروعك؟",
@@ -136,7 +136,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.sort.most_contacted": "الأكثر تواصلاً",
   "mk.sort.most_contacted_caption": "في آخر 30 يوماً",
   "mk.f.name.location": "الموقع",
-  "mk.f.name.deliver": "يوصّل إلى",
+  "mk.f.name.deliver": "التوصيل إلى",
   "mk.f.name.deliver_services": "يخدم في",
   "mk.f.name.payment": "طرق الدفع",
   "mk.f.name.price": "التسعير",
@@ -145,7 +145,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.f.name.since": "وقت النشر",
   "mk.f.name.category": "القسم",
   "mk.fq.city": "المدينة",
-  "mk.fq.deliver_my": "يوصّل لمنطقتي",
+  "mk.fq.deliver_my": "التوصيل إلى منطقتي",
   "mk.fq.verified": "موثّق",
   "mk.fq.deferred": "دفع آجل",
   // ─── M-01 ───
@@ -154,8 +154,8 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.home.empty_body": "كن من أول الموردين واعرض ما تبيعه لأصحاب المشاريع.",
   // ─── M-03 ───
   "mk.chips.all": "الكل",
-  "mk.empty.category": "لا إعلانات في {القسم} بعد.",
-  "mk.empty.subcategory": "لا إعلانات في {الفرع} بعد.",
+  "mk.empty.category": "لا توجد إعلانات في {القسم} بعد.",
+  "mk.empty.subcategory": "لا توجد إعلانات في {الفرع} بعد.",
   "mk.empty.show_all_category": "اعرض كل {القسم}",
   "mk.empty.browse_other": "تصفح أقساماً أخرى",
   // ─── M-04 ───
@@ -163,9 +163,9 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.results.in_category_only": "النتائج في {القسم} فقط.",
   "mk.results.search_all_market": "ابحث في كل السوق",
   "mk.sort.newest": "الأحدث",
-  "mk.empty.no_results": 'لا نتائج لـ"{النص}".',
+  "mk.empty.no_results": 'لا توجد نتائج لـ"{النص}".',
   "mk.empty.no_results_hint": "جرّب كلمة أخرى أو تصفح الأقسام.",
-  "mk.empty.no_filters": "لا نتائج بهذه الفلاتر.",
+  "mk.empty.no_filters": "لا توجد نتائج بهذه الفلاتر.",
   "mk.a.clear_filters": "امسح الفلاتر",
   // ─── قيم الفلاتر (الموجة 2 — §10.3 تسميات القيم للرقائق والسطر المطبق) ───
   "mk.f.pay.cash": "نقداً",
@@ -214,7 +214,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.count.city_other_many": "و{N} مدينة أخرى",
   "mk.ed.option_name_duplicate": "هذا الاسم مستعمل في خيار آخر.",
   "mk.ed.option_price_invalid": "سعر غير صالح: أكبر من صفر وحتى 3 منازل.",
-  "mk.ed.option_min_qty_invalid": "أقل طلب أكبر من صفر.",
+  "mk.ed.option_min_qty_invalid": "يجب أن يكون الحد الأدنى للطلب أكبر من صفر.",
   "mk.ed.s3.name_reverifies": "تغيير الاسم يعيد التوثيق إلى المراجعة.",
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
@@ -222,7 +222,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.a11y.quick_actions": "العمليات السريعة",
   "mk.a11y.sections": "الأقسام",
   "mk.a11y.grid": "شبكة الإعلانات",
-  "mk.a11y.tiles": "بلاطات الأقسام",
+  "mk.a11y.tiles": "قائمة الأقسام",
   // ─── رأس المربع الفرعي ───
   "mk.nav.back": "رجوع",
   // ─── صيغ الوحدات السبع عشرة (3.6 — المفرد/الجمع 3-10/المعرّف) ───
@@ -311,7 +311,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.d.price_on_contact_title": "السعر عند التواصل",
   "mk.d.qty_label": "الكمية ({الوحدة})",
   "mk.d.estimate": "القيمة التقديرية: {المبلغ}",
-  "mk.d.min_order_note": "أقل طلب لهذا الإعلان {N} {الوحدة}.",
+  "mk.d.min_order_note": "الحد الأدنى للطلب في هذا الإعلان {N} {الوحدة}.",
   "mk.d.multiplier_note": "يُطلب بمضاعفات {N}.",
   "mk.d.estimate_disclaimer": "تقدير غير ملزم، السعر النهائي يُتفق عليه مع المورد.",
   "mk.d.tier_qty": "من {N} {الوحدة}",
@@ -319,7 +319,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.d.tier_unit_price": "سعر الوحدة",
   "mk.d.tier_matched_aria": "الشريحة المطابقة لكميتك",
   "mk.d.kv_location": "الموقع: {القيمة}",
-  "mk.d.kv_min_order": "أقل طلب: {القيمة}",
+  "mk.d.kv_min_order": "الحد الأدنى للطلب: {القيمة}",
   "mk.d.kv_availability": "التوفر: {القيمة}",
   "mk.d.kv_delivery": "التوصيل: {القيمة}",
   "mk.d.kv_service": "نطاق الخدمة: {القيمة}",
@@ -341,9 +341,9 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.d.member_since": "عضو منذ {MM/YYYY}",
   "mk.d.other_listings": "إعلانات أخرى من {الاسم} ({N})",
   "mk.d.options_title": "الخيارات المتاحة ({N})",
-  "mk.d.option_min": "أقل طلب {N} {الوحدة} · {التوفر}",
+  "mk.d.option_min": "الحد الأدنى للطلب {N} {الوحدة} · {التوفر}",
   "mk.d.show_all_options": "عرض كل الخيارات ({N})",
-  "mk.d.show_less": "اعرض أقل",
+  "mk.d.show_less": "عرض أقل",
   "mk.d.description_title": "الوصف",
   "mk.d.show_more": "عرض المزيد",
   "mk.d.similar_title": "إعلانات مشابهة",
@@ -360,7 +360,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.m12.body": "تدخل بحساب Google، ثم نكمل من حيث توقفت.",
   // ─── الموجة 3: نصيحة الأمان (M-13 — 10.3 حرفياً بلهجة الكلام) ───
   "mk.m13.title": "نصيحة قبل التواصل",
-  "mk.m13.text": "قبل ما تتفق: تأكد من المورد والبضاعة قبل أي دفعة، وتجنب تحويل دفعات مقدمة لمورد لا تعرفه.",
+  "mk.m13.text": "قبل الاتفاق، تحقّق من المورد والبضاعة، وتجنّب تحويل دفعات مقدمة إلى مورد لا تعرفه.",
   "mk.m13.confirm": "فهمت، تابع",
   // ─── الموجة 3: البلاغ (M-14 — أسباب 8.1) ───
   "mk.m14.title": "أبلغ عن الإعلان",
@@ -378,7 +378,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.m14.submit_failed": "تعذّر إرسال البلاغ. حاول مرة أخرى.",
   "mk.m14.submitted": "وصل بلاغك.",
   // ─── الموجة 3: هل وصلت للمورد؟ (M-15 — أسباب 8.2) ───
-  "mk.m15.title": "هل وصلت للمورد؟",
+  "mk.m15.title": "هل تمكّنت من التواصل مع المورد؟",
   "mk.m15.yes": "نعم",
   "mk.m15.no": "لا",
   "mk.m15.what_happened": "ما الذي حدث؟",
@@ -401,10 +401,10 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.cb.daily_limit": "تجاوزت حد التواصل اليومي. حاول غداً.",
   "mk.cb.copy_number": "انسخ الرقم",
   "mk.cb.number_copied": "نُسخ الرقم",
-  "mk.cb.fetch_failed": "تعذّر الوصول للرقم. حاول مرة أخرى.",
+  "mk.cb.fetch_failed": "تعذّر عرض الرقم. حاول مرة أخرى.",
   "mk.cb.sheet_title": "التواصل على {القناة}",
   "mk.cb.region": "التواصل مع {الاسم}",
-  "mk.cb.no_call_device": "هذا الجهاز لا يتصل — انسخ الرقم واتصل من هاتفك.",
+  "mk.cb.no_call_device": "لا يمكن الاتصال من هذا الجهاز. انسخ الرقم واتصل من هاتفك.",
 };
 
 export const MK_STRINGS_AR: Record<MkStringKey, string> = {

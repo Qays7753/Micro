@@ -249,7 +249,7 @@ describe("ش4 — التعليم والوجهات", () => {
     ]);
     centerMocks.fetchPage.mockResolvedValue(twoRows);
     render(<OwnerNotificationsPage />);
-    const markAll = await screen.findByText("علّم الكل مقروءاً");
+    const markAll = await screen.findByText("تحديد الكل كمقروء");
     /* الفشل أولاً: الشاشة تعود كما كانت — النقاط والعدد — مع رسالة الخطأ. */
     centerMocks.markRead.mockRejectedValueOnce(new Error("network"));
     fireEvent.click(markAll);
@@ -261,7 +261,7 @@ describe("ش4 — التعليم والوجهات", () => {
     expect(unreadRows.length).toBe(2);
 
     /* النجاح: كل الصفحات المحمّلة تصير مقروءة محلياً والنقاط تختفي. */
-    fireEvent.click(screen.getByText("علّم الكل مقروءاً"));
+    fireEvent.click(screen.getByText("تحديد الكل كمقروء"));
     await waitFor(() => {
       expect(
         screen
@@ -271,7 +271,7 @@ describe("ش4 — التعليم والوجهات", () => {
     });
     expect(screen.queryByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeNull();
     /* «علّم الكل مقروءاً» يختفي بعد التعليم — حالة المركز القديم بعد النقل. */
-    expect(screen.queryByText("علّم الكل مقروءاً")).toBeNull();
+    expect(screen.queryByText("تحديد الكل كمقروء")).toBeNull();
   });
 
   it("«عرض المزيد» يكمل القائمة بالصفحة التالية، وفشله يبقي ما ظهر مع رسالة الخطأ", async () => {

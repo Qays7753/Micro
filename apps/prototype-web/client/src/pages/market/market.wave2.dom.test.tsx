@@ -152,7 +152,7 @@ describe("M-01 — الرقاقات السريعة الخمس (§M-01-4)", () =>
     const chips = screen.getByTestId("market-quick-chips").querySelectorAll("button");
     expect(chips).toHaveLength(5);
     expect(chips[0]?.textContent).toContain("المدينة");
-    expect(chips[1]?.textContent).toContain("يوصّل لمنطقتي");
+    expect(chips[1]?.textContent).toContain("التوصيل إلى منطقتي");
     expect(chips[2]?.textContent).toContain("موثّق");
     expect(chips[3]?.textContent).toContain("دفع آجل");
     expect(chips[4]?.textContent).toContain("صنع في الأردن");
@@ -197,7 +197,7 @@ describe("M-01 — الرقاقات السريعة الخمس (§M-01-4)", () =>
 
   it("«يوصّل لمنطقتي» للزائر بلا «منطقتي» يبدأ السؤال (3.8) ثم ينقل بفلتر التوصيل", async () => {
     await renderHome();
-    fireEvent.click(screen.getByText("يوصّل لمنطقتي"));
+    fireEvent.click(screen.getByText("التوصيل إلى منطقتي"));
     /* سؤال «أين مشروعك؟» فوق الورقة — وضع picker. */
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 2, name: "أين مشروعك؟" })).toBeTruthy();
