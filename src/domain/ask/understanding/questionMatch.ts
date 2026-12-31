@@ -5,7 +5,7 @@
  * أو مكوّن، أو نسبة، أو رقم بعد «بـ».
  */
 import type { QuestionRule } from "./questionRules.js";
-import { inGroup } from "./lexicon.js";
+import { inGroup, Q } from "./lexicon.js";
 
 export interface TextFacts {
   words: readonly string[];
@@ -19,9 +19,41 @@ export interface TextFacts {
   notPaidIndex: number | null;
   /** «لسا ما سلمتها»: فهرس أداة النفي قبل فعل التسليم. */
   notDeliveredIndex: number | null;
+  /** «على شو»: حرف جر قبل أداة «ما». */
+  onWhatIndex: number | null;
+  /** «كم علي ولمين»: «علي» بمعنى ما عليّ. */
+  iOweIndex: number | null;
+  /** «علي لزبون»: مستحق الرد لزبون. */
+  oweCustomerIndex: number | null;
+  /** «من عليه مستحق»: «من» بداية سؤال عن الشخص. */
+  fromWhoIndex: number | null;
+  /** «رنا عليها كم»: «علي» ملاصقة لاسم شخص. */
+  personOwedIndex: number | null;
+  /** «ما انباع»: نفي قبل البيع. */
+  notSoldIndex: number | null;
+  /** «ما بتربح»: نفي قبل الربح. */
+  notProfitIndex: number | null;
+  /** «لسا ما جه»: نفي قبل المجيء. */
+  notYetIndex: number | null;
+  /** «ما بطلع منه ربح»: نفي قبل فعل الاتجاه. */
+  notOutIndex: number | null;
+  /** أي مبلغ أو سعر مذكور. */
+  anyAmountIndex: number | null;
+  /** «ما طلبوا»: نفي قبل الطلب. */
+  notOrderedIndex: number | null;
+  /** «ما سجلته»: نفي قبل التسجيل. */
+  notRecordedIndex: number | null;
+  /** «ما رجع يطلب»: نفي قبل العودة. */
+  notReturnedIndex: number | null;
+  /** «قيمة المشروع»: القيمة ملاصقة للمشروع. */
+  projectValueIndex: number | null;
+  /** «من المشروع»: من داخل المشروع إلى الخارج. */
+  fromProjectIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
+  /** عدد الفترات المذكورة: فترتان معاً تعني مقارنة. */
+  periodCount: number;
 }
 
 export interface QuestionHit {
@@ -40,9 +72,33 @@ const MARKERS = [
   "__since__",
   "__today__",
   "__tomorrow__",
+  "__yesterday__",
+  "__day__",
+  "__week__",
+  "__month__",
+  "__year__",
+  "__last_days__",
+  "__range__",
+  "__two_periods__",
+  "__owe_customer__",
+  "__from_who__",
+  "__person_owed__",
+  "__not_sold__",
+  "__not_profit__",
+  "__not_yet__",
+  "__not_out__",
+  "__two_more_less__",
   "__order_number__",
   "__not_paid__",
   "__not_delivered__",
+  "__on_what__",
+  "__i_owe__",
+  "__any_amount__",
+  "__project_value__",
+  "__from_project__",
+  "__not_ordered__",
+  "__not_recorded__",
+  "__not_returned__",
 ];
 
 /** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
@@ -56,6 +112,7 @@ const PERIOD_KIND_BY_MARKER: Readonly<Record<string, string>> = { since: "since_
 
 /** كل علامة والدالة التي تعيد فهارس كلماتها في النص. */
 const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> = [
+  ["__two_periods__", facts => (facts.periodCount >= 2 ? [-1] : [])],
   ["__category__", facts => one(facts.categoryIndex)],
   ["__person__", facts => [...facts.persons]],
   ["__product__", facts => [...facts.products]],
@@ -64,6 +121,27 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
   ["__amount_ba__", facts => one(facts.amountAfterBaIndex)],
   ["__not_paid__", facts => one(facts.notPaidIndex)],
   ["__not_delivered__", facts => one(facts.notDeliveredIndex)],
+  ["__on_what__", facts => one(facts.onWhatIndex)],
+  ["__i_owe__", facts => one(facts.iOweIndex)],
+  ["__owe_customer__", facts => one(facts.oweCustomerIndex)],
+  ["__from_who__", facts => one(facts.fromWhoIndex)],
+  ["__person_owed__", facts => one(facts.personOwedIndex)],
+  ["__not_sold__", facts => one(facts.notSoldIndex)],
+  ["__not_profit__", facts => one(facts.notProfitIndex)],
+  ["__not_yet__", facts => one(facts.notYetIndex)],
+  ["__not_out__", facts => one(facts.notOutIndex)],
+  ["__any_amount__", facts => one(facts.anyAmountIndex)],
+  ["__not_ordered__", facts => one(facts.notOrderedIndex)],
+  ["__not_recorded__", facts => one(facts.notRecordedIndex)],
+  ["__not_returned__", facts => one(facts.notReturnedIndex)],
+  ["__project_value__", facts => one(facts.projectValueIndex)],
+  ["__from_project__", facts => one(facts.fromProjectIndex)],
+  [
+    "__two_more_less__",
+    // «واقلها»: واو العطف قبل صيغة المقارنة.
+    facts =>
+      facts.words.filter(word => inGroup(Q.moreLess, word.replace(/^و/u, ""))).length >= 2 ? [-1] : [],
+  ],
   ["__order_number__", facts => one(facts.orderNumberIndex)],
 ];
 
@@ -83,12 +161,15 @@ function markerIndexes(marker: string, facts: TextFacts): number[] {
   return entry ? entry[1](facts) : periodMarkerIndexes(marker, facts);
 }
 
+/** فهارس كلمات المجموعة: العلامات (`__x__`) والكلمات معاً، فلا تبتلع العلامة كلمات المجموعة. */
 function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
-  const markers = MARKERS.filter(candidate => group.has(candidate));
-  if (markers.length > 0) return markers.flatMap(marker => markerIndexes(marker, facts));
-  const indexes: number[] = [];
+  const indexes: number[] = MARKERS.filter(candidate => group.has(candidate)).flatMap(marker =>
+    markerIndexes(marker, facts),
+  );
+  // أسماء الأشخاص والمنتجات كيانات لا مفردات: «سلمى» ليست «سلّم».
+  const entities = new Set([...facts.persons, ...facts.products, ...facts.components]);
   facts.words.forEach((word, index) => {
-    if (inGroup(group, word)) indexes.push(index);
+    if (!entities.has(index) && inGroup(group, word)) indexes.push(index);
   });
   return indexes;
 }
@@ -115,12 +196,14 @@ function merge(picks: QuestionHit[], candidate: QuestionHit): QuestionHit[] {
   return picks.length < 3 && disjoint(candidate.matched, taken) ? [...picks, candidate] : picks;
 }
 
-/** أعلى القواعد تطابقاً، وعندها قواعد أخرى بنفس القوة تُدمج إن تفرقت كلماتها. */
-function topHits(hits: QuestionHit[]): QuestionHit[] {
-  const sorted = hits.sort((left, right) => right.score - left.score);
-  const top = sorted[0];
-  if (!top) return [];
-  return sorted.slice(1).reduce((picks, hit) => (hit.score === top.score ? merge(picks, hit) : picks), [top]);
+/** صيغة عامة كلماتها كلها داخل صيغة أخرى أخص بكلمة زائدة: «قديش طلع» أمام «قديش بيع طلع». */
+function coveredBy(hit: QuestionHit, tied: readonly QuestionHit[]): boolean {
+  return tied.some(
+    other =>
+      other !== hit &&
+      other.matched.length > hit.matched.length &&
+      hit.matched.every(index => other.matched.includes(index)),
+  );
 }
 
 /** سؤالان متعادلان على الكلمات نفسها (زوج معروف): يُسأل أيّهما بدل اختيار أحدهما. */
@@ -133,10 +216,22 @@ function paired(tied: readonly QuestionHit[]): QuestionHit[] | null {
     .filter((hit): hit is QuestionHit => !!hit);
 }
 
+/** أخص القواعد المتعادلة: تسقط الصيغة العامة المغطاة، وتُدمج المتفرقة الكلمات (سؤالان في جملة). */
+function specificHits(tied: readonly QuestionHit[]): QuestionHit[] {
+  const specific = tied.filter(hit => !coveredBy(hit, tied));
+  const first = specific[0];
+  if (!first) return [];
+  return specific.slice(1).reduce((picks, hit) => merge(picks, hit), [first]);
+}
+
 /** الأسئلة التي تحققها النص، من الأخص إلى الأعم. */
 export function matchQuestions(rules: readonly QuestionRule[], facts: TextFacts): QuestionHit[] {
   const hits = rules.map(rule => matchRule(rule, facts)).filter((hit): hit is QuestionHit => hit !== null);
-  const picks = topHits(hits);
-  const tied = hits.filter(hit => hit.score === (picks[0]?.score ?? 0));
-  return paired(tied) ?? picks;
+  const sorted = hits.sort((left, right) => right.score - left.score);
+  const top = sorted[0];
+  if (!top) return [];
+  // سؤالان متعادلان على الكلمات نفسها (زوج معروف): يُسأل أيّهما بدل اختيار أحدهما.
+  const tied = sorted.filter(hit => hit.score === top.score);
+  const specific = tied.filter(hit => !coveredBy(hit, tied));
+  return paired(specific) ?? specificHits(tied);
 }

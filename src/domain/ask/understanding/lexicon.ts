@@ -41,6 +41,8 @@ export const ALL_GROUPS: readonly ReadonlySet<string>[] = ALL;
 
 /** هل الكلمة معروفة في أي مجموعة، مع «ال» والبادئة اللاصقة؟ */
 export function isKnownWord(word: string): boolean {
+  // «وفي» (و + في) كلمة معروفة وإن لم تطابق فعل «وفى».
+  if (STOP.has(word)) return true;
   return ALL.some(set => inGroup(set, word));
 }
 

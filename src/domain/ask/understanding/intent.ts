@@ -12,6 +12,7 @@ export type { SpecialCase };
 
 /** «مرتجع»: رجوع للزبون لا تراجعاً عن عملية. */
 const RETURN_WORDS = cleanedGroup("مرتجع|مرتجعات");
+const RETURN_VERBS = cleanedGroup("رجعت|رجع|رجعو|رجعوا|راجع|استرجع|استرجعت");
 const YES_WORDS = cleanedGroup("نعم|ايوه|اكيد|بلى");
 const CONFIRM_VERBS = cleanedGroup("سجلها|احفظها|سجليها|سجلوها|خزنها");
 /** «كيف أسجّل»، «وين ألاقي»: فعل الاستعمال بعد أداة السؤال. */
@@ -24,23 +25,28 @@ function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<
   );
 }
 
-/** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. */
-export function dangerCase(words: readonly string[]): SpecialCase | null {
-  if (anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) return "return";
-  const first = words.findIndex(
-    word =>
-      inGroup(DANGER.cancel, word) ||
-      inGroup(DANGER.delete, word) ||
-      inGroup(DANGER.undo, word) ||
-      inGroup(DANGER.discount, word),
-  );
-  if (first < 0) return null;
-  const word = words[first] ?? "";
+/** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. والخصم والمرتجع في صيغة سؤال («كم المرتجعات؟») سؤال أرقام. */
+export function dangerCase(words: readonly string[], question: boolean): SpecialCase | null {
+  if (isReturn(words)) return question || !actedReturn(words) ? null : "return";
+  // «كم طلب ألغيته؟»: سؤال أرقام عن الملغى لا أمر إلغاء.
+  if (question && anyIn(Q.howMuch, words)) return null;
+  const word = words.find(candidate => DANGER_GROUPS.some(group => inGroup(group, candidate)));
+  if (word === undefined) return null;
   if (inGroup(DANGER.cancel, word)) return "cancel_order";
   if (inGroup(DANGER.delete, word)) return "delete_data";
-  if (inGroup(DANGER.undo, word)) return "undo";
-  return "discount";
+  return inGroup(DANGER.undo, word) ? "undo" : question ? null : "discount";
 }
+
+function isReturn(words: readonly string[]): boolean {
+  return anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"));
+}
+
+/** «رجعت لرنا 5»: أمر إرجاع بفعل أو مبلغ؛ و«الخصومات والمرتجعات» أسماء بلا فعل ولا مبلغ فسؤال عنها. */
+function actedReturn(words: readonly string[]): boolean {
+  return words.some(word => /^\d/u.test(word)) || anyIn(RETURN_VERBS, words);
+}
+
+const DANGER_GROUPS = [DANGER.cancel, DANGER.delete, DANGER.undo, DANGER.discount];
 
 /** تحية أو شكر بلا كلام مالي. */
 export function smalltalkKind(words: readonly string[]): "smalltalk" | null {
@@ -82,9 +88,10 @@ export function isHowto(words: readonly string[]): boolean {
   );
 }
 
-/** معنى مصطلح. */
-export function isTerm(words: readonly string[]): boolean {
-  return anyIn(INTENT_WORDS.term, words) && TERM_SUBJECTS.some(set => anyIn(set, words));
+/** معنى مصطلح؛ لا مقارنة بين فترتين («الفرق بين ربح هالشهر والشهر الماضي» سؤال أرقام). */
+export function isTerm(words: readonly string[], periodCount: number): boolean {
+  if (!anyIn(INTENT_WORDS.term, words) || !TERM_SUBJECTS.some(set => anyIn(set, words))) return false;
+  return periodCount < 2 && !anyIn(Q.why, words);
 }
 
 /** حالة خاصة من قسم 4 من النصوص. */

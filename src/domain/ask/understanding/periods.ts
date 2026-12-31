@@ -42,6 +42,7 @@ import {
   YEAR_COUNT_WORDS,
   YEAR_WORDS,
   YESTERDAY_WORDS,
+  START_REF_WORDS,
 } from "./periodWords.js";
 import {
   at,
@@ -88,15 +89,24 @@ function shiftDays(date: string, days: number): string {
 
 /** «منذ البداية»، و«من يوم ما فتحت»، و«من أول يوم». */
 function matchSince(s: Scanner, i: number): Match | null {
-  const fromOrSince = word(s, i) === "منذ" || at(s, i, FROM_WORDS);
-  if (fromOrSince && at(s, i + 1, START_WORDS)) return match(i, i + 2, sinceStart(s.today));
+  if (word(s, i) === "منذ") return sinceOpened(s, i);
   if (!at(s, i, FROM_WORDS)) return null;
-  // «من يوم ما فتحت» و«من أول يوم».
-  const fromDay = at(s, i + 1, DAY_COUNT_WORDS) && word(s, i + 2) === "ما" && at(s, i + 3, OPENED_WORDS);
-  const fromFirst = at(s, i + 1, FIRST_WORDS) && at(s, i + 2, DAY_COUNT_WORDS);
-  if (fromDay) return match(i, i + 4, sinceStart(s.today));
-  if (fromFirst) return match(i, i + 3, sinceStart(s.today));
-  return null;
+  return at(s, i + 1, START_WORDS) ? match(i, i + 2, sinceStart(s.today)) : fromOpened(s, i);
+}
+
+/** «منذ البداية» و«منذ فتحت». */
+function sinceOpened(s: Scanner, i: number): Match | null {
+  const follows = at(s, i + 1, START_WORDS) || at(s, i + 1, OPENED_WORDS);
+  return follows ? match(i, i + 2, sinceStart(s.today)) : null;
+}
+
+/** «من يوم ما فتحت»، «من وقت ما بدأت»، «من أول ما فتحت»، «من أول يوم». */
+function fromOpened(s: Scanner, i: number): Match | null {
+  const since = sinceStart(s.today);
+  const refOrFirst = at(s, i + 1, START_REF_WORDS) || at(s, i + 1, FIRST_WORDS);
+  if (refOrFirst && word(s, i + 2) === "ما" && at(s, i + 3, OPENED_WORDS)) return match(i, i + 4, since);
+  const firstDays = at(s, i + 1, FIRST_WORDS) && at(s, i + 2, DAY_COUNT_WORDS);
+  return firstDays ? match(i, i + 3, since) : null;
 }
 
 /* ---------- هذا الشهر، الشهر الماضي، الشهر الجاي ---------- */
