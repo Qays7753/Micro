@@ -25907,6 +25907,101 @@
         "trigger": "قسم «الإغلاق» في الأمر: manage.css يدخل WATCH عند 405 nbLOC بعد الدمج — صف جرد جديد في الأساس",
         "ocRef": "DOC-072"
       }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-01",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 751,
+        "band": "WATCH"
+      },
+      "reason": "shapes.ts: حقول profitExplanation وprofitExplanationDays في ManageFiguresResponse (ش1/ش2 — الأساس 744) فصار 751 nbLOC (WATCH)",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: shapes.ts: حقول profitExplanation وprofitExplanationDays في ManageFiguresResponse (ش1/ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-02",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 457,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 26 قيمة px.* لقسم «سبب تغيّر الربح» (ش2 — الأساس 426) فصار 457 nbLOC (WATCH)",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: كتالوج نصوص مانج: 26 قيمة px.* لقسم «سبب تغيّر الربح» (ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-03",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 26 مفتاح px.* لقسم «سبب تغيّر الربح» (ش2 — الأساس 406) فصار 434 nbLOC (WATCH)",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: كتالوج نصوص مانج: 26 مفتاح px.* لقسم «سبب تغيّر الربح» (ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-04",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1030,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ش4: فتح مجموعة البيانات من مرساة زر النسخة والتمرير إليها (الأساس 1023) فصار 1030 nbLOC (SPLIT_CANDIDATE)",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: ش4: فتح مجموعة البيانات من مرساة زر النسخة والتمرير إليها (الأساس 1023) فصار 1030 nbLOC (SPLIT_CANDIDATE)",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-05",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1362,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ش1: شرح تغيّر الربح في موديول القراءة الواحد (حقلا profitExplanation وprofitExplanationDays — الأساس 1316) فصار 1362 nbLOC (SPLIT_NOW)",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: ش1: شرح تغيّر الربح في موديول القراءة الواحد (حقلا profitExplanation وprofitExplanationDays",
+        "ocRef": "DOC-074"
+      }
     }
   ]
 }

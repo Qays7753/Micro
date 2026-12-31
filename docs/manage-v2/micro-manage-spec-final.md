@@ -669,7 +669,22 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | Per-10 ratio hidden (net sales ≤ 0)            | show `c.withdrawals_only` alone                                                             |
 | Net worth sources with an unknown box          | opening and net worth show `l.unknown_balance`                                              |
 
-**No figure outside §8 and §8.2 may be displayed.**
+**No figure outside §8, §8.2 and §8.3 may be displayed.**
+
+### 8.3 Profit explanation (f vs. the previous f) — dated 31/12/2026 (owner order, DOC-074)
+
+The previous period is the same number of days ending right before f (`previousComparisonRange`). Effect of each factor on the profit change between the two periods, in fils with its sign: sales = cur − prev; returns & discounts = prev − cur; expenses = prev − cur. The three effects sum to the profit change. Everything is computed and chosen on the server by one pure function in `src/domain/manage/figures/`; the client renders the sentence keys and their ready parameters only (R-23 — no arithmetic on amounts in the UI).
+
+| Rule | Definition |
+| --- | --- |
+| `profitExplanation` is `null` | no comparison («منذ البداية») · either period has no sales, no returns and no expenses · either period overlaps an incomplete absence (`periodOverlapsIncompleteAbsence`). An unknown opening balance alone does not block it — it does not change the profit. |
+| 1st sentence — result (always exactly one) | unchanged → `px.unchanged` · loss then profit/zero → `px.to_profit` (`{amount}` = current profit, `{pre}` = absolute previous loss) · profit/zero then loss → `px.to_loss` (`{amount}` = absolute current loss, `{pre}` = previous profit) · profit higher/lower → `px.profit_up`/`px.profit_down` (`{amount}` = absolute change) · loss higher/lower → `px.loss_up`/`px.loss_down` |
+| profit unchanged | the first sentence alone |
+| 2nd sentence — biggest cause | the factor with the largest effect **in the direction of the profit change**: `px.cause_sales_up/down`, `px.cause_returns_up/down`, `px.cause_expenses_up/down` (`{amount}` = absolute effect). When it is expenses, the category that moved most in the same direction is appended: `px.cause_expenses_up_category`/`px.cause_expenses_down_category` (`{category}` = its §10.2 key; ties alphabetically by key; the part is omitted when no category qualifies). Ties between factors: sales, then expenses, then returns |
+| 3rd sentence — opposing factor | only when a factor acts against the profit change: the largest of them — `px.despite_sales_up/down`, `px.despite_returns_up/down`, `px.despite_expenses_up/down` (`{amount}` = absolute effect) |
+| amounts | absolute values, in the income statement's own formatting, as server text (shown as «•••» when amounts are hidden; the sentence stays) |
+| response fields | `profitExplanation`: the ordered list of `{ key, params }` or `null`; `profitExplanationDays`: the number of days of the previous period the comparison uses (server number) |
+| income statement | one section «سبب تغيّر الربح» (`px.title`) after the net profit line: the sentences in order, then a secondary line — 1 day `px.days_1`, 2 days `px.days_2`, ≤ 10 `px.days_few`, otherwise `px.days_many` with `{n}` from `profitExplanationDays`. `null` → no section, no title, no placeholder. An old response without the two fields renders exactly as before; switching the period never shows the previous period's explanation while loading. No colour alone carries meaning; real headings for the screen reader. |
 
 ---
 
