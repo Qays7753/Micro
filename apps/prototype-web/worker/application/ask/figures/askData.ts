@@ -1,0 +1,165 @@
+/**
+ * أ2 (أمر «اسأل مايكرو» 31/12/2026 — DOC-076): قراءة واحدة للبيانات لكل
+ * نداء `answerAskRequests` — لا لكل طلب. اللقطة (readModel.loadSnapshot)
+ * بقيودها وصفوفها، وعمليات المشروع بأسمائها وملاحظاتها وحمولاتها ووقت
+ * تسجيلها، وبيانات مواعيد الدفع (paymentDatesRead)، والمنتجات الفعّالة
+ * بمكوناتها وتاريخ إضافتها، وآخر مطابقة وتاريخ إنشاء المشروع.
+ *
+ * قراءة فقط: لا كتابة ولا ساعة (اليوم يصل معلناً) ولا كائن Date في أي حساب.
+ */
+import type postgres from "postgres";
+import { loadSnapshot, type SaleRow, type Snapshot } from "../../manage/readModel.js";
+import { loadPaymentDatesData, type PaymentDatesData } from "../../manage/paymentDatesRead.js";
+import { productUnitCostFils } from "../../../../../../src/domain/manage/products.js";
+
+/** عملية المشروع كما يحتاجها السرد: الاسم والملاحظة والحمولة ووقت التسجيل. */
+export interface AskOperationRow {
+  id: string;
+  kind: string;
+  effective_on: string;
+  counterparty_name: string | null;
+  note: string | null;
+  sale_id: string | null;
+  balance_line_id: string | null;
+  category: string | null;
+  status: string;
+  payload: unknown;
+  created_at: string | Date;
+}
+
+export interface AskComponentRow {
+  name: string;
+  costFils: number;
+  quantityMilli: number | null;
+  unitCostFils: number | null;
+  /** اسم المكوّن المحفوظ المربوط (أو null لصف حر). */
+  savedName: string | null;
+}
+
+export interface AskProductRow {
+  id: string;
+  name: string;
+  unitLabel: string | null;
+  unitPriceFils: number;
+  /** Σ المكوّنات، أو null بلا مكوّنات (مجهول — لا صفر). */
+  unitCostFils: number | null;
+  archived: boolean;
+  createdOn: string;
+  components: AskComponentRow[];
+}
+
+export interface AskData {
+  projectId: string;
+  today: string;
+  s: Snapshot;
+  operations: AskOperationRow[];
+  opById: Map<string, AskOperationRow>;
+  paymentDates: PaymentDatesData;
+  products: AskProductRow[];
+  /** آخر مطابقة (يومها) أو null قبل أي مطابقة. */
+  lastReconciliationOn: string | null;
+  /** لحظة آخر مطابقة (timestamptz نصاً) أو لحظة إنشاء المشروع — مرساة R-8. */
+  anchorAt: string;
+  /** يوم إنشاء المشروع — مرساة R-8 قبل أول مطابقة. */
+  projectCreatedOn: string;
+}
+
+/** أول يوم في المشروع: أقدم قيد (تاريخ فعاليته) أو اليوم قبل أي عملية. */
+export function firstDateOf(d: AskData): string {
+  return d.s.firstDate;
+}
+
+/** تحميل كل ما تحتاجه الأرقام — نداء واحد، استعلامات متتالية على اتصال واحد. */
+export async function loadAskData(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+): Promise<AskData> {
+  const s = await loadSnapshot(sql, projectId, today);
+  const operations = (await sql`
+    SELECT o.id::text AS id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
+           o.sale_id::text AS sale_id, o.balance_line_id::text AS balance_line_id, o.category, o.status,
+           o.payload, o.created_at::text AS created_at
+    FROM operation o WHERE o.project_id = ${projectId}
+    ORDER BY o.created_at, o.id`) as unknown as AskOperationRow[];
+  const opById = new Map(operations.map(o => [String(o.id), o]));
+  const paymentDates = await loadPaymentDatesData(sql, projectId);
+  const productRows = (await sql`
+    SELECT p.id::text AS id, p.name, p.unit_label, p.unit_price_minor, p.archived,
+           to_char(p.created_at AT TIME ZONE 'Asia/Amman', 'YYYY-MM-DD') AS created_on
+    FROM product p WHERE p.project_id = ${projectId} ORDER BY p.created_at, p.id`) as Array<{
+    id: string;
+    name: string;
+    unit_label: string | null;
+    unit_price_minor: string | number;
+    archived: boolean;
+    created_on: string;
+  }>;
+  const componentRows = (await sql`
+    SELECT pc.product_id::text AS product_id, pc.name, pc.cost_minor, pc.quantity_milli, pc.unit_cost_minor,
+           sc.name AS saved_name
+    FROM product_component pc
+    LEFT JOIN saved_component sc ON sc.id = pc.saved_component_id AND sc.project_id = pc.project_id
+    WHERE pc.project_id = ${projectId} ORDER BY pc.product_id, pc.position, pc.id`) as Array<{
+    product_id: string;
+    name: string;
+    cost_minor: string | number;
+    quantity_milli: number | null;
+    unit_cost_minor: string | number | null;
+    saved_name: string | null;
+  }>;
+  const componentsBy = new Map<string, AskComponentRow[]>();
+  for (const row of componentRows) {
+    const list = componentsBy.get(row.product_id) ?? [];
+    list.push({
+      name: String(row.name),
+      costFils: Number(row.cost_minor),
+      quantityMilli: row.quantity_milli === null ? null : Number(row.quantity_milli),
+      unitCostFils: row.unit_cost_minor === null ? null : Number(row.unit_cost_minor),
+      savedName: row.saved_name === null ? null : String(row.saved_name),
+    });
+    componentsBy.set(row.product_id, list);
+  }
+  const products: AskProductRow[] = productRows.map(p => {
+    const components = componentsBy.get(p.id) ?? [];
+    return {
+      id: p.id,
+      name: String(p.name),
+      unitLabel: p.unit_label === null ? null : String(p.unit_label),
+      unitPriceFils: Number(p.unit_price_minor),
+      unitCostFils: productUnitCostFils(components),
+      archived: Boolean(p.archived),
+      createdOn: String(p.created_on),
+      components,
+    };
+  });
+  const anchored = (await sql`
+    SELECT r.performed_on::text AS performed_on, r.created_at::text AS created_at
+    FROM reconciliation r WHERE r.project_id = ${projectId}
+    ORDER BY r.performed_on DESC, r.created_at DESC LIMIT 1`) as Array<{
+    performed_on: string;
+    created_at: string;
+  }>;
+  const project = (await sql`SELECT created_at::text AS created_at FROM project WHERE id = ${projectId}`) as Array<{
+    created_at: string;
+  }>;
+  const projectCreatedAt = project[0] === undefined ? "" : String(project[0].created_at);
+  return {
+    projectId,
+    today,
+    s,
+    operations,
+    opById,
+    paymentDates,
+    products,
+    lastReconciliationOn: anchored[0] === undefined ? null : String(anchored[0].performed_on),
+    anchorAt: anchored[0] === undefined ? projectCreatedAt : String(anchored[0].created_at),
+    projectCreatedOn: projectCreatedAt.slice(0, 10),
+  };
+}
+
+export function saleOf(d: AskData, saleId: string | null): SaleRow | undefined {
+  if (saleId === null) return undefined;
+  for (const sale of d.s.sales) if (sale.id === saleId) return sale;
+  return undefined;
+}

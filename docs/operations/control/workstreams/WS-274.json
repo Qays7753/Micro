@@ -1,7 +1,7 @@
 {
  "id": "WS-274",
  "title": "جولة «اسأل مايكرو» الأولى — أمر أرقام الوكيل 1 (أ1 إلى أ6) على feat/ask-figures",
- "status": "CLAIMED",
+ "status": "IN_PROGRESS",
  "items": [
   "DOC-076"
  ],
@@ -47,7 +47,7 @@
  "pr": null,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "أ1 (أي فترة): الحساب الأساسي يقبل فترة بتاريخين، والأربع الحالية استدعاءات له بلا تغيير في نتائجها.",
+ "next_action": "أ2 (دالة الأرقام الواحدة answerAskRequests): قراءة واحدة لكل نداء، وكل مقياس محسوب يدوياً ومساوٍ لشاشته بالفلس. (أ1 منتهٍ.)",
  "notes": [
   "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
   "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
@@ -59,6 +59,12 @@
    "changed_at": "2027-01-01",
    "actor": "zai-agent-1",
    "reason": "أمر المالك 31/12/2026 (أرقام «اسأل مايكرو»): مطالبة WS-274 وبند المتابعة DOC-076 كما نص الأمر."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "بدء تنفيذ أ1 ← أ6 على الفرع؛ اختبار قبول يفشل قبله وينجح بعده، وcommit وpush بعد كل بند."
   }
  ],
  "migration_baseline": false
