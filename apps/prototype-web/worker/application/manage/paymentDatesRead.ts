@@ -41,7 +41,7 @@ import {
 } from "../../../../../src/domain/shared/index.js";
 import { scheduleDueDatesThrough } from "../../../../../src/domain/manage/payments.js";
 import type { PaymentRepeat } from "../../../../../src/domain/manage/payments.js";
-import { computeManageFigures, moneyFigure } from "./readModel.js";
+import { computeManageFigures, moneyFigure, type ManageFiguresResponse } from "./readModel.js";
 
 /** مجموعة السطر (§2.4 من التاريخ — لا تُخزَّن): فات موعدها/هذا الأسبوع/
  * لاحقاً هذا الشهر/الشهر القادم. */
@@ -119,6 +119,40 @@ function nextMonthEndOf(today: string): string | null {
   return nextMonthFirst === null ? null : localDateMonthEnd(nextMonthFirst.slice(0, 7));
 }
 
+/** أ2 (أمر «اسأل مايكرو» 31/12/2026): ما تحتاجه «مواعيد الدفع» من القاعدة —
+ * قراءة واحدة لمرة واحدة، ثم الحساب خالص فوقها (paymentDatesOf)؛ الحساب
+ * والأرقام كما كانت حرفياً والمكان وحده تغيّر. */
+export interface PaymentDatesData {
+  datedLines: Array<{ id: string; kind: string; counterparty_name: string | null; due_on: string }>;
+  schedules: Array<{
+    id: string;
+    name: string;
+    amount_minor: string | number;
+    first_due_on: string;
+    repeat: string;
+    category: string;
+    stopped_on: string | null;
+  }>;
+  occurrences: Array<{ schedule_id: string; due_on: string; amount_minor: string | number; status: string }>;
+}
+
+export async function loadPaymentDatesData(sql: postgres.Sql, projectId: string): Promise<PaymentDatesData> {
+  /* الديون المؤرَّخة المفتوحة (§2.2): by_me بلا customer_refund. */
+  const datedLines = (await sql`
+    SELECT id, kind, counterparty_name, due_on::text AS due_on
+    FROM balance_line
+    WHERE project_id = ${projectId} AND due_on IS NOT NULL AND direction = 'by_me'
+      AND kind <> 'customer_refund'`) as unknown as PaymentDatesData["datedLines"];
+  const schedules = (await sql`
+    SELECT id, name, amount_minor, first_due_on::text AS first_due_on, repeat, category, stopped_on::text AS stopped_on
+    FROM payment_schedule WHERE project_id = ${projectId}
+    ORDER BY first_due_on, name`) as unknown as PaymentDatesData["schedules"];
+  const occurrences = (await sql`
+    SELECT schedule_id, due_on::text AS due_on, amount_minor, status
+    FROM payment_occurrence WHERE project_id = ${projectId}`) as unknown as PaymentDatesData["occurrences"];
+  return { datedLines, schedules, occurrences };
+}
+
 /** قراءة «مواعيد الدفع» كاملة: القائمة والرأس والمجموعات المجمّعة. */
 export async function readPaymentDates(
   sql: postgres.Sql,
@@ -126,22 +160,22 @@ export async function readPaymentDates(
   today: string,
 ): Promise<PaymentDatesResponse> {
   const figures = await computeManageFigures(sql, projectId, today, "month");
+  const data = await loadPaymentDatesData(sql, projectId);
+  return paymentDatesOf(figures, data, today);
+}
+
+/** أ2: الحساب الخالص لـ«مواعيد الدفع» فوق أرقام اللوحة (المتبقي لكل سطر)
+ * وبيانات المواعيد — بلا استعلام. */
+export function paymentDatesOf(
+  figures: Pick<ManageFiguresResponse, "balanceLines" | "flags" | "totalBalance">,
+  data: PaymentDatesData,
+  today: string,
+): PaymentDatesResponse {
   const monthEnd = localDateMonthEnd(today.slice(0, 7)) ?? today;
   const weekEnd = localDatePlusDays(today, 6) ?? today;
   const horizon = nextMonthEndOf(today) ?? monthEnd;
 
-  /* الديون المؤرَّخة المفتوحة (§2.2): by_me بلا customer_refund، والمتبقي
-   * من موديول القراءة الواحد (لا تنفيذ ثانٍ للأرقام). */
-  const datedLines = (await sql`
-    SELECT id, kind, counterparty_name, due_on::text AS due_on
-    FROM balance_line
-    WHERE project_id = ${projectId} AND due_on IS NOT NULL AND direction = 'by_me'
-      AND kind <> 'customer_refund'`) as Array<{
-    id: string;
-    kind: string;
-    counterparty_name: string | null;
-    due_on: string;
-  }>;
+  const { datedLines } = data;
   const outstandingByLine = new Map(figures.balanceLines.map(line => [line.id, line.outstandingFils]));
 
   const rows: PaymentDatesRow[] = [];
@@ -165,26 +199,7 @@ export async function readPaymentDates(
 
   /* المواعيد: تعريفها ودفعاتها المجسَّدة — والمفتوحة منها (مجسَّدة أو
    * مشتقّة PS-1) حتى الأفق؛ وما بعد stopped_on لا يُشتق (PS-10). */
-  const schedules = (await sql`
-    SELECT id, name, amount_minor, first_due_on::text AS first_due_on, repeat, category, stopped_on::text AS stopped_on
-    FROM payment_schedule WHERE project_id = ${projectId}
-    ORDER BY first_due_on, name`) as Array<{
-    id: string;
-    name: string;
-    amount_minor: string | number;
-    first_due_on: string;
-    repeat: string;
-    category: string;
-    stopped_on: string | null;
-  }>;
-  const occurrences = (await sql`
-    SELECT schedule_id, due_on::text AS due_on, amount_minor, status
-    FROM payment_occurrence WHERE project_id = ${projectId}`) as Array<{
-    schedule_id: string;
-    due_on: string;
-    amount_minor: string | number;
-    status: string;
-  }>;
+  const { schedules, occurrences } = data;
   const occurrenceBy = new Map(occurrences.map(o => [`${o.schedule_id}|${o.due_on}`, o] as const));
 
   const missedBySchedule = new Map<string, { dueOn: string; amountFils: number; amountText: string }[]>();

@@ -18,7 +18,7 @@ const NOW = Date.now();
 
 beforeAll(async () => {
   worker = await startWorker();
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();
@@ -233,7 +233,7 @@ describe("س6 — التشغيل من الدورة المجدولة القائم
     } finally {
       await scheduled.close();
     }
-  }, 60_000);
+  });
 });
 
 describe("تصحيح ت3 (31/12/2026) — نافذة العدّ من قارئ الإعدادات في مدخلَي التشغيل، وفشل القراءة يحفظ جدولي المشاهدات", () => {
@@ -363,7 +363,7 @@ describe("تصحيح ت3 (31/12/2026) — نافذة العدّ من قارئ ا
     } finally {
       await scheduled.close();
     }
-  }, 60_000);
+  });
 
   it("من نبضة العامل المجدولة (index.ts): نافذة 120 تُقرأ من الإعدادات — عدّاد 100 يوم يبقى وصف تواصل 100 يوم يُحذف", async () => {
     const db = await rawDb(worker);
@@ -377,7 +377,7 @@ describe("تصحيح ت3 (31/12/2026) — نافذة العدّ من قارئ ا
     const counts = await sceneCounts(db, listingId);
     expect(counts.views).toBe(1);
     expect(counts.contacts).toBe(0);
-  }, 60_000);
+  });
 
   it("فشل قراءة الإعداد: جدولا المشاهدات لا يُمسّان هذه الدورة ويُنظّف الباقي", async () => {
     const token = `tok-t3-fail-${Math.random().toString(36).slice(2, 8)}`;
@@ -406,5 +406,5 @@ describe("تصحيح ت3 (31/12/2026) — نافذة العدّ من قارئ ا
     } finally {
       await scheduled.close();
     }
-  }, 60_000);
+  });
 });

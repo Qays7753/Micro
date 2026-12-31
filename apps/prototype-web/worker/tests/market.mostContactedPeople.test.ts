@@ -84,7 +84,7 @@ beforeAll(async () => {
     )
     .bind(now - 3 * DAY)
     .run();
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();

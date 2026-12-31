@@ -355,7 +355,7 @@ beforeAll(async () => {
       .bind(`idt_ev_${index}`, listingId, createdAt)
       .run();
   }
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();
@@ -699,7 +699,7 @@ describe("الموجة 2 — الترقيم بالمفتاح v:2 بلا تكرا
     const paged = await paginate("?sort=nearest&myCity=1&myArea=101");
     expect(new Set(paged).size).toBe(paged.length);
     expect(paged).toEqual(await ids("?sort=nearest&myCity=1&myArea=101"));
-  }, 30_000);
+  });
 });
 
 describe("الموجة 2 — كل معامل رديء 400 بحقل الخطأ (ومؤشر v:1 مرفوض)", () => {

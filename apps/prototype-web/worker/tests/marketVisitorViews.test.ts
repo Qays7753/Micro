@@ -66,7 +66,7 @@ beforeAll(async () => {
         "'carton', 10, 'available', 'new', TRUE, 'deliver', '{1}', '{}', '{cash}', 1, 101, 'published', 1, 1, 1)",
     )
     .run();
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();

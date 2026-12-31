@@ -585,7 +585,7 @@ describe("M7.2 — INV-1…INV-4 on generated data (property stress)", () => {
       } finally {
         await sql.end();
       }
-    }, 240_000);
+    });
   }
 
   it("the four runs together exercised both paths and real reversals", () => {

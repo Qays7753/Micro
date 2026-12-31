@@ -32,10 +32,11 @@ import {
   periodLabel,
   periodOverlapsIncompleteAbsence,
   periodRangeOf,
-  previousComparisonRange,
+  previousRangeOf,
   profitBarsOf,
   profitExplanationOf,
   type FigurePeriodKind,
+  type FigureRangeKind,
   type PerTenRatio,
   type PeriodRange,
   type ProfitExplanationSentence,
@@ -128,7 +129,7 @@ function perUnitFils(totalFils: number, quantityMilli: number): number {
 
 /* ── The loaded snapshot (one query round per request — INV-3) ─────────── */
 
-interface PostingRow {
+export interface PostingRow {
   /** Whether the entry is ACTIVE (not reversed) — the entry-level activity
    * checks (delivered, active return) filter on this; the §8 sums do not. */
   is_active: boolean;
@@ -144,16 +145,19 @@ interface PostingRow {
    * OP-SALE-DELIVERY-COST operation. */
   operation_kind: string;
   operation_sale_id: string | null;
+  /** أ1 (أمر «اسأل مايكرو»): معرّف العملية — تربط القيد بعمليته لسرد
+   * «العمليات التي كوّنت الرقم» في قراءة واحدة (لا استعلام لكل عملية). */
+  operation_id: string;
 }
 
-interface BoxRow {
+export interface BoxRow {
   id: string;
   kind: string;
   status: string;
   opening_status: string;
 }
 
-interface LineRow {
+export interface LineRow {
   id: string;
   direction: string;
   kind: string;
@@ -166,7 +170,7 @@ interface LineRow {
   sale_id: string | null;
 }
 
-interface SaleRow {
+export interface SaleRow {
   id: string;
   /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير —
    *  NULL للطلبات القديمة بلا رقم (القراءة لا تنهار إن وجده فارغاً). */
@@ -187,7 +191,7 @@ interface SaleRow {
   planned_duration_minutes: number | null;
 }
 
-interface SaleLineRow {
+export interface SaleLineRow {
   id: string;
   sale_id: string;
   product_id: string | null;
@@ -200,7 +204,9 @@ interface SaleLineRow {
   unit_label: string | null;
 }
 
-interface Snapshot {
+/** أ1 (أمر «اسأل مايكرو» 31/12/2026): اللقطة تُصدَّر لقراءة أرقام «اسأل
+ * مايكرو» — قراءة واحدة للبيانات لكل نداء، ثم كل الطلبات منها. */
+export interface Snapshot {
   postings: PostingRow[];
   boxes: BoxRow[];
   lines: LineRow[];
@@ -275,7 +281,7 @@ function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]):
   return { accountRefSum, deliveredOn, saleDeliveryCost, saleLinesBySale };
 }
 
-async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
+export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
   // M3.8's §8 fix (a latent M2.11 gap, exposed by the price correction):
   // "Only active entries AND THEIR REVERSALS both count — a reversal nets
   // its original to zero" — the sums must see EVERY posting (the original
@@ -284,7 +290,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
   // activity checks (delivered, has-active-return) filter the flag below.
   const postings = (await sql`
     SELECT p.account, p.ref_id, p.category, p.rev_kind, p.delta_minor, e.effective_on::text AS effective_on,
-           e.entry_type, o.kind AS operation_kind, o.sale_id AS operation_sale_id,
+           e.entry_type, o.kind AS operation_kind, o.sale_id AS operation_sale_id, o.id::text AS operation_id,
            NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id) AS is_active
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
@@ -375,7 +381,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
  * الصفر لا نحو سالب ما لا نهاية، فصيغة (2س+ع)/2ع تكسر عند السوالب —
  * نجعلها floor صريحة فيبقى «نصف أعلى» معناه واحد للطرفين
  * (‎-3000/10000 = ‎-3000 بالضبط، و‎-29995/100000 = ‎-2999.5 → ‎-2999 لا ‎-3000). */
-function percentCentiOf(numerator: number, denominator: number): number | null {
+export function percentCentiOf(numerator: number, denominator: number): number | null {
   if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator <= 0) {
     return null;
   }
@@ -384,6 +390,23 @@ function percentCentiOf(numerator: number, denominator: number): number | null {
   const q = (2n * scaled + d) / (2n * d);
   const r = (2n * scaled + d) % (2n * d);
   return Number(r !== 0n && 2n * scaled + d < 0n ? q - 1n : q);
+}
+
+/** أ1 (أمر «اسأل مايكرو»): تعريف المبيعات والمرتجعات والحركة المالية في
+ * مكان واحد — الحساب الأساسي وقراءة أرقام «اسأل مايكرو» يستعملانها معاً
+ * (لا صيغة ثانية للمبيعات ولا للقيود التي تُحسب حركة مال). */
+export function isSalesRev(p: Pick<PostingRow, "account" | "rev_kind">): boolean {
+  return (
+    p.account === "REV" &&
+    (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment")
+  );
+}
+export function isReturnRev(p: Pick<PostingRow, "account" | "rev_kind">): boolean {
+  return p.account === "REV" && (p.rev_kind === "return" || p.rev_kind === "write_off");
+}
+/** قيد فعّال غير معكوس وليس مرآة عكس Q20 — حركة مال حقيقية (ر8). */
+export function isLiveBoxPosting(p: Pick<PostingRow, "account" | "is_active" | "entry_type">): boolean {
+  return p.account === "BOX" && p.is_active && p.entry_type !== "Q20";
 }
 
 function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
@@ -451,7 +474,7 @@ function saleStatus(
 /* ── The response ──────────────────────────────────────────────────────── */
 
 export interface ManageFiguresResponse {
-  period: { kind: FigurePeriodKind; from: string; to: string; label: string; labelText: string };
+  period: { kind: FigureRangeKind; from: string; to: string; label: string; labelText: string };
   boxes: Array<{
     id: string;
     kind: string;
@@ -669,7 +692,7 @@ export interface FilsRatio {
   ratioPercentCenti: number | null;
 }
 
-interface TopSellerEntry {
+export interface TopSellerEntry {
   productId: string;
   name: string;
   valueFils: number;
@@ -692,11 +715,18 @@ interface TopSellerEntry {
  * الكامل يصافره فلا يظهر). سطر بلا سعر: إن كان وحده يأخذ كل الإيراد، وإلا
  * يبقى صفراً ولا يدخل في «الأعلى ربحاً». التكلفة تبقى كاملة (لا تُنسب بنسبة
  * الخصم). لا تغيير في أي رصيد ولا في صافي الربح — هذا تجميع قراءة وحده. */
-function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
+export function topProductEntries(
+  s: Snapshot,
+  range: PeriodRange,
+  saleFilter?: (sale: SaleRow) => boolean,
+): TopSellerEntry[] {
   const byProduct = new Map<string, TopSellerEntry>();
   for (const sale of s.sales) {
     const delivered = deliveredOn(s, sale.id);
     if (delivered === null || delivered < range.from || delivered > range.to) continue;
+    /* أ2: تقسيم أرقام «اسأل مايكرو» بمنتج داخل تصفية (عميل واحد) — التوزيع
+     * نفسه بلا صيغة ثانية. */
+    if (saleFilter !== undefined && !saleFilter(sale)) continue;
     /* صافي الإيراد بعد التصحيح والمرتجع — صفر أو أقل لا يدخل. */
     const netRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
     if (netRevenue <= 0) continue;
@@ -899,16 +929,37 @@ function openSalesRows(rows: ManageFiguresResponse["salesList"]): ManageFiguresR
     }));
 }
 
-/** Compute every §8/§8.2 figure of one project for one period. */
+/** Compute every §8/§8.2 figure of one project for one period — the four
+ * period kinds are calls of the base calculation with their own bounds. */
 export async function computeManageFigures(
   sql: postgres.Sql,
   projectId: string,
   today: string,
   periodKind: FigurePeriodKind = "month",
 ): Promise<ManageFiguresResponse> {
+  return computeManageFiguresInRange(sql, projectId, today, periodRangeOf(periodKind, today));
+}
+
+/** أ1 (أمر «اسأل مايكرو» 31/12/2026): the base calculation over ANY period —
+ * two Amman dates (periodRangeOf for the four kinds, rangeOf for the rest).
+ * A finished period reads only its own days: the elapsed-days boundaries,
+ * the daily averages, the order ratios and the cumulative line all stop at
+ * `through` = the period's last day, or today while it is still running. */
+export async function computeManageFiguresInRange(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+  range: PeriodRange,
+): Promise<ManageFiguresResponse> {
   const s = await loadSnapshot(sql, projectId, today);
-  const range = periodRangeOf(periodKind, today);
+  return figuresOfSnapshot(s, today, range);
+}
+
+/** أ2: الحساب نفسه على لقطة محمّلة — قراءة أرقام «اسأل مايكرو» تحمّل
+ * اللقطة مرة واحدة وتستدعي هذا لكل فترة (الحالية وسابقتها) بلا استعلام. */
+export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange): ManageFiguresResponse {
   const sinceStart = periodRangeOf("since_start", today);
+  const through = range.to < today ? range.to : today;
 
   // Boxes and balances (§8: unknown opening → unknown display, never partial).
   const activeBoxes = s.boxes.filter(b => b.status === "active");
@@ -958,14 +1009,8 @@ export async function computeManageFigures(
   })();
 
   // The period figures (§8).
-  const salesFils = sumWhere(
-    s,
-    "REV",
-    p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
-    range,
-  );
-  const returnsFils =
-    -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", range) + 0;
+  const salesFils = sumWhere(s, "REV", isSalesRev, range);
+  const returnsFils = -sumWhere(s, "REV", isReturnRev, range) + 0;
   const netSalesFils = salesFils - returnsFils;
   const expensesFils = sumAccount(s, "EXP", range);
   const netProfitFils = netSalesFils - expensesFils;
@@ -981,13 +1026,8 @@ export async function computeManageFigures(
     lineFigures.reduce((sum, l) => sum + l.outstanding * (l.line.direction === "to_me" ? 1 : -1), 0) -
     Math.max(sumAccount(s, "PRE"), 0);
   const netProfitSinceStart =
-    sumWhere(
-      s,
-      "REV",
-      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
-      sinceStart,
-    ) +
-    sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", sinceStart) -
+    sumWhere(s, "REV", isSalesRev, sinceStart) +
+    sumWhere(s, "REV", isReturnRev, sinceStart) -
     sumAccount(s, "EXP", sinceStart);
   /* المصادر (§8): الافتتاح وحده مجهول مع صندوق مجهول (§8.2 — P-33 يعرض
    * «غير معروف حتى المطابقة» على الرصيد الافتتاحي وصافي القيمة فقط، وباقي
@@ -1045,20 +1085,15 @@ export async function computeManageFigures(
   const materialsAlert = netSalesFils > 0 && materialsFils > netSalesFils / 2;
 
   // The profit bars (§8) with the incomplete marking (§8).
-  const bars = profitBarsOf(periodKind, today, s.firstDate).map(bar => {
+  /* فترة بتاريخين: أعمدة الشهر الذي ينتهي فيه (ما تعرضه شاشة ذلك الشهر). */
+  const bars = (
+    range.kind === "range"
+      ? profitBarsOf("month", range.to, s.firstDate)
+      : profitBarsOf(range.kind, today, s.firstDate)
+  ).map(bar => {
     const barRange: PeriodRange = { kind: range.kind, from: bar.from, to: bar.to };
-    const barSales = sumWhere(
-      s,
-      "REV",
-      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
-      barRange,
-    );
-    const barReturns = -sumWhere(
-      s,
-      "REV",
-      p => p.rev_kind === "return" || p.rev_kind === "write_off",
-      barRange,
-    );
+    const barSales = sumWhere(s, "REV", isSalesRev, barRange);
+    const barReturns = -sumWhere(s, "REV", isReturnRev, barRange);
     return {
       label: bar.label,
       from: bar.from,
@@ -1114,19 +1149,13 @@ export async function computeManageFigures(
 
   /* ر3 (القرار 16): الفترة السابقة — من أولها بعدد الأيام التي مضت من
    * الحالية؛ «منذ البداية» بلا مقارنة، ومشروع بدأ بعد أولها: فارغة. */
-  const previousRange = previousComparisonRange(periodKind, today);
+  const previousRange = previousRangeOf(range, today);
   /* أرقام الفترة السابقة تُحسب مرة واحدة — لر3 ولش1 (سبب تغيّر الربح):
    * القيم والمعادلات كما كانت حرفياً، والمكان وحده تغيّر. */
   const previousFigures = (() => {
     if (previousRange === null || s.firstDate > previousRange.from) return null;
-    const salesFils = sumWhere(
-      s,
-      "REV",
-      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
-      previousRange,
-    );
-    const returnsFils =
-      -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", previousRange) + 0;
+    const salesFils = sumWhere(s, "REV", isSalesRev, previousRange);
+    const returnsFils = -sumWhere(s, "REV", isReturnRev, previousRange) + 0;
     const expensesFils = sumAccount(s, "EXP", previousRange);
     return {
       salesFils,
@@ -1203,7 +1232,7 @@ export async function computeManageFigures(
     return points;
   };
   const cumulativeProfit = (() => {
-    if (periodKind === "since_start") {
+    if (range.kind === "since_start") {
       /* المشي بالمؤشر شهراً شهراً حتى اليوم: كل شهر يُطوى يوماً بيوم حتى
        * نهايته (أو اليوم إن كان شهر اليوم) فنقطة واحدة، ثم قفزة لأول
        * الشهر التالي — والدوران على المؤشر لا على مقارنة نصية للشهر،
@@ -1225,7 +1254,7 @@ export async function computeManageFigures(
       return { current: points, previous: null };
     }
     return {
-      current: cumulativeThrough(range.from, today),
+      current: cumulativeThrough(range.from, through),
       previous:
         previousRange === null || s.firstDate > previousRange.from
           ? null
@@ -1235,9 +1264,9 @@ export async function computeManageFigures(
 
   /* ر6: المصروف اليومي ومعدل الطلب — القسمة بdivFils (تقريب نصف أعلى). */
   const dailyFigures = (() => {
-    const from = periodKind === "since_start" ? s.firstDate : range.from;
-    const days = Math.max(daysInclusive(from, today), 1);
-    const orderFrom = periodKind === "since_start" ? s.firstDate : range.from;
+    const from = range.kind === "since_start" ? s.firstDate : range.from;
+    const days = Math.max(daysInclusive(from, through), 1);
+    const orderFrom = range.kind === "since_start" ? s.firstDate : range.from;
     const periodOrders = s.sales.filter(
       sale =>
         sale.registered_on >= orderFrom &&
@@ -1282,7 +1311,7 @@ export async function computeManageFigures(
    * (أثرها الصندوقي بتاريخها الفعلي) والباقي الآن من سطور الرصيد. */
   const orderRatios = (() => {
     const dueOrders = salesList.filter(
-      r => r.status !== "cancelled" && r.plannedDeliveryOn >= range.from && r.plannedDeliveryOn <= today,
+      r => r.status !== "cancelled" && r.plannedDeliveryOn >= range.from && r.plannedDeliveryOn <= through,
     );
     const deliveredOfDue = dueOrders.filter(r => r.deliveredOn !== null);
     const deliveredInPeriod = salesList.filter(
@@ -1290,7 +1319,7 @@ export async function computeManageFigures(
         r.status !== "cancelled" &&
         r.deliveredOn !== null &&
         r.deliveredOn >= range.from &&
-        r.deliveredOn <= today,
+        r.deliveredOn <= through,
     );
     const onTimeOfDelivered = deliveredInPeriod.filter(
       r => r.deliveredOn !== null && r.deliveredOn <= r.plannedDeliveryOn,
@@ -1303,7 +1332,7 @@ export async function computeManageFigures(
      * الشرط تلغي إعادة النشر ويعود السداد مصفّراً؛ والإلغاء مراياه
      * تحت OP-CANCEL-OPERATION فلا تدخل أصلاً. */
     for (const p of s.postings) {
-      if (!p.is_active || p.entry_type === "Q20" || p.account !== "BOX" || !inPeriod(p, range)) {
+      if (!isLiveBoxPosting(p) || !inPeriod(p, range)) {
         continue;
       }
       opsBoxFils.set(p.operation_kind, (opsBoxFils.get(p.operation_kind) ?? 0) + Number(p.delta_minor));
@@ -1342,7 +1371,7 @@ export async function computeManageFigures(
 
   return {
     period: {
-      kind: periodKind,
+      kind: range.kind,
       from: range.kind === "since_start" ? s.firstDate : range.from,
       to: range.to,
       label: periodLabel(range),

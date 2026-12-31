@@ -99,150 +99,142 @@ async function activeDeliveries(sql: postgres.Sql, projectId: string, saleId: st
 }
 
 describe("M-28 — عمليتان متزامنتان باتصالين منفصلين (25 تكراراً لكل حالة)", () => {
-  it(
-    "دفعة مقدمة مع تسليم: لا دفعة عالقة على طلب مُسلَّم (PRE = 0 دائماً)",
-    { timeout: 120_000 },
-    async () => {
-      for (let i = 0; i < REPS; i += 1) {
-        const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
-        // طلب باسم و سعر (سعر نهائي 100.00) خطة تسليمه اليوم — كما في الإثبات.
-        const saleId = await withSql(async sql => {
-          const outcome = await runPlan(sql, () =>
-            planSaleCreate({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-sale-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 100_000 }],
-              finalPriceFils: 100_000,
-              customerName: "محمد",
-              plannedDeliveryOn: AMMAN_TODAY,
-            }),
-          );
-          return String((resultOf(outcome, "applied").data as { saleId: string }).saleId);
-        });
-
-        // اتصالان منفصلان: دفعة مقدمة 50.00 من الأول، تسليم من الثاني،
-        // في اللحظة نفسها. الخاسر الصادق يُرفض برمز §11 — يُلتقط ولا يُرمى.
-        const connPrepay = scopedClient(dbUrl);
-        const connDeliver = scopedClient(dbUrl);
-        const outcomes = await Promise.allSettled([
-          runPlan(connPrepay, () =>
-            planPrepayment({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-prepay-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              saleId,
-              amountFils: 50_000,
-              box: "cash",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          runPlan(connDeliver, () =>
-            planDeliver({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-deliver-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              saleId,
-            }),
-          ),
-        ]);
-        await connPrepay.end();
-        await connDeliver.end();
-
-        // التسليم ناجح دائماً (طلب جديد صحيح) — إما وحده أو بعد الدفعة.
-        const deliverSettled = outcomes[1]!;
-        expect(deliverSettled.status, `التكرار ${i}: التسليم نفسه يجب أن ينجح`).toBe("fulfilled");
-        expect(
-          deliverSettled.status === "fulfilled" ? deliverSettled.value.outcome : undefined,
-          `التكرار ${i}`,
-        ).toBe("applied");
-
-        await withSql(async sql => {
-          // العَلَم الأول: الطلب مُسلَّم فعلاً (Q5 فعّالة).
-          expect(await activeDeliveries(sql, ctx.projectId, saleId), `التكرار ${i}`).toBe(1);
-          // العَلَم الثاني (جوهر البند): لا دفعة مقدمة عالقة — PRE صفر
-          // دائماً: إما دُفعت قبل التسليم فاستهلكها التسليم، أو رُفضت
-          // بـE-SALE-STATE بعد التسليم. قبل M-28: التسليم يستهلك صفراً
-          // والدفعة تُسجَّل بعده فتبقى PRE = +50.00 عالقة للأبد.
-          expect(await accountTotal(sql, ctx.projectId, "PRE"), `التكرار ${i}`).toBe(0);
-          await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
-        });
-      }
-    },
-  );
-
-  it(
-    "تحصيلان (نقد وحساب) على الدين نفسه: لا رصيد سالب (AR ≥ 0 وكل خط ≥ 0)",
-    { timeout: 120_000 },
-    async () => {
-      for (let i = 0; i < REPS; i += 1) {
-        const ctx = await newProject([
-          { kind: "cash", opening: { openingFils: 0 } },
-          { kind: "account", opening: { openingFils: 0 } },
-        ]);
-        // مستحق سابق «سامي» 100.00 (to_me) — الدين الذي يُحصَّل مرتين.
-        await withSql(sql =>
-          runPlan(sql, () =>
-            planAddPriorBalance({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-prior-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              direction: "to_me",
-              counterpartyName: "سامي",
-              amountFils: 100_000,
-            }),
-          ),
+  it("دفعة مقدمة مع تسليم: لا دفعة عالقة على طلب مُسلَّم (PRE = 0 دائماً)", async () => {
+    for (let i = 0; i < REPS; i += 1) {
+      const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
+      // طلب باسم و سعر (سعر نهائي 100.00) خطة تسليمه اليوم — كما في الإثبات.
+      const saleId = await withSql(async sql => {
+        const outcome = await runPlan(sql, () =>
+          planSaleCreate({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-sale-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 100_000 }],
+            finalPriceFils: 100_000,
+            customerName: "محمد",
+            plannedDeliveryOn: AMMAN_TODAY,
+          }),
         );
+        return String((resultOf(outcome, "applied").data as { saleId: string }).saleId);
+      });
 
-        // اتصالان منفصلان: تحصيل 100.00 نقداً من الأول و100.00 من الحساب
-        // من الثاني، في اللحظة نفسها، على الاسم نفسه.
-        const connCash = scopedClient(dbUrl);
-        const connAccount = scopedClient(dbUrl);
-        await Promise.allSettled([
-          runPlan(connCash, () =>
-            planCollect({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-collect-cash-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              amountFils: 100_000,
-              box: "cash",
-              counterpartyName: "سامي",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-          runPlan(connAccount, () =>
-            planCollect({
-              projectId: ctx.projectId,
-              createdByAccountId: ctx.owner,
-              requestId: `m28-collect-account-${i}-${crypto.randomUUID()}`,
-              today: AMMAN_TODAY,
-              amountFils: 100_000,
-              box: "account",
-              counterpartyName: "سامي",
-              effectiveOn: AMMAN_TODAY,
-            }),
-          ),
-        ]);
-        await connCash.end();
-        await connAccount.end();
+      // اتصالان منفصلان: دفعة مقدمة 50.00 من الأول، تسليم من الثاني،
+      // في اللحظة نفسها. الخاسر الصادق يُرفض برمز §11 — يُلتقط ولا يُرمى.
+      const connPrepay = scopedClient(dbUrl);
+      const connDeliver = scopedClient(dbUrl);
+      const outcomes = await Promise.allSettled([
+        runPlan(connPrepay, () =>
+          planPrepayment({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-prepay-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            saleId,
+            amountFils: 50_000,
+            box: "cash",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        runPlan(connDeliver, () =>
+          planDeliver({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-deliver-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            saleId,
+          }),
+        ),
+      ]);
+      await connPrepay.end();
+      await connDeliver.end();
 
-        await withSql(async sql => {
-          // العَلَم (جوهر البند): لا رصيد سالب. قبل M-28 كلا التحصيلين
-          // يقرأ المتبقي 100.00 فيحصّله — AR = 100 − 100 − 100 = −100.
-          // بعده: التحصيلان في طابور واحد؛ الثاني يرى الخط مغلقاً
-          // فيُرفض بـE-NO-OPEN-BALANCE وAR = 0.
-          expect(await accountTotal(sql, ctx.projectId, "AR"), `التكرار ${i}`).toBeGreaterThanOrEqual(0);
-          for (const line of await linesWithOutstanding(sql, ctx.projectId)) {
-            expect(line.outstanding, `التكرار ${i}: الخط ${line.id}`).toBeGreaterThanOrEqual(0);
-          }
-          await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
-        });
-      }
-    },
-  );
+      // التسليم ناجح دائماً (طلب جديد صحيح) — إما وحده أو بعد الدفعة.
+      const deliverSettled = outcomes[1]!;
+      expect(deliverSettled.status, `التكرار ${i}: التسليم نفسه يجب أن ينجح`).toBe("fulfilled");
+      expect(
+        deliverSettled.status === "fulfilled" ? deliverSettled.value.outcome : undefined,
+        `التكرار ${i}`,
+      ).toBe("applied");
+
+      await withSql(async sql => {
+        // العَلَم الأول: الطلب مُسلَّم فعلاً (Q5 فعّالة).
+        expect(await activeDeliveries(sql, ctx.projectId, saleId), `التكرار ${i}`).toBe(1);
+        // العَلَم الثاني (جوهر البند): لا دفعة مقدمة عالقة — PRE صفر
+        // دائماً: إما دُفعت قبل التسليم فاستهلكها التسليم، أو رُفضت
+        // بـE-SALE-STATE بعد التسليم. قبل M-28: التسليم يستهلك صفراً
+        // والدفعة تُسجَّل بعده فتبقى PRE = +50.00 عالقة للأبد.
+        expect(await accountTotal(sql, ctx.projectId, "PRE"), `التكرار ${i}`).toBe(0);
+        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+      });
+    }
+  });
+
+  it("تحصيلان (نقد وحساب) على الدين نفسه: لا رصيد سالب (AR ≥ 0 وكل خط ≥ 0)", async () => {
+    for (let i = 0; i < REPS; i += 1) {
+      const ctx = await newProject([
+        { kind: "cash", opening: { openingFils: 0 } },
+        { kind: "account", opening: { openingFils: 0 } },
+      ]);
+      // مستحق سابق «سامي» 100.00 (to_me) — الدين الذي يُحصَّل مرتين.
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-prior-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            direction: "to_me",
+            counterpartyName: "سامي",
+            amountFils: 100_000,
+          }),
+        ),
+      );
+
+      // اتصالان منفصلان: تحصيل 100.00 نقداً من الأول و100.00 من الحساب
+      // من الثاني، في اللحظة نفسها، على الاسم نفسه.
+      const connCash = scopedClient(dbUrl);
+      const connAccount = scopedClient(dbUrl);
+      await Promise.allSettled([
+        runPlan(connCash, () =>
+          planCollect({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-collect-cash-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            amountFils: 100_000,
+            box: "cash",
+            counterpartyName: "سامي",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+        runPlan(connAccount, () =>
+          planCollect({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m28-collect-account-${i}-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            amountFils: 100_000,
+            box: "account",
+            counterpartyName: "سامي",
+            effectiveOn: AMMAN_TODAY,
+          }),
+        ),
+      ]);
+      await connCash.end();
+      await connAccount.end();
+
+      await withSql(async sql => {
+        // العَلَم (جوهر البند): لا رصيد سالب. قبل M-28 كلا التحصيلين
+        // يقرأ المتبقي 100.00 فيحصّله — AR = 100 − 100 − 100 = −100.
+        // بعده: التحصيلان في طابور واحد؛ الثاني يرى الخط مغلقاً
+        // فيُرفض بـE-NO-OPEN-BALANCE وAR = 0.
+        expect(await accountTotal(sql, ctx.projectId, "AR"), `التكرار ${i}`).toBeGreaterThanOrEqual(0);
+        for (const line of await linesWithOutstanding(sql, ctx.projectId)) {
+          expect(line.outstanding, `التكرار ${i}: الخط ${line.id}`).toBeGreaterThanOrEqual(0);
+        }
+        await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+      });
+    }
+  });
 });
