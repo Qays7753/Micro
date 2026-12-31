@@ -34,6 +34,8 @@ export interface NumberMention {
   unit: string | null;
   /** جزء من مبلغ آخر («نصهم»)، لا مبلغاً مستقلاً. */
   relative: boolean;
+  /** الرقم بعد «بـ»: «ب 5»، «بدينار» — مبلغ أو سعر. */
+  afterBa: boolean;
 }
 
 export interface ReadAmountsOptions {
@@ -156,6 +158,7 @@ function readDigitMention(
       alternatives: parsed.alternatives,
       unit,
       relative: false,
+      afterBa: tokenText(context.tokens, index - 1) === "ب",
     },
   };
 }
@@ -264,6 +267,7 @@ function relativeMention(
       alternatives: null,
       unit: null,
       relative: true,
+      afterBa: false,
     },
   };
 }
@@ -296,6 +300,8 @@ function readWordMention(
       alternatives: null,
       unit: expression.unit,
       relative: false,
+      afterBa:
+        tokenText(context.tokens, index - 1) === "ب" || (word.startsWith("ب") && currencyOf(word) !== null),
     },
   };
 }

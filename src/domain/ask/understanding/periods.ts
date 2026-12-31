@@ -151,11 +151,11 @@ function matchRest(s: Scanner, i: number): Match | null {
 
 /** «آخر 3 شهور» ثلاثون يوماً لكل شهر؛ و«كل شهر لحاله» يجعلها شهوراً منفصلة. */
 function matchLastMonths(s: Scanner, unitIndex: number, months: number): Match {
-  const each = s.tokens.slice(unitIndex + 1, unitIndex + 5).some(token => EACH_MONTH_WORDS.has(token.text));
-  // «كل شهر لحاله»: ثلاث كلمات تُستهلك مع المدى.
+  // «آخر 3 شهور» ثلاثة أشهر كل واحد فترة؛ و«كل شهر لحاله» ثلاث كلمات تُستهلك مع المدى.
+  const tail = s.tokens.slice(unitIndex + 1, unitIndex + 5).some(token => EACH_MONTH_WORDS.has(token.text));
   return {
-    next: unitIndex + 1 + (each ? 3 : 0),
-    spans: each ? monthSpans(s, months) : [{ period: lastDays(s.today, 30 * months) }],
+    next: unitIndex + 1 + (tail ? 3 : 0),
+    spans: monthSpans(s, months),
   };
 }
 
