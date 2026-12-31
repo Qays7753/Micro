@@ -1,7 +1,7 @@
 {
  "id": "WS-274",
  "title": "جولة «اسأل مايكرو» الأولى — أمر أرقام الوكيل 1 (أ1 إلى أ6) على feat/ask-figures",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "items": [
   "DOC-076"
  ],
@@ -35,7 +35,39 @@
   "docs/operations/control/items/DOC-076.json",
   "docs/operations/control/workstreams/WS-274.json",
   "docs/operations/control/generated/",
-  "scripts/file-size-ratchet-reanchors.json"
+  "scripts/file-size-ratchet-reanchors.json",
+  "apps/prototype-web/worker/tests/ask.figures.seedContext.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports2.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports3.test.ts",
+  "apps/prototype-web/worker/tests/account.prelaunch.part4.test.ts",
+  "apps/prototype-web/worker/tests/adminAwaiting.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.bookingEvents.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.driverBalances.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.marketReasons.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.money.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.verificationQueue.test.ts",
+  "apps/prototype-web/worker/tests/adminSearch.test.ts",
+  "apps/prototype-web/worker/tests/clientCrashes.test.ts",
+  "apps/prototype-web/worker/tests/health.probe.test.ts",
+  "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctInputs.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctionRow.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.projectLock.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase3.m21.test.ts",
+  "apps/prototype-web/worker/tests/manage.v2.propertyStress.test.ts",
+  "apps/prototype-web/worker/tests/market.mostContactedPeople.test.ts",
+  "apps/prototype-web/worker/tests/market.securityfix.test.ts",
+  "apps/prototype-web/worker/tests/market.wave2.filters.test.ts",
+  "apps/prototype-web/worker/tests/marketDocSigning.test.ts",
+  "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+  "apps/prototype-web/worker/tests/marketVisitorViews.test.ts",
+  "apps/prototype-web/worker/tests/media.fileSignature.test.ts",
+  "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+  "apps/prototype-web/worker/tests/phaseE.guards.test.ts",
+  "apps/prototype-web/worker/tests/platform.prelaunch.part5.test.ts",
+  "apps/prototype-web/worker/tests/problemReports.test.ts",
+  "apps/prototype-web/worker/tests/security.hardening.test.ts",
+  "apps/prototype-web/worker/tests/webPush.vapid.test.ts"
  ],
  "contracts": [
   "docs/system/orders/ask-round-2026-12-31.md",
@@ -47,7 +79,7 @@
  "pr": null,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "أ3 (التقارير الـ32): كل تقرير بمعادلات 3-CALCULATIONS §4–5 باختبار للحالة العادية وحالة النقص. (أ1 وأ2 منتهيان.)",
+ "next_action": "مراجعة المالك للـPR وCI أخضر على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main.",
  "notes": [
   "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
   "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
@@ -65,6 +97,12 @@
    "changed_at": "2027-01-01",
    "actor": "zai-agent-1",
    "reason": "بدء تنفيذ أ1 ← أ6 على الفرع؛ اختبار قبول يفشل قبله وينجح بعده، وcommit وpush بعد كل بند."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أ1 إلى أ6 منتهية كلها باختباراتها وcommitsها على feat/ask-figures؛ دمج origin/main والفحوص؛ PR واحد إلى main بلا دمج."
   }
  ],
  "migration_baseline": false

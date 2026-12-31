@@ -2,7 +2,7 @@
  "id": "DOC-076",
  "title": "أمر المالك 31/12/2026 (ask-figures): «أرقام «اسأل مايكرو»» — أ1 إلى أ6 على feat/ask-figures — PR واحد بلا دمج وبلا ترحيل",
  "type": "FEATURE",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "priority": "P1",
  "stage": "ask-round1-20261231",
  "summary": "طريق واحد يعطي أي رقم مالي في مايكرو لأي فترة ومعه العمليات التي كوّنته: أ1 الحساب الأساسي بفترة بتاريخين؛ أ2 answerAskRequests لكل المقاييس؛ أ3 التقارير الـ31؛ أ4 المسارات الثلاثة (figures/names/draft-check) لصاحب المشروع وحده؛ أ5 اختبار الأسئلة الـ92 على 4 مشاريع؛ أ6 ثبات اختبارات الخادم بمهلة أعلى في الإعداد العام.",
@@ -58,7 +58,39 @@
   "docs/operations/control/items/DOC-076.json",
   "docs/operations/control/workstreams/WS-274.json",
   "docs/operations/control/generated/",
-  "scripts/file-size-ratchet-reanchors.json"
+  "scripts/file-size-ratchet-reanchors.json",
+  "apps/prototype-web/worker/tests/ask.figures.seedContext.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports2.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports3.test.ts",
+  "apps/prototype-web/worker/tests/account.prelaunch.part4.test.ts",
+  "apps/prototype-web/worker/tests/adminAwaiting.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.bookingEvents.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.driverBalances.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.marketReasons.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.money.test.ts",
+  "apps/prototype-web/worker/tests/adminCorrections.verificationQueue.test.ts",
+  "apps/prototype-web/worker/tests/adminSearch.test.ts",
+  "apps/prototype-web/worker/tests/clientCrashes.test.ts",
+  "apps/prototype-web/worker/tests/health.probe.test.ts",
+  "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctInputs.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.correctionRow.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase2a.projectLock.test.ts",
+  "apps/prototype-web/worker/tests/manage.phase3.m21.test.ts",
+  "apps/prototype-web/worker/tests/manage.v2.propertyStress.test.ts",
+  "apps/prototype-web/worker/tests/market.mostContactedPeople.test.ts",
+  "apps/prototype-web/worker/tests/market.securityfix.test.ts",
+  "apps/prototype-web/worker/tests/market.wave2.filters.test.ts",
+  "apps/prototype-web/worker/tests/marketDocSigning.test.ts",
+  "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+  "apps/prototype-web/worker/tests/marketVisitorViews.test.ts",
+  "apps/prototype-web/worker/tests/media.fileSignature.test.ts",
+  "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+  "apps/prototype-web/worker/tests/phaseE.guards.test.ts",
+  "apps/prototype-web/worker/tests/platform.prelaunch.part5.test.ts",
+  "apps/prototype-web/worker/tests/problemReports.test.ts",
+  "apps/prototype-web/worker/tests/security.hardening.test.ts",
+  "apps/prototype-web/worker/tests/webPush.vapid.test.ts"
  ],
  "contracts": [
   "docs/system/orders/ask-round-2026-12-31.md",
@@ -91,6 +123,12 @@
    "changed_at": "2027-01-01",
    "actor": "zai-agent-1",
    "reason": "بدء تنفيذ أ1 ← أ6 على الفرع؛ اختبار قبول يفشل قبله وينجح بعده، وcommit وpush بعد كل بند."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أ1 إلى أ6 منتهية كلها باختباراتها وcommitsها على feat/ask-figures؛ دمج origin/main والفحوص؛ PR واحد إلى main بلا دمج."
   }
  ],
  "tests_required": [
@@ -105,5 +143,5 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "أ3 (التقارير الـ32): كل تقرير بمعادلات 3-CALCULATIONS §4–5 باختبار للحالة العادية وحالة النقص. (أ1 وأ2 منتهيان.)"
+ "next_action": "مراجعة المالك للـPR وCI أخضر على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main."
 }

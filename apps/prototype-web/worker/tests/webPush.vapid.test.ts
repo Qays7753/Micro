@@ -227,11 +227,10 @@ describe("المهمة 4 — VAPID من البيئة", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it("GET /api/auth/push-config: 200 بلا جلسة ويعيد المفتاح العام فقط", /* أمر «مواعيد الدفع» (DOC-067، 30/12/2026): كانت هنا مهلة صريحة 30ث
+  it("GET /api/auth/push-config: 200 بلا جلسة ويعيد المفتاح العام فقط" /* أمر «مواعيد الدفع» (DOC-067، 30/12/2026): كانت هنا مهلة صريحة 30ث
    * ل CI #1784؛ أ6 (أمر «اسأل مايكرو» — DOC-076) نقل مهل الاختبارات إلى
    * إعداد vitest العام (vitest.config.ts) فلا مهلة في ملف — التوكيدات كما
-   * هي حرفيًا. */
-  async () => {
+   * هي حرفيًا. */, async () => {
     const { config } = await ephemeralVapid();
     const worker = await startWorker({
       bindings: {
