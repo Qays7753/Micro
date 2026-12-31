@@ -82,4 +82,3 @@
 - المواصفة: §3.3 (جدول `saved_component` والأعمدة الثلاثة) و§7.6 (الصفحة والاختيار وتغيّر السعر والنقل والحذف) و§10.9 و§11 (من م2). وTRACKERs: قسم الأمر وجدوله وسطر السجل الزمني في `docs/manage-v2/TRACKER.md`، والصف 11 في `docs/system/TRACKER.md`، وقسم تحديث في الحالة الحية `docs/operations/current-state.md`.
 - فحوص الإغلاق: typecheck الجذر والتطبيق و`tsconfig.node.json` و`pnpm lint` و`pnpm format:check` و`pnpm guards` و`pnpm operations-control:check` (164 بنداً و112 مطالبة) واختبارات `scripts/*.test.mjs` في الجذر — كلها خضراء على الشجرة النهائية.
 - الترحيل `0059` إضافة محضة كُتبت واختُبرت محلياً فقط — **لا يُطبَّق على الإنتاج من هذا الفرع ولا يُدمج الـPR قبل أن يطبّقه المالك بيده.**
-
