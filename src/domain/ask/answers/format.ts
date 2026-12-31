@@ -4,6 +4,7 @@
  * عرض صرف فقط: لا حساب ولا تقريب هنا. النصوص الفصحى المجمّعة لا تُعاد صياغتها.
  */
 import type { AskValue } from "../contract.js";
+import { ammanDateOrNull } from "../../shared/index.js";
 
 type PluralForms = { one: string; two: string; few: string; many: string; other: string };
 
@@ -96,47 +97,24 @@ export function formatDate(date: string): string | null {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : null;
 }
 
-const AMMAN_TIME = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Asia/Amman",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: true,
-});
-
-/** الجزء الزمني من لحظة (UTC) بتوقيت عمّان: «03:30 م». */
-function instantParts(instant: string): { date: string; time: string } | null {
-  if (Number.isNaN(Date.parse(instant))) return null;
-  const parts = AMMAN_TIME.formatToParts(new Date(instant));
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? "";
-  const period = part("dayPeriod").toUpperCase() === "PM" ? "م" : "ص";
-  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman" }).format(new Date(instant));
-  return { date, time: `${part("hour").padStart(2, "0")}:${part("minute")} ${period}` };
+/** التاريخ من لحظة (UTC) بتاريخ عمّان، بدالة الزمن المشتركة. */
+function instantDate(instant: string): string | null {
+  return ammanDateOrNull(instant);
 }
 
-/** الوقت من «HH:MM» أو من لحظة، 12 ساعة بص/م. */
+/** الوقت من «HH:MM» فقط، 12 ساعة بص/م. تحويل لحظة إلى وقت عمّان يحتاج دالة مشتركة ليست بعد في ملكية هذه الوحدة. */
 export function formatTime(value: string): string | null {
   const clock = /^(\d{2}):(\d{2})$/u.exec(value);
-  if (clock) {
-    const hour = Number(clock[1]);
-    if (hour > 23 || Number(clock[2]) > 59) return null;
-    const period = hour < 12 ? "ص" : "م";
-    return `${String(hour % 12 === 0 ? 12 : hour % 12).padStart(2, "0")}:${clock[2]} ${period}`;
-  }
-  return instantParts(value)?.time ?? null;
+  if (!clock) return null;
+  const hour = Number(clock[1]);
+  if (hour > 23 || Number(clock[2]) > 59) return null;
+  const period = hour < 12 ? "ص" : "م";
+  return `${String(hour % 12 === 0 ? 12 : hour % 12).padStart(2, "0")}:${clock[2]} ${period}`;
 }
 
 /** التاريخ من «YYYY-MM-DD» أو من لحظة (بتاريخ عمّان). */
 export function formatDateOrInstant(value: string): string | null {
-  return (
-    formatDate(value) ?? (instantParts(value)?.date ? formatDate(instantParts(value)?.date ?? "") : null)
-  );
-}
-
-/** مدة بالأيام: ما يكتمل منها شهوراً يُكتب شهوراً، وما دون الشهر أياماً. */
-export function formatDuration(days: number): string | null {
-  if (!Number.isInteger(days) || days < 0) return null;
-  const months = (days - (days % 30)) / 30;
-  return months >= 1 ? formatCount(months, "شهر") : formatCount(days, "يوم");
+  return formatDate(value) ?? formatDate(instantDate(value) ?? "");
 }
 
 /** قائمة عربية: «أ، ب، ج». */

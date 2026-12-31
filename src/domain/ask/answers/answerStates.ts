@@ -297,7 +297,7 @@ export const ANSWER_STATES: Readonly<Record<number, readonly StateRule[]>> = {
   78: rules([["عادي", "else", "v"]]),
   79: rules([["عادي", "else", "rk r"]]),
   80: rules([
-    ["صعب", "verdict=hard", "f:balanceFils opt:gap opt:step"],
+    ["صعب", "verdict=hard", "opt:gap opt:step"],
     ["خسارة", "verdict=loss", "f:netProfitFils opt:reason"],
     ["يحتاج متابعة", "verdict=attention", "f:balanceFils opt:attention"],
     ["جيد", "else", "f:balanceFils f:netProfitFils"],

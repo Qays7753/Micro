@@ -11,6 +11,7 @@
 import type { AskFigureAnswer, AskPeriod } from "../contract.js";
 import type { AskDraftField, AskOperationType } from "../conversation.js";
 import type { AskQuestion } from "../questions.js";
+import { localDateDayNumber } from "../../shared/index.js";
 import { ANSWER_STATES } from "./answerStates.js";
 import {
   APPROVED_FAILURES,
@@ -161,27 +162,47 @@ function noAnswer(): ComposedAnswer {
 function withPeriods(text: string, options: ComposeOptions): string {
   const period = options.words?.periodLabel;
   const previous = options.words?.previousLabel;
-  const replaced = period ? text.replace(/هذا الشهر/gu, period) : text;
-  return previous ? replaced.replace(/الشهر الماضي/gu, previous) : replaced;
+  const replaced = typeof period === "string" ? text.replace(/هذا الشهر/gu, period) : text;
+  return typeof previous === "string" ? replaced.replace(/الشهر الماضي/gu, previous) : replaced;
 }
 
-/** أيام فترة من تاريخيها: كلاهما YYYY-MM-DD فلا اعتباط في الفرق. */
+/** أيام فترة من تاريخيها، بعدّ الأيام المشترك؛ وزائد واحد لأن الطرفين داخلان. */
 function daysBetween(from: string, to: string): number {
-  return (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+  return (localDateDayNumber(to) ?? 0) - (localDateDayNumber(from) ?? 0) + 1;
 }
 
-/** اسم الفترة كما يُعرض: الشهر برقمه، أو طرفاها، أو «آخر 7 أيام»، أو «منذ البداية». */
-export function periodLabel(period: AskPeriod): string | null {
-  if (period.kind === "since_start") return "منذ البداية";
-  if (period.kind === "day") return formatDate(period.to);
-  if (period.kind === "month")
-    return period.from ? `${period.from.slice(5, 7)}/${period.from.slice(0, 4)}` : null;
-  if (period.kind === "year") return period.from?.slice(0, 4) ?? null;
-  if (period.kind === "last_days")
-    return period.from ? `آخر ${formatCount(daysBetween(period.from, period.to), "يوم") ?? ""}` : null;
+/** طرفا فترة كنطاق: «من 01/01/2027 إلى 10/01/2027». */
+function rangeLabel(period: AskPeriod): string | null {
   const from = period.from ? formatDate(period.from) : null;
   const to = formatDate(period.to);
   return from && to ? `من ${from} إلى ${to}` : null;
+}
+
+/** الفترة الشهرية برقمها: «12/2026». */
+function monthLabel(period: AskPeriod): string | null {
+  return period.from ? `${period.from.slice(5, 7)}/${period.from.slice(0, 4)}` : null;
+}
+
+/** «آخر 7 أيام»: عدد أيام الفترة بصيغته. */
+function lastDaysLabel(period: AskPeriod): string | null {
+  if (!period.from) return null;
+  const days = formatCount(daysBetween(period.from, period.to), "يوم");
+  return days ? `آخر ${days}` : null;
+}
+
+const PERIOD_LABELS: Partial<Record<AskPeriod["kind"], (period: AskPeriod) => string | null>> = {
+  since_start: () => "منذ البداية",
+  day: period => formatDate(period.to),
+  month: monthLabel,
+  year: period => period.from?.slice(0, 4) ?? null,
+  last_days: lastDaysLabel,
+  week: rangeLabel,
+  range: rangeLabel,
+};
+
+/** اسم الفترة كما يُعرض: الشهر برقمه، أو طرفاها، أو «آخر 7 أيام»، أو «منذ البداية». */
+export function periodLabel(period: AskPeriod): string | null {
+  return (PERIOD_LABELS[period.kind] ?? rangeLabel)(period);
 }
 
 const DATE = (value: string | null) =>
