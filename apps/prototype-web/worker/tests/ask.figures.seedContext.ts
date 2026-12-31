@@ -39,10 +39,11 @@ export interface AskSeedContext {
  */
 export async function beginAskSeed(
   sql: postgres.Sql,
-  options: { boxes?: SetupBoxSlot[]; startOn?: string } = {},
+  options: { boxes?: SetupBoxSlot[]; startOn?: string; owner?: string } = {},
 ): Promise<AskSeedContext> {
   const projectId = crypto.randomUUID();
-  const owner = `ask-owner-${crypto.randomUUID().slice(0, 8)}`;
+  /* المالك حساب وهمي، أو حساب جلوس حقيقي (اختبارات المسارات: identityId). */
+  const owner = options.owner ?? `ask-owner-${crypto.randomUUID().slice(0, 8)}`;
   const boxes: SetupBoxSlot[] = options.boxes ?? [
     { kind: "cash", opening: { openingFils: 100_000 } },
     { kind: "account", opening: { openingFils: 40_000 } },
