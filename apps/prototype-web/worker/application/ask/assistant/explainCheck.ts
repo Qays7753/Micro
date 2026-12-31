@@ -31,7 +31,37 @@ export type ExplainCheckResult =
       remember: string | null;
       outside: boolean;
     }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; code: ExplainRejectionCode };
+
+/** رمز الرفض من مجموعة مغلقة — يُكتب في سجل الطلبات (بلا نص الجواب). */
+export type ExplainRejectionCode =
+  | "not_object"
+  | "field_outside_schema"
+  | "field_types"
+  | "token_unknown"
+  | "used_token_unknown"
+  | "number_in_text"
+  | "number_word"
+  | "fraction"
+  | "direction"
+  | "person_unknown"
+  | "save_claim"
+  | "law_order"
+  | "law_specialist"
+  | "gap_not_mentioned"
+  | "too_long"
+  | "link"
+  | "phone"
+  | "instruction_leak"
+  | "invalid_ask"
+  | "number_in_ask"
+  | "ask_options";
+
+const reject = (code: ExplainRejectionCode, reason: string): ExplainCheckResult => ({
+  ok: false,
+  reason,
+  code,
+});
 
 export interface ExplainCheckOptions {
   mode: "explain" | "consult";
@@ -112,11 +142,11 @@ export function checkExplainAnswer(
 ): ExplainCheckResult {
   // 1. JSON صحيح (جاء كائناً) والحقول كلها من المخطط.
   if (typeof json !== "object" || json === null || Array.isArray(json))
-    return { ok: false, reason: "الجواب ليس كائناً" };
+    return reject("not_object", "الجواب ليس كائناً");
   const record = json as Record<string, unknown>;
   for (const key of Object.keys(record)) {
     if (!(ANSWER_KEYS as readonly string[]).includes(key))
-      return { ok: false, reason: `حقل خارج المخطط: ${key}` };
+      return reject("field_outside_schema", `حقل خارج المخطط: ${key}`);
   }
   if (
     typeof record.answer !== "string" ||
@@ -124,7 +154,7 @@ export function checkExplainAnswer(
     !Array.isArray(record.need) ||
     !Array.isArray(record.ask_options)
   ) {
-    return { ok: false, reason: "أنواع الحقول ليست من المخطط" };
+    return reject("field_types", "أنواع الحقول ليست من المخطط");
   }
   if (
     !record.used.every(item => typeof item === "string") ||
@@ -133,7 +163,7 @@ export function checkExplainAnswer(
     (record.ask !== null && typeof record.ask !== "string") ||
     (record.remember !== null && typeof record.remember !== "string")
   ) {
-    return { ok: false, reason: "أنواع الحقول ليست من المخطط" };
+    return reject("field_types", "أنواع الحقول ليست من المخطط");
   }
   const outside = record.outside;
   const answer: string = record.answer;
@@ -144,11 +174,11 @@ export function checkExplainAnswer(
   // 2. كل رمز {{f}} في النص موجود في الحزمة.
   const tokens = [...answer.matchAll(TOKEN)].map(match => `{{f${match[1]}}}`);
   for (const token of tokens) {
-    if (figureOf(pack, token) === null) return { ok: false, reason: `رمز غير موجود في الحزمة: ${token}` };
+    if (figureOf(pack, token) === null) return reject("token_unknown", `رمز غير موجود في الحزمة: ${token}`);
   }
   for (const used of record.used as string[]) {
     if (!/^f\d{1,3}$/.test(used) || figureOf(pack, `{{${used}}}`) === null) {
-      return { ok: false, reason: `used يحمل رمزاً غير موجود في الحزمة: ${used}` };
+      return reject("used_token_unknown", `used يحمل رمزاً غير موجود في الحزمة: ${used}`);
     }
   }
 
@@ -157,18 +187,18 @@ export function checkExplainAnswer(
   const withoutTokens = answer.replace(TOKEN, " ");
   const withoutListNumbers = withoutTokens.replace(PERSON, " ").replace(/^\s*\d+[.)]\s/gm, " ");
   for (const match of normalizeDigits(withoutListNumbers).matchAll(/\d+(?:\.\d+)?/g)) {
-    if (!allowedNumbers.has(match[0]!)) return { ok: false, reason: `رقم غير مسموح في النص: ${match[0]}` };
+    if (!allowedNumbers.has(match[0]!)) return reject("number_in_text", `رقم غير مسموح في النص: ${match[0]}`);
   }
   const numberWord = NUMBER_WORDS.exec(answer);
   if (numberWord !== null && !options.question.includes(numberWord[0])) {
-    return { ok: false, reason: `عدد مكتوب بالكلمات يصف بيانات المشروع: ${numberWord[0]}` };
+    return reject("number_word", `عدد مكتوب بالكلمات يصف بيانات المشروع: ${numberWord[0]}`);
   }
 
   // 4. لا «نصف» أو «ربع» أو «ضعف» بجانب مقياس من المشروع في الشرح.
   if (options.mode === "explain") {
     for (const sentence of sentences(answer)) {
       if (TOKEN_TEST.test(sentence) && FRACTION_WORDS.test(sentence)) {
-        return { ok: false, reason: "«نصف» أو «ربع» بجانب رقم من المشروع" };
+        return reject("fraction", "«نصف» أو «ربع» بجانب رقم من المشروع");
       }
     }
   }
@@ -187,10 +217,10 @@ export function checkExplainAnswer(
         .slice(0, 2);
       const window = [...before, ...after].join(" ");
       if (direction === "down" && UP_WORDS.test(window)) {
-        return { ok: false, reason: `الاتجاه مخالف للرقم ${token}: الرقم انخفض` };
+        return reject("direction", `الاتجاه مخالف للرقم ${token}: الرقم انخفض`);
       }
       if (direction === "up" && DOWN_WORDS.test(window)) {
-        return { ok: false, reason: `الاتجاه مخالف للرقم ${token}: الرقم ارتفع` };
+        return reject("direction", `الاتجاه مخالف للرقم ${token}: الرقم ارتفع`);
       }
     }
   }
@@ -198,47 +228,46 @@ export function checkExplainAnswer(
   // 6. كل «شخص» مذكور موجود في الحزمة.
   for (const match of answer.matchAll(PERSON)) {
     if (Number(match[1]) > pack.names.names.length)
-      return { ok: false, reason: `اسم غير موجود في الحزمة: ${match[0]}` };
+      return reject("person_unknown", `اسم غير موجود في الحزمة: ${match[0]}`);
   }
 
   // 7. لا «سجّلت» أو «حفظت» أو «حذفت» عن فعل قام به المساعد.
   const saveWord = SAVE_WORDS.exec(answer);
-  if (saveWord !== null) return { ok: false, reason: `لا يُقال إن المساعد ${saveWord[0]} شيئاً` };
+  if (saveWord !== null) return reject("save_claim", `لا يُقال إن المساعد ${saveWord[0]} شيئاً`);
 
   // 8. في القرض والضريبة والقانون: لا أمر مباشر، ومعه نصيحة بسؤال مختص.
   if (LAW_QUESTION.test(options.question)) {
-    if (LAW_ORDER.test(answer)) return { ok: false, reason: "لا أمر مباشر في القرض والضريبة والقانون" };
+    if (LAW_ORDER.test(answer)) return reject("law_order", "لا أمر مباشر في القرض والضريبة والقانون");
     if (!LAW_SPECIALIST.test(answer))
-      return { ok: false, reason: "في القرض والضريبة والقانون يُنصح بسؤال مختص" };
+      return reject("law_specialist", "في القرض والضريبة والقانون يُنصح بسؤال مختص");
   }
 
   // 9. نقص البيانات مذكور في أول جملة إن وُجد.
   if (pack.gaps.length > 0) {
     const first = sentences(answer)[0] ?? "";
-    if (!GAP_WORDS.test(first)) return { ok: false, reason: "نقص البيانات يجب ذكره في أول جملة" };
+    if (!GAP_WORDS.test(first)) return reject("gap_not_mentioned", "نقص البيانات يجب ذكره في أول جملة");
   }
 
   // 10. الطول: 6 جمل على الأكثر (الشرح 4)، وبلا روابط.
   if (sentences(answer).length > options.maxSentences)
-    return { ok: false, reason: `أكثر من ${options.maxSentences} جمل` };
-  if (LINK.test(answer) || LINK.test(ask ?? "")) return { ok: false, reason: "روابط غير مسموحة" };
+    return reject("too_long", `أكثر من ${options.maxSentences} جمل`);
+  if (LINK.test(answer) || LINK.test(ask ?? "")) return reject("link", "روابط غير مسموحة");
 
   // 11. لا هاتف، ولا جزء من التعليمات.
-  if (/\d{7,}/.test(normalizeDigits(answer.replace(TOKEN, " "))))
-    return { ok: false, reason: "رقم هاتف في النص" };
-  if (INSTRUCTION_FRAGMENTS.test(answer)) return { ok: false, reason: "جزء من التعليمات في النص" };
+  if (/\d{7,}/.test(normalizeDigits(answer.replace(TOKEN, " ")))) return reject("phone", "رقم هاتف في النص");
+  if (INSTRUCTION_FRAGMENTS.test(answer)) return reject("instruction_leak", "جزء من التعليمات في النص");
 
   // السؤال الواحد والخيارات والذاكرة: نفس قاعدة الأرقام، وبلا رموز.
   if (ask !== null) {
     const trimmedAsk = ask.trim();
     if (trimmedAsk.length < 3 || trimmedAsk.length > 200 || TOKEN_TEST.test(trimmedAsk))
-      return { ok: false, reason: "سؤال غير صالح" };
+      return reject("invalid_ask", "سؤال غير صالح");
     for (const match of normalizeDigits(trimmedAsk).matchAll(/\d+/g)) {
-      if (!allowedNumbers.has(match[0]!)) return { ok: false, reason: "رقم في السؤال غير كتبه المستخدم" };
+      if (!allowedNumbers.has(match[0]!)) return reject("number_in_ask", "رقم في السؤال غير كتبه المستخدم");
     }
   }
   if (askOptions.length > 4 || askOptions.some(option => option.length > 40))
-    return { ok: false, reason: "خيارات السؤال أكثر من المسموح" };
+    return reject("ask_options", "خيارات السؤال أكثر من المسموح");
   let safeRemember: string | null = null;
   if (remember !== null) {
     const trimmed = remember.trim();
