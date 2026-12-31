@@ -2,7 +2,9 @@
   "id": "WS-275",
   "title": "أمر «اسأل مايكرو» 31/12/2026 — فهم الكلام وصياغة الجواب (ف1 إلى ف7) على feat/ask-understanding",
   "status": "IN_PROGRESS",
-  "items": ["DOC-077"],
+  "items": [
+    "DOC-077"
+  ],
   "branch": "feat/ask-understanding",
   "base_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
   "areas": [
@@ -27,13 +29,14 @@
   "pr": null,
   "started_at": "2027-01-01",
   "updated_at": "2027-01-01",
-  "next_action": "ف1: تنظيف النص وقارئ المبالغ — اختبار قبول يفشل ثم ينجح، ثم commit وpush.",
+  "next_action": "ف1 إلى ف7 منتهية ومدفوعة على الفرع (آخر التزام 70909f9e). الإغلاق: دمج origin/main بmerge، والفحوص كاملة، ومراجعة الـdiff، ثم PR واحد وCI أخضر على آخر commit، وبعدها IN_REVIEW.",
   "notes": [
     "الفرع feat/ask-understanding موجود من main عند b15d4699 وفيه الأمر والعقد المشترك.",
     "الملكية حسب القسم 4 من القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md): understanding وanswers وindex.ts وclient/application/ask/recording وwrites.ts؛ وما ليس في الجدول لا يُلمس.",
     "الكود نقي في src/domain/ask: بلا شبكة ولا تخزين ولا ساعة، ويستورد src/domain/shared فقط، ولا يستورد src/domain/manage.",
     "WS-274 (الوكيل 1) وWS-276 (الوكيل 3) محجوزان لفرع أخرى؛ ملفاتها لا تُلمس.",
-    "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main."
+    "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
+    "01/01/2027: ف1 إلى ف7 منتهية كلها بسجل في docs/system/reports/ask-understanding-2026-12-31.md (الفهم: 200/200 جملة واثقة صحيحة، و920/920 صيغة سؤال؛ الجواب: 184 حالة؛ التسجيل: 9 اختبارات). حدود مفتوحة للمالك مجموعة في القسم 6 من التقرير."
   ],
   "status_history": [
     {
