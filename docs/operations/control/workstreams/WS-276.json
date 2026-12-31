@@ -1,0 +1,80 @@
+{
+  "id": "WS-276",
+  "title": "أمر المالك 31/12/2026 — «خادم المساعد الذكي وقاعدة بياناته» (ذ1 إلى ذ9) على feat/ask-assistant",
+  "status": "CLAIMED",
+  "items": [
+    "DOC-078"
+  ],
+  "branch": "feat/ask-assistant",
+  "base_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
+  "areas": [
+    "apps/prototype-web/worker/application/ask/assistant/",
+    "apps/prototype-web/worker/api/ask.ts",
+    "apps/prototype-web/worker/api/askAssistant.ts",
+    "apps/prototype-web/worker/api/askAssistantAdmin.ts",
+    "apps/prototype-web/worker/api/askMemory.ts",
+    "apps/prototype-web/worker/api/askVoice.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/api/accountDelete.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/application/manage/exportDelete.ts",
+    "apps/prototype-web/worker/application/manage/importTransfer.ts",
+    "apps/prototype-web/worker/db/migrations-pg/0060_ask_assistant.sql",
+    "apps/prototype-web/worker/tests/ask.assistant.migration.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.consent.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.limits.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.provider.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.understand.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.explain.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.memory.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.admin.test.ts",
+    "apps/prototype-web/worker/tests/ask.assistant.voice.test.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminAskPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminAskPage.dom.test.tsx",
+    "apps/prototype-web/client/src/application/admin/askAdminService.ts",
+    "apps/prototype-web/client/src/app/AdminRouter.tsx",
+    "scripts/ask-eval.mjs",
+    "scripts/ask-eval.test.mjs",
+    "docs/ask/README.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/ask-assistant-2026-12-31.md",
+    "docs/operations/current-state.md",
+    "docs/operations/current-state-log.md",
+    "docs/operations/control/items/DOC-078.json",
+    "docs/operations/control/workstreams/WS-276.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-assistant-2026-12-31.md",
+    "docs/system/orders/ask-round-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/4-AI-INSTRUCTIONS.md",
+    "docs/ask/spec-2026-12-31/5-DATABASE.md",
+    "src/domain/ask/conversation.ts",
+    "src/domain/ask/contract.ts"
+  ],
+  "agent": "ZAI Agent 3 (sole implementer under the owner's order 31/12/2026)",
+  "pr": null,
+  "started_at": "2027-01-01",
+  "updated_at": "2027-01-01",
+  "next_action": "تنفيذ ذ1 (الترحيل والإعدادات) باختبار قبول، ثم البنود التالية بالترتيب.",
+  "notes": [
+    "الفرع feat/ask-assistant موجود وفيه الأمر، مبني على main عند b15d4699.",
+    "ترحيل 0060 يُكتب ويُختبر على قاعدة الاختبار المحلية فقط؛ ويُطبّقه المالك على الإنتاج قبل دمج الـPR.",
+    "المساعد والصوت مطفأان افتراضياً؛ الاختبارات بمزوّد وهمي، ولا اتصال بنموذج حقيقي ولا مفتاح.",
+    "المسار القديم POST /api/ask وaskPolicy.ts يبقيان كما هما؛ التعديل الوحيد فيهما منح الموافقة بنسختها (ذ2).",
+    "ترحيل 0061_project_wipe_permission.sql موجود على main؛ يبقى مع 0060 ويبقى آخر اسم في اختبارات الترحيل.",
+    "بلا دمج في main، وبلا git add -A، وبلا force-push، وبلا لمس فرع آخر غير save/ask-3.",
+    "DOC-076 وDOC-077 وDOC-079 (الوكلاء 1 و2 و4) لم تكن موجودة في السجل عند المطالبة؛ تُربط عند وجودها."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-3",
+      "reason": "أمر المالك 31/12/2026 (المساعد الذكي): مطالبة WS-276 وبند المتابعة DOC-078 كما نص الأمر."
+    }
+  ],
+  "migration_baseline": false
+}
