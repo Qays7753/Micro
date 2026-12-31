@@ -14,7 +14,7 @@ import type {
 import { askGate } from "./gate.ts";
 import { createNameTokenizer, stripPhones } from "./privacy.ts";
 import { understandMessages } from "./messages.ts";
-import { UNDERSTAND_SCHEMA } from "./schemas.ts";
+import { UNDERSTAND_MAX_OUTPUT_TOKENS, UNDERSTAND_SCHEMA } from "./schemas.ts";
 import { UNDERSTAND_PROMPT_VERSION } from "./prompts/understand.ts";
 import { runAskModelWithFallback } from "./call.ts";
 import { AskProviderError } from "./provider.ts";
@@ -22,8 +22,7 @@ import { askUserCounterOf, releaseAskUserCount, reserveAskUserCount } from "./li
 import { ammanDayStartMs } from "./clock.ts";
 import { checkUnderstanding } from "./understandCheck.ts";
 
-/** أقصى رموز خروج لجواب الفهم (JSON صغير). */
-export const UNDERSTAND_MAX_OUTPUT_TOKENS = 400;
+export { UNDERSTAND_MAX_OUTPUT_TOKENS } from "./schemas.ts";
 
 /** الأسماء المسجّلة في المشروع (زبون، مورد، صاحب موعد) — أسماء فقط، بلا أرقام. */
 export async function registeredNames(db: Db, projectId: string): Promise<string[]> {

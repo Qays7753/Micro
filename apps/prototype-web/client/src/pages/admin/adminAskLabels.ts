@@ -3,7 +3,8 @@
  * الذكي» — أسماء الحقول، ونص الحالة الصادقة لكل مفتاح، وترجمة رموز الرفض
  * وأسباب فشل المزوّد، وصياغة القيمة قبل وبعد. عرض فقط: لا قاعدة مجال هنا.
  */
-import type { AdminAskSettingsPatch, AdminAskState } from "@/application/admin/askAdminService";
+import type { AdminAskSettingsPatch, AdminAskState } from "@/application/admin";
+import { formatInteger } from "@/presentation/formatters";
 
 export const ASK_FIELD_LABELS: Record<keyof AdminAskSettingsPatch, string> = {
   assistantEnabled: "تشغيل المساعد",
@@ -75,7 +76,7 @@ export function askValueText(key: keyof AdminAskSettingsPatch, value: unknown): 
   if (typeof value === "boolean") return value ? "مُشغَّل" : "مطفأ";
   if (key === "modelVoice") return String(value);
   if (typeof value === "string") return value;
-  if (typeof value === "number") return new Intl.NumberFormat("ar-JO").format(value);
+  if (typeof value === "number") return formatInteger(value);
   return "—";
 }
 

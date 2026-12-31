@@ -29,7 +29,7 @@ import {
   type AskPack,
 } from "./explainPack.ts";
 import { explainMessages } from "./messages.ts";
-import { EXPLAIN_SCHEMA } from "./schemas.ts";
+import { EXPLAIN_MAX_OUTPUT_TOKENS, EXPLAIN_SCHEMA } from "./schemas.ts";
 import { EXPLAIN_PROMPT_VERSION } from "./prompts/explain.ts";
 import { runAskModelWithFallback } from "./call.ts";
 import { askUserCounterOf, recordAskRejection, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
@@ -38,8 +38,7 @@ import { checkExplainAnswer, type ExplainCheckResult } from "./explainCheck.ts";
 import { registeredNames, unavailableReasonOf } from "./understand.ts";
 import { listAskMemory } from "./memory.ts";
 
-/** أقصى رموز خروج لجواب الشرح. */
-export const EXPLAIN_MAX_OUTPUT_TOKENS = 700;
+export { EXPLAIN_MAX_OUTPUT_TOKENS } from "./schemas.ts";
 /** الحد: طلبان إضافيان للأرقام، وسؤالان في الاستشارة كلها. */
 export const ASK_NEED_ROUNDS_MAX = 2;
 export const ASK_ASKS_MAX = 2;
@@ -143,6 +142,7 @@ export async function explainAsk(
     const messages = explainMessages(JSON.stringify(EXPLAIN_SCHEMA), {
       today,
       pack: pack.lines,
+      notes: pack.notes,
       memory,
       gaps: pack.gaps,
       mode: body.mode,

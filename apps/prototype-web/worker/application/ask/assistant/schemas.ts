@@ -152,3 +152,7 @@ export const EXPLAIN_SCHEMA: JsonSchema = {
   required: ["answer", "used", "need", "ask", "ask_options", "remember", "outside"],
   additionalProperties: false,
 };
+
+/** أقصى رموز خروج: جواب الفهم JSON صغير، وجواب الشرح جمل قصيرة. */
+export const UNDERSTAND_MAX_OUTPUT_TOKENS = 400;
+export const EXPLAIN_MAX_OUTPUT_TOKENS = 700;

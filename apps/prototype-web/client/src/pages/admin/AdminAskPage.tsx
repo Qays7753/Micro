@@ -40,7 +40,11 @@ const REASON_MIN = 3;
 
 type Draft = Omit<AdminAskSettingsPatch, "modelVoice">;
 
-const CAP_FIELDS: Array<{ key: "dailyNeuronsCap" | "userDailyAdvice" | "userDailyUnderstand" | "userDailyVoice"; min: number; max: number }> = [
+const CAP_FIELDS: Array<{
+  key: "dailyNeuronsCap" | "userDailyAdvice" | "userDailyUnderstand" | "userDailyVoice";
+  min: number;
+  max: number;
+}> = [
   { key: "dailyNeuronsCap", min: 0, max: 10_000_000 },
   { key: "userDailyAdvice", min: 0, max: 1000 },
   { key: "userDailyUnderstand", min: 0, max: 10_000 },
@@ -52,9 +56,17 @@ function timeLabel(at: number): string {
 }
 
 function draftOf(settings: AdminAskSettingsPatch): Draft {
-  const { modelVoice: _voice, ...rest } = settings;
-  void _voice;
-  return rest;
+  return {
+    assistantEnabled: settings.assistantEnabled,
+    voiceEnabled: settings.voiceEnabled,
+    modelUnderstand: settings.modelUnderstand,
+    modelExplain: settings.modelExplain,
+    modelFallback: settings.modelFallback,
+    dailyNeuronsCap: settings.dailyNeuronsCap,
+    userDailyAdvice: settings.userDailyAdvice,
+    userDailyUnderstand: settings.userDailyUnderstand,
+    userDailyVoice: settings.userDailyVoice,
+  };
 }
 
 /** الصفحة خلف بوابات الجلسة الأربع — كصفحة «بلاغات المستخدمين». */
@@ -94,9 +106,9 @@ export default function AdminAskPage() {
   const changes = useMemo<Array<{ key: keyof Draft; before: unknown; after: unknown }>>(() => {
     if (overview === null || draft === null) return [];
     const saved = draftOf(overview.settings) as Record<string, unknown>;
-    return (Object.keys(draft) as Array<keyof Draft>).filter(
-      key => (draft as Record<string, unknown>)[key] !== saved[key],
-    ).map(key => ({ key, before: saved[key], after: (draft as Record<string, unknown>)[key] }));
+    return (Object.keys(draft) as Array<keyof Draft>)
+      .filter(key => (draft as Record<string, unknown>)[key] !== saved[key])
+      .map(key => ({ key, before: saved[key], after: (draft as Record<string, unknown>)[key] }));
   }, [overview, draft]);
 
   const save = async (): Promise<void> => {
@@ -108,15 +120,15 @@ export default function AdminAskPage() {
     for (const change of changes) (patch as Record<string, unknown>)[change.key] = change.after;
     try {
       const result = await updateAdminAskSettings(patch, reason.trim());
-      setOverview(current => (current === null ? current : { ...current, settings: result.settings, state: result.state }));
+      setOverview(current =>
+        current === null ? current : { ...current, settings: result.settings, state: result.state },
+      );
       setDraft(draftOf(result.settings));
       setSavedChanges(result.changes);
       setReason("");
       setSheetOpen(false);
-    } catch (cause) {
-      setSaveError(!(cause instanceof ApiError));
+    } catch {
       setSaveError(true);
-      void cause;
     } finally {
       setSaving(false);
     }
@@ -196,7 +208,9 @@ export default function AdminAskPage() {
         <p>تشغيل «اسأل مايكرو» والصوت، والنموذج لكل مهمة، والحدود، والاستهلاك، وأسئلة التحسين.</p>
       </div>
 
-      {phase === "error" ? <Notice tone="error">تعذر تحميل إعدادات المساعد الآن — أعد المحاولة.</Notice> : null}
+      {phase === "error" ? (
+        <Notice tone="error">تعذر تحميل إعدادات المساعد الآن — أعد المحاولة.</Notice>
+      ) : null}
       {phase === "refused" ? (
         <Notice tone="error" data-testid="admin-ask-refused">
           حسابك لا يملك صلاحية إدارة المساعد الذكي.
@@ -213,7 +227,9 @@ export default function AdminAskPage() {
           <section className="micro-admin-section" aria-labelledby="admin-ask-state-title">
             <h2 id="admin-ask-state-title">الحالة</h2>
             <Notice
-              tone={assistantState === "on" ? "success" : assistantState === "unavailable" ? "error" : "neutral"}
+              tone={
+                assistantState === "on" ? "success" : assistantState === "unavailable" ? "error" : "neutral"
+              }
               data-testid="admin-ask-state-assistant"
             >
               {askStateText("assistant", assistantState)}
@@ -357,7 +373,12 @@ export default function AdminAskPage() {
                 >
                   حفظ التغييرات
                 </Button>
-                <Button action="ghost" onClick={() => setSheetOpen(false)} disabled={saving} data-testid="admin-ask-cancel">
+                <Button
+                  action="ghost"
+                  onClick={() => setSheetOpen(false)}
+                  disabled={saving}
+                  data-testid="admin-ask-cancel"
+                >
                   إلغاء
                 </Button>
               </div>
@@ -388,15 +409,19 @@ export default function AdminAskPage() {
                 <dd>{formatInteger(overview.usage.neurons)}</dd>
               </div>
             </dl>
-            <h3>أسباب الرفض</h3>
-            <AskOutcomeList outcomes={overview.usage.outcomes} prefix="rejected:" labels={ASK_REJECTION_LABELS} />
+            <h3>أسباب الرفض بعد الفحص</h3>
+            <AskOutcomeList
+              outcomes={overview.usage.outcomes}
+              kind="rejected"
+              labels={ASK_REJECTION_LABELS}
+            />
             <h3>أسباب الفشل</h3>
-            <AskOutcomeList outcomes={overview.usage.outcomes} prefix="" labels={ASK_FAILURE_LABELS} />
+            <AskOutcomeList outcomes={overview.usage.outcomes} kind="failed" labels={ASK_FAILURE_LABELS} />
             <h3>الطلبات حسب المهمة</h3>
             <ul className="admin-ask-outcomes" data-testid="admin-ask-tasks">
               {Object.entries(overview.usage.tasks).map(([task, count]) => (
                 <li key={task}>
-                  {ASK_TASK_LABELS(task)}: {formatInteger(count)}
+                  {ASK_TASK_LABELS[task] ?? task}: {formatInteger(count)}
                 </li>
               ))}
             </ul>
@@ -437,27 +462,37 @@ export default function AdminAskPage() {
   );
 }
 
-/** قائمة أسباب مرتّبة تنازلياً — الأعداد فقط، بلا نصوص أسئلة أو أجوبة. */
+const REJECTED_PREFIX = "rejected:";
+
+/** قائمة أسباب مرتّبة تنازلياً — الأعداد فقط، بلا نصوص أسئلة أو أجوبة.
+ * `rejected` = ما بدأ بـrejected: (رمز فحص)، و`failed` = ما عدا النجاح والرفض. */
 function AskOutcomeList({
   outcomes,
-  prefix,
+  kind,
   labels,
 }: {
   outcomes: Record<string, number>;
-  prefix: string;
+  kind: "rejected" | "failed";
   labels: Record<string, string>;
 }) {
   const rows = Object.entries(outcomes)
-    .filter(([outcome, count]) => outcome.startsWith(prefix) && outcome !== "ok" && count > 0)
+    .filter(([outcome, count]) => {
+      if (count <= 0) return false;
+      const rejected = outcome.startsWith(REJECTED_PREFIX);
+      return kind === "rejected" ? rejected : !rejected && outcome !== "ok";
+    })
     .sort((left, right) => right[1] - left[1]);
   if (rows.length === 0) return <p className="micro-admin-note">لا شيء في هذه الفترة.</p>;
   return (
     <ul className="admin-ask-outcomes">
-      {rows.map(([outcome, count]) => (
-        <li key={outcome}>
-          {labels[outcome.slice(prefix.length)] ?? outcome.slice(prefix.length)}: {formatInteger(count)}
-        </li>
-      ))}
+      {rows.map(([outcome, count]) => {
+        const code = kind === "rejected" ? outcome.slice(REJECTED_PREFIX.length) : outcome;
+        return (
+          <li key={outcome}>
+            {labels[code] ?? code}: {formatInteger(count)}
+          </li>
+        );
+      })}
     </ul>
   );
 }
