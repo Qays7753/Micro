@@ -22,16 +22,10 @@ import {
   type AdminAskOverview,
   type AdminAskSettingsPatch,
 } from "@/application/admin";
-import { formatInteger, formatLocalDateTime } from "@/presentation/formatters";
-import { Button, EmptyState, Notice } from "@/components/primitives";
-import {
-  ASK_FAILURE_LABELS,
-  ASK_FIELD_LABELS,
-  ASK_REJECTION_LABELS,
-  ASK_TASK_LABELS,
-  askStateText,
-  askValueText,
-} from "./adminAskLabels";
+import { formatInteger } from "@/presentation/formatters";
+import { Button, Notice } from "@/components/primitives";
+import { ASK_FIELD_LABELS, askStateText, askValueText } from "./adminAskLabels";
+import { AdminAskImprovementsSection, AdminAskUsageSection } from "./AdminAskSections";
 
 type LoadPhase = "loading" | "ready" | "error" | "refused";
 
@@ -50,10 +44,6 @@ const CAP_FIELDS: Array<{
   { key: "userDailyUnderstand", min: 0, max: 10_000 },
   { key: "userDailyVoice", min: 0, max: 1000 },
 ];
-
-function timeLabel(at: number): string {
-  return formatLocalDateTime(new Date(at).toISOString()) ?? "—";
-}
 
 function draftOf(settings: AdminAskSettingsPatch): Draft {
   return {
@@ -385,114 +375,15 @@ export default function AdminAskPage() {
             </section>
           ) : null}
 
-          <section className="micro-admin-section" aria-labelledby="admin-ask-usage-title">
-            <h2 id="admin-ask-usage-title">الاستهلاك آخر {formatInteger(overview.usage.days)} يوماً</h2>
-            <dl className="admin-ask-usage" data-testid="admin-ask-usage">
-              <div>
-                <dt>الطلبات</dt>
-                <dd>{formatInteger(overview.usage.requests)}</dd>
-              </div>
-              <div>
-                <dt>الناجحة</dt>
-                <dd>{formatInteger(overview.usage.ok)}</dd>
-              </div>
-              <div>
-                <dt>المرفوضة بعد الفحص</dt>
-                <dd>{formatInteger(overview.usage.rejected)}</dd>
-              </div>
-              <div>
-                <dt>الفاشلة</dt>
-                <dd>{formatInteger(overview.usage.failed)}</dd>
-              </div>
-              <div>
-                <dt>الاستهلاك (Neurons)</dt>
-                <dd>{formatInteger(overview.usage.neurons)}</dd>
-              </div>
-            </dl>
-            <h3>أسباب الرفض بعد الفحص</h3>
-            <AskOutcomeList
-              outcomes={overview.usage.outcomes}
-              kind="rejected"
-              labels={ASK_REJECTION_LABELS}
-            />
-            <h3>أسباب الفشل</h3>
-            <AskOutcomeList outcomes={overview.usage.outcomes} kind="failed" labels={ASK_FAILURE_LABELS} />
-            <h3>الطلبات حسب المهمة</h3>
-            <ul className="admin-ask-outcomes" data-testid="admin-ask-tasks">
-              {Object.entries(overview.usage.tasks).map(([task, count]) => (
-                <li key={task}>
-                  {ASK_TASK_LABELS[task] ?? task}: {formatInteger(count)}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="micro-admin-section" aria-labelledby="admin-ask-improvements-title">
-            <h2 id="admin-ask-improvements-title">أسئلة التحسين</h2>
-            {markError ? <Notice tone="error">تعذّر تحديث سؤال التحسين — أعد المحاولة.</Notice> : null}
-            {overview.improvements.length === 0 ? (
-              <EmptyState data-testid="admin-ask-improvements-empty" title="لا توجد أسئلة تحسين." />
-            ) : (
-              <div className="admin-ask-improvements" data-testid="admin-ask-improvements">
-                {overview.improvements.map(row => (
-                  <div
-                    className="admin-problem-report-row"
-                    key={row.id}
-                    data-testid="admin-ask-improvement-row"
-                    data-handled={row.handledAt === null ? "false" : "true"}
-                  >
-                    <p className="admin-problem-report-row__text">{row.text}</p>
-                    <span className="admin-problem-report-row__meta">{timeLabel(row.createdAt)}</span>
-                    <Button
-                      action={row.handledAt === null ? "secondary" : "ghost"}
-                      disabled={markingId === row.id}
-                      onClick={() => void toggleImprovement(row)}
-                      data-testid="admin-ask-improvement-handled"
-                    >
-                      {row.handledAt === null ? "تمت المعالجة" : "تراجع عن المعالجة"}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          <AdminAskUsageSection usage={overview.usage} />
+          <AdminAskImprovementsSection
+            improvements={overview.improvements}
+            markingId={markingId}
+            markError={markError}
+            onToggle={row => void toggleImprovement(row)}
+          />
         </>
       ) : null}
     </section>
-  );
-}
-
-const REJECTED_PREFIX = "rejected:";
-
-/** قائمة أسباب مرتّبة تنازلياً — الأعداد فقط، بلا نصوص أسئلة أو أجوبة.
- * `rejected` = ما بدأ بـrejected: (رمز فحص)، و`failed` = ما عدا النجاح والرفض. */
-function AskOutcomeList({
-  outcomes,
-  kind,
-  labels,
-}: {
-  outcomes: Record<string, number>;
-  kind: "rejected" | "failed";
-  labels: Record<string, string>;
-}) {
-  const rows = Object.entries(outcomes)
-    .filter(([outcome, count]) => {
-      if (count <= 0) return false;
-      const rejected = outcome.startsWith(REJECTED_PREFIX);
-      return kind === "rejected" ? rejected : !rejected && outcome !== "ok";
-    })
-    .sort((left, right) => right[1] - left[1]);
-  if (rows.length === 0) return <p className="micro-admin-note">لا شيء في هذه الفترة.</p>;
-  return (
-    <ul className="admin-ask-outcomes">
-      {rows.map(([outcome, count]) => {
-        const code = kind === "rejected" ? outcome.slice(REJECTED_PREFIX.length) : outcome;
-        return (
-          <li key={outcome}>
-            {labels[code] ?? code}: {formatInteger(count)}
-          </li>
-        );
-      })}
-    </ul>
   );
 }

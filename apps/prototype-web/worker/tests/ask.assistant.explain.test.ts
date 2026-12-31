@@ -380,6 +380,9 @@ describe("ذ6: الحزمة وطلباتها", () => {
         [
           { measure: "balance", report: null },
           { measure: null, report: "priorities" },
+          // اسمان اخترعهما النموذج وليسا في قوائم العقد: يُسقطان ولا يُرفض الطلب.
+          { measure: "profit_margin_bogus", report: null },
+          { measure: null, report: "everything_report" },
         ],
         {
           mode: "consult",
@@ -565,7 +568,9 @@ describe("ذ6: مسار الشرح", () => {
     expect(result.status).toBe("ok");
     expect(answers[0]!.value!.amount).toBeGreaterThan(0);
     // الرمز الأول في الحزمة = الرصيد من دالة الأرقام؛ ووُضع في الجواب كما هو.
-    expect(result.answer).toBe(`نقص البيانات: بعض الأرقام غير مكتملة. رصيدك ${expected}. راجع التحصيل أولاً.`);
+    expect(result.answer).toBe(
+      `نقص البيانات: بعض الأرقام غير مكتملة. رصيدك ${expected}. راجع التحصيل أولاً.`,
+    );
     const variable = (aiMock.calls.at(-1)!.inputs as { messages: Array<{ content: string }> }).messages.at(
       -1,
     )!.content;

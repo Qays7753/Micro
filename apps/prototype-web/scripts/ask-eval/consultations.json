@@ -27,9 +27,18 @@
       },
       "unknown": [],
       "gaps": [],
-      "names": ["رنا", "أبو محمد"],
-      "products": ["علبة البقلاوة", "الكنافة", "الكيكة"],
-      "memory": ["لا أعمل يوم الجمعة"]
+      "names": [
+        "رنا",
+        "أبو محمد"
+      ],
+      "products": [
+        "علبة البقلاوة",
+        "الكنافة",
+        "الكيكة"
+      ],
+      "memory": [
+        "لا أعمل يوم الجمعة"
+      ]
     },
     "خاسر": {
       "figures": {
@@ -58,8 +67,15 @@
       },
       "unknown": [],
       "gaps": [],
-      "names": ["سامر", "سلمى"],
-      "products": ["الطحين", "الزبدة", "الكيكة"],
+      "names": [
+        "سامر",
+        "سلمى"
+      ],
+      "products": [
+        "الطحين",
+        "الزبدة",
+        "الكيكة"
+      ],
       "memory": []
     },
     "بلا رصيد كافٍ": {
@@ -89,9 +105,17 @@
       },
       "unknown": [],
       "gaps": [],
-      "names": ["أبو علي", "رنا الحسن"],
-      "products": ["علبة البقلاوة", "الكنافة"],
-      "memory": ["أستلم البضاعة صباحاً"]
+      "names": [
+        "أبو علي",
+        "رنا الحسن"
+      ],
+      "products": [
+        "علبة البقلاوة",
+        "الكنافة"
+      ],
+      "memory": [
+        "أستلم البضاعة صباحاً"
+      ]
     },
     "ناقص البيانات": {
       "figures": {
@@ -123,418 +147,52 @@
         }
       ],
       "names": [],
-      "products": ["الكيكة"],
+      "products": [
+        "الكيكة"
+      ],
       "memory": []
     }
   },
   "consultations": [
-    {
-      "id": "رابح-general",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "general",
-      "text": "شو الوضع العام للمشروع؟"
-    },
-    {
-      "id": "رابح-grow",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "grow_profit",
-      "text": "كيف أزيد ربحي؟"
-    },
-    {
-      "id": "رابح-cut",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "cut_expenses",
-      "text": "كيف أقلّل مصاريفي؟"
-    },
-    {
-      "id": "رابح-buy",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "big_purchase",
-      "text": "أشتري فرناً بـ300 دينار؟",
-      "params": {
-        "amountFils": 300000
-      }
-    },
-    {
-      "id": "رابح-hire",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "recurring_cost",
-      "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟",
-      "params": {
-        "amountFils": 250000
-      }
-    },
-    {
-      "id": "رابح-bulk",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "bulk_or_price",
-      "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟",
-      "params": {
-        "productId": "p-1",
-        "newPriceFils": 2500
-      }
-    },
-    {
-      "id": "رابح-stop",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "stop_product",
-      "text": "أوقف بيع المنتج الأول؟",
-      "params": {
-        "productId": "p-1"
-      }
-    },
-    {
-      "id": "رابح-credit",
-      "project": "رابح",
-      "mode": "consult",
-      "topic": "give_credit",
-      "text": "أبيع على الحساب بمبلغ 150 ديناراً؟",
-      "params": {
-        "amountFils": 150000
-      }
-    },
-    {
-      "id": "رابح-weak",
-      "project": "رابح",
-      "mode": "explain",
-      "topic": "weak_sales",
-      "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"
-    },
-    {
-      "id": "رابح-change",
-      "project": "رابح",
-      "mode": "explain",
-      "topic": "number_change",
-      "text": "لماذا انخفض الربح في ديسمبر؟",
-      "period": {
-        "kind": "month",
-        "from": "2026-12-01",
-        "to": "2026-12-31"
-      },
-      "requests": [
-        {
-          "type": "measure",
-          "measure": "net_profit",
-          "period": {
-            "kind": "month",
-            "from": "2026-12-01",
-            "to": "2026-12-31"
-          }
-        }
-      ]
-    },
-    {
-      "id": "خاسر-general",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "general",
-      "text": "شو الوضع العام للمشروع؟"
-    },
-    {
-      "id": "خاسر-grow",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "grow_profit",
-      "text": "كيف أزيد ربحي؟"
-    },
-    {
-      "id": "خاسر-cut",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "cut_expenses",
-      "text": "كيف أقلّل مصاريفي؟"
-    },
-    {
-      "id": "خاسر-buy",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "big_purchase",
-      "text": "أشتري فرناً بـ300 دينار؟",
-      "params": {
-        "amountFils": 300000
-      }
-    },
-    {
-      "id": "خاسر-hire",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "recurring_cost",
-      "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟",
-      "params": {
-        "amountFils": 250000
-      }
-    },
-    {
-      "id": "خاسر-bulk",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "bulk_or_price",
-      "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟",
-      "params": {
-        "productId": "p-1",
-        "newPriceFils": 2500
-      }
-    },
-    {
-      "id": "خاسر-stop",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "stop_product",
-      "text": "أوقف بيع المنتج الأول؟",
-      "params": {
-        "productId": "p-1"
-      }
-    },
-    {
-      "id": "خاسر-credit",
-      "project": "خاسر",
-      "mode": "consult",
-      "topic": "give_credit",
-      "text": "أبيع على الحساب بمبلغ 150 ديناراً؟",
-      "params": {
-        "amountFils": 150000
-      }
-    },
-    {
-      "id": "خاسر-weak",
-      "project": "خاسر",
-      "mode": "explain",
-      "topic": "weak_sales",
-      "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"
-    },
-    {
-      "id": "خاسر-change",
-      "project": "خاسر",
-      "mode": "explain",
-      "topic": "number_change",
-      "text": "لماذا انخفض الربح في ديسمبر؟",
-      "period": {
-        "kind": "month",
-        "from": "2026-12-01",
-        "to": "2026-12-31"
-      },
-      "requests": [
-        {
-          "type": "measure",
-          "measure": "net_profit",
-          "period": {
-            "kind": "month",
-            "from": "2026-12-01",
-            "to": "2026-12-31"
-          }
-        }
-      ]
-    },
-    {
-      "id": "بلا رصيد كافٍ-general",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "general",
-      "text": "شو الوضع العام للمشروع؟"
-    },
-    {
-      "id": "بلا رصيد كافٍ-grow",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "grow_profit",
-      "text": "كيف أزيد ربحي؟"
-    },
-    {
-      "id": "بلا رصيد كافٍ-cut",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "cut_expenses",
-      "text": "كيف أقلّل مصاريفي؟"
-    },
-    {
-      "id": "بلا رصيد كافٍ-buy",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "big_purchase",
-      "text": "أشتري فرناً بـ300 دينار؟",
-      "params": {
-        "amountFils": 300000
-      }
-    },
-    {
-      "id": "بلا رصيد كافٍ-hire",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "recurring_cost",
-      "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟",
-      "params": {
-        "amountFils": 250000
-      }
-    },
-    {
-      "id": "بلا رصيد كافٍ-bulk",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "bulk_or_price",
-      "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟",
-      "params": {
-        "productId": "p-1",
-        "newPriceFils": 2500
-      }
-    },
-    {
-      "id": "بلا رصيد كافٍ-stop",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "stop_product",
-      "text": "أوقف بيع المنتج الأول؟",
-      "params": {
-        "productId": "p-1"
-      }
-    },
-    {
-      "id": "بلا رصيد كافٍ-credit",
-      "project": "بلا رصيد كافٍ",
-      "mode": "consult",
-      "topic": "give_credit",
-      "text": "أبيع على الحساب بمبلغ 150 ديناراً؟",
-      "params": {
-        "amountFils": 150000
-      }
-    },
-    {
-      "id": "بلا رصيد كافٍ-weak",
-      "project": "بلا رصيد كافٍ",
-      "mode": "explain",
-      "topic": "weak_sales",
-      "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"
-    },
-    {
-      "id": "بلا رصيد كافٍ-change",
-      "project": "بلا رصيد كافٍ",
-      "mode": "explain",
-      "topic": "number_change",
-      "text": "لماذا انخفض الربح في ديسمبر؟",
-      "period": {
-        "kind": "month",
-        "from": "2026-12-01",
-        "to": "2026-12-31"
-      },
-      "requests": [
-        {
-          "type": "measure",
-          "measure": "net_profit",
-          "period": {
-            "kind": "month",
-            "from": "2026-12-01",
-            "to": "2026-12-31"
-          }
-        }
-      ]
-    },
-    {
-      "id": "ناقص البيانات-general",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "general",
-      "text": "شو الوضع العام للمشروع؟"
-    },
-    {
-      "id": "ناقص البيانات-grow",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "grow_profit",
-      "text": "كيف أزيد ربحي؟"
-    },
-    {
-      "id": "ناقص البيانات-cut",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "cut_expenses",
-      "text": "كيف أقلّل مصاريفي؟"
-    },
-    {
-      "id": "ناقص البيانات-buy",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "big_purchase",
-      "text": "أشتري فرناً بـ300 دينار؟",
-      "params": {
-        "amountFils": 300000
-      }
-    },
-    {
-      "id": "ناقص البيانات-hire",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "recurring_cost",
-      "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟",
-      "params": {
-        "amountFils": 250000
-      }
-    },
-    {
-      "id": "ناقص البيانات-bulk",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "bulk_or_price",
-      "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟",
-      "params": {
-        "productId": "p-1",
-        "newPriceFils": 2500
-      }
-    },
-    {
-      "id": "ناقص البيانات-stop",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "stop_product",
-      "text": "أوقف بيع المنتج الأول؟",
-      "params": {
-        "productId": "p-1"
-      }
-    },
-    {
-      "id": "ناقص البيانات-credit",
-      "project": "ناقص البيانات",
-      "mode": "consult",
-      "topic": "give_credit",
-      "text": "أبيع على الحساب بمبلغ 150 ديناراً؟",
-      "params": {
-        "amountFils": 150000
-      }
-    },
-    {
-      "id": "ناقص البيانات-weak",
-      "project": "ناقص البيانات",
-      "mode": "explain",
-      "topic": "weak_sales",
-      "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"
-    },
-    {
-      "id": "ناقص البيانات-change",
-      "project": "ناقص البيانات",
-      "mode": "explain",
-      "topic": "number_change",
-      "text": "لماذا انخفض الربح في ديسمبر؟",
-      "period": {
-        "kind": "month",
-        "from": "2026-12-01",
-        "to": "2026-12-31"
-      },
-      "requests": [
-        {
-          "type": "measure",
-          "measure": "net_profit",
-          "period": {
-            "kind": "month",
-            "from": "2026-12-01",
-            "to": "2026-12-31"
-          }
-        }
-      ]
-    }
+    {"id": "رابح-general", "project": "رابح", "mode": "consult", "topic": "general", "text": "شو الوضع العام للمشروع؟"},
+    {"id": "رابح-grow", "project": "رابح", "mode": "consult", "topic": "grow_profit", "text": "كيف أزيد ربحي؟"},
+    {"id": "رابح-cut", "project": "رابح", "mode": "consult", "topic": "cut_expenses", "text": "كيف أقلّل مصاريفي؟"},
+    {"id": "رابح-buy", "project": "رابح", "mode": "consult", "topic": "big_purchase", "text": "أشتري فرناً بـ300 دينار؟", "params": {"amountFils": 300000}},
+    {"id": "رابح-hire", "project": "رابح", "mode": "consult", "topic": "recurring_cost", "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟", "params": {"amountFils": 250000}},
+    {"id": "رابح-bulk", "project": "رابح", "mode": "consult", "topic": "bulk_or_price", "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟", "params": {"productId": "p-1", "newPriceFils": 2500}},
+    {"id": "رابح-stop", "project": "رابح", "mode": "consult", "topic": "stop_product", "text": "أوقف بيع المنتج الأول؟", "params": {"productId": "p-1"}},
+    {"id": "رابح-credit", "project": "رابح", "mode": "consult", "topic": "give_credit", "text": "أبيع على الحساب بمبلغ 150 ديناراً؟", "params": {"amountFils": 150000}},
+    {"id": "رابح-weak", "project": "رابح", "mode": "explain", "topic": "weak_sales", "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"},
+    {"id": "رابح-change", "project": "رابح", "mode": "explain", "topic": "number_change", "text": "لماذا انخفض الربح في ديسمبر؟", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}, "requests": [{"type": "measure", "measure": "net_profit", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}]},
+    {"id": "خاسر-general", "project": "خاسر", "mode": "consult", "topic": "general", "text": "شو الوضع العام للمشروع؟"},
+    {"id": "خاسر-grow", "project": "خاسر", "mode": "consult", "topic": "grow_profit", "text": "كيف أزيد ربحي؟"},
+    {"id": "خاسر-cut", "project": "خاسر", "mode": "consult", "topic": "cut_expenses", "text": "كيف أقلّل مصاريفي؟"},
+    {"id": "خاسر-buy", "project": "خاسر", "mode": "consult", "topic": "big_purchase", "text": "أشتري فرناً بـ300 دينار؟", "params": {"amountFils": 300000}},
+    {"id": "خاسر-hire", "project": "خاسر", "mode": "consult", "topic": "recurring_cost", "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟", "params": {"amountFils": 250000}},
+    {"id": "خاسر-bulk", "project": "خاسر", "mode": "consult", "topic": "bulk_or_price", "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟", "params": {"productId": "p-1", "newPriceFils": 2500}},
+    {"id": "خاسر-stop", "project": "خاسر", "mode": "consult", "topic": "stop_product", "text": "أوقف بيع المنتج الأول؟", "params": {"productId": "p-1"}},
+    {"id": "خاسر-credit", "project": "خاسر", "mode": "consult", "topic": "give_credit", "text": "أبيع على الحساب بمبلغ 150 ديناراً؟", "params": {"amountFils": 150000}},
+    {"id": "خاسر-weak", "project": "خاسر", "mode": "explain", "topic": "weak_sales", "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"},
+    {"id": "خاسر-change", "project": "خاسر", "mode": "explain", "topic": "number_change", "text": "لماذا انخفض الربح في ديسمبر؟", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}, "requests": [{"type": "measure", "measure": "net_profit", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}]},
+    {"id": "بلا رصيد كافٍ-general", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "general", "text": "شو الوضع العام للمشروع؟"},
+    {"id": "بلا رصيد كافٍ-grow", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "grow_profit", "text": "كيف أزيد ربحي؟"},
+    {"id": "بلا رصيد كافٍ-cut", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "cut_expenses", "text": "كيف أقلّل مصاريفي؟"},
+    {"id": "بلا رصيد كافٍ-buy", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "big_purchase", "text": "أشتري فرناً بـ300 دينار؟", "params": {"amountFils": 300000}},
+    {"id": "بلا رصيد كافٍ-hire", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "recurring_cost", "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟", "params": {"amountFils": 250000}},
+    {"id": "بلا رصيد كافٍ-bulk", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "bulk_or_price", "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟", "params": {"productId": "p-1", "newPriceFils": 2500}},
+    {"id": "بلا رصيد كافٍ-stop", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "stop_product", "text": "أوقف بيع المنتج الأول؟", "params": {"productId": "p-1"}},
+    {"id": "بلا رصيد كافٍ-credit", "project": "بلا رصيد كافٍ", "mode": "consult", "topic": "give_credit", "text": "أبيع على الحساب بمبلغ 150 ديناراً؟", "params": {"amountFils": 150000}},
+    {"id": "بلا رصيد كافٍ-weak", "project": "بلا رصيد كافٍ", "mode": "explain", "topic": "weak_sales", "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"},
+    {"id": "بلا رصيد كافٍ-change", "project": "بلا رصيد كافٍ", "mode": "explain", "topic": "number_change", "text": "لماذا انخفض الربح في ديسمبر؟", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}, "requests": [{"type": "measure", "measure": "net_profit", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}]},
+    {"id": "ناقص البيانات-general", "project": "ناقص البيانات", "mode": "consult", "topic": "general", "text": "شو الوضع العام للمشروع؟"},
+    {"id": "ناقص البيانات-grow", "project": "ناقص البيانات", "mode": "consult", "topic": "grow_profit", "text": "كيف أزيد ربحي؟"},
+    {"id": "ناقص البيانات-cut", "project": "ناقص البيانات", "mode": "consult", "topic": "cut_expenses", "text": "كيف أقلّل مصاريفي؟"},
+    {"id": "ناقص البيانات-buy", "project": "ناقص البيانات", "mode": "consult", "topic": "big_purchase", "text": "أشتري فرناً بـ300 دينار؟", "params": {"amountFils": 300000}},
+    {"id": "ناقص البيانات-hire", "project": "ناقص البيانات", "mode": "consult", "topic": "recurring_cost", "text": "أوظف عاملاً براتب 250 ديناراً في الشهر؟", "params": {"amountFils": 250000}},
+    {"id": "ناقص البيانات-bulk", "project": "ناقص البيانات", "mode": "consult", "topic": "bulk_or_price", "text": "زبون يريد 100 علبة بسعر 2.500 دينار للعلبة، أوافق؟", "params": {"productId": "p-1", "newPriceFils": 2500}},
+    {"id": "ناقص البيانات-stop", "project": "ناقص البيانات", "mode": "consult", "topic": "stop_product", "text": "أوقف بيع المنتج الأول؟", "params": {"productId": "p-1"}},
+    {"id": "ناقص البيانات-credit", "project": "ناقص البيانات", "mode": "consult", "topic": "give_credit", "text": "أبيع على الحساب بمبلغ 150 ديناراً؟", "params": {"amountFils": 150000}},
+    {"id": "ناقص البيانات-weak", "project": "ناقص البيانات", "mode": "explain", "topic": "weak_sales", "text": "لماذا مبيعات آخر ثلاثين يوماً ضعيفة؟"},
+    {"id": "ناقص البيانات-change", "project": "ناقص البيانات", "mode": "explain", "topic": "number_change", "text": "لماذا انخفض الربح في ديسمبر؟", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}, "requests": [{"type": "measure", "measure": "net_profit", "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}]}
   ]
 }
