@@ -45,6 +45,11 @@ export interface ProductComponentInput {
   costFils?: unknown;
   savedComponentId?: unknown;
   quantityMilli?: unknown;
+  /* ت1 (تصحيحات مراجعة PR #501 — 31/12/2026): علامة الاختيار الحديث —
+   * منطقية فقط بلا أي مبلغ؛ تميّز صفاً اختاره المستخدم للتو في هذه الجلسة
+   * (حذف ثم اختيار من جديد قبل الحفظ) فيسعّره الحفظ وقراءة المسودة معاً
+   * بسعر المكوّن الحالي لا بتكلفته المخزنة. */
+  newlyChosen?: unknown;
 }
 
 /** A validated component row (§3.3): a free row needs BOTH the name and the
@@ -58,6 +63,8 @@ export interface ProductComponentForm {
   savedComponentId?: string;
   /** م3: العدد بالألف (milli) — صحيح آمن > 0 للصف المربوط. */
   quantityMilli?: number;
+  /** ت1: علامة الاختيار الحديث — true فقط (لا تحمل أي مبلغ). */
+  newlyChosen?: boolean;
 }
 
 /** The unvalidated product form as it arrives from the route layer. */
@@ -94,14 +101,15 @@ function providedCost(value: unknown): number | undefined {
  * silently. */
 function componentForm(row: unknown): ProductComponentForm | null {
   if (row === null || typeof row !== "object") return null;
-  const { name, costFils, savedComponentId, quantityMilli } = row as {
+  const { name, costFils, savedComponentId, quantityMilli, newlyChosen } = row as {
     name?: unknown;
     costFils?: unknown;
     savedComponentId?: unknown;
     quantityMilli?: unknown;
+    newlyChosen?: unknown;
   };
   if (savedComponentId !== undefined && savedComponentId !== null) {
-    return boundComponentForm(savedComponentId, quantityMilli);
+    return boundComponentForm(savedComponentId, quantityMilli, newlyChosen);
   }
   if (typeof name !== "string") return null;
   const trimmed = name.trim();
@@ -113,12 +121,16 @@ function componentForm(row: unknown): ProductComponentForm | null {
 /** م3: صف مربوط صالح — معرّف نصي غير فارغ وعدد صحيح آمن > 0؛ تعثر أيٍّ
  * منهما رفض E-AMOUNT (لا إسقاطاً بصمت — إسقاط الصف يغيّر تكلفة المنتج
  * خفيةً). الاسم والتكلفة placeholders يملأها الخادم من المكوّن المحفوظ. */
-function boundComponentForm(savedComponentId: unknown, quantityMilli: unknown): ProductComponentForm {
+function boundComponentForm(
+  savedComponentId: unknown,
+  quantityMilli: unknown,
+  newlyChosen: unknown,
+): ProductComponentForm {
   if (typeof savedComponentId !== "string" || savedComponentId.length === 0) reject("E-AMOUNT");
   if (typeof quantityMilli !== "number" || !Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
     reject("E-AMOUNT");
   }
-  return { name: "", costFils: 0, savedComponentId, quantityMilli };
+  return { name: "", costFils: 0, savedComponentId, quantityMilli, ...(newlyChosen === true ? { newlyChosen: true } : {}) };
 }
 
 /** The §3.3 unit price: required, a non-negative integer fils amount
@@ -163,6 +175,21 @@ export function productUnitCostFils(components: readonly ProductComponentForm[])
   let total = 0;
   for (const component of components) total += component.costFils;
   return total;
+}
+
+/** ت1 (تصحيحات مراجعة PR #501 — 31/12/2026): تكلفة الواحد لصف مربط —
+ * الدالة الواحدة المشتركة بين الحفظ (saveProduct) وقراءة المسودة
+ * (product-draft) كي يعرض المحرر ما يُحفظ حرفياً: الصف المختار حديثاً
+ * (علامة العميل — منطقية بلا مبلغ) يُسعَّر بسعر المكوّن الحالي، والصف
+ * القائم يبقى على تكلفته المخزنة (تحديثها من م4 وحده)، والربط بلا صف
+ * مخزن (صف جديد) يأخذ الحالي. التكلفة يقرأها الخادم في كل حال. */
+export function boundRowUnitCostFils(input: {
+  currentCostFils: number;
+  storedCostFils: number | null;
+  newlyChosen: boolean;
+}): number {
+  if (input.newlyChosen || input.storedCostFils === null) return input.currentCostFils;
+  return input.storedCostFils;
 }
 
 /** The §3.5 snapshot of one product line, copied at sale time (§5

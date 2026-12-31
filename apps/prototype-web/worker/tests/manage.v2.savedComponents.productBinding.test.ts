@@ -353,3 +353,151 @@ describe("م3 — اختيار المكوّن داخل المنتج (الربط 
     });
   });
 });
+
+describe("ت1 — تكلفة المسودة تطابق المحفوظ (تصحيحات مراجعة PR #501)", () => {
+  /** المشهد المشترك: مكوّن 0.250 مربوط بعدد 3 في منتج (المخزن 0.750)، ثم
+   * تغيّر سعره إلى 0.300 بخيار «عدّل المكوّن وحده» (م4 وحده يحدّث
+   * المنتجات) — ما يعرضه المحرر يجب أن يساوي ما يُحفظ بالفلس. */
+  async function priceChangedScene() {
+    const { projectId } = await newProject();
+    const productId = crypto.randomUUID();
+    const componentId = crypto.randomUUID();
+    await withSql(async sql => {
+      await saveSavedComponent(sql, {
+        projectId,
+        savedComponentId: componentId,
+        name: "علبة",
+        costFils: 250,
+      });
+      await saveProduct(sql, {
+        projectId,
+        productId,
+        name: "قالب",
+        unitPriceFils: 9_000,
+        components: [{ savedComponentId: componentId, quantityMilli: 3000 }],
+      });
+      await saveSavedComponent(sql, {
+        projectId,
+        savedComponentId: componentId,
+        name: "علبة",
+        costFils: 300,
+      });
+    });
+    return { projectId, productId, componentId };
+  }
+
+  it("صف قديم بعد تغيّر السعر: المسودة والمعروض والحفظ كلها بالتكلفة المخزنة (0.250/0.750)، ومعرّف منتج من مشروع آخر لا يكشف شيئاً", async () => {
+    const { projectId, productId, componentId } = await priceChangedScene();
+    const { projectId: otherProjectId } = await newProject();
+    await withSql(async sql => {
+      const draft = await readProductDraft(sql, projectId, {
+        productId,
+        components: [{ savedComponentId: componentId, quantityMilli: 3000 }],
+      });
+      expect(draft.boundRows[0]!.unitCostFils).toBe(250);
+      expect(draft.boundRows[0]!.unitCostText).toBe("0.250");
+      expect(draft.boundRows[0]!.rowCostFils).toBe(750);
+      expect(draft.unitCostFils).toBe(750);
+      const saved = await saveProduct(sql, {
+        projectId,
+        productId,
+        name: "قالب",
+        unitPriceFils: 9_000,
+        components: [{ savedComponentId: componentId, quantityMilli: 3000 }],
+      });
+      expect(saved.components.find(c => c.savedComponentId !== null)!.costFils).toBe(750);
+      /* معرّف منتج من مشروع آخر (أو مجهول) في المسودة: لا يكشف شيئاً — لا
+       * صفوف مخزنة تُرى فيصرف السعر الحالي في الحالتين على السواء. */
+      const foreignProduct = crypto.randomUUID();
+      await saveProduct(sql, {
+        projectId: otherProjectId,
+        productId: foreignProduct,
+        name: "قالب غريب",
+        unitPriceFils: 1_000,
+        components: [],
+      });
+      const draftForeign = await readProductDraft(sql, projectId, {
+        productId: foreignProduct,
+        components: [{ savedComponentId: componentId, quantityMilli: 1000 }],
+      });
+      const draftUnknown = await readProductDraft(sql, projectId, {
+        productId: crypto.randomUUID(),
+        components: [{ savedComponentId: componentId, quantityMilli: 1000 }],
+      });
+      expect(draftForeign.boundRows[0]!.unitCostFils).toBe(300);
+      expect(draftUnknown.boundRows[0]!.unitCostFils).toBe(300);
+    });
+  });
+
+  it("صف جديد (مكوّن لم يُربط بالمنتج بعد): المسودة والحفظ بالسعر الحالي", async () => {
+    const { projectId, productId } = await priceChangedScene();
+    const secondId = crypto.randomUUID();
+    await withSql(async sql => {
+      await saveSavedComponent(sql, {
+        projectId,
+        savedComponentId: secondId,
+        name: "كرتون",
+        costFils: 400,
+      });
+      const draft = await readProductDraft(sql, projectId, {
+        productId,
+        components: [{ savedComponentId: secondId, quantityMilli: 2000 }],
+      });
+      expect(draft.boundRows[0]!.unitCostFils).toBe(400);
+      expect(draft.boundRows[0]!.rowCostFils).toBe(800);
+      const saved = await saveProduct(sql, {
+        projectId,
+        productId,
+        name: "قالب",
+        unitPriceFils: 9_000,
+        components: [{ savedComponentId: secondId, quantityMilli: 2000 }],
+      });
+      expect(saved.components.find(c => c.savedComponentId !== null)!.costFils).toBe(800);
+    });
+  });
+
+  it("صف حُذف ثم اختير من جديد قبل الحفظ (علامة الاختيار الحديث): المسودة والحفظ بالسعر الحالي في حفظ واحد", async () => {
+    const { projectId, productId, componentId } = await priceChangedScene();
+    await withSql(async sql => {
+      const draft = await readProductDraft(sql, projectId, {
+        productId,
+        components: [{ savedComponentId: componentId, quantityMilli: 3000, newlyChosen: true }],
+      });
+      expect(draft.boundRows[0]!.unitCostFils).toBe(300);
+      expect(draft.boundRows[0]!.rowCostFils).toBe(900);
+      /* حفظ واحد بعد حذف الصف واختياره من جديد داخل المحرر — بلا حفظ
+       * وسيط: العلامة تجعل الربط جديداً بالسعر الحالي (لا المخزن). */
+      const saved = await saveProduct(sql, {
+        projectId,
+        productId,
+        name: "قالب",
+        unitPriceFils: 9_000,
+        components: [{ savedComponentId: componentId, quantityMilli: 3000, newlyChosen: true }],
+      });
+      const bound = saved.components.find(c => c.savedComponentId !== null)!;
+      expect(bound.unitCostFils).toBe(300);
+      expect(bound.costFils).toBe(900);
+    });
+  });
+
+  it("صف قديم زاد عدده: المسودة والحفظ بالتكلفة المخزنة للواحد (250 × 5 = 1250)", async () => {
+    const { projectId, productId, componentId } = await priceChangedScene();
+    await withSql(async sql => {
+      const draft = await readProductDraft(sql, projectId, {
+        productId,
+        components: [{ savedComponentId: componentId, quantityMilli: 5000 }],
+      });
+      expect(draft.boundRows[0]!.unitCostFils).toBe(250);
+      expect(draft.boundRows[0]!.rowCostFils).toBe(1250);
+      expect(draft.unitCostFils).toBe(1250);
+      const saved = await saveProduct(sql, {
+        projectId,
+        productId,
+        name: "قالب",
+        unitPriceFils: 9_000,
+        components: [{ savedComponentId: componentId, quantityMilli: 5000 }],
+      });
+      expect(saved.components.find(c => c.savedComponentId !== null)!.costFils).toBe(1250);
+    });
+  });
+});

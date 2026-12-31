@@ -136,7 +136,8 @@ export function saveManageProduct(input: {
   unitLabel?: string;
   unitPriceFils: number;
   components?: Array<
-    { name: string; costFils: number } | { savedComponentId: string; quantityMilli: number }
+    | { name: string; costFils: number }
+    | { savedComponentId: string; quantityMilli: number; newlyChosen?: boolean }
   >;
 }): Promise<{
   product: {

@@ -29,6 +29,7 @@
  */
 import type postgres from "postgres";
 import {
+  boundRowUnitCostFils,
   productUnitCostFils,
   validateProductForm,
   type ProductComponentInput,
@@ -171,15 +172,19 @@ export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): P
     for (const row of existingRows) {
       existingBound.set(String(row.saved_component_id), Number(row.unit_cost_minor));
     }
-    /* م3: دمج الصفوف المربوطة للمكوّن نفسه — جمع الأعداد في صف واحد. */
+    /* م3: دمج الصفوف المربوطة للمكوّن نفسه — جمع الأعداد في صف واحد؛
+     * ت1: أي صف مختار حديثاً (العلامة) يجعل المدموج كذلك — الاختيار
+     * الحديث في هذه الجلسة يُسعَّر بالحالي ولو وُجد صف مخزن قبله. */
     const freeRows = form.components.filter(c => c.savedComponentId === undefined);
     const boundMerged = new Map<string, number>();
+    const newlyChosenIds = new Set<string>();
     for (const row of form.components) {
       if (row.savedComponentId === undefined) continue;
       boundMerged.set(
         row.savedComponentId,
         (boundMerged.get(row.savedComponentId) ?? 0) + (row.quantityMilli ?? 0),
       );
+      if (row.newlyChosen === true) newlyChosenIds.add(row.savedComponentId);
     }
     /* م3: قراءة المكوّنات المحفوظة المشروعية نفسها — كل صف مربوط يجب أن
      * يكون لمشروع المتصل (معرّف من مشروع آخر = رفض، لا ربط خافتًا). */
@@ -219,7 +224,13 @@ export async function saveProduct(sql: postgres.Sql, input: ProductSaveInput): P
       })),
       ...boundIds.map(id => {
         const component = componentOf.get(id)!;
-        const unitCostFils = existingBound.has(id) ? existingBound.get(id)! : Number(component.cost_minor);
+        /* ت1: اختيار التكلفة بالدالة المشتركة نفسها التي تقرأ بها المسودة —
+         * ما يُحفظ هو ما يُعرض. */
+        const unitCostFils = boundRowUnitCostFils({
+          currentCostFils: Number(component.cost_minor),
+          storedCostFils: existingBound.has(id) ? existingBound.get(id)! : null,
+          newlyChosen: newlyChosenIds.has(id),
+        });
         const quantityMilli = boundMerged.get(id)!;
         return {
           name: String(component.name),

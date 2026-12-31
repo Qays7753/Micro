@@ -44,9 +44,13 @@ import {
 interface ComponentDraft {
   name: string;
   costText: string;
-  /** م3: الصف مربوط بمكوّن محفوظ — العدد نص (الافتراضي «1»). */
+  /** م3: الصف مربط بمكوّن محفوظ — العدد نص (الافتراضي «1»). */
   savedComponentId?: string;
   quantityText?: string;
+  /* ت1 (تصحيحات مراجعة PR #501): علامة الاختيار الحديث — صف اختاره
+   * المستخدم في هذه الجلسة (حذف ثم اختيار من جديد قبل الحفظ)؛ ترسل مع
+   * المسودة والحفظ فيسعّرهما الخادم بسعر المكوّن الحالي. منطقية بلا مبلغ. */
+  newlyChosen?: boolean;
 }
 
 interface ProductDraft {
@@ -102,6 +106,8 @@ function parseQuantityMilli(text: string): number | null {
 interface BoundRowFigures {
   name: string;
   unitCostFils: number;
+  /* ت1: نص تكلفة الواحد من الخادم — المعروض في الصف من جوابه وحده. */
+  unitCostText: string;
   rowCostText: string;
 }
 
@@ -195,9 +201,13 @@ export default function ProductEditorPage() {
   useEffect(() => {
     if (draft === null) return;
     const components = draft.components;
+    const productId = draft.productId;
     const timer = setTimeout(() => {
       const request = ++draftRequest.current;
       fetchProductDraft({
+        /* ت1: معرّف المنتج المُحرَّر — منه يقرأ الخادم تكلفة الواحد المخزنة
+         * للصف القائم (الجديد: غياب). */
+        ...(productId === null ? {} : { productId }),
         components: components.map(component =>
           component.savedComponentId === undefined
             ? {
@@ -209,6 +219,8 @@ export default function ProductEditorPage() {
                 costFils: null,
                 savedComponentId: component.savedComponentId,
                 quantityMilli: parseQuantityMilli(component.quantityText ?? "") ?? undefined,
+                /* ت1: علامة الاختيار الحديث — منطقية بلا أي مبلغ. */
+                ...(component.newlyChosen === true ? { newlyChosen: true } : {}),
               },
         ),
       })
@@ -220,6 +232,7 @@ export default function ProductEditorPage() {
             figures[row.savedComponentId] = {
               name: row.name,
               unitCostFils: row.unitCostFils,
+              unitCostText: row.unitCostText,
               rowCostText: row.rowCostText,
             };
           }
@@ -232,7 +245,7 @@ export default function ProductEditorPage() {
         });
     }, 250);
     return () => clearTimeout(timer);
-  }, [draft?.components]);
+  }, [draft?.productId, draft?.components]);
 
   if (missing) {
     return (
@@ -277,13 +290,17 @@ export default function ProductEditorPage() {
       /* الصف الحر الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23)؛ والصف
        * المربوط يرسل المعرّف والعدد فقط — التكلفة من الخادم (م3). */
       const components: Array<
-        { name: string; costFils: number } | { savedComponentId: string; quantityMilli: number }
+        | { name: string; costFils: number }
+        | { savedComponentId: string; quantityMilli: number; newlyChosen?: boolean }
       > = [];
       for (const component of draft.components) {
         if (component.savedComponentId !== undefined) {
           components.push({
             savedComponentId: component.savedComponentId,
             quantityMilli: parseQuantityMilli(component.quantityText ?? "")!,
+            /* ت1: علامة الاختيار الحديث — منطقية بلا أي مبلغ (التكلفة يقرأها
+             * الخادم في كل حال). */
+            ...(component.newlyChosen === true ? { newlyChosen: true } : {}),
           });
           continue;
         }
@@ -332,6 +349,9 @@ export default function ProductEditorPage() {
             costText: jodInputText(component.costFils),
             savedComponentId: component.savedComponentId,
             quantityText: "1",
+            /* ت1: اختيار حديث في هذه الجلسة — يسعّره الخادم بسعر المكوّن
+             * الحالي في المسودة والحفظ معاً. */
+            newlyChosen: true,
           },
         ],
       };
@@ -489,7 +509,9 @@ export default function ProductEditorPage() {
                 </span>
                 <span className="micro-manage-row__meta">
                   {`${t("f.component_cost")}: ${
-                    component.costText
+                    /* ت1: تكلفة الواحد المعروضة من جواب الخادم نفسه؛ تكلفة
+                     * التحميل المخزنة احتياط عند فشل القراءة فقط. */
+                    boundFigures[component.savedComponentId]?.unitCostText ?? component.costText
                   } ${t("l.currency")} · ${t("f.saved_component_quantity")}: `}
                   <input
                     type="text"

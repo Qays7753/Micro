@@ -340,7 +340,10 @@ describe("م3 — اختيار المكوّن داخل المنتج (أمر ال
     await waitFor(() =>
       expect(saveApi).toHaveBeenCalledWith(
         expect.objectContaining({
-          components: [{ savedComponentId: "sc-box", quantityMilli: 3000 }],
+          /* ت1 (تصحيحات مراجعة PR #501): الصف المختار حديثاً يحمل علامته مع
+           * المعرّف والعدد — بلا أي مبلغ في كل حال (الاختبار ثبّت الشكل
+           * قبلها؛ عدّل بسبب التصحيح الموثق). */
+          components: [{ savedComponentId: "sc-box", quantityMilli: 3000, newlyChosen: true }],
         }),
       ),
     );
@@ -379,5 +382,121 @@ describe("م3 — اختيار المكوّن داخل المنتج (أمر ال
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByRole("alert").textContent).toContain(MANAGE_STRINGS_AR["E-AMOUNT"]);
     expect(saveApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("ت1 — تكلفة المسودة تطابق المحفوظ (تصحيحات مراجعة PR #501)", () => {
+  const savedComponent = (
+    overrides: Partial<import("@/application/manage/api").SavedComponentItem> = {},
+  ) => ({
+    savedComponentId: "sc-box",
+    name: "علبة",
+    unitLabel: "كرتون",
+    costFils: 250,
+    archived: false,
+    usageCount: 0,
+    updatedAt: "2026-12-31T10:00:00.000Z",
+    ...overrides,
+  });
+
+  it("منتج موجود بصف مربط قائم: المسودة ترسل productId والصف القائم بلا علامة، واختيار مكوّن من القائمة يرسل علامة الاختيار الحديث", async () => {
+    routeId = "p1";
+    productsApi.mockResolvedValue({
+      active: [
+        product({
+          components: [
+            {
+              name: "علبة",
+              costFils: 750,
+              savedComponentId: "sc-old",
+              quantityMilli: 3000,
+              unitCostFils: 250,
+            },
+          ],
+        }),
+      ],
+      archived: [],
+    });
+    render(<ProductEditorPage />);
+    await waitFor(() =>
+      expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe(
+        "منسف",
+      ),
+    );
+    /* الصف القائم: المسودة تحمل معرّف المنتج المُحرَّر (ت1) والصف بلا علامة
+     * الاختيار الحديث — تكلفته المخزنة. */
+    await waitFor(() =>
+      expect(draftApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productId: "p1",
+          components: [expect.objectContaining({ savedComponentId: "sc-old" })],
+        }),
+      ),
+    );
+    expect(draftApi.mock.calls.at(-1)![0]!.components[0]).not.toHaveProperty("newlyChosen");
+    /* اختيار مكوّن من القائمة: الصف الجديد يحمل العلامة (النقر داخل القائمة
+     * تحديداً — الصف القائم يحمل الاسم نفسه). */
+    savedListApi.mockResolvedValue({ active: [savedComponent()], archived: [] });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.choose_from_saved_components"]));
+    await waitFor(() => expect(screen.getByTestId("saved-components-picker")).toBeTruthy());
+    fireEvent.click(within(screen.getByTestId("saved-components-picker")).getByText("علبة"));
+    /* المسودة تحمل الصفين: القديم بلا علامة والجديد المختار حديثاً بها. */
+    await waitFor(() =>
+      expect(draftApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productId: "p1",
+          components: [
+            expect.objectContaining({ savedComponentId: "sc-old" }),
+            expect.objectContaining({ savedComponentId: "sc-box", newlyChosen: true }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("تكلفة الواحد المعروضة في الصف المربط من جواب الخادم نفسه (unitCostText)، لا من نص التحميل", async () => {
+    routeId = "p1";
+    productsApi.mockResolvedValue({
+      active: [
+        product({
+          components: [
+            {
+              name: "علبة",
+              costFils: 750,
+              savedComponentId: "sc-old",
+              quantityMilli: 3000,
+              unitCostFils: 250,
+            },
+          ],
+        }),
+      ],
+      archived: [],
+    });
+    /* جواب الخادم هو المصدر: unitCostText «0.250» مختلف عن نص التحميل
+     * المخزّن (750 فلس تكلفة الصف) — المعروض نص الخادم حصراً. */
+    draftApi.mockResolvedValue({
+      unitCostFils: 750,
+      unitCostText: "0.750",
+      boundRows: [
+        {
+          savedComponentId: "sc-old",
+          name: "علبة",
+          unitCostFils: 250,
+          rowCostFils: 750,
+          unitCostText: "0.250",
+          rowCostText: "0.750",
+        },
+      ],
+    });
+    render(<ProductEditorPage />);
+    const rowMeta = await waitFor(() => {
+      const nodes = [...document.querySelectorAll(".micro-manage-row__meta")];
+      const node = nodes.find(n => (n.textContent ?? "").includes(MANAGE_STRINGS_AR["f.component_cost"]));
+      expect(node).toBeTruthy();
+      return node!;
+    });
+    /* المعروض نص الخادم (0.250) — لا نص التحميل المخزّن للصف (0.750). */
+    expect(rowMeta.textContent).toContain(`0.250 ${MANAGE_STRINGS_AR["l.currency"]}`);
+    expect(rowMeta.textContent).not.toContain("0.750");
   });
 });

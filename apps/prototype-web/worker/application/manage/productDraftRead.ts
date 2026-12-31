@@ -21,9 +21,19 @@
  * الواحد وتكلفة الصف (نصها الجاهز) — والوحدة = Σ (صفوف حرة + صفوف
  * مربوطة) بنفس معادلة الحفظ. معرّف مكوّن مجهول أو من مشروع آخر يُهمل
  * من الجواب (لا يُربَط ولا يُقرأ).
+ *
+ * ت1 (تصحيحات مراجعة PR #501 — 31/12/2026): المسودة تطابق الحفظ — المحرر
+ * يرسل productId للمنتج المُحرَّر فتُقرأ تكلفة الواحد المخزنة للصف القائم
+ * من صفوف المنتج نفسها، وسعر المكوّن الحالي للصف الجديد وحده؛ والصف
+ * المختار حديثاً (علامة منطقية بلا مبلغ) يُسعَّر بالحالي في المسودة
+ * والحفظ معاً. اختيار التكلفة بالدالة المشتركة boundRowUnitCostFils
+ * وحدها. معرّف منتج من مشروع آخر (أو مجهول) لا يكشف شيئاً: استعلام
+ * المشروع نفسه لا يجد صفوفاً فيسعَّر الكل بالحالي — مطابق تماماً لمعرّف
+ * غير موجود. تكلفة الواحد المعروضة في الصف من جواب الخادم نفسه
+ * (unitCostText مع rowCostText).
  */
 import type postgres from "postgres";
-import { productUnitCostFils } from "../../../../../src/domain/manage/products.js";
+import { boundRowUnitCostFils, productUnitCostFils } from "../../../../../src/domain/manage/products.js";
 import { mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
 
@@ -35,6 +45,8 @@ export interface ProductDraftComponentInput {
   costFils?: unknown;
   savedComponentId?: unknown;
   quantityMilli?: unknown;
+  /* ت1: علامة الاختيار الحديث — منطقية فقط بلا أي مبلغ. */
+  newlyChosen?: unknown;
 }
 
 /** One BOUND row's live figures — every number from the saved component
@@ -44,7 +56,9 @@ export interface ProductDraftBoundRow {
   name: string;
   unitCostFils: number;
   rowCostFils: number;
-  /** Field-style text («0.750») — ready for the row display. */
+  /** Field-style texts («0.250» / «0.750») — ready for the row display
+   * (ت1: تكلفة الواحد المعروضة في الصف من جواب الخادم نفسه). */
+  unitCostText: string;
   rowCostText: string;
 }
 
@@ -69,17 +83,18 @@ function completeComponentFils(component: ProductDraftComponentInput): number | 
   return costFils;
 }
 
-/** م3: الصف المربوط الكامل — معرّف نصي وعدد صحيح آمن > 0. */
+/** م3: الصف المربوط الكامل — معرّف نصي وعدد صحيح آمن > 0؛ وت1: معه
+ * علامة الاختيار الحديث (true فقط). */
 function boundRowOf(
   component: ProductDraftComponentInput,
-): { savedComponentId: string; quantityMilli: number } | null {
+): { savedComponentId: string; quantityMilli: number; newlyChosen: boolean } | null {
   if (component === null || typeof component !== "object") return null;
-  const { savedComponentId, quantityMilli } = component;
+  const { savedComponentId, quantityMilli, newlyChosen } = component;
   if (typeof savedComponentId !== "string" || savedComponentId.length === 0) return null;
   if (typeof quantityMilli !== "number" || !Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
     return null;
   }
-  return { savedComponentId, quantityMilli };
+  return { savedComponentId, quantityMilli, newlyChosen: newlyChosen === true };
 }
 
 /** Read the P-23 draft's live unit cost — free rows pure as before, bound
@@ -96,18 +111,31 @@ export async function readProductDraft(
       ? (body as { components: unknown }).components
       : undefined;
   const rows = Array.isArray(bodyComponents) ? (bodyComponents as ProductDraftComponentInput[]) : [];
+  /* ت1: معرّف المنتج المُحرَّر (اختياري) — منه تُقرأ تكلفة الواحد المخزنة
+   * للصف القائم؛ غير النصي أو المفقود يُعامَل كغياب (منتج جديد). */
+  const productIdRaw =
+    typeof body === "object" && body !== null && "productId" in body
+      ? (body as { productId: unknown }).productId
+      : undefined;
+  const productId = typeof productIdRaw === "string" && productIdRaw.length > 0 ? productIdRaw : null;
   const complete = rows
     .map(row => completeComponentFils(row))
     .filter((fils): fils is number => fils !== null)
     .map(costFils => ({ name: "x", costFils }));
   const boundInputs = rows
     .map(row => boundRowOf(row))
-    .filter((row): row is { savedComponentId: string; quantityMilli: number } => row !== null);
+    .filter(
+      (row): row is { savedComponentId: string; quantityMilli: number; newlyChosen: boolean } =>
+        row !== null,
+    );
   /* الصفوف المربوطة: دمج المكرر (جمع الأعداد) ثم قراءة المكوّنات من
-   * المشروع نفسه — تكلفة الواحد منها وحدها (لا مبلغ من العميل). */
+   * المشروع نفسه — تكلفة الواحد منها وحدها (لا مبلغ من العميل)؛ وت1:
+   * أي صف مختار حديثاً (العلامة) يجعل المدموج كذلك. */
   const merged = new Map<string, number>();
+  const newlyChosenIds = new Set<string>();
   for (const row of boundInputs) {
     merged.set(row.savedComponentId, (merged.get(row.savedComponentId) ?? 0) + row.quantityMilli);
+    if (row.newlyChosen) newlyChosenIds.add(row.savedComponentId);
   }
   const ids = [...merged.keys()];
   const savedComponents = ids.length
@@ -120,11 +148,33 @@ export async function readProductDraft(
       }>)
     : [];
   const componentOf = new Map(savedComponents.map(c => [String(c.id), c]));
+  /* ت1: تكلفة الواحد المخزنة لصفوف هذا المنتج القائمة — استعلام محصور
+   * بمشروع المتصل: معرّف منتج من مشروع آخر (أو مجهول) لا يجد صفوفاً
+   * فلا يكشف شيئاً، مطابقاً تماماً لمعرّف غير موجود. */
+  const storedBound = new Map<string, number>();
+  if (ids.length > 0 && productId !== null) {
+    const storedRows = (await sql`
+      SELECT saved_component_id, unit_cost_minor FROM product_component
+      WHERE project_id = ${projectId} AND product_id = ${productId}
+        AND saved_component_id IN ${sql(ids)}`) as Array<{
+      saved_component_id: string;
+      unit_cost_minor: string | number;
+    }>;
+    for (const row of storedRows) {
+      storedBound.set(String(row.saved_component_id), Number(row.unit_cost_minor));
+    }
+  }
   const boundRows: ProductDraftBoundRow[] = [];
   for (const id of ids) {
     const component = componentOf.get(id);
     if (component === undefined) continue; /* مجهول أو من مشروع آخر — يُهمل */
-    const unitCostFils = Number(component.cost_minor);
+    /* ت1: الدالة المشتركة نفسها التي يسعّر بها الحفظ — ما يعرضه المحرر هو
+     * ما يُحفظ بالفلس في الحالات الأربع. */
+    const unitCostFils = boundRowUnitCostFils({
+      currentCostFils: Number(component.cost_minor),
+      storedCostFils: storedBound.has(id) ? storedBound.get(id)! : null,
+      newlyChosen: newlyChosenIds.has(id),
+    });
     const quantityMilli = merged.get(id)!;
     const rowCostFils = mulFilsByQuantityMilli(unitCostFils, quantityMilli);
     boundRows.push({
@@ -132,6 +182,7 @@ export async function readProductDraft(
       name: String(component.name),
       unitCostFils,
       rowCostFils,
+      unitCostText: jodTextFromFils(unitCostFils),
       rowCostText: jodTextFromFils(rowCostFils),
     });
     complete.push({ name: "x", costFils: rowCostFils });

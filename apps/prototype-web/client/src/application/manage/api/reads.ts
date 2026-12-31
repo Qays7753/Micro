@@ -197,18 +197,26 @@ export function fetchSavedComponents(): Promise<{
  * تحليل فقط) والخادم يجيب بالـΣ بنصه الجاهز (عقد «الصف الكامل» نفسه
  * الذي يطبقه الحفظ). */
 export function fetchProductDraft(input: {
+  /* ت1 (تصحيحات مراجعة PR #501): معرّف المنتج المُحرَّر — منه يقرأ الخادم
+   * تكلفة الواحد المخزنة للصف القائم (منتج جديد: غياب). */
+  productId?: string;
   components: Array<{
     name: string;
     costFils: number | null;
     /* م3: الصف المربوط يرسل معرّف المكوّن والعدد — بلا أي مبلغ يُثق به
-     * (الخادم يقرأ التكلفة من المكوّن نفسه). */
+     * (الخادم يقرأ التكلفة من المكوّن نفسه)؛ وت1: علامة الاختيار الحديث
+     * (منطقية فقط). */
     savedComponentId?: string;
     quantityMilli?: number;
+    newlyChosen?: boolean;
   }>;
 }): Promise<ProductDraftResponse> {
   return apiFetch("/api/manage-v2/product-draft", {
     method: "POST",
-    body: JSON.stringify({ components: input.components }),
+    body: JSON.stringify({
+      ...(input.productId === undefined ? {} : { productId: input.productId }),
+      components: input.components,
+    }),
   });
 }
 
