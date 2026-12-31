@@ -22,7 +22,7 @@ import AdminAwaitingPage from "@/pages/admin/AdminAwaitingPage";
 import { AdminQueueLayout } from "@/components/layout/AdminQueueLayout";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import type { AdminAwaitingRow } from "@/application/admin";
+import { failedSectionsOf, type AdminAwaitingRow } from "@/application/admin";
 
 /* ─── محاكاة الجلسة والشبكة (نمط AdminFrame.step3 نفسه) ─────────────── */
 
@@ -395,6 +395,35 @@ describe("الموجة 8 (الخطوة 1) — صفوف السوق تفتح تب�
     fireEvent.click(screen.getAllByTestId("admin-awaiting-row")[0]!);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-details").textContent).not.toBe(""));
     expect(window.location.pathname).toBe("/admin");
+    window.history.pushState({}, "", "/");
+  });
+});
+
+describe("إ7 — «توثيق مورد» صف في «بانتظارك» (أمر تصحيحات الإدارة 31/12/2026)", () => {
+  it("صف توثيق مورد يفتح تبويب التوثيق من /admin/market، وفشل مصدره يعُدّ فشلاً في قسم السوق", async () => {
+    mockAwaiting([
+      awaitingRow({
+        id: "market.vendor.verification:vnd-1",
+        type: "market.vendor.verification",
+        typeName: "توثيق مورد",
+        section: "market",
+        category: 2,
+        subject: "مورد التوثيق",
+        line: "السجل التجاري",
+        href: "/admin/market?tab=verification",
+        targetId: "vnd-1",
+      }),
+    ]);
+    window.history.pushState({}, "", "/admin");
+    render(<AdminAwaitingPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1));
+    expect(screen.getByText("توثيق مورد")).toBeTruthy();
+    expect(screen.getByText("السجل التجاري")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("admin-awaiting-row"));
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=verification"),
+    );
+    expect(failedSectionsOf(["market_verification"])).toEqual(["market"]);
     window.history.pushState({}, "", "/");
   });
 });

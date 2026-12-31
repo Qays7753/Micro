@@ -74,7 +74,7 @@ export interface AdminAwaitingRow {
   targetId: string;
 }
 
-/** رموز المصادر الثمانية كما تُعلن في failed عند فشل مصدر واحد (أ.4) —
+/** رموز المصادر التسعة كما تُعلن في failed عند فشل مصدر واحد (أ.4) —
  * أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ6): مصدر «صور جديدة لإعلان
  * منشور» (market_media) زال: كان يعيد كل إعلان منشور فيه صور فلا يخرج من
  * القائمة أبداً، والصور الجديدة تُراجع مع الإعلان أصلاً. */
@@ -83,6 +83,7 @@ export type AdminAwaitingSourceCode =
   | "driver_applications"
   | "driver_changes"
   | "market_listings"
+  | "market_verification"
   | "market_reports"
   | "flags"
   | "documents"
@@ -244,6 +245,53 @@ async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<voi
   }
 }
 
+/** أسماء أنواع وثيقة التوثيق بالعربي كما تعرضها شاشة التوثيق
+ * (mk.vf.doc_commercial وmk.vf.doc_license في كتالوج السوق). */
+const VERIFICATION_DOC_LABELS: Readonly<Record<string, string>> = {
+  commercial_registry: "السجل التجاري",
+  trade_license: "رخصة المهن",
+};
+
+interface VerificationQueueRow {
+  id: string;
+  display_name: string;
+  verified_doc_type: string | null;
+  updated_at: number;
+}
+
+async function readMarketVerifications(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ7): طلبات التوثيق تعاد إلى
+   * «بانتظارك» كمصدر مستقل من mk_vendor حيث verified_status = 'pending' —
+   * استعلام مستقل بترتيبه (الأقدم أولاً) وحدّه، لا قص لقائمة
+   * adminVerificationList المختلطة (التي ترتب بالحالة ثم بالأحدث وتقص
+   * إلى 100، فتحجب مئات الموارد الموثّقة حديثاً طلباً معلّقاً قديماً).
+   * القرار نفسه في تبويب التوثيق من شاشة السوق. فشل المصدر في حوضه. */
+  const vendors = await db
+    .prepare(
+      "SELECT id, display_name, verified_doc_type, updated_at FROM mk_vendor " +
+        "WHERE verified_status = 'pending' ORDER BY updated_at ASC LIMIT " +
+        SOURCE_LIMIT,
+    )
+    .all<VerificationQueueRow>();
+  for (const vendor of vendors.results) {
+    const docType = vendor.verified_doc_type;
+    rows.push({
+      id: `market.vendor.verification:${vendor.id}`,
+      type: "market.vendor.verification",
+      typeName: "توثيق مورد",
+      section: "market",
+      category: 2,
+      createdAt: Number(vendor.updated_at),
+      deadlineAt: null,
+      subject: vendor.display_name,
+      line: docType === null ? null : (VERIFICATION_DOC_LABELS[docType] ?? docType),
+      count: null,
+      href: "/admin/market?tab=verification",
+      targetId: vendor.id,
+    });
+  }
+}
+
 interface ReportQueueRow {
   object_id: string;
   title: string | null;
@@ -375,6 +423,7 @@ export async function adminAwaitingQueue(ctx: RouteContext, auth: AuthenticatedC
     { code: "driver_applications", run: () => readDriverApplications(db, rows) },
     { code: "driver_changes", run: () => readDriverChanges(db, rows) },
     { code: "market_listings", run: () => readMarketListings(db, rows) },
+    { code: "market_verification", run: () => readMarketVerifications(db, rows) },
     { code: "market_reports", run: () => readMarketReports(db, rows) },
     { code: "flags", run: () => readFlags(db, rows) },
     { code: "documents", run: () => readDocuments(db, now, rows) },

@@ -72,6 +72,9 @@ const SECTION_FILTERS: readonly { key: AdminAwaitingSectionFilter; label: string
 const MARKET_ROW_TABS: Readonly<Record<string, string>> = {
   "market.listing.review": "/admin/market?tab=listings",
   "market.listing.report": "/admin/market?tab=reports",
+  /* أمر تصحيحات الإدارة 31/12/2026 (إ7): «توثيق مورد» يعود إلى «بانتظارك»
+   * ويفتح تبويب التوثيق من الشاشة الجديدة. */
+  "market.vendor.verification": "/admin/market?tab=verification",
 };
 
 function marketRowDestination(type: string): string | null {
