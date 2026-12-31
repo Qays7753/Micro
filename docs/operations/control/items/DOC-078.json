@@ -99,12 +99,7 @@
     "اختبارات البند وtypecheck فقط محلياً بعد كل بند؛ الفيصل CI على آخر commit.",
     "الإغلاق: typecheck الجذر وtsc لـtsconfig.node.json وlint وformat:check وguards وknip وoperations-control:check واختبارات scripts/*.test.mjs."
   ],
-  "layers": [
-    "worker",
-    "client",
-    "documentation",
-    "operations-control"
-  ],
+  "layers": ["worker", "client", "documentation", "operations-control"],
   "migration_baseline": false,
   "next_action": "تنفيذ ذ1 (الترحيل والإعدادات) باختبار قبول، ثم البنود التالية بالترتيب."
 }

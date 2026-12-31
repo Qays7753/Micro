@@ -2,9 +2,7 @@
   "id": "WS-276",
   "title": "أمر المالك 31/12/2026 — «خادم المساعد الذكي وقاعدة بياناته» (ذ1 إلى ذ9) على feat/ask-assistant",
   "status": "CLAIMED",
-  "items": [
-    "DOC-078"
-  ],
+  "items": ["DOC-078"],
   "branch": "feat/ask-assistant",
   "base_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
   "areas": [
