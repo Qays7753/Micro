@@ -8,6 +8,11 @@
 
 **قاعدة العمل:** العربية، RTL، phone-first، والأرقام المالية ASCII/LTR.
 
+## تحديث 1/1/2027 — أمر «اسأل مايكرو: الفهم والصياغة» على `feat/ask-understanding`
+
+- ف1–ف7: فهم عامية صاحب المشروع على الهاتف بلا ذكاء ولا شبكة في `src/domain/ask/understanding/` (تنظيف النص والأرقام والمبالغ، والفترات، والقصد وبطاقة العملية `understandMessage`، وقواعد الأسئلة الـ92، والتخطيط إلى الطلبات `planRequests`)؛ وتركيب الجواب من النصوص المعتمدة حرفياً `composeAnswer` في `src/domain/ask/answers/`؛ ومن البطاقة إلى مدخلات دوال الحفظ في `client/src/application/ask/recording/` (لم يُربط بدوال الحفظ في الإنتاج بعد — بانتظار قرار المالك). بند المتابعة DOC-077/WS-275، والتقرير `docs/system/reports/ask-understanding-2026-12-31.md`، وPR #508 إلى main بلا دمج.
+- بلا ترحيل وبلا تخزين وبلا شاشة؛ العقد المشترك بحقلين اختياريين مضافين (`special` و`periods`) ونوع واحد (`AskSpecialCase`) فقط، بلا تغيير أي اسم أو معنى قائم.
+
 ## تحديث 1/1/2027 — أمر «اسأل مايكرو: الأرقام» على `feat/ask-figures`
 
 - أ1–أ6: `computeManageFiguresInRange` لأي فترة بتاريخين (الفترات الأربع استدعاءات له)؛ `answerAskRequests` طريق واحد لأي رقم مع عملياته من الدوال نفسها؛ التقارير الـ32؛ مسارات قراءة (`/api/ask/figures` و`/api/ask/names` و`/api/ask/draft-check`) لصاحب المشروع وحده؛ مهلة الاختبار في إعداد vitest العام. بند المتابعة DOC-076/WS-274، والتقرير `docs/system/reports/ask-figures-2026-12-31.md`.
