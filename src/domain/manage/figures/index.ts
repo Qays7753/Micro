@@ -14,8 +14,13 @@
 /** A §8 period: week, month, year or since start (Amman local dates). */
 export type FigurePeriodKind = "week" | "month" | "year" | "since_start";
 
+/** أ1 (أمر «اسأل مايكرو» 31/12/2026): أي فترة بتاريخين — «الشهر الماضي»،
+ * «من 1 إلى 10»، 29 شباط. الفترات الأربع القديمة تبقى بنوعها، والحساب
+ * الأساسي (computeManageFiguresInRange) يعمل على أي PeriodRange. */
+export type FigureRangeKind = FigurePeriodKind | "range";
+
 export interface PeriodRange {
-  kind: FigurePeriodKind;
+  kind: FigureRangeKind;
   from: string;
   to: string;
 }
@@ -25,6 +30,7 @@ export interface PeriodRange {
  * raw slicing in this module. Nulls are impossible for the validated dates
  * the read model passes in, and fail closed if they ever occur. */
 import {
+  isValidLocalDate,
   localDateDayNumber,
   localDateMonthEnd,
   localDatePlusDays,
@@ -53,7 +59,8 @@ export function displayDate(date: string): string {
 }
 
 /** The period label (R-21): day `25/11/2026`; week `22/11/2026 – 28/11/2026`;
- * month `11/2026`; year `2026`; since start = the day itself. */
+ * month `11/2026`; year `2026`; since start = the day itself; a two-date
+ * range = `01/12/2026 – 10/12/2026`. */
 export function periodLabel(range: PeriodRange): string {
   switch (range.kind) {
     case "week":
@@ -64,6 +71,8 @@ export function periodLabel(range: PeriodRange): string {
       return range.from.slice(0, 4);
     case "since_start":
       return displayDate(range.to);
+    case "range":
+      return `${displayDate(range.from)} \u2013 ${displayDate(range.to)}`;
   }
 }
 
@@ -85,6 +94,28 @@ export function periodRangeOf(kind: FigurePeriodKind, today: string): PeriodRang
     case "since_start":
       return { kind, from: "0001-01-01", to: today };
   }
+}
+
+/** أ1: فترة بتاريخين (عمّان) — null لتاريخ غير صالح تقويميًا (29 شباط في
+ * سنة غير كبيسة، 30 شباط…) أو لـ«من» بعد «إلى». */
+export function rangeOf(from: string, to: string): PeriodRange | null {
+  if (!isValidLocalDate(from) || !isValidLocalDate(to) || from > to) return null;
+  return { kind: "range", from, to };
+}
+
+/** أ1: فترة المقارنة السابقة لأي فترة — «منذ البداية» بلا مقارنة؛ الفترات
+ * الأربع بقاعدتها (previousComparisonRange)؛ فترة بتاريخين: منتهية تُقارن
+ * بفترة كاملة بعدد أيامها نفسه تنتهي قبل أولها بيوم (1–10 كانون الثاني ←
+ * 22–31 كانون الأول)، ولم تنتهِ فبالأيام نفسها التي مضت منها (اليوم 15:
+ * 1–15 ← 16–31 كانون الأول). فترة لم تبدأ بعد: null (لا شيء يُقارن). */
+export function previousRangeOf(range: PeriodRange, today: string): PeriodRange | null {
+  if (range.kind === "since_start") return null;
+  if (range.kind !== "range") return previousComparisonRange(range.kind, today);
+  const through = range.to < today ? range.to : today;
+  const length = dayIndex(through) - dayIndex(range.from) + 1;
+  if (length <= 0) return null;
+  const to = dateFromDayIndex(dayIndex(range.from) - 1);
+  return { kind: "range", from: dateFromDayIndex(dayIndex(to) - length + 1), to };
 }
 
 /** ر6 (أمر المالك 27/12/2026): عدد الأيام من from إلى to شاملًا الطرفين —
