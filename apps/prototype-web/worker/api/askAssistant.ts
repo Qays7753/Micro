@@ -8,7 +8,7 @@
  * `AI` موجود — تشغيل المفتاح بلا ربط لا يقول «يعمل». بلا ترحيل 0060
  * يعمل المسار: مطفأ، والإذن كما في الجدول القديم.
  */
-import { readJsonBody, type ApiRouter, type RouteContext } from "../router.ts";
+import { readBodyTextWithin, readJsonBody, type ApiRouter, type RouteContext } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { HttpError, jsonResponse, requireJsonBody } from "../http.ts";
@@ -16,6 +16,25 @@ import { nowMs } from "../clock.ts";
 import { readAskAssistantStatus } from "../application/ask/assistant/gate.ts";
 import { understandAsk } from "../application/ask/assistant/understand.ts";
 import { explainAsk } from "../application/ask/assistant/explain.ts";
+import { askRequireProject } from "../application/ask/assistant/gate.ts";
+import {
+  ASK_MEMORY_ID_PATTERN,
+  AskMemoryUnavailableError,
+  addAskMemoryLine,
+  cleanMemoryText,
+  deleteAskMemoryLine,
+  listAskMemory,
+} from "../application/ask/assistant/memory.ts";
+import {
+  IMPROVE_ID_PATTERN,
+  IMPROVE_PER_HOUR,
+  AskImproveUnavailableError,
+  askImproveTableExists,
+  cleanImprovementText,
+  createImprovementQuestion,
+} from "../application/ask/assistant/improve.ts";
+import { enforceRate, identityBucketKey, windowBucket } from "../ratelimit.ts";
+import { ASK_MEMORY_MAX_LINES } from "../../../../src/domain/ask/conversation.js";
 import {
   ASK_TEXT_MAX_CHARS,
   ASK_TOPICS,
@@ -40,6 +59,23 @@ export function registerAskAssistantRoutes(router: ApiRouter): void {
   router.post(
     "api/ask/explain",
     authedRoute(async (ctx, auth) => explainRoute(ctx, auth)),
+  );
+  // أمر ذ7: الذاكرة (قراءة وإضافة وحذف) وأسئلة التحسين.
+  router.get(
+    "api/ask/memory",
+    authedRoute(async (ctx, auth) => memoryListRoute(ctx, auth)),
+  );
+  router.post(
+    "api/ask/memory",
+    authedRoute(async (ctx, auth) => memoryAddRoute(ctx, auth)),
+  );
+  router.delete(
+    "api/ask/memory",
+    authedRoute(async (ctx, auth) => memoryDeleteRoute(ctx, auth)),
+  );
+  router.post(
+    "api/ask/improve",
+    authedRoute(async (ctx, auth) => improveRoute(ctx, auth)),
   );
 }
 
@@ -154,4 +190,92 @@ export function readExplainBody(raw: Record<string, unknown>): AskExplainBody {
 async function explainRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = readExplainBody(requireJsonBody(await readJsonBody(ctx.request)));
   return jsonResponse(await explainAsk(ctx.env.DB, ctx.env, auth.identityId, body, nowMs()));
+}
+
+/** مشروع الطالب من `workspaceId` (يكرر مشروعه وحده) أو 404. */
+async function askProjectOf(
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+  claimed: unknown,
+): Promise<string> {
+  return askRequireProject(ctx.env.DB, auth.identityId, claimed);
+}
+
+/** GET /api/ask/memory?workspaceId= — سطور الذاكرة لمشروع الطالب؛ الجدول الغائب = فارغ. */
+async function memoryListRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const projectId = await askProjectOf(ctx, auth, ctx.url.searchParams.get("workspaceId") ?? undefined);
+  return jsonResponse({ lines: await listAskMemory(ctx.env.DB, projectId) });
+}
+
+/** POST /api/ask/memory — الجسم { workspaceId?, id, text }: إضافة سطر بمعرّف من العميل. */
+async function memoryAddRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const body = requireJsonBody(await readJsonBody(ctx.request));
+  const projectId = await askProjectOf(ctx, auth, body.workspaceId);
+  if (typeof body.id !== "string" || !ASK_MEMORY_ID_PATTERN.test(body.id)) badField("id");
+  if (typeof body.text !== "string") badField("text");
+  const text = cleanMemoryText(body.text);
+  if (text === null) badField("text");
+  try {
+    const outcome = await addAskMemoryLine(
+      ctx.env.DB,
+      projectId,
+      { id: body.id.toLowerCase(), text },
+      nowMs(),
+    );
+    if (outcome === "full")
+      throw new HttpError(409, "conflict", { reason: "memory_full", maxLines: ASK_MEMORY_MAX_LINES });
+    return jsonResponse({ ok: true, duplicate: outcome === "duplicate" }, outcome === "added" ? 201 : 200);
+  } catch (error) {
+    if (error instanceof AskMemoryUnavailableError) throw new HttpError(503, "ask_memory_unavailable");
+    throw error;
+  }
+}
+
+/** DELETE /api/ask/memory?workspaceId=&id= — حذف سطر لمشروع الطالب وحده. */
+async function memoryDeleteRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const projectId = await askProjectOf(ctx, auth, ctx.url.searchParams.get("workspaceId") ?? undefined);
+  const id = ctx.url.searchParams.get("id") ?? "";
+  if (!ASK_MEMORY_ID_PATTERN.test(id)) badField("id");
+  const deleted = await deleteAskMemoryLine(ctx.env.DB, projectId, id.toLowerCase());
+  if (!deleted) throw new HttpError(404, "not_found", { surface: "ask_manage_project" });
+  return jsonResponse({ ok: true });
+}
+
+const IMPROVE_BODY_MAX_BYTES = 4 * 1024;
+const HOUR_MS = 60 * 60 * 1000;
+
+/** POST /api/ask/improve — الجسم { id, text } حصراً؛ الهوية من الجلسة. */
+async function improveRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const db = ctx.env.DB;
+  const now = nowMs();
+  if (!(await askImproveTableExists(db))) throw new HttpError(503, "ask_improve_unavailable");
+  const raw = await readBodyTextWithin(ctx.request, IMPROVE_BODY_MAX_BYTES);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    throw new HttpError(400, "bad_request", { reason: "invalid_json" });
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) badField("body");
+  const record = parsed as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length !== 2 || !["id", "text"].every(key => key in record)) badField("body");
+  if (typeof record.id !== "string" || !IMPROVE_ID_PATTERN.test(record.id)) badField("id");
+  if (typeof record.text !== "string") badField("text");
+  const text = cleanImprovementText(record.text);
+  if (text === null) badField("text");
+  await enforceRate(
+    db,
+    windowBucket("ask-improve", await identityBucketKey(auth.identityId), now, HOUR_MS),
+    IMPROVE_PER_HOUR,
+    HOUR_MS,
+    now,
+  );
+  try {
+    const created = await createImprovementQuestion(db, auth.identityId, { id: record.id, text }, now);
+    return jsonResponse({ ok: true }, created === "created" ? 201 : 200);
+  } catch (error) {
+    if (error instanceof AskImproveUnavailableError) throw new HttpError(503, "ask_improve_unavailable");
+    throw error;
+  }
 }

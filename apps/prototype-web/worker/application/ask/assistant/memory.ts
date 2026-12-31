@@ -63,12 +63,12 @@ export async function addAskMemoryLine(
   line: { id: string; text: string },
   now: number,
 ): Promise<"added" | "duplicate" | "full"> {
-  const count = await db
-    .prepare("SELECT COUNT(*)::int AS n FROM ask_memory WHERE project_id = ?")
-    .bind(projectId)
-    .first<{ n: number }>();
-  if (Number(count?.n ?? 0) >= ASK_MEMORY_MAX_LINES) return "full";
   try {
+    const count = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM ask_memory WHERE project_id = ?")
+      .bind(projectId)
+      .first<{ n: number }>();
+    if (Number(count?.n ?? 0) >= ASK_MEMORY_MAX_LINES) return "full";
     const result = await db
       .prepare(
         "INSERT INTO ask_memory (id, project_id, line_text, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
