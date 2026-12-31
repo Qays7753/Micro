@@ -137,7 +137,9 @@ describe("M-30 — التصدير والمسح مع مواعيد الدفع", ()
     });
 
     const { envelope, digest } = await withSql(sql => exportManageProject(sql, projectId));
-    expect(envelope.version).toBe(3);
+    /* أمر «المكونات المحفوظة» 31/12/2026 (م1/النقل والحذف): النسخة 4 — عائلة
+     * savedComponents دخلت المظروف (كان الثابت الحرفي 3 قبلها). */
+    expect(envelope.version).toBe(4);
     expect(envelope.paymentSchedules).toHaveLength(1);
     expect(envelope.paymentOccurrences).toHaveLength(1);
     expect(String(envelope.paymentSchedules[0]!.name)).toBe("إيجار المعرض");

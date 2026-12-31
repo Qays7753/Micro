@@ -46,7 +46,17 @@
     "docs/system/reports/saved-components.md",
     "docs/operations/current-state.md",
     "docs/operations/current-state-log.md",
-    "docs/operations/control/workstreams/WS-271.json"
+    "docs/operations/control/workstreams/WS-271.json",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "apps/prototype-web/client/src/R2.renderSmoke.test.tsx",
+    "apps/prototype-web/client/src/RouterSmokeSync.r10b.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.expenseCategories.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.saleTime.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.orderNumber.test.ts",
+    "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+    "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.exportDeleteCoverage.test.ts",
+    "apps/prototype-web/scripts/manage-test-reset.test.mjs"
   ],
   "contracts": [
     "docs/system/orders/saved-components-2026-12-31.md",
@@ -62,7 +72,8 @@
     "الترحيل 0059 ملف جديد وإضافة محضة — يُكتب ويُختبر محلياً فقط ولا يُطبَّق على الإنتاج من هذا الفرع؛ تطبيقه على الإنتاج بيد المالك وحده قبل دمج الـPR.",
     "بلا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر (feat/page-search وfeat/whatsapp-share لوكيلين آخرين).",
     "الطلبات القديمة لا تتغير أبداً (INV-7): لا تكلفتها ولا ربحها ولا لقطة مكوناتها؛ وcost_minor في product_component يبقى تكلفة الصف كاملة فلا يتغير أي قارئ حالي ولا أي معادلة.",
-    "عند تحرك main أثناء العمل يُدمج بـmerge لا rebase والملفات المولّدة تُعاد بأوامر المستودع."
+    "عند تحرك main أثناء العمل يُدمج بـmerge لا rebase والملفات المولّدة تُعاد بأوامر المستودع.",
+    "توسيع مؤرخ (31/12/2026 — بعد فشل جولة CI الأولى): دبابيس تكامل في اختبارات أوامر سابقة حُدّثت بسبب تغييرات هذا الأمر — آخر ترحيل صار 0059 (اختبارا 0028.part4c وdropRecord)، ونسخة المظروف صارت 4 (exportDeleteCoverage وmanage-test-reset)، وعائلة savedComponents دخلت المظروفات المبنية يدوياً في اختبارات batchA الثلاثة، والمسار /manage/saved-components دخل سجل قوالب المسار وقائمة دخان الموجّه (routeTemplate.ts وR2.renderSmoke.test.tsx) — كل تعديل بسبب موثق والاختبارات خضراء."
   ],
   "status_history": [
     {
