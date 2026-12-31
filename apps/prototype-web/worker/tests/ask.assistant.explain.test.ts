@@ -380,6 +380,9 @@ describe("ذ6: الحزمة وطلباتها", () => {
         [
           { measure: "balance", report: null },
           { measure: null, report: "priorities" },
+          // اسمان اخترعهما النموذج وليسا في قوائم العقد: يُسقطان ولا يُرفض الطلب.
+          { measure: "profit_margin_bogus", report: null },
+          { measure: null, report: "everything_report" },
         ],
         {
           mode: "consult",
@@ -535,7 +538,8 @@ describe("ذ6: مسار الشرح", () => {
     const owner = await signInAs(worker, { sub: "ask-e-source", email: "ask-e-source@example.test" });
     const cookie = owner.cookieHeader;
     const identityId = await identityIdOf(worker, "ask-e-source@example.test");
-    const projectId = await withSql(sql => seedAskProject(sql, { owner: identityId }));
+    const seed = await withSql(sql => seedAskProject(sql, { owner: identityId }));
+    const projectId = seed.projectId;
     await setAskSettings(await rawDb(worker), { assistantEnabled: true });
     expect((await apiPost(worker, cookie, "/api/ask/consent", { version: ASK_CONSENT_VERSION })).status).toBe(
       201,
@@ -549,7 +553,9 @@ describe("ذ6: مسار الشرح", () => {
       .answers;
     expect(answers[0]!.value).not.toBeNull();
     const expected = `${jodTextFromFils(answers[0]!.value!.amount)} د`;
-    aiMock.nextResult = sound("رصيدك {{f1}}. راجع التحصيل أولاً.");
+    // المشروع المبذور فيه نقص بيانات (رصيد افتتاحي غير معروف)، فالجواب السليم
+    // يذكر النقص في أول جملة.
+    aiMock.nextResult = sound("نقص البيانات: بعض الأرقام غير مكتملة. رصيدك {{f1}}. راجع التحصيل أولاً.");
     const response = await apiPost(worker, cookie, "/api/ask/explain", {
       workspaceId: projectId,
       mode: "consult",
@@ -558,10 +564,13 @@ describe("ذ6: مسار الشرح", () => {
       topic: "general",
     });
     const result = (await response.json()) as { status: string; answer?: string };
-    expect([response.status, result]).toEqual([200, { status: "ok", answer: expect.any(String) }]);
+    expect(response.status).toBe(200);
+    expect(result.status).toBe("ok");
     expect(answers[0]!.value!.amount).toBeGreaterThan(0);
     // الرمز الأول في الحزمة = الرصيد من دالة الأرقام؛ ووُضع في الجواب كما هو.
-    expect(result.answer).toBe(`رصيدك ${expected}. راجع التحصيل أولاً.`);
+    expect(result.answer).toBe(
+      `نقص البيانات: بعض الأرقام غير مكتملة. رصيدك ${expected}. راجع التحصيل أولاً.`,
+    );
     const variable = (aiMock.calls.at(-1)!.inputs as { messages: Array<{ content: string }> }).messages.at(
       -1,
     )!.content;

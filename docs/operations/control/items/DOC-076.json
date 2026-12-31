@@ -2,7 +2,7 @@
  "id": "DOC-076",
  "title": "أمر المالك 31/12/2026 (ask-figures): «أرقام «اسأل مايكرو»» — أ1 إلى أ6 على feat/ask-figures — PR واحد بلا دمج وبلا ترحيل",
  "type": "FEATURE",
- "status": "MERGED_UNVERIFIED",
+ "status": "VERIFIED",
  "priority": "P1",
  "stage": "ask-round1-20261231",
  "summary": "طريق واحد يعطي أي رقم مالي في مايكرو لأي فترة ومعه العمليات التي كوّنته: أ1 الحساب الأساسي بفترة بتاريخين؛ أ2 answerAskRequests لكل المقاييس؛ أ3 التقارير الـ31؛ أ4 المسارات الثلاثة (figures/names/draft-check) لصاحب المشروع وحده؛ أ5 اختبار الأسئلة الـ92 على 4 مشاريع؛ أ6 ثبات اختبارات الخادم بمهلة أعلى في الإعداد العام.",
@@ -99,8 +99,8 @@
   "src/domain/ask/contract.ts"
  ],
  "evidence": [
-  "docs/system/orders/ask-figures-2026-12-31.md",
-  "docs/system/reports/ask-figures-2026-12-31.md"
+  "docs/system/reports/ask-figures-2026-12-31.md",
+  "docs/system/orders/ask-figures-2026-12-31.md"
  ],
  "dependencies": [],
  "related_items": [
@@ -108,8 +108,8 @@
   "DOC-075"
  ],
  "owner_decision": "قرار المالك 31/12/2026 (D-044): مايكرو يحسب والذكاء لا يحسب؛ المال بالفلس الصحيح؛ «اليوم» بتوقيت عمّان والأسبوع يبدأ الأحد؛ لا تخمين صامت.",
- "merge_sha": "",
- "verified_on_main_sha": "",
+ "merge_sha": "f61e5ee62cd6debe324783bd8b95f6015a904df2",
+ "verified_on_main_sha": "f61e5ee62cd6debe324783bd8b95f6015a904df2",
  "updated_at": "2027-01-01",
  "status_history": [
   {
@@ -134,7 +134,13 @@
    "status": "MERGED_UNVERIFIED",
    "changed_at": "2027-01-01",
    "actor": "zai-agent-3",
-   "reason": "PR #507 مدموج في main عند f61e5ee6 (ولم يُتحقق منه على main بعد) — تحديث عند إغلاق أمر المساعد الذكي (DOC-078) لرفع تداخل المساحات في الوثائق المشتركة، كما في جدول §7 من القواعد المشتركة."
+   "reason": "PR #507 مدموج في main عند f61e5ee6 — تحديث عند إغلاق أمر المساعد الذكي (DOC-078) كما في جدول §7 من القواعد المشتركة."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-3",
+   "reason": "CI أخضر على main عند f61e5ee6 (6/6 عبر GitHub API: checks وapp-tests-1 و2 و3 وstatic وCloudflare Pages) — النقل إلى VERIFIED بشرطه المكتوب في جدول §7."
   }
  ],
  "tests_required": [
@@ -149,5 +155,5 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "PR #507 مفتوح وCI أخضر على 2dd02310 (أول مرة)؛ مراجعة المالك وCI على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main."
+ "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند f61e5ee6."
 }

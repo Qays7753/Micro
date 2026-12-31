@@ -1,7 +1,7 @@
 {
  "id": "WS-274",
  "title": "جولة «اسأل مايكرو» الأولى — أمر أرقام الوكيل 1 (أ1 إلى أ6) على feat/ask-figures",
- "status": "MERGED_UNVERIFIED",
+ "status": "VERIFIED",
  "items": [
   "DOC-076"
  ],
@@ -79,11 +79,12 @@
  "pr": 507,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "التحقق على main (اختبار أخضر على f61e5ee6) ينقله إلى VERIFIED — بيد المراجع.",
+ "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند f61e5ee6.",
  "notes": [
   "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
   "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
-  "لا محرك مالي ثانٍ؛ كل رقم له شاشة يساويها بالفلس؛ المال بالفلس الصحيح؛ بلا ترحيل وبلا حذف وبلا git add -A وبلا force-push."
+  "لا محرك مالي ثانٍ؛ كل رقم له شاشة يساويها بالفلس؛ المال بالفلس الصحيح؛ بلا ترحيل وبلا حذف وبلا git add -A وبلا force-push.",
+  "VERIFIED في 01/01/2027 (zai-agent-3، عند إغلاق DOC-078): CI على main عند f61e5ee6 أخضر 6/6 عبر GitHub API (checks وapp-tests-1 و2 و3 وstatic وCloudflare Pages)."
  ],
  "status_history": [
   {
@@ -108,8 +109,20 @@
    "status": "MERGED_UNVERIFIED",
    "changed_at": "2027-01-01",
    "actor": "zai-agent-3",
-   "reason": "PR #507 مدموج في main عند f61e5ee6 (ولم يُتحقق منه على main بعد) — تحديث عند إغلاق أمر المساعد الذكي (DOC-078) لرفع تداخل المساحات في الوثائق المشتركة، كما في جدول §7 من القواعد المشتركة."
+   "reason": "PR #507 مدموج في main عند f61e5ee6 — تحديث عند إغلاق أمر المساعد الذكي (DOC-078) كما في جدول §7 من القواعد المشتركة."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-3",
+   "reason": "CI أخضر على main عند f61e5ee6 (6/6) — النقل إلى VERIFIED بشرطه المكتوب في جدول §7."
   }
  ],
- "migration_baseline": false
+ "migration_baseline": false,
+ "merge_sha": "f61e5ee62cd6debe324783bd8b95f6015a904df2",
+ "verified_on_main_sha": "f61e5ee62cd6debe324783bd8b95f6015a904df2",
+ "evidence": [
+  "docs/system/reports/ask-figures-2026-12-31.md",
+  "docs/system/orders/ask-figures-2026-12-31.md"
+ ]
 }

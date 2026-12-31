@@ -13,11 +13,17 @@ import type {
   AskExplainResponse,
   AskTopic,
 } from "../../../../../../src/domain/ask/conversation.js";
-import type {
-  AskFigureAnswer,
-  AskFigureRequest,
-  AskMeasure,
-  AskReportName,
+import {
+  ASK_MONEY_MEASURES,
+  ASK_ORDER_MEASURES,
+  ASK_POSITION_MEASURES,
+  ASK_PRODUCT_MEASURES,
+  ASK_REPORT_FACTS,
+  ASK_SCHEDULE_MEASURES,
+  type AskFigureAnswer,
+  type AskFigureRequest,
+  type AskMeasure,
+  type AskReportName,
 } from "../../../../../../src/domain/ask/contract.js";
 import { askGate } from "./gate.ts";
 import { createNameTokenizer, stripPhones } from "./privacy.ts";
@@ -69,20 +75,30 @@ export async function askPackHash(input: {
     .join("");
 }
 
-/** طلب رقم من `need` إلى طلب عقد (بفترة السؤال إن ذُكرت). */
+const KNOWN_MEASURES: ReadonlySet<string> = new Set<string>([
+  ...ASK_MONEY_MEASURES,
+  ...ASK_POSITION_MEASURES,
+  ...ASK_SCHEDULE_MEASURES,
+  ...ASK_ORDER_MEASURES,
+  ...ASK_PRODUCT_MEASURES,
+]);
+const KNOWN_REPORTS: ReadonlySet<string> = new Set<string>(Object.keys(ASK_REPORT_FACTS));
+
+/** طلب رقم من `need` إلى طلب عقد (بفترة السؤال إن ذُكرت). الاسم الذي يخترعه
+ * النموذج وليس في قوائم العقد يُسقط — فيُجاب بما توفر، ولا يُرفض الطلب. */
 export function needRequestsOf(
   needs: Array<{ measure: string | null; report: string | null }>,
   body: AskExplainBody,
 ): AskFigureRequest[] {
   const out: AskFigureRequest[] = [];
   for (const need of needs) {
-    if (need.measure !== null) {
+    if (need.measure !== null && KNOWN_MEASURES.has(need.measure)) {
       out.push({
         type: "measure",
         measure: need.measure as AskMeasure,
         ...(body.period ? { period: body.period } : {}),
       });
-    } else if (need.report !== null) {
+    } else if (need.measure === null && need.report !== null && KNOWN_REPORTS.has(need.report)) {
       out.push({
         type: "report",
         report: need.report as AskReportName,
