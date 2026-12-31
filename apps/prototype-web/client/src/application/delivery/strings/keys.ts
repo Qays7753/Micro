@@ -537,7 +537,9 @@ export const DL_STRING_KEYS = [
   "a06.removed",
   "a06.no_signals",
   "a06.flag_line",
-  "a06.money_row",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ2): الاتجاهان منفصلان بلا رقم سالب ───
+  "a06.money_project_owed",
+  "a06.money_driver_owed",
   "a06.driver_no",
   // ─── الجزء 3أ: A-07 إيقاف سائق ───
   "a07.title",

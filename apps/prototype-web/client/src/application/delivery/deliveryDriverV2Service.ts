@@ -525,7 +525,14 @@ export interface AdminDriverLogDto {
     confirmed: number;
     signals30: number;
     bookings30: number;
-    owesByProject: { projectName: string; minor: string }[];
+    /** أمر تصحيحات الإدارة 31/12/2026 (إ2): الاتجاهان منفصلان بلا رقم سالب،
+     * والصافي = صافي شاشة صاحب المشروع (codNetMinor نفسها). */
+    owesByProject: {
+      projectName: string;
+      projectIsOwedMinor: string;
+      driverIsOwedMinor: string;
+      netMinor: string;
+    }[];
   };
   events: {
     id: number;

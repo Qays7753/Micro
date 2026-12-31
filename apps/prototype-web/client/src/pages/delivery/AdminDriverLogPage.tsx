@@ -347,22 +347,43 @@ export function AdminDriverLogPage() {
         )
       ) : null}
 
-      {/* 4أ — A-06 «المبالغ»: ما لديه ولم يسلّمه لكل مشروع (توصيل فقط — 0.6). */}
+      {/* 4أ — A-06 «المبالغ»: ما لديه ولم يسلّمه لكل مشروع (توصيل فقط — 0.6).
+       * أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ2): الصافي من الخادم هو صافي
+       * صاحب المشروع نفسه (codNetMinor)؛ ما للمشروع على السائق وما للسائق
+       * على المشروع سطران منفصلان بلا رقم سالب، والصافي حين يوجد الاتجاهان. */}
       {tab === "money" ? (
         log.metrics.owesByProject.length === 0 ? (
           <p className="micro-dl-body">{t("a06.no_money")}</p>
         ) : (
           <ul className="micro-dl-plain-list">
-            {log.metrics.owesByProject.map(entry => (
-              <li key={entry.projectName} data-testid="a06-money-row">
-                <span className="micro-dl-body">
-                  {tf("a06.money_row", {
-                    المشروع: entry.projectName,
-                    المبلغ: deliveryMoneyText(entry.minor, "compact") ?? entry.minor,
-                  })}
-                </span>
-              </li>
-            ))}
+            {log.metrics.owesByProject.map(entry => {
+              const projectIsOwed = BigInt(entry.projectIsOwedMinor) > 0n;
+              const driverIsOwed = BigInt(entry.driverIsOwedMinor) > 0n;
+              return (
+                <li key={entry.projectName} data-testid="a06-money-row">
+                  <span className="micro-dl-body">{entry.projectName}</span>
+                  {projectIsOwed ? (
+                    <span className="micro-dl-body" data-testid="a06-money-project-owed">
+                      {tf("a06.money_project_owed", {
+                        المبلغ: deliveryMoneyText(entry.projectIsOwedMinor, "compact") ?? "",
+                      })}
+                    </span>
+                  ) : null}
+                  {driverIsOwed ? (
+                    <span className="micro-dl-body" data-testid="a06-money-driver-owed">
+                      {tf("a06.money_driver_owed", {
+                        المبلغ: deliveryMoneyText(entry.driverIsOwedMinor, "compact") ?? "",
+                      })}
+                    </span>
+                  ) : null}
+                  {projectIsOwed && driverIsOwed ? (
+                    <span className="micro-dl-body" data-testid="a06-money-net">
+                      {t("m15.net")}: {deliveryMoneyText(entry.netMinor, "compact") ?? ""}
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )
       ) : null}

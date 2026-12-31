@@ -21,6 +21,7 @@ import {
 import { DELIVERY_V2_TARGETS, notifyDeliveryV2 } from "./notifications.ts";
 import { dropOpenProposal } from "./proposals.ts";
 import { withLockedBooking } from "./executionSheets.ts";
+import { bookingNetMinorOfRow } from "./executionMoney.ts";
 
 export interface AdminDriverRow {
   driverProfileId: string;
@@ -101,7 +102,15 @@ export interface AdminDriverLog {
     confirmed: number;
     signals30: number;
     bookings30: number;
-    owesByProject: { projectName: string; minor: string }[];
+    /** أمر تصحيحات الإدارة 31/12/2026 (إ2): ما للمشروع على السائق وما للسائق
+     * على المشروع منفصلان (بلا رقم سالب) والصافي = صافي شاشة صاحب المشروع
+     * (codNetMinor نفسها)؛ الأرقام نصوص وحدات دنيا. */
+    owesByProject: {
+      projectName: string;
+      projectIsOwedMinor: string;
+      driverIsOwedMinor: string;
+      netMinor: string;
+    }[];
   };
   events: {
     id: number;
@@ -220,16 +229,42 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
     )
     .bind(driverProfileId, Date.now() - 30 * 24 * 60 * 60 * 1000)
     .first<Record<string, unknown>>();
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ2): كان يجمع المستلم قبل خصم
+   * الأجرة (SUM(cod_received_minor)) وصاحب المشروع يرى الصافي. صار يقرأ
+   * صفوف الحجز نفسها التي تقرأها شاشة صاحب المشروع (listOwnerDriverBalances:
+   * مستلم وغير مسوّى) ويجمع صافي كل حجز بـbookingNetMinorOfRow — أي
+   * codNetMinor نفسها — بلا معادلة ثانية: موجب الصافي «للمشروع على
+   * السائق»، وسالبه «على المشروع للسائق» (بالقدر الموجب)، والصافي مجموعهما. */
   const moneyRows = await db
     .prepare(
-      "SELECT b.project_id, p.name AS project_name, COUNT(*) AS n, " +
-        "SUM(COALESCE(b.cod_received_minor, '0')::BIGINT) AS received " +
+      "SELECT b.id, b.booking_no, b.created_at, b.payload_json, b.agreed_fare_minor, b.cod_received_minor, " +
+        "b.cod_not_received_reason, b.cod_recorded_by, b.cod_handed_at, b.cod_confirmed_at, " +
+        "b.project_id, p.name AS project_name " +
         "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
         "WHERE b.driver_profile_id = ? AND b.cod_received_minor IS NOT NULL " +
-        "AND (b.cod_handed_at IS NULL OR b.cod_confirmed_at IS NULL) GROUP BY b.project_id, p.name",
+        "AND NOT (b.cod_handed_at IS NOT NULL AND b.cod_confirmed_at IS NOT NULL) " +
+        "ORDER BY b.created_at ASC",
     )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
+  const owesByProject = new Map<
+    string,
+    { projectName: string; projectIsOwed: bigint; driverIsOwed: bigint; net: bigint }
+  >();
+  for (const raw of moneyRows.results) {
+    const projectId = rowString(raw, "project_id");
+    const net = BigInt(bookingNetMinorOfRow(raw));
+    const entry = owesByProject.get(projectId) ?? {
+      projectName: rowString(raw, "project_name"),
+      projectIsOwed: 0n,
+      driverIsOwed: 0n,
+      net: 0n,
+    };
+    if (net > 0n) entry.projectIsOwed += net;
+    if (net < 0n) entry.driverIsOwed += -net;
+    entry.net += net;
+    owesByProject.set(projectId, entry);
+  }
   // المتوسط الخانة العشرية (2.2.9) — التقييم المعترض عليه يبقى محسوبًا حتى
   // قرار الإدارة (قرار 15)، والمزال يسقط من العدّ والمعدّل معًا.
   const counted = ratingRows.results.filter(
@@ -282,10 +317,14 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
       confirmed: num(confirmedCount, "n"),
       signals30: num(signals30Row, "n"),
       bookings30: num(recent, "n"),
-      owesByProject: moneyRows.results.map(m => ({
-        projectName: rowString(m, "project_name"),
-        minor: String(m.received ?? "0"),
-      })),
+      owesByProject: [...owesByProject.values()]
+        .filter(entry => entry.projectIsOwed !== 0n || entry.driverIsOwed !== 0n)
+        .map(entry => ({
+          projectName: entry.projectName,
+          projectIsOwedMinor: String(entry.projectIsOwed),
+          driverIsOwedMinor: String(entry.driverIsOwed),
+          netMinor: String(entry.net),
+        })),
     },
     events: events.results.map(e => ({
       id: rowNumber(e, "id"),
