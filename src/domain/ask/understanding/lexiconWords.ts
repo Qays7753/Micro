@@ -18,7 +18,7 @@ export function cleanedGroup(group: string): ReadonlySet<string> {
 export const Q = {
   howMuch: cleanedGroup("كم|قديش|قداش|قدس|شقد|كام|قده"),
   who: cleanedGroup("مين|منو|حدا|لمين|لمن"),
-  why: cleanedGroup("ليش|ليه|لماذا"),
+  why: cleanedGroup("ليش|ليه|لماذا|سبب"),
   what: cleanedGroup("شو|ايش|شنو|ايه|ماذا"),
   when: cleanedGroup("ايمتي|متى|امتي"),
   where: cleanedGroup("وين|اين|فين"),
@@ -39,10 +39,10 @@ export const MONEY = {
   personal: cleanedGroup("جيبي|جيبتي|جيبك|الخاص|الشخصي"),
   credit: cleanedGroup("بالدين|عالدفتر|لبعدين|اجل"),
   balance: cleanedGroup("رصيد|رصيدي|بضل|ضايل|معي|عندي|ضايله"),
-  paid: cleanedGroup("دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي"),
+  paid: cleanedGroup("دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي|ادفعه|ادفع|بدفع"),
   received: cleanedGroup("قبضت|لميت|حصلت|رجعلي|دخل|دخلت|مقبوض|متحصل|استلمت|استلم|قبض|جابلي"),
   spent: cleanedGroup("صرفت|صرف|مصروف|مصاريف|مصروفات|انفقت|انفاق"),
-  bought: cleanedGroup("اشتريت|جبت|شريت|اخذت|اشتري|شراء"),
+  bought: cleanedGroup("اشتريت|جبت|شريت|اخذت|اشتري|شراء|اشترت|يشتري|اشترى"),
   sold: cleanedGroup("بعت|بيع|مبيعات|انباع|نباع|بيتبع|بيبيع|ببيع|مبيع|بيعي|مبيعاتي|ابيع"),
 } as const;
 
@@ -52,11 +52,11 @@ export const OPS = {
   customer: cleanedGroup("زبون|زبونه|زباين|زبائن|عميل|عملاء"),
   supplier: cleanedGroup("مورد|موردين|موردي"),
   prepayment: cleanedGroup("عربون|عرابين|رعبون|مقدم|مقدمه|عربونات"),
-  collected: cleanedGroup("لميت|حصيله|تحصيل|لمي|المحصل"),
+  collected: cleanedGroup("لميت|حصيله|تحصيل|لمي|المحصل|رجعتلي|رجعولي|رجعلي|رجعوا"),
   paidDebt: cleanedGroup("وفيت|وفي"),
   withdrawal: cleanedGroup("سحبت|سحب|لنفسي|لالي|ليا|مصروف البيت|سحوبات|اخذت"),
   deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس مال|وديعه|دخّل"),
-  transfer: cleanedGroup("حولت|حول|نقلت|تحويل|حوّل|نقل|انقل"),
+  transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت"),
 } as const;
 
 const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "و", "ب", "ل", "ك", "ف"];
@@ -68,7 +68,8 @@ export function inGroup(words: ReadonlySet<string>, text: string): boolean {
   const stripped = stripClitic(text);
   if (stripped !== text && words.has(stripped)) return true;
   for (const prefix of CLITIC_PREFIXES) {
-    if (text.length > prefix.length + 2 && text.startsWith(prefix) && words.has(text.slice(prefix.length))) return true;
+    if (text.length > prefix.length + 1 && text.startsWith(prefix) && words.has(text.slice(prefix.length)))
+      return true;
   }
   return false;
 }

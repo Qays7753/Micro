@@ -6,9 +6,9 @@ import { cleanedGroup } from "./lexiconWords.js";
 
 /** الربح والخسارة والرصيد. */
 export const TOPIC = {
-  profit: cleanedGroup("ربح|ربحان|طلعلي|كسبت|ربحي|ارباح|مربح|يربح|بربح|بربحني"),
+  profit: cleanedGroup("ربح|ربحان|طلعلي|كسبت|ربحي|ارباح|مربح|يربح|بربح|بربحني|ربحت|اربح|اخسر|اكسب"),
   loss: cleanedGroup("خسران|خسرت|بالناقص|خساره|بخسر|خسر|خسائر|اخسر"),
-  negative: cleanedGroup("سالب|بالسالب|تحت الصفر|ناقص"),
+  negative: cleanedGroup("سالب|بالسالب|تحت الصفر"),
   reconcile: cleanedGroup("مطابقه|مطابقة|عديت|عد|عددت|عديتها|طابقت|مطابق"),
   difference: cleanedGroup("فرق|ناقص|زياده|فائض|نقص"),
   moves: cleanedGroup("حركات|حركه|عمليات|عملية"),
@@ -24,14 +24,14 @@ export const TOPIC = {
   delivered: cleanedGroup("سلمت|تسليم|سلم|مسلم|سلمنا|استلم|استلام"),
   notDelivered: cleanedGroup("بانتظار التسليم"),
   returned: cleanedGroup("مرتجع|مرتجعات|رجعت|رجع"),
-  cancelled: cleanedGroup("الغي|الغاء|ملغي|ملغاه|الغيت|كانسل"),
+  cancelled: cleanedGroup("الغي|الغاء|ملغي|ملغاه|الغيت|كانسل|انلغي|انلغت|انلغوا"),
   lowMargin: cleanedGroup("منخفض|قليل|بخسرني"),
   overdue: cleanedGroup("متاخر|متأخر|تاخر|مطول|طال|تعديت|فات|ورا"),
   onTime: cleanedGroup("نسبه|بالموعد|بوقتها|موعد"),
   upcoming: cleanedGroup("قادم|قادمه|جاي|جايه|جايا|جايين|القادمه|الجايا|جاين"),
   late: cleanedGroup("متاخر|متاخره|ورا"),
   agenda: cleanedGroup("شغل|جدول|اعمال|مشاغل"),
-  value: cleanedGroup("قيمه|قيمة|قيمتها|قيمتهم|قيم|تساوي|بسوي|بسوى"),
+  value: cleanedGroup("قيمه|قيمة|قيمتها|قيمتهم|قيم|تساوي|بسوي|بسوى|بكم"),
   average: cleanedGroup("متوسط|معدل|متوسطه"),
 
   /** المصاريف. */
@@ -50,16 +50,18 @@ export const TOPIC = {
   writtenOff: cleanedGroup("شطب|شطبته|مشطوب|شطبت|راح"),
   refund: cleanedGroup("ارجع|رد|استرجاع|يرد"),
   iOwe: cleanedGroup("عليا|علي|عليهم|مديون|مديونيه|مطلوب"),
-  notPaidYet: cleanedGroup("لسا|بانتظار الدفع"),
+  notPaidYet: cleanedGroup("لسا|بانتظار الدفع|ما دفع|ما دفعوا"),
   fixedMonthly: cleanedGroup("ثابت|ثابته|كل شهر|شهري|شهرية|دائم"),
   covers: cleanedGroup("يكفي|بكفي|كفايه|تغطي|بغطي|يكفوا|بكفوا|كافي|بكفين"),
-  schedule: cleanedGroup("دفعه|دفعات|قسط|اقساط|موعد|مواعيد"),
+  schedule: cleanedGroup("دفعه|دفعات|قسط|اقساط|موعد|مواعيد|بدفع"),
 
   /** المنتجات والمكوّنات. */
   products: cleanedGroup("منتج|منتجات|منتوج|منتوجات|اشي|اصناف|صنف|سلع|بضاعه"),
   expensive: cleanedGroup("اغلى|غالي|غاليه"),
-  component: cleanedGroup("مكون|مكونات|مكوّن|يدخل|داخل|بيدخل|استخدم|بستعمل|يستخدم|بستخدم|تستخدم|يستعمل|بستعمل"),
-  cost: cleanedGroup("تكلفه|تكلفتها|تكلفت|كلفت|تكاليف|كلفة|كلف|كلفني"),
+  component: cleanedGroup(
+    "مكون|مكونات|مكوّن|يدخل|داخل|بيدخل|استخدم|بستعمل|يستخدم|بستخدم|تستخدم|يستعمل|بستعمل",
+  ),
+  cost: cleanedGroup("تكلفه|تكلفتها|تكلفت|كلفت|كلفتها|تكاليف|كلفة|كلف|كلفني"),
   price: cleanedGroup("سعر|اسعار|بسعر|سعره"),
   sell: cleanedGroup("ابيع|نبع|البيع|نبيع|تبيع|بيعه"),
 

@@ -7,7 +7,20 @@ import { inGroup, Q, MONEY, OPS } from "./lexiconWords.js";
 import { TOPIC, CATEGORIES } from "./lexiconTopics.js";
 import { STOP, SMALLTALK, DANGER, EDIT, INTENT_WORDS, ADVICE_TOPICS } from "./lexiconMisc.js";
 
-export { inGroup, Q, MONEY, OPS, TOPIC, CATEGORIES, STOP, SMALLTALK, DANGER, EDIT, INTENT_WORDS, ADVICE_TOPICS };
+export {
+  inGroup,
+  Q,
+  MONEY,
+  OPS,
+  TOPIC,
+  CATEGORIES,
+  STOP,
+  SMALLTALK,
+  DANGER,
+  EDIT,
+  INTENT_WORDS,
+  ADVICE_TOPICS,
+};
 
 const ALL: ReadonlySet<string>[] = [
   ...Object.values(Q),

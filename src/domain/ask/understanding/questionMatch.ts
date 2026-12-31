@@ -1,0 +1,112 @@
+/**
+ * مطابقة قواعد الأسئلة على كلمات النص. القاعدة الأكثر مجموعات هي الأخص؛
+ * وعند التعادل تُؤخذ كل القواعد المتعادلة إن كانت كلماتها متفرقة (سؤالان في جملة).
+ * المجموعات ذات الاسم `__x__` تعتمد على ما وُجد في النص: نوع مصروف، أو اسم، أو منتج،
+ * أو مكوّن، أو نسبة، أو رقم بعد «بـ».
+ */
+import type { QuestionRule } from "./questionRules.js";
+import { inGroup } from "./lexicon.js";
+
+export interface TextFacts {
+  words: readonly string[];
+  category: string | null;
+  categoryIndex: number | null;
+  persons: readonly number[];
+  products: readonly number[];
+  components: readonly number[];
+  percentIndex: number | null;
+  amountAfterBaIndex: number | null;
+  orderNumberIndex: number | null;
+  /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
+  periodKinds: ReadonlySet<string>;
+}
+
+export interface QuestionHit {
+  id: number;
+  score: number;
+  matched: number[];
+}
+
+const MARKERS = [
+  "__category__",
+  "__person__",
+  "__product__",
+  "__component__",
+  "__percent__",
+  "__amount_ba__",
+  "__since__",
+  "__today__",
+  "__tomorrow__",
+  "__next_month__",
+  "__month__",
+  "__order_number__",
+];
+
+function markerIndexes(marker: string, facts: TextFacts): number[] {
+  switch (marker) {
+    case "__category__":
+      return facts.categoryIndex === null ? [] : [facts.categoryIndex];
+    case "__person__":
+      return [...facts.persons];
+    case "__product__":
+      return [...facts.products];
+    case "__component__":
+      return [...facts.components];
+    case "__percent__":
+      return facts.percentIndex === null ? [] : [facts.percentIndex];
+    case "__amount_ba__":
+      return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
+    case "__order_number__":
+      return facts.orderNumberIndex === null ? [] : [facts.orderNumberIndex];
+    default:
+      return facts.periodKinds.has(marker.slice(2, -2)) ? [-1] : [];
+      return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
+  }
+}
+
+function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
+  const marker = MARKERS.find(candidate => group.has(candidate));
+  if (marker) return markerIndexes(marker, facts);
+  const indexes: number[] = [];
+  facts.words.forEach((word, index) => {
+    if (inGroup(group, word)) indexes.push(index);
+  });
+  return indexes;
+}
+
+function matchRule(rule: QuestionRule, facts: TextFacts): QuestionHit | null {
+  const matched: number[] = [];
+  for (const group of rule.all) {
+    const indexes = groupIndexes(group, facts);
+    if (indexes.length === 0) return null;
+    matched.push(...indexes);
+  }
+  for (const group of rule.none ?? []) {
+    if (groupIndexes(group, facts).length > 0) return null;
+  }
+  return { id: rule.id, score: rule.all.length, matched };
+}
+
+function disjoint(left: readonly number[], right: readonly number[]): boolean {
+  return left.every(index => !right.includes(index));
+}
+
+function merge(picks: QuestionHit[], candidate: QuestionHit): QuestionHit[] {
+  const taken = picks.flatMap(pick => pick.matched);
+  return picks.length < 3 && disjoint(candidate.matched, taken) ? [...picks, candidate] : picks;
+}
+
+/** الأسئلة التي تحققها النص، من الأخص إلى الأعم. */
+export function matchQuestions(rules: readonly QuestionRule[], facts: TextFacts): QuestionHit[] {
+  const hits = rules.map(rule => matchRule(rule, facts)).filter((hit): hit is QuestionHit => hit !== null);
+  const sorted = hits.sort((left, right) => right.score - left.score);
+  const top = sorted[0];
+  if (!top) return [];
+  return sorted.slice(1).reduce((picks, hit) => (hit.score === top.score ? merge(picks, hit) : picks), [top]);
+}
+
+/** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
+export const ASK_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [11, 85],
+  [36, 77],
+];
