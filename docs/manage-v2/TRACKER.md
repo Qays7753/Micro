@@ -1082,7 +1082,7 @@
 | ف5 — من الفهم إلى الطلب | `DONE` — `e7fdcfbd`: `planRequests(understanding, today)` تعيد `AskFigureRequest[]`، و`planQuestion` يعلن الناقص (`missing`) وغير المدعوم. `planning.test.ts` (9) | — |
 | ف6 — الجواب | `DONE` — `107e87d6`: `composeAnswer` يركّب الجواب من نصوص `1-TEXTS.md` حرفياً (184 حالة)، وما لا نص له لا يُختلق. `compose.test.ts` (16) | — |
 | ف7 — من البطاقة إلى الحفظ | `DONE` — `262e5ffa` و`d9980387`: `planDraftWrites` و`saveDraftWrites` في `client/src/application/ask/recording/` (مفتاح ثابت، حفظ متسلسل، فشل واحدة يبقي السابقة)، و`plannedTimeMinutes` في `createSale`. لم يُربط بدوال الحفظ في الإنتاج بعد (بانتظار قرار المالك). `draftWrites.test.ts` (9) | — |
-| الإغلاق | `DONE` — التقرير والتراكرات ودمج `origin/main` (`15ef2401`) والفحوص وPR #508 إلى main بلا دمج، وCI __CI__ | — |
+| الإغلاق | `DONE` — التقرير والتراكرات ودمج `origin/main` (`15ef2401`) والفحوص وPR #508 إلى main بلا دمج، وCI أجزاء الاختبارات الثلاثة (app-tests 1–3) خضراء على `1cac437d`، وفشل `static` في نمو أسطح الحزمة (+12 بايتاً في المدخل) فأُرسيت أسطح الحزمة للبيئات الثلاث ببروتوكول المستودع في commit الإغلاق، وحالة CI على آخر commit في الرد | — |
 
 
 ### أمر «اسأل مايكرو: الأرقام» — 31/12/2026 (`feat/ask-figures`)
