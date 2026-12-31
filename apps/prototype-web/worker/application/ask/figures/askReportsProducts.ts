@@ -215,12 +215,14 @@ export const suggestedPrice: ReportFn = input => {
 export const bulkSale: ReportFn = input => {
   const missing = missingOf(input, ["productId", "quantityMilli", "newPriceFils"]);
   if (missing.length > 0) return needsInput(missing, input);
+  const quantity = input.params.quantityMilli ?? 0;
+  const offeredPriceFils = input.params.newPriceFils ?? 0;
   const product = productsOf(input).find(x => x.id === input.params.productId);
   if (product === undefined || product.unitCostFils === null) {
     return reportAnswer(input, {
       facts: {
-        quantityMilli: input.params.quantityMilli,
-        offeredPriceFils: input.params.newPriceFils,
+        quantityMilli: quantity,
+        offeredPriceFils,
         usualPriceFils: product?.unitPriceFils ?? null,
         unitCostFils: null,
         profitFils: null,
@@ -231,13 +233,12 @@ export const bulkSale: ReportFn = input => {
       extraGaps: product === undefined ? [] : [{ kind: "products_without_cost", count: 1 }],
     });
   }
-  const quantity = input.params.quantityMilli!;
-  const profitFils = mulFilsByQuantityMilli(input.params.newPriceFils! - product.unitCostFils, quantity);
+  const profitFils = mulFilsByQuantityMilli(offeredPriceFils - product.unitCostFils, quantity);
   const usualProfitFils = mulFilsByQuantityMilli(product.unitPriceFils - product.unitCostFils, quantity);
   return reportAnswer(input, {
     facts: {
       quantityMilli: quantity,
-      offeredPriceFils: input.params.newPriceFils,
+      offeredPriceFils,
       usualPriceFils: product.unitPriceFils,
       unitCostFils: product.unitCostFils,
       profitFils,

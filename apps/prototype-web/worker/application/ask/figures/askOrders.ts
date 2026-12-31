@@ -265,19 +265,16 @@ export function productMeasure(
       gaps: [],
     };
   }
-  const unknownCost = product.unitCostFils === null;
-  const gaps: AskGap[] = unknownCost ? [{ kind: "products_without_cost", count: 1 }] : [];
-  const amount = unknownCost
-    ? null
-    : measure === "unit_cost"
-      ? product.unitCostFils
-      : product.unitPriceFils - product.unitCostFils;
+  const costFils = product.unitCostFils;
+  const gaps: AskGap[] = costFils === null ? [{ kind: "products_without_cost", count: 1 }] : [];
+  const amount =
+    costFils === null ? null : measure === "unit_cost" ? costFils : product.unitPriceFils - costFils;
   return {
     unit: "fils",
     amount,
     units: [],
     itemsCount: 1,
     gaps,
-    ...(unknownCost ? { status: "unknown" as const } : {}),
+    ...(costFils === null ? { status: "unknown" as const } : {}),
   };
 }

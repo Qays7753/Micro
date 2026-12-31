@@ -182,7 +182,14 @@ export async function seedAskProject(
     planPriceCorrection({ ...ctx, requestId: rid(), today: "2026-12-16", saleId: s8, newPriceFils: 3_500 }),
   );
   await applied(() =>
-    planReturn({ ...ctx, requestId: rid(), today: "2027-01-07", saleId: s9, amountFils: 500, refund: { mode: "later" } }),
+    planReturn({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-07",
+      saleId: s9,
+      amountFils: 500,
+      refund: { mode: "later" },
+    }),
   );
   const s3Line = await lineOf(sql, projectId, s3, "sale_remainder");
   await applied(() =>
@@ -226,7 +233,9 @@ export async function seedAskProject(
     });
   await applied(gas(3_000));
   const cancelledGasId = String((await applied(gas(10_000))).operationId);
-  await applied(() => planCancelOperation({ ...ctx, requestId: rid(), today: "2026-12-11", operationId: cancelledGasId }));
+  await applied(() =>
+    planCancelOperation({ ...ctx, requestId: rid(), today: "2026-12-11", operationId: cancelledGasId }),
+  );
   await applied(() =>
     planExpense({
       ...ctx,
@@ -276,16 +285,44 @@ export async function seedAskProject(
 
   /* مال المالك، سداد، تحويل، تحصيل، دفعة مقدمة. */
   await applied(() =>
-    planOwnerDeposit({ ...ctx, requestId: rid(), today: "2027-01-01", amountFils: 3_000, source: { type: "personal" }, box: "cash" }),
+    planOwnerDeposit({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-01",
+      amountFils: 3_000,
+      source: { type: "personal" },
+      box: "cash",
+    }),
   );
   await applied(() =>
-    planTransfer({ ...ctx, requestId: rid(), today: "2027-01-04", fromBox: "cash", toBox: "account", amountFils: 4_000 }),
+    planTransfer({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-04",
+      fromBox: "cash",
+      toBox: "account",
+      amountFils: 4_000,
+    }),
   );
   await applied(() =>
-    planPay({ ...ctx, requestId: rid(), today: "2027-01-05", balanceLineId: bakeryLine, amountFils: 1_500, box: "cash" }),
+    planPay({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-05",
+      balanceLineId: bakeryLine,
+      amountFils: 1_500,
+      box: "cash",
+    }),
   );
   await applied(() =>
-    planOwnerWithdrawal({ ...ctx, requestId: rid(), today: "2027-01-09", amountFils: 2_000, type: { type: "personal" }, box: "cash" }),
+    planOwnerWithdrawal({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-09",
+      amountFils: 2_000,
+      type: { type: "personal" },
+      box: "cash",
+    }),
   );
   await applied(() =>
     planPrepayment({
@@ -298,11 +335,25 @@ export async function seedAskProject(
     }),
   );
   await applied(() =>
-    planCollect({ ...ctx, requestId: rid(), today: "2027-01-12", balanceLineId: s3Line, amountFils: 1_000, box: "cash" }),
+    planCollect({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-12",
+      balanceLineId: s3Line,
+      amountFils: 1_000,
+      box: "cash",
+    }),
   );
   const s8Line = await lineOf(sql, projectId, s8, "sale_remainder");
   await applied(() =>
-    planCollect({ ...ctx, requestId: rid(), today: "2027-01-13", balanceLineId: s8Line, amountFils: 3_500, box: "account" }),
+    planCollect({
+      ...ctx,
+      requestId: rid(),
+      today: "2027-01-13",
+      balanceLineId: s8Line,
+      amountFils: 3_500,
+      box: "account",
+    }),
   );
 
   /* مواعيد الدفع وتاريخ استحقاق دين المخبز (لا مخطط له: تحديث عمود). */

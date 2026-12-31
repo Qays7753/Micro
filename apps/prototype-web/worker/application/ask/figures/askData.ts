@@ -128,7 +128,7 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
       name: String(p.name),
       unitLabel: p.unit_label === null ? null : String(p.unit_label),
       unitPriceFils: Number(p.unit_price_minor),
-      unitCostFils: productUnitCostFils(components),
+      unitCostFils: productUnitCostFils(components.map(c => ({ name: c.name, costFils: c.costFils }))),
       archived: Boolean(p.archived),
       createdOn: String(p.created_on),
       components,

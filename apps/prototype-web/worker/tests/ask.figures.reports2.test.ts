@@ -14,7 +14,12 @@ import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCre
 import { startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, resultOf, runPlan, scopedClient } from "./manage.v2.helpers.ts";
 import { answerAskRequests } from "../application/ask/figures/askFigures.js";
-import { beginAskSeed, deliverAskSale, type AskSeedContext } from "./ask.figures.seedContext.ts";
+import {
+  beginAskSeed,
+  deliverAskSale,
+  type AskApplied,
+  type AskSeedContext,
+} from "./ask.figures.seedContext.ts";
 import { ASK_TODAY, seedAskProject, type AskSeed } from "./ask.figures.seed.js";
 
 let worker: WorkerInstance;
@@ -52,8 +57,10 @@ async function reports(
 }
 const amount = (a: AskFigureAnswer) => (a.value === null ? null : a.value.amount);
 /** تطبيق مخطط بالطريقة نفسها في البذر. */
-const appliedOf = (sql: postgres.Sql) => async <T>(make: () => T): Promise<T> =>
-  resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
+const appliedOf =
+  (sql: postgres.Sql) =>
+  async (make: () => unknown): Promise<AskApplied> =>
+    resultOf(await runPlan(sql, () => make() as never), "applied");
 
 let seed: AskSeed;
 /** مشروع بلا مواعيد شهرية — لحالة النقص في تغطية المصاريف. */
@@ -68,7 +75,7 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
     await withSql(async sql => {
       seed = await seedAskProject(sql);
       bare = (await beginAskSeed(sql)).projectId;
-      const y = await beginAskSeed(sql, { startOn: "2026-01-10" });
+      const y = await beginAskSeed(sql, { startOn: "2027-01-10" });
       await createPaymentSchedule(sql, {
         projectId: y.projectId,
         scheduleId: crypto.randomUUID(),
@@ -88,7 +95,9 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
             createdByAccountId: u.owner,
             requestId: crypto.randomUUID(),
             today: ASK_TODAY,
-            lines: [{ description: "كيك", productId: u.products.nocost, quantityMilli: 1000, unitPriceFils: 1_500 }],
+            lines: [
+              { description: "كيك", productId: u.products.nocost, quantityMilli: 1000, unitPriceFils: 1_500 },
+            ],
             plannedDeliveryOn: ASK_TODAY,
             finalPriceFils: 1_500,
             customerName: "عميل يوم",
@@ -135,7 +144,12 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
     await withSql(async sql => {
       const [bareAnswer] = await reports(sql, bare, [report("break_even")]);
       expect(bareAnswer.status).toBe("unknown");
-      expect(bareAnswer.facts).toEqual({ fixedCostsFils: 0, marginCenti: null, salesNeededFils: null, salesSoFarFils: 0 });
+      expect(bareAnswer.facts).toEqual({
+        fixedCostsFils: 0,
+        marginCenti: null,
+        salesNeededFils: null,
+        salesSoFarFils: 0,
+      });
       expect(bareAnswer.gaps).toContainEqual({ kind: "no_monthly_payments" });
       /* مشروع أول قيده 2027-01-10: 6 أيام مسجَّلة. */
       const [youngAnswer] = await reports(sql, young, [report("break_even")]);
@@ -143,10 +157,10 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
       expect(youngAnswer.facts).toMatchObject({ fixedCostsFils: 1_000, salesNeededFils: null });
       expect(youngAnswer.gaps).toContainEqual({ kind: "too_few_days", days: 6 });
       /* 25 بيعاً بلا تكلفة (37.500) + س4 (3.000): المسعَّر 70.000 والمكلف
-       * 29.500، و29.500 × 2 = 59.000 < 70.000. */
+       * 29.500، و29.500 × 2 = 59.000 < 70.000؛ الطلبات بلا تكلفة 26. */
       const [u] = await reports(sql, uncosted, [report("break_even")]);
       expect(u.status).toBe("unknown");
-      expect(u.gaps).toContainEqual({ kind: "products_without_cost", count: 2 });
+      expect(u.gaps).toContainEqual({ kind: "products_without_cost", count: 26 });
       expect(u.facts).toMatchObject({ fixedCostsFils: 1_000, salesNeededFils: null });
     });
   });
@@ -172,13 +186,23 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
        * مبيعات يناير حتى اليوم 15.500 (س4 3.000 + س9 2.000 + س5 8.000 + س6
        * 2.500)؛ 1–15/12: س1 5.000 + س8 3.500 = 8.500. */
       const [a] = await reports(sql, s.projectId, [report("ads_and_sales")]);
-      expect(a.facts).toEqual({ adsFils: 300, previousAdsFils: 500, salesFils: 15_500, previousSalesFils: 8_500 });
+      expect(a.facts).toEqual({
+        adsFils: 300,
+        previousAdsFils: 500,
+        salesFils: 15_500,
+        previousSalesFils: 8_500,
+      });
       expect(amount(a)).toBe(300);
       expect(a.itemsCount).toBe(2);
       expect(a.period).toEqual(MONTH);
       /* بلا إعلانات: صفر. */
       const [b] = await reports(sql, seed.projectId, [report("ads_and_sales")]);
-      expect(b.facts).toEqual({ adsFils: 0, previousAdsFils: 0, salesFils: 15_500, previousSalesFils: 8_500 });
+      expect(b.facts).toEqual({
+        adsFils: 0,
+        previousAdsFils: 0,
+        salesFils: 15_500,
+        previousSalesFils: 8_500,
+      });
     });
   });
 
@@ -191,7 +215,12 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
       const [rest] = await reports(sql, seed.projectId, [
         report("day_agenda", { period: { kind: "range", from: "2027-01-15", to: "2027-01-31" } }),
       ]);
-      expect(rest.facts).toEqual({ ordersCount: 1, ordersFils: 4_000, paymentsCount: 2, paymentsFils: 17_500 });
+      expect(rest.facts).toEqual({
+        ordersCount: 1,
+        ordersFils: 4_000,
+        paymentsCount: 2,
+        paymentsFils: 17_500,
+      });
       expect(amount(rest)).toBe(4_000);
       expect(rest.itemsCount).toBe(3);
       expect(rest.rows.map(r => [r.on, r.value.amount])).toEqual([
@@ -264,22 +293,24 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
       expect(amount(a)).toBe(0);
       expect(a.value?.unit).toBe("count");
       expect(a.rows).toEqual([]);
-      /* منتج ربح وحدته 100 من سعر 1.000 (10%) بيع 3 وحدات اليوم. */
+      /* منتج ربح وحدته 100 من سعر 1.000 (10%) بيع 3 وحدات اليوم (مشروع
+       * مستقل حتى لا يدخل المنتج الجديد في بقية الاختبارات). */
+      const own = await seedAskProject(sql);
       const cheap = crypto.randomUUID();
       await saveProduct(sql, {
-        projectId: seed.projectId,
+        projectId: own.projectId,
         productId: cheap,
         name: "كيك رخيص",
         unitPriceFils: 1_000,
         components: [{ name: "دقيق", costFils: 900 }],
       });
       const c: AskSeedContext = {
-        projectId: seed.projectId,
-        owner: seed.owner,
+        projectId: own.projectId,
+        owner: own.owner,
         applied: appliedOf(sql),
         rid: () => crypto.randomUUID(),
-        ctx: { projectId: seed.projectId, createdByAccountId: seed.owner },
-        P: seed.products,
+        ctx: { projectId: own.projectId, createdByAccountId: own.owner },
+        P: own.products,
       };
       await deliverAskSale(c, {
         day: ASK_TODAY,
@@ -289,7 +320,7 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
         price: 1_000,
         collection: { amountFils: 3_000, box: "cash" },
       });
-      const [b] = await reports(sql, seed.projectId, [report("popular_low_profit")]);
+      const [b] = await reports(sql, own.projectId, [report("popular_low_profit")]);
       expect(b.facts).toEqual({ withoutCostCount: 1 });
       expect(amount(b)).toBe(1);
       expect(b.rows.map(r => [r.key, r.label, r.value.amount])).toEqual([[cheap, "كيك رخيص", 100]]);
@@ -305,7 +336,12 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
       expect(amount(a)).toBe(0);
       /* منتج جديد أُضيف (بتاريخ إنشائه) 2026-11-01 ولم يُبع. */
       const stale = crypto.randomUUID();
-      await saveProduct(sql, { projectId: s.projectId, productId: stale, name: "كيك قديم", unitPriceFils: 1_000 });
+      await saveProduct(sql, {
+        projectId: s.projectId,
+        productId: stale,
+        name: "كيك قديم",
+        unitPriceFils: 1_000,
+      });
       await sql`UPDATE product SET created_at = '2026-11-01 06:00:00+00' WHERE id = ${stale}`;
       const [b] = await reports(sql, s.projectId, [report("unsold_products")]);
       expect(b.facts).toEqual({ productsCount: 1 });
@@ -409,7 +445,9 @@ describe("أ3 — تقارير الطلبات والمنتجات والحالة"
         report("bulk_sale", {
           params: { productId: seed.products.nocost, quantityMilli: 3000, newPriceFils: 1_000 },
         }),
-        report("bulk_sale", { params: { productId: crypto.randomUUID(), quantityMilli: 3000, newPriceFils: 1_000 } }),
+        report("bulk_sale", {
+          params: { productId: crypto.randomUUID(), quantityMilli: 3000, newPriceFils: 1_000 },
+        }),
         report("bulk_sale", { params: { quantityMilli: 3000 } }),
       ]);
       expect(a.facts).toEqual({

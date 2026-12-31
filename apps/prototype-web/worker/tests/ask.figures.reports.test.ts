@@ -133,7 +133,12 @@ describe("أ3 — تقارير المال والحالة", () => {
       expect(amount(a)).toBeNull();
       expect(a.gaps).toContainEqual({ kind: "opening_balance_unknown" });
       expect(b.status).toBe("unknown");
-      expect(b.facts).toEqual({ amountFils: 20_000, balanceFils: null, dueFils: 18_500, remainingFils: null });
+      expect(b.facts).toEqual({
+        amountFils: 20_000,
+        balanceFils: null,
+        dueFils: 18_500,
+        remainingFils: null,
+      });
     });
   });
 
@@ -144,7 +149,12 @@ describe("أ3 — تقارير المال والحالة", () => {
         report("big_purchase", { params: { amountFils: 20_000 } }),
         report("big_purchase"),
       ]);
-      expect(a.facts).toEqual({ amountFils: 20_000, balanceFils: 161_000, dueFils: 18_500, remainingFils: 122_500 });
+      expect(a.facts).toEqual({
+        amountFils: 20_000,
+        balanceFils: 161_000,
+        dueFils: 18_500,
+        remainingFils: 122_500,
+      });
       expect(amount(a)).toBe(122_500);
       expect(b.status).toBe("needs_input");
       expect(b.missing).toEqual(["amountFils"]);
@@ -167,7 +177,11 @@ describe("أ3 — تقارير المال والحالة", () => {
        *   + 2.500 (س6) = 15.000. 9.800 + 5.200 = 15.000 ✓
        * الرصيد قبل 1/1: كاش 100.000 (100.000 − 2.000 + 5.000 − 3.000) + حساب 46.000 = 146.000. */
       const [a] = await reports(sql, seed.projectId, [report("profit_vs_balance")]);
-      expect(a.facts).toEqual({ netProfitFils: 9_800, balanceChangeFils: 15_000, openingBalanceFils: 146_000 });
+      expect(a.facts).toEqual({
+        netProfitFils: 9_800,
+        balanceChangeFils: 15_000,
+        openingBalanceFils: 146_000,
+      });
       expect(amount(a)).toBe(15_000);
       /* التي أنقصت الرصيد أولاً، الأكبر أولاً. */
       expect(a.rows.map(r => r.key)).toEqual([
@@ -180,7 +194,7 @@ describe("أ3 — تقارير المال والحالة", () => {
       expect(a.rows.map(r => r.value.amount)).toEqual([-2_000, 3_000, 2_000, 1_200, 1_000]);
       for (const r of a.rows) expect(ASK_REPORT_ROW_KEYS.profit_vs_balance).toContain(r.key);
       const partsSum = a.rows.reduce((s, r) => s + r.value.amount, 0);
-      expect(partsSum).toBe(a.facts.balanceChangeFils! - (a.facts.netProfitFils as number));
+      expect(partsSum).toBe((a.facts.balanceChangeFils as number) - (a.facts.netProfitFils as number));
       expect(a.itemsCount).toBe(5);
       expect(a.period).toEqual(MONTH);
     });
@@ -197,13 +211,17 @@ describe("أ3 — تقارير المال والحالة", () => {
        *   + 6.000 = +6.000. 11.200 − 5.200 = 6.000 ✓
        * الرصيد قبل 1/12: 100.000 + 40.000 = 140.000. */
       const [a] = await reports(sql, seed.projectId, [report("profit_vs_balance", { period: DEC })]);
-      expect(a.facts).toEqual({ netProfitFils: 11_200, balanceChangeFils: 6_000, openingBalanceFils: 140_000 });
+      expect(a.facts).toEqual({
+        netProfitFils: 11_200,
+        balanceChangeFils: 6_000,
+        openingBalanceFils: 140_000,
+      });
       expect(a.rows.map(r => [r.key, r.value.amount])).toEqual([
         ["receivables", -6_000],
         ["owner_deposits", 800],
       ]);
       const partsSum = a.rows.reduce((s, r) => s + r.value.amount, 0);
-      expect(partsSum).toBe(a.facts.balanceChangeFils! - (a.facts.netProfitFils as number));
+      expect(partsSum).toBe((a.facts.balanceChangeFils as number) - (a.facts.netProfitFils as number));
       expect(a.period).toEqual(DEC);
     });
   });
@@ -250,7 +268,7 @@ describe("أ3 — تقارير المال والحالة", () => {
       expect(a.facts).toEqual({ netProfitFils: 0, balanceChangeFils: 40_000, openingBalanceFils: 50_000 });
       expect(a.rows.map(r => [r.key, r.value.amount])).toEqual([["opening_balance", 40_000]]);
       const partsSum = a.rows.reduce((s, r) => s + r.value.amount, 0);
-      expect(partsSum).toBe(a.facts.balanceChangeFils! - (a.facts.netProfitFils as number));
+      expect(partsSum).toBe((a.facts.balanceChangeFils as number) - (a.facts.netProfitFils as number));
     });
   });
 
@@ -302,7 +320,9 @@ describe("أ3 — تقارير المال والحالة", () => {
       const [one] = await reports(sql, negative.projectId, [report("negative_balance_moves")]);
       expect(one.facts).toEqual({ movesCount: 1 });
       expect(amount(one)).toBe(1);
-      expect(one.rows.map(r => [r.key, r.on, r.value.amount])).toEqual([[negative.expenseId, ASK_TODAY, 500]]);
+      expect(one.rows.map(r => [r.key, r.on, r.value.amount])).toEqual([
+        [negative.expenseId, ASK_TODAY, 500],
+      ]);
     });
   });
 

@@ -16,6 +16,7 @@ import type {
   AskFilter,
   AskMeasureRequest,
   AskPeriod,
+  AskRow,
   AskValue,
 } from "../../../../../../src/domain/ask/index.js";
 import { periodRangeOf, type PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
@@ -174,14 +175,17 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
     if (compareRange !== null) {
       const previous = applyPersonFilter(measureOutcome(measure, call, compareRange, filter), filter).amount;
       const previousAmount = previous === null ? null : average ? divFils(previous, elapsedDays) : previous;
-      compare = {
-        period: { kind: "range", from: compareRange.from, to: compareRange.to },
-        value: previousAmount === null ? null : { unit: outcome.unit, amount: previousAmount },
-        changeCenti:
-          previousAmount === null || previousAmount <= 0 || outcome.amount === null
-            ? null
-            : percentCentiOf(outcome.amount - previous, previous),
-      };
+      /* رقم المقارنة مجهول: لا مقارنة (لا صفر). */
+      if (previousAmount !== null) {
+        compare = {
+          period: { kind: "range", from: compareRange.from, to: compareRange.to },
+          value: { unit: outcome.unit, amount: previousAmount },
+          changeCenti:
+            previousAmount <= 0 || outcome.amount === null
+              ? null
+              : percentCentiOf(outcome.amount - previousAmount, previousAmount),
+        };
+      }
     }
   }
 

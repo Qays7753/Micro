@@ -121,8 +121,9 @@ function positionMeasure(measure: AskMeasure, call: AskCall, filter: AskFilter):
         .filter(l => l.direction === "by_me" && l.outstandingFils > 0)
         .map(l => lineUnit(call, l));
       /* الدفعات المقدمة دين على مشروع بلا شخص — سطر وحده مفتاحه prepayments. */
-      if (filter.personName === undefined && f.payablesPrepayments.fils > 0) {
-        units.push(unit({ fils: f.payablesPrepayments.fils, lineId: "prepayments" }));
+      const prepaymentsFils = f.payablesPrepayments.fils ?? 0;
+      if (filter.personName === undefined && prepaymentsFils > 0) {
+        units.push(unit({ fils: prepaymentsFils, lineId: "prepayments" }));
       }
       return out(units);
     }

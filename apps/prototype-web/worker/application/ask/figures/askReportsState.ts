@@ -151,21 +151,19 @@ export const largePurchases: ReportFn = input => {
     facts: { materialsFils, equipmentFils, netSalesFils: measureOf(input, "net_sales", range) },
     value: materialsFils + equipmentFils,
     itemsCount: units.length,
-    rows: sorted
-      .slice(0, 5)
-      .flatMap(u =>
-        u.operationId === null
-          ? []
-          : [
-              {
-                key: u.operationId,
-                label: u.title,
-                value: { unit: "fils" as const, amount: u.fils },
-                on: u.on,
-                open: { kind: "operation" as const, id: u.operationId },
-              },
-            ],
-      ),
+    rows: sorted.slice(0, 5).flatMap(u =>
+      u.operationId === null
+        ? []
+        : [
+            {
+              key: u.operationId,
+              label: u.title,
+              value: { unit: "fils" as const, amount: u.fils },
+              on: u.on,
+              open: { kind: "operation" as const, id: u.operationId },
+            },
+          ],
+    ),
     rowsTotal: units.length,
     period: input.echo ?? echoOf(range),
   });
@@ -199,9 +197,9 @@ export const breakEven: ReportFn = input => {
   let uncostedOrders = 0;
   let unpricedOrders = 0;
   let firstDeliveredOn: string | null = null;
-  for (const sale of call.d.s.sales) {
-    if (sale.cancelled_on !== null || sale.delivered_on === null) continue;
-    if (firstDeliveredOn === null || sale.delivered_on < firstDeliveredOn) firstDeliveredOn = sale.delivered_on;
+  for (const row of call.figuresFor(null).salesList) {
+    if (row.status === "cancelled" || row.deliveredOn === null) continue;
+    if (firstDeliveredOn === null || row.deliveredOn < firstDeliveredOn) firstDeliveredOn = row.deliveredOn;
   }
   for (const row of call.figuresFor(window).salesList) {
     if (row.status === "cancelled" || row.deliveredOn === null || row.deliveredOn < window.from) continue;

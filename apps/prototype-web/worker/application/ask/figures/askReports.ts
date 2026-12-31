@@ -65,8 +65,9 @@ import {
 
 interface ReportSpec {
   fn: ReportFn;
-  /** يقرأ فترة (والافتراضي الشهر الحالي) أو لا فترة له (وضع اليوم). */
-  period: "month" | "twelve_months" | "none";
+  /** الفترة الافتراضية للتقرير: الشهر الحالي، اليوم، آخر 12 شهراً، أو لا
+   * فترة له (وضع اليوم). */
+  period: "month" | "day" | "twelve_months" | "none";
 }
 
 const REPORTS: Record<AskReportName, ReportSpec> = {
@@ -79,7 +80,7 @@ const REPORTS: Record<AskReportName, ReportSpec> = {
   large_purchases: { fn: largePurchases, period: "month" },
   break_even: { fn: breakEven, period: "month" },
   ads_and_sales: { fn: adsAndSales, period: "month" },
-  day_agenda: { fn: dayAgenda, period: "month" },
+  day_agenda: { fn: dayAgenda, period: "day" },
   order_status: { fn: orderStatus, period: "none" },
   popular_low_profit: { fn: popularLowProfit, period: "month" },
   unsold_products: { fn: unsoldProducts, period: "none" },
@@ -120,16 +121,23 @@ export function answerReport(call: AskCall, index: number, request: AskReportReq
   const params = validateParams(request.params, index);
   const given = askRangeOf(request.period, call.today, index);
   const hasPeriod = spec.period !== "none";
+  const day = { kind: "range" as const, from: call.today, to: call.today };
   const defaultRange =
     spec.period === "twelve_months"
       ? lastTwelveMonths(call)
       : spec.period === "month"
         ? monthRangeOf(call)
-        : null;
+        : spec.period === "day"
+          ? day
+          : null;
   const range = hasPeriod ? (given ?? defaultRange) : given;
   let echo: AskPeriod | null = askPeriodEcho(request.period);
   if (echo === null && range !== null) {
-    echo = { kind: spec.period === "month" ? "month" : "range", from: range.from, to: range.to };
+    echo = {
+      kind: spec.period === "month" ? "month" : spec.period === "day" ? "day" : "range",
+      from: range.from,
+      to: range.to,
+    };
   }
   const gaps = commonGaps(call, hasPeriod ? range : null, hasPeriod && range !== null);
   /* الفترة كلها قبل أول يوم مسجَّل: لا بيانات فيها — لا أصفاراً. */

@@ -12,7 +12,7 @@ import { planReconcile } from "../../../../src/domain/manage/operations/reconcil
 import { startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, resultOf, runPlan, scopedClient } from "./manage.v2.helpers.ts";
 import { answerAskRequests } from "../application/ask/figures/askFigures.js";
-import { beginAskSeed, deliverAskSale } from "./ask.figures.seedContext.ts";
+import { beginAskSeed, deliverAskSale, type AskApplied } from "./ask.figures.seedContext.ts";
 import { ASK_TODAY, seedAskProject, type AskSeed } from "./ask.figures.seed.js";
 
 let worker: WorkerInstance;
@@ -52,8 +52,10 @@ async function reports(
 const amount = (a: AskFigureAnswer) => (a.value === null ? null : a.value.amount);
 const rowsOf = (a: AskFigureAnswer) => a.rows.map(r => [r.key, r.value.amount]);
 /** تطبيق مخطط بالطريقة نفسها في البذر. */
-const appliedOf = (sql: postgres.Sql) => async <T>(make: () => T): Promise<T> =>
-  resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
+const appliedOf =
+  (sql: postgres.Sql) =>
+  async (make: () => unknown): Promise<AskApplied> =>
+    resultOf(await runPlan(sql, () => make() as never), "applied");
 
 let seed: AskSeed;
 /** مشروع رصيده 5.000 ثم مصروف 500 نقداً: شهر خاسر وغير متعثر. */
@@ -226,7 +228,7 @@ describe("أ3 — تقارير الأشخاص والصورة الكاملة", ()
         ["products_without_cost", 1],
       ]);
       const order = [...ASK_REPORT_ROW_KEYS.priorities];
-      const ranks = a.rows.map(r => order.indexOf(r.key));
+      const ranks = a.rows.map(r => (order as readonly string[]).indexOf(r.key));
       expect(ranks.every(i => i >= 0)).toBe(true);
       expect([...ranks].sort((x, y) => x - y)).toEqual(ranks);
       expect(a.period).toBeNull();

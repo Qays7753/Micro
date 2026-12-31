@@ -90,8 +90,8 @@ async function seedProject(
   /* أول يوم في المشروع 1/10/2026: قبل أول نافذة سابقة في الاختبار (31/10)
    * فلا تكون المقارنة فارغة («مشروع بدأ بعد أول الفترة الماضية»). */
   await setupProject(sql, { projectId, owner, today: "2026-10-01", boxes });
-  const applied = async (make: () => { write: never }) =>
-    resultOf(await runPlan(sql, make as never), "applied");
+  const applied = async (make: Parameters<typeof runPlan>[1]) =>
+    resultOf(await runPlan(sql, make), "applied");
   for (const sale of [...SALES, ...(extra.sales ?? [])]) {
     const created = await applied(() =>
       planSaleCreate({
@@ -374,7 +374,7 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
       ]);
       /* مصروف 10/12 وحده في 10–11/12. */
       const two = await readActivityLog(sql, projectId, TODAY, { from: "2026-12-10", to: "2026-12-11" });
-      expect(two.rows.map(row => row.kind)).toEqual(["OP-EXPENSE"]);
+      expect(two.rows.map(row => ("kind" in row ? row.kind : null))).toEqual(["OP-EXPENSE"]);
       /* تاريخان بلا ترتيب: السجل مغلق لا كامل. */
       const invalid = await readActivityLog(sql, projectId, TODAY, { from: "2026-12-31", to: "2026-12-01" });
       expect(invalid.rows).toEqual([]);

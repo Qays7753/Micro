@@ -15,11 +15,17 @@ import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setu
 /** «اليوم» في اختبارات الأرقام (عمّان). */
 export const ASK_TODAY = "2027-01-15";
 
+/** نتيجة العملية المخزَّنة كما يحتاجها البذر: معرّفها وبياناتها الخاصة. */
+export interface AskApplied {
+  operationId: string;
+  data?: Record<string, unknown>;
+}
+
 export interface AskSeedContext {
   projectId: string;
   owner: string;
-  /** تطبيق مخطط والتحقق أنه طُبِّق (ونوع النتيجة كما يطلبها الاستدعاء). */
-  applied: <T>(make: () => T) => Promise<T>;
+  /** تطبيق مخطط والتحقق أنه طُبِّق. */
+  applied: (make: () => unknown) => Promise<AskApplied>;
   rid: () => string;
   ctx: { projectId: string; createdByAccountId: string };
   /** معرّفات المنتجات الثلاثة (UUID عشوائية لكل بذر — المعرّف فريد عالمياً). */
@@ -46,8 +52,8 @@ export async function beginAskSeed(
   /* وقت إنشاء المشروع ثابت (لا مخطط له: تحديث عمود) حتى تكون «مطابقة
    * مستحقة» (7 أيام منذ الإنشاء) محسوباً لا تابعاً لساعة الجهاز. */
   await sql`UPDATE project SET created_at = ${`${startOn} 06:00:00+00`} WHERE id = ${projectId}`;
-  const applied = async <T>(make: () => T): Promise<T> =>
-    resultOf(await runPlan(sql, () => make() as never), "applied") as unknown as T;
+  const applied = async (make: () => unknown): Promise<AskApplied> =>
+    resultOf(await runPlan(sql, () => make() as never), "applied");
   const rid = () => crypto.randomUUID();
   const ctx = { projectId, createdByAccountId: owner };
   const P = { chocolate: crypto.randomUUID(), vanilla: crypto.randomUUID(), nocost: crypto.randomUUID() };
@@ -107,7 +113,7 @@ export async function deliverAskSale(
       customerName: input.customer,
     }),
   );
-  const saleId = String((created.data as { saleId: string }).saleId);
+  const saleId = String((created.data as { saleId: string } | undefined)?.saleId);
   await c.applied(() =>
     planDeliver({
       ...c.ctx,
@@ -156,7 +162,12 @@ export async function addAskPriorBalances(c: AskSeedContext, sql: postgres.Sql):
 }
 
 /** معرّف أول سطر دين من نوعه لطلب. */
-export async function lineOf(sql: postgres.Sql, projectId: string, saleId: string, kind: string): Promise<string> {
+export async function lineOf(
+  sql: postgres.Sql,
+  projectId: string,
+  saleId: string,
+  kind: string,
+): Promise<string> {
   const rows =
     (await sql`SELECT id FROM balance_line WHERE project_id = ${projectId} AND sale_id = ${saleId} AND kind = ${kind} LIMIT 1`) as Array<{
       id: string;
