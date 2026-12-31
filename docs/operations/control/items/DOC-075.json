@@ -137,7 +137,20 @@
     "scripts/generate-test-map.test.mjs",
     "docs/system/TRACKER.md",
     "docs/system/reports/admin-corrections.md",
-    "docs/operations/control/items/DOC-075.json"
+    "docs/operations/control/items/DOC-075.json",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/pages/manage/IncomePage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
+    "apps/prototype-web/worker/api/projectLifecycle.ts",
+    "docs/architecture/refactoring/generated/test-map.json",
+    "docs/manage-v2/TRACKER.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "scripts/application-door-surfaces-baseline.json"
   ],
   "contracts": [
     "docs/system/orders/admin-corrections-2026-12-31.md",
@@ -152,7 +165,10 @@
     "https://github.com/Qays7753/Micro/pull/502"
   ],
   "dependencies": [],
-  "related_items": ["DOC-072", "DOC-071"],
+  "related_items": [
+    "DOC-072",
+    "DOC-071"
+  ],
   "owner_decision": "قرار المالك 31/12/2026: كل نص يراه المستخدم بفصحى بسيطة بمستوى مهني؛ يلغي استثناء «لهجة الكلام» لرسائل واتساب ونص المشاركة ونصيحة الأمان.",
   "merge_sha": "",
   "verified_on_main_sha": "",
@@ -182,7 +198,12 @@
     "اختبارات البند فقط محلياً — الفيصل CI على آخر commit",
     "إ8: سكربت فحص مؤقت خارج المستودع + اختبارات الواتساب بالنص الكامل"
   ],
-  "layers": ["worker", "client", "documentation", "operations-control"],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
   "migration_baseline": false,
   "next_action": "مراجعة الـPR #502 ودمجه — لا دمج من الوكيل."
 }

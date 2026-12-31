@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI (sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/saved-components-2026-12-31.md بالترتيب م1←م2←م3←م4 ومعها قسم النقل والحذف: ترحيل محض 0059 (جدول saved_component بمعرّف العميل وتطبيع الاسم الفريد بين الفعّالة، وثلاثة أعمدة اختيارية في product_component إما كلها أو لا شيء بقيد في القاعدة، وcost_minor يبقى تكلفة الصف كاملة) ومسارات الخادم (قائمة مع عدد المنتجات المستعملة، وحفظ idempotent، وأرشفة وإلغاؤها، واختيار المكوّن داخل المنتج بخادم يقرأ التكلفة بنفسه، وتغيّر السعر بخيارَي «عدّل المكوّن وحده» و«عدّله وحدّث المنتجات» في معاملة واحدة مع التعارض بين الأجهزة) وشاشة «مكوناتي» من «منتجاتي» بالحالات الأربع، والتصدير والاستيراد يشملان الجدول والأعمدة الجديدة مع قبول الملف القديم كما هو، والمسح وحذف الحساب يحذفان المكونات المحفوظة. الطلبات القديمة لا تتغير أبداً (INV-7).",
   "root_cause": "صاحب المشروع يكتب المكوّن نفسه في كل منتج من جديد (الاسم والتكلفة)، وحين يتغير سعره يفتش عنه في كل منتج يدوياً — لا مصدر واحد للمكوّن ولا قرار محدد لتحديث المنتجات.",
   "source": {
@@ -64,7 +64,6 @@
     "docs/system/TRACKER.md",
     "docs/system/reports/saved-components.md",
     "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md",
     "docs/operations/control/workstreams/WS-271.json"
   ],
   "contracts": [
@@ -74,15 +73,16 @@
   "evidence": [
     "docs/system/orders/saved-components-2026-12-31.md",
     "docs/system/reports/saved-components.md",
-    "https://github.com/Qays7753/Micro/pull/501"
+    "https://github.com/Qays7753/Micro/pull/501",
+    "https://github.com/Qays7753/Micro/commit/913dfa009918385357f120c8ea7bd8a9905906b3"
   ],
   "dependencies": [],
   "related_items": [
     "DOC-069"
   ],
   "owner_decision": "",
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "913dfa009918385357f120c8ea7bd8a9905906b3",
+  "verified_on_main_sha": "913dfa009918385357f120c8ea7bd8a9905906b3",
   "updated_at": "2026-12-31",
   "status_history": [
     {
@@ -102,6 +102,18 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "البنود م1–م4 مع النقل والحذف منفّذة والإغلاق كامل والفحوص خضراء — PR #501 إلى main مفتوح بلا دمج ولا ترحيل على الإنتاج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #501 دُمج في main عند 913dfa00 (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر الجمع على fix/admin-corrections عند دمج origin/main — نص أمر المالك 31/12/2026)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 913dfa00 (checks success: static وapp-tests-1/2/3 وCloudflare Pages) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط 200842fb (نص أمر المالك 31/12/2026)."
     }
   ],
   "tests_required": [
@@ -118,5 +130,5 @@
     "domain"
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ م1 إلى م4 بالترتيب مع النقل والحذف على الفرع ثم PR واحد إلى main بلا دمج وبلا ترحيل على الإنتاج — لا يُدمج قبل تطبيق 0059 على الإنتاج."
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #501)."
 }

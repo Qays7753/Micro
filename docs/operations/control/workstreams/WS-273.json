@@ -2,7 +2,9 @@
   "id": "WS-273",
   "title": "أمر المالك 31/12/2026 — «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» (إ1 إلى إ8) على fix/admin-corrections",
   "status": "IN_REVIEW",
-  "items": ["DOC-075"],
+  "items": [
+    "DOC-075"
+  ],
   "branch": "fix/admin-corrections",
   "base_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
   "areas": [
@@ -114,7 +116,20 @@
     "docs/system/TRACKER.md",
     "docs/system/reports/admin-corrections.md",
     "docs/operations/control/items/DOC-075.json",
-    "docs/operations/control/workstreams/WS-273.json"
+    "docs/operations/control/workstreams/WS-273.json",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/pages/manage/IncomePage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
+    "apps/prototype-web/worker/api/projectLifecycle.ts",
+    "docs/architecture/refactoring/generated/test-map.json",
+    "docs/manage-v2/TRACKER.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "scripts/application-door-surfaces-baseline.json"
   ],
   "contracts": [
     "docs/system/orders/admin-corrections-2026-12-31.md",
@@ -131,7 +146,8 @@
     "الفرع fix/admin-corrections موجود وفيه الأمر، مبني على main عند d699b5a1 (رأسه e99d16ab).",
     "الأرقام DOC-073/074 وWS-271/272 محجوزة لفروع أخرى (نص الأمر).",
     "نصوص المالية والخصوصية والحساب والإعدادات والأدوات ورسائل النظام عند وكيل آخر — لا تُمسّ.",
-    "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا لمس فرع آخر."
+    "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا لمس فرع آخر.",
+    "أمر الجمع 31/12/2026: دُمج origin/main (913dfa00 — PR #501) ثم origin/feat/number-explanations (f1177072 — PR #503) في الفرع بmerge، واسْتُوفي تصحيحان باختبار يفشل قبله وينجح بعده لكل منهما (px.days_2 وبطاقة existingChoice) — فيضم PR #502 أمر #503 ويُغلق #503 تلقائياً عند دمجه."
   ],
   "status_history": [
     {
