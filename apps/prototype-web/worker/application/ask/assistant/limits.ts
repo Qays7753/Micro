@@ -18,6 +18,7 @@
  * الحجز يُمرَّر لكل مهمة. وعند 80% تنبيه واحد في اليوم للمدير بمركز
  * الإشعارات الموجود (`network_notification` بمفتاح يومي فريد).
  */
+import { randomUUID } from "node:crypto";
 import { withDbTransaction, type Db } from "../../../db/db.ts";
 import { utcDayStartMs } from "./clock.ts";
 
@@ -140,6 +141,43 @@ export async function startAskCallLog(
     )
     .bind(entry.id, entry.now, entry.task, entry.model, entry.promptVersion, entry.reserved)
     .run();
+}
+
+/**
+ * وسم رفض الفحص في سجل الطلبات (ذ8): النداء نجح عند المزوّد (وله سطره
+ * واستهلاكه)، والجواب رُفض قبل العرض — فسطر مستقل بنتيجة `rejected:<code>`
+ * من مجموعة مغلقة، بلا نص الجواب وبلا استهلاك إضافي. السجل أفضل جهد.
+ */
+export async function recordAskRejection(
+  db: Db,
+  entry: {
+    now: number;
+    task: AskTask;
+    model: string;
+    promptVersion: string;
+    code: string;
+    durationMs: number;
+  },
+): Promise<void> {
+  try {
+    await db
+      .prepare(
+        "INSERT INTO ask_call_log (id, called_at, task, model, prompt_version, outcome, duration_ms, neurons) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+      )
+      .bind(
+        randomUUID(),
+        entry.now,
+        entry.task,
+        entry.model,
+        entry.promptVersion,
+        `rejected:${entry.code}`,
+        Math.max(0, Math.trunc(entry.durationMs)),
+      )
+      .run();
+  } catch {
+    /* السجل أفضل جهد: نتيجة الفحص تُرجع كما هي */
+  }
 }
 
 /** ختم الطلب في السجل بالنتيجة والزمن والاستهلاك. */

@@ -55,8 +55,16 @@ async function apply0060Again(db: Awaited<ReturnType<typeof rawDb>>): Promise<vo
 
 /** حذف كل ما أضافه 0060: الحالة قبل الترحيل على الإنتاج. */
 async function remove0060(db: Awaited<ReturnType<typeof rawDb>>): Promise<void> {
-  await db.prepare("DROP TABLE IF EXISTS ask_settings, ask_call_log, ask_usage_total, ask_improvement_question, ask_memory").run();
-  await db.prepare("ALTER TABLE ask_daily_usage DROP COLUMN IF EXISTS understand_count, DROP COLUMN IF EXISTS voice_count").run();
+  await db
+    .prepare(
+      "DROP TABLE IF EXISTS ask_settings, ask_call_log, ask_usage_total, ask_improvement_question, ask_memory",
+    )
+    .run();
+  await db
+    .prepare(
+      "ALTER TABLE ask_daily_usage DROP COLUMN IF EXISTS understand_count, DROP COLUMN IF EXISTS voice_count",
+    )
+    .run();
   await db.prepare("ALTER TABLE ask_consent DROP COLUMN IF EXISTS consent_version").run();
 }
 
@@ -67,7 +75,9 @@ describe("ذ1: الترحيل 0060 والإعدادات", () => {
     const owner = await signInAs(worker, { sub: "ask-m-old", email: "ask-m-old@example.test" });
     await grantAskConsent(worker, owner.cookieHeader);
     const before = await db
-      .prepare("SELECT consent_version, revoked_at FROM ask_consent WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)")
+      .prepare(
+        "SELECT consent_version, revoked_at FROM ask_consent WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)",
+      )
       .bind("ask-m-old@example.test")
       .first<{ consent_version: number; revoked_at: number | null }>();
     expect(before?.consent_version).toBe(0);
@@ -75,7 +85,9 @@ describe("ذ1: الترحيل 0060 والإعدادات", () => {
     await apply0060Again(db);
     await apply0060Again(db);
     const consent = await db
-      .prepare("SELECT consent_version FROM ask_consent WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)")
+      .prepare(
+        "SELECT consent_version FROM ask_consent WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)",
+      )
       .bind("ask-m-old@example.test")
       .first<{ consent_version: number }>();
     expect(consent?.consent_version).toBe(0);
@@ -89,7 +101,14 @@ describe("ذ1: الترحيل 0060 والإعدادات", () => {
       .prepare("SELECT column_name FROM information_schema.columns WHERE table_name = 'ask_daily_usage'")
       .all<{ column_name: string }>();
     expect(columns.results.map(row => row.column_name).sort()).toEqual(
-      ["identity_id", "neurons_used", "question_count", "understand_count", "voice_count", "window_start"].sort(),
+      [
+        "identity_id",
+        "neurons_used",
+        "question_count",
+        "understand_count",
+        "voice_count",
+        "window_start",
+      ].sort(),
     );
   });
 

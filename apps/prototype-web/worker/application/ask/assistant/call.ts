@@ -49,6 +49,10 @@ export interface AskCallOutput<T> {
 
 export type AskCallResult<T> = { ok: true; value: T; neurons: number } | { ok: false; reason: "capacity" };
 
+/** نتيجة نداء النموذج: النجاح يعرف النموذج الذي أجاب (الأساسي أو الاحتياطي). */
+export type AskModelCallResult<T> =
+  { ok: true; value: T; neurons: number; model: string } | { ok: false; reason: "capacity" };
+
 /**
  * حجز على حساب كله ← وسم في السجل ← النداء ← تصحيح. النداء الذي يرمي
  * يصحَّق حجزه أيضاً (يُحسب التقدير، لأن المستهلَك الفعلي مجهول) ثم يُرمى
@@ -83,7 +87,8 @@ export async function runAskCall<T>(
   } catch (error) {
     await settleAskNeurons(db, windowStart, input.estimatedNeurons, input.estimatedNeurons);
     await finishAskCallLog(db, id, {
-      outcome: "failed",
+      /* سبب معروف من المزوّد (مهلة/حصة/رد فارغ/مقطوع/ليس JSON/وضع JSON)، وإلا failed. */
+      outcome: error instanceof AskProviderError ? error.kind : "failed",
       durationMs: Date.now() - input.now,
       tokensIn: null,
       tokensOut: null,
@@ -132,10 +137,10 @@ export async function runAskModelWithFallback(
     dailyNeuronsCap: number;
     now: number;
   },
-): Promise<AskCallResult<AskProviderOutcome>> {
+): Promise<AskModelCallResult<AskProviderOutcome>> {
   const inputChars = input.messages.reduce((sum, message) => sum + message.content.length, 0);
-  const one = (model: string) =>
-    runAskCall(
+  const one = async (model: string): Promise<AskModelCallResult<AskProviderOutcome>> => {
+    const result = await runAskCall(
       db,
       {
         task: input.task,
@@ -162,6 +167,8 @@ export async function runAskModelWithFallback(
         };
       },
     );
+    return result.ok ? { ...result, model } : result;
+  };
   try {
     return await one(input.primaryModel);
   } catch (error) {

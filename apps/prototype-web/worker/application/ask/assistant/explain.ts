@@ -32,7 +32,7 @@ import { explainMessages } from "./messages.ts";
 import { EXPLAIN_SCHEMA } from "./schemas.ts";
 import { EXPLAIN_PROMPT_VERSION } from "./prompts/explain.ts";
 import { runAskModelWithFallback } from "./call.ts";
-import { askUserCounterOf, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
+import { askUserCounterOf, recordAskRejection, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
 import { ammanDayStartMs } from "./clock.ts";
 import { checkExplainAnswer, type ExplainCheckResult } from "./explainCheck.ts";
 import { registeredNames, unavailableReasonOf } from "./understand.ts";
@@ -137,6 +137,8 @@ export async function explainAsk(
     return { status: "unavailable", reason: "daily_limit" };
   }
   const release = async (): Promise<void> => releaseAskUserCount(db, identityId, windowStart, counter);
+  /** النموذج الذي أجاب آخر نداء (الأساسي أو الاحتياطي) — لسجل الرفض. */
+  let answeredBy = gate.settings.modelExplain;
   const call = async (rejectionReason: string | null): Promise<unknown> => {
     const messages = explainMessages(JSON.stringify(EXPLAIN_SCHEMA), {
       today,
@@ -160,8 +162,19 @@ export async function explainAsk(
       now,
     });
     if (!result.ok) throw new CapacityError();
+    answeredBy = result.model;
     return result.value.json;
   };
+  /* كل جواب يرفضه الفحص يُوسَم في السجل برمز الرفض (بلا نص الجواب). */
+  const logRejection = (rejected: Extract<ExplainCheckResult, { ok: false }>): Promise<void> =>
+    recordAskRejection(db, {
+      now,
+      task: body.mode,
+      model: answeredBy,
+      promptVersion: EXPLAIN_PROMPT_VERSION,
+      code: rejected.code,
+      durationMs: 0,
+    });
 
   try {
     let json = await call(null);
@@ -184,6 +197,7 @@ export async function explainAsk(
       maxSentences: body.mode === "explain" ? 4 : 6,
     });
     if (!checked.ok) {
+      await logRejection(checked);
       json = await call(checked.reason);
       checked = checkExplainAnswer(json, pack, {
         mode: body.mode,
@@ -192,6 +206,7 @@ export async function explainAsk(
       });
     }
     if (!checked.ok) {
+      await logRejection(checked);
       await release();
       return { status: "unavailable", reason: "failed" };
     }

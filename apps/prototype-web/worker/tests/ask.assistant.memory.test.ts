@@ -158,8 +158,6 @@ describe("ذ7: الذاكرة", () => {
       id: "not-a-uuid",
       text: "نص صالح هنا",
     });
-    const { writeFileSync } = await import("node:fs");
-    writeFileSync("/tmp/dbg11.json", `${badId.status} ${await badId.clone().text()}`);
     expect(badId.status).toBe(400);
     expect((await apiPost(worker, owner.cookie, "/api/ask/memory", { id: LINE_ID, text: "لا" })).status).toBe(
       400,
