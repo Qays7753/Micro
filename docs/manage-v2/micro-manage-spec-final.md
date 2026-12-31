@@ -1213,7 +1213,7 @@ The previous period is the same number of days ending right before f (`previousC
 | px.despite_expenses_up          | في المقابل، ارتفعت المصاريف {amount} |
 | px.despite_expenses_down        | في المقابل، انخفضت المصاريف {amount} |
 | px.days_1                       | المقارنة بأول يوم من الفترة السابقة |
-| px.days_2                       | المقارنة بأول يومان من الفترة السابقة |
+| px.days_2                       | المقارنة بأول يومين من الفترة السابقة |
 | px.days_few                     | المقارنة بأول {n} أيام من الفترة السابقة |
 | px.days_many                    | المقارنة بأول {n} يوماً من الفترة السابقة |
 
