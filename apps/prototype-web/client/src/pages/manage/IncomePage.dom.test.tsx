@@ -206,9 +206,14 @@ describe("ش2 — قسم «سبب تغيّر الربح» بعد سطر صافي
       cleanup();
       const sentences: Sentence[] =
         key.startsWith("px.cause") || key.startsWith("px.despite")
-          ? [{ key: rows[0]![0], params: rows[0]![1] }, { key, params }]
+          ? [
+              { key: rows[0]![0], params: rows[0]![1] },
+              { key, params },
+            ]
           : [{ key, params }];
-      figuresApi.mockResolvedValue(oldFigures({ profitExplanation: sentences, profitExplanationDays: 27 }) as never);
+      figuresApi.mockResolvedValue(
+        oldFigures({ profitExplanation: sentences, profitExplanationDays: 27 }) as never,
+      );
       const view = render(<IncomePage />);
       await waitFor(() => expect(sectionTitle()).toBeTruthy());
       const expected = MANAGE_STRINGS_AR[key as ManageStringKey]
@@ -220,7 +225,10 @@ describe("ش2 — قسم «سبب تغيّر الربح» بعد سطر صافي
     }
     /* البلا تغيّر: الجملة الأولى وحدها. */
     figuresApi.mockResolvedValue(
-      oldFigures({ profitExplanation: [{ key: "px.unchanged", params: {} }], profitExplanationDays: 27 }) as never,
+      oldFigures({
+        profitExplanation: [{ key: "px.unchanged", params: {} }],
+        profitExplanationDays: 27,
+      }) as never,
     );
     render(<IncomePage />);
     await waitFor(() => expect(sectionTitle()).toBeTruthy());
@@ -239,7 +247,10 @@ describe("ش2 — قسم «سبب تغيّر الربح» بعد سطر صافي
     for (const [days, expected] of cases) {
       cleanup();
       figuresApi.mockResolvedValue(
-        oldFigures({ profitExplanation: [{ key: "px.unchanged", params: {} }], profitExplanationDays: days }) as never,
+        oldFigures({
+          profitExplanation: [{ key: "px.unchanged", params: {} }],
+          profitExplanationDays: days,
+        }) as never,
       );
       render(<IncomePage />);
       await waitFor(() => expect(screen.queryByText(expected)).toBeTruthy());
@@ -251,7 +262,9 @@ describe("ش2 — قسم «سبب تغيّر الربح» بعد سطر صافي
 
 describe("ش2 — null: لا قسم ولا عنوان ولا مكان فارغ", () => {
   it("null من الخادم (استجابة بلا شرح): بلا قسم", async () => {
-    figuresApi.mockResolvedValue(oldFigures({ profitExplanation: null, profitExplanationDays: null }) as never);
+    figuresApi.mockResolvedValue(
+      oldFigures({ profitExplanation: null, profitExplanationDays: null }) as never,
+    );
     const { container } = render(<IncomePage />);
     await waitFor(() => expect(screen.getByText("صافي الربح: 38.000 د")).toBeTruthy());
     expect(sectionTitle()).toBeNull();
@@ -274,7 +287,13 @@ describe("ش2 — null: لا قسم ولا عنوان ولا مكان فارغ",
     currentSearch = "?period=since_start";
     figuresApi.mockResolvedValue(
       oldFigures({
-        period: { kind: "since_start", from: "0001-01-01", to: "2026-12-27", label: "27/12/2026", labelText: "27/12/2026" },
+        period: {
+          kind: "since_start",
+          from: "0001-01-01",
+          to: "2026-12-27",
+          label: "27/12/2026",
+          labelText: "27/12/2026",
+        },
         profitExplanation: null,
         profitExplanationDays: null,
       }) as never,
@@ -301,8 +320,14 @@ describe("ش2 — المبالغ المخفية وعناوين القارئ ال
     render(<IncomePage />);
     await waitFor(() => expect(sectionTitle()).toBeTruthy());
     expect(screen.getByText(`انخفض صافي الربح ${HIDDEN_AMOUNT_DISPLAY} عن الفترة السابقة`)).toBeTruthy();
-    expect(screen.getByText(`السبب الأكبر: ارتفاع المصاريف ${HIDDEN_AMOUNT_DISPLAY}، وأبرزها: مواد وتغليف`)).toBeTruthy();
-    expect(screen.getByText(`صافي الربح ${HIDDEN_AMOUNT_DISPLAY}، مقابل خسارة ${HIDDEN_AMOUNT_DISPLAY} في الفترة السابقة`)).toBeTruthy();
+    expect(
+      screen.getByText(`السبب الأكبر: ارتفاع المصاريف ${HIDDEN_AMOUNT_DISPLAY}، وأبرزها: مواد وتغليف`),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        `صافي الربح ${HIDDEN_AMOUNT_DISPLAY}، مقابل خسارة ${HIDDEN_AMOUNT_DISPLAY} في الفترة السابقة`,
+      ),
+    ).toBeTruthy();
     /* اسم التصنيف ليس مبلغًا فيبقى، وعدد الأيام ليس مبلغًا فيبقى. */
     expect(screen.getByText("المقارنة بأول 27 يوماً من الفترة السابقة")).toBeTruthy();
     expect(screen.queryByText(/12\.000 د|17\.000 د|5\.000 د|20\.000 د/)).toBeNull();
@@ -328,7 +353,7 @@ describe("ش2 — تبديل الفترة لا يُبقي شرح الفترة ا
     let resolveMonth!: (value: ManageFiguresResponse) => void;
     let resolveWeek!: (value: ManageFiguresResponse) => void;
     let resolveYear!: (value: ManageFiguresResponse) => void;
-    figuresApi.mockImplementation((period) => {
+    figuresApi.mockImplementation(period => {
       if ((period ?? "month") === "month") {
         return new Promise(resolve => {
           resolveMonth = resolve;
@@ -366,7 +391,13 @@ describe("ش2 — تبديل الفترة لا يُبقي شرح الفترة ا
     await waitFor(() => expect(figuresApi).toHaveBeenCalledWith("year"));
     resolveWeek(
       oldFigures({
-        period: { kind: "week", from: "2026-12-27", to: "2027-01-02", label: "27/12/2026 – 02/01/2027", labelText: "27/12/2026 – 02/01/2027" },
+        period: {
+          kind: "week",
+          from: "2026-12-27",
+          to: "2027-01-02",
+          label: "27/12/2026 – 02/01/2027",
+          labelText: "27/12/2026 – 02/01/2027",
+        },
         profitExplanation: [{ key: "px.unchanged", params: {} }],
         profitExplanationDays: 7,
       }) as never,
@@ -383,7 +414,9 @@ describe("ش2 — تبديل الفترة لا يُبقي شرح الفترة ا
         profitExplanationDays: 300,
       }) as never,
     );
-    await waitFor(() => expect(screen.getByText("ارتفع صافي الخسارة 15.000 د عن الفترة السابقة")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText("ارتفع صافي الخسارة 15.000 د عن الفترة السابقة")).toBeTruthy(),
+    );
     expect(screen.getByText("المقارنة بأول 300 يوماً من الفترة السابقة")).toBeTruthy();
     expect(screen.queryByText("لم يتغيّر صافي الربح عن الفترة السابقة")).toBeNull();
   });
