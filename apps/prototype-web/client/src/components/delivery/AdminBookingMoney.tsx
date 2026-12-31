@@ -17,7 +17,7 @@
  */
 import { t, tf } from "@/application/delivery/strings";
 import { formatLocalDateTime } from "@/presentation/formatters";
-import { deliveryMoneyText, type DeliveryMinorInput } from "@/components/delivery/Money";
+import { adminDeliveryMoneyText, type DeliveryMinorInput } from "@/components/delivery/Money";
 
 /** حقول مال الحجز كما تصل المدير من الخادم — الأسماء نفسها في الاستجابتين. */
 export interface AdminBookingMoneyInput {
@@ -44,7 +44,7 @@ function timeText(epochMs: number | null): string | null {
 
 /** أسطر مال الحجز بأسمائها — السطر بلا قيمة يُحذف؛ بلا أي مبلغ تُحذف الكتلة. */
 export function adminBookingMoneyLines(input: AdminBookingMoneyInput): AdminBookingMoneyLine[] {
-  const money = (minor: DeliveryMinorInput): string => deliveryMoneyText(minor, "detailed");
+  const money = (minor: DeliveryMinorInput): string => adminDeliveryMoneyText(minor, "detailed");
   const lines: AdminBookingMoneyLine[] = [];
   if (input.codAmountMinor !== null) {
     lines.push({ key: "required", text: `${t("a09.money_required")}: ${money(input.codAmountMinor)}` });

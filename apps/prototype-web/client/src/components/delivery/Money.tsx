@@ -56,9 +56,19 @@ export function formatDeliveryMinor(minor: DeliveryMinorInput, mode: "detailed" 
  * وأسعار السوق بيت آخر لا يمرّ من هنا فلا تتأثر، ولا استعمال لها في
  * حقول إدخال (القيمة المدخلة نص المستخدم لا نص العرض). */
 export function deliveryMoneyText(minor: DeliveryMinorInput, mode: "detailed" | "compact"): string {
+  return visibleMoneyText(adminDeliveryMoneyText(minor, mode));
+}
+
+/** عرض مال التوصيل للمدير — التنسيق نفسه بلا إخفاء (أمر «تصحيحات لوحة
+ * الإدارة» 31/12/2026 (إ3): كل مبالغ التوصيل مكشوفة للمدير بقرار المالك،
+ * وكانت شاشات الإدارة تمرّ من deliveryMoneyText فتُظهر «•••»). تستعملها
+ * شاشات الإدارة وحدها (pages/admin/* وpages/delivery/Admin* ومكوّناتها) —
+ * حارس الاختبار AdminMoneyVisibility.dom.test.tsx يمنع شاشة إدارة من
+ * استيراد النسخة التي تخفي. لا قراءة للمسار هنا: الاختيار عند المستورد. */
+export function adminDeliveryMoneyText(minor: DeliveryMinorInput, mode: "detailed" | "compact"): string {
   const formatted = formatDeliveryMinor(minor, mode);
   if (formatted === null) return t("comp.money_empty");
-  return visibleMoneyText(`${formatted} ${t("comp.money_unit")}`);
+  return `${formatted} ${t("comp.money_unit")}`;
 }
 
 export interface MoneyProps {

@@ -23,7 +23,7 @@ import {
   type AdminDriverLogDto,
 } from "@/application/delivery";
 import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
-import { deliveryMoneyText } from "@/components/delivery/Money";
+import { adminDeliveryMoneyText } from "@/components/delivery/Money";
 import type { DeliveryStringKey } from "@/application/delivery/strings";
 
 /** 4أ — تسمية نوع الإشارة المسجل في A-06/A-11 (قيم النظام الصادقة). */
@@ -365,20 +365,20 @@ export function AdminDriverLogPage() {
                   {projectIsOwed ? (
                     <span className="micro-dl-body" data-testid="a06-money-project-owed">
                       {tf("a06.money_project_owed", {
-                        المبلغ: deliveryMoneyText(entry.projectIsOwedMinor, "compact") ?? "",
+                        المبلغ: adminDeliveryMoneyText(entry.projectIsOwedMinor, "compact") ?? "",
                       })}
                     </span>
                   ) : null}
                   {driverIsOwed ? (
                     <span className="micro-dl-body" data-testid="a06-money-driver-owed">
                       {tf("a06.money_driver_owed", {
-                        المبلغ: deliveryMoneyText(entry.driverIsOwedMinor, "compact") ?? "",
+                        المبلغ: adminDeliveryMoneyText(entry.driverIsOwedMinor, "compact") ?? "",
                       })}
                     </span>
                   ) : null}
                   {projectIsOwed && driverIsOwed ? (
                     <span className="micro-dl-body" data-testid="a06-money-net">
-                      {t("m15.net")}: {deliveryMoneyText(entry.netMinor, "compact") ?? ""}
+                      {t("m15.net")}: {adminDeliveryMoneyText(entry.netMinor, "compact") ?? ""}
                     </span>
                   ) : null}
                 </li>

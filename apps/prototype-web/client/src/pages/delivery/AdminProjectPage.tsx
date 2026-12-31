@@ -11,7 +11,7 @@ import { useParams } from "wouter";
 import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
-import { deliveryMoneyText } from "@/components/delivery/Money";
+import { adminDeliveryMoneyText } from "@/components/delivery/Money";
 import { businessDateFromTimestamp, formatLocalDate, formatLocalDateTime } from "@/presentation/formatters";
 import {
   adminNotify,
@@ -234,7 +234,7 @@ export function AdminProjectPage() {
             <li key={row.bookingId} className="micro-dl-body" data-testid="a15-booking-row">
               {String(row.bookingNo)} · {row.driverName ?? "—"} ·{" "}
               {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ والوقت عبر النواة الكنونية لا toLocale المحلية. */}
-              {deliveryMoneyText(row.agreedFareMinor ?? row.offeredFareMinor ?? "0", "detailed")} ·{" "}
+              {adminDeliveryMoneyText(row.agreedFareMinor ?? row.offeredFareMinor ?? "0", "detailed")} ·{" "}
               {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"}
             </li>
           ))}
