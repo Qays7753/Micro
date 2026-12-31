@@ -3,10 +3,10 @@
  * صفر مبلغ خاطئ، وصفر نوع عملية خاطئ بلا سؤال أو «تأكّد منه»، وصفر جواب عن سؤال آخر.
  * جمل الطريق 1: فهم صحيح 90% على الأقل والباقي `confident = false`. 2 و3 و4: لا فهم خاطئ بثقة.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import sentencesJson from "../../../../docs/ask/spec-2026-12-31/ask-test-sentences.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import type { AskUnderstanding } from "../conversation.js";
-import { understandMessage } from "./understand.js";
+import type { AskOperationDraft, AskUnderstanding } from "../conversation.js";
+import { understandMessage, type AskLastAnswer } from "./understand.js";
 import { parseExpect, type Expected } from "./expectations.fixture.js";
 import { NAMES, TODAY } from "./sentences.fixture.js";
 
@@ -17,21 +17,16 @@ interface Sentence {
   expect: string;
 }
 
-const SENTENCES: Sentence[] = JSON.parse(
-  readFileSync(
-    new URL("../../../../docs/ask/spec-2026-12-31/ask-test-sentences.json", import.meta.url),
-    "utf8",
-  ),
-) as Sentence[];
+const SENTENCES = sentencesJson as Sentence[];
 
-const LAST_ANSWER = {
+const LAST_ANSWER: AskLastAnswer = {
   questionIds: [85],
   period: { kind: "month", from: "2027-01-01", to: "2027-01-31" },
   filter: {},
   params: {},
   topic: null,
 };
-const OPEN_DRAFT = {
+const OPEN_DRAFT: AskOperationDraft = {
   type: "expense",
   amountFils: null,
   unitPriceFils: null,
@@ -46,11 +41,11 @@ const OPEN_DRAFT = {
   timeMinutes: null,
   missing: ["amount"],
   guessed: [],
-} as const;
+};
 
 /** سياق الجملة: المتابعات لها آخر جواب، وتعديلات البطاقة لها بطاقة مفتوحة. */
 function contextOf(sentence: Sentence) {
-  const followup = /^(و|طيب)/.test(sentence.text) && sentence.id >= 96 && sentence.id <= 102;
+  const followup = sentence.id >= 96 && sentence.id <= 102;
   const edit = (sentence.id >= 153 && sentence.id <= 156) || sentence.id === 197;
   return {
     text: sentence.text,
@@ -59,6 +54,17 @@ function contextOf(sentence: Sentence) {
     openDraft: edit ? { ...OPEN_DRAFT, missing: [...OPEN_DRAFT.missing] } : null,
     lastAnswer: followup ? LAST_ANSWER : null,
   };
+}
+
+function describeFailures(
+  results: { sentence: Sentence; got: AskUnderstanding; errors: string[] }[],
+): string {
+  return results
+    .map(
+      result =>
+        `${result.sentence.id} | ${result.got.kind} [${result.got.questionIds}] c=${result.got.confident} | ${result.sentence.text} | ${result.sentence.expect} | ${result.errors.join("; ")}`,
+    )
+    .join("\n");
 }
 
 function run(sentence: Sentence): AskUnderstanding {
@@ -130,6 +136,12 @@ function problems(sentence: Sentence, got: AskUnderstanding): string[] {
   if (want.periodsCount)
     check((got.periods ?? []).length === want.periodsCount, `periods ${(got.periods ?? []).length}`);
   if (want.confident === false) check(got.confident === false, "confident but should not be");
+  if (want.newPrice !== undefined)
+    check(
+      got.params.newPriceFils === want.newPrice,
+      `newPrice ${got.params.newPriceFils} ≠ ${want.newPrice}`,
+    );
+  if (want.toBox && first) check(first.toBox === want.toBox, `toBox ${first.toBox} ≠ ${want.toBox}`);
   return errors;
 }
 
@@ -143,7 +155,7 @@ describe("understandMessage — الـ200 جملة", () => {
 
   it("صفر مبلغ خاطئ", () => {
     const wrong = failed.filter(result => result.errors.some(error => error.startsWith("amount")));
-    expect(wrong.map(result => [result.sentence.id, result.errors])).toEqual([]);
+    expect(wrong.length, describeFailures(wrong)).toBe(0);
   });
 
   it("صفر نوع عملية خاطئ بلا سؤال أو «تأكّد منه»", () => {
@@ -154,7 +166,7 @@ describe("understandMessage — الـ200 جملة", () => {
         !result.got.operations.some(operation => operation.guessed.includes("category")) &&
         result.got.confident,
     );
-    expect(wrong.map(result => [result.sentence.id, result.errors])).toEqual([]);
+    expect(wrong.length, describeFailures(wrong)).toBe(0);
   });
 
   it("صفر جواب عن سؤال آخر بثقة", () => {
@@ -164,16 +176,7 @@ describe("understandMessage — الـ200 جملة", () => {
         result.got.confident &&
         result.got.choice === null,
     );
-    expect(
-      wrong.map(result => [
-        result.sentence.id,
-        result.sentence.expect,
-        result.got.kind,
-        result.got.questionIds,
-        result.got.confident,
-        result.got.unread,
-      ]),
-    ).toEqual([]);
+    expect(wrong.length, describeFailures(wrong)).toBe(0);
   });
 
   it("جمل الطريق 1: فهم صحيح 90% على الأقل", () => {
@@ -181,7 +184,14 @@ describe("understandMessage — الـ200 جملة", () => {
     const correct = routeOne.filter(result => result.errors.length === 0).length;
     const ratio = correct / routeOne.length;
     // النسبة الفعلية تُكتب في التقرير؛ هنا الحد الأدنى المطلوب.
-    expect(ratio).toBeGreaterThanOrEqual(0.9);
+    const lines = failed
+      .filter(result => result.sentence.route === 1)
+      .map(
+        result =>
+          `${result.sentence.id} | ${result.got.kind} [${result.got.questionIds}] c=${result.got.confident} | ${result.sentence.text} | ${result.sentence.expect} | ${result.errors.join("; ")}`,
+      )
+      .join("\n");
+    expect(ratio, `route-1 correct ${correct}/${routeOne.length}\n${lines}`).toBeGreaterThanOrEqual(0.9);
   });
 
   it("الجمل التي لم تُفهم (للتقرير)", () => {
@@ -190,9 +200,12 @@ describe("understandMessage — الـ200 جملة", () => {
         `${result.sentence.id} | ${result.sentence.text} | ${result.sentence.expect} | ${result.errors.join("; ")}`,
     );
     const summary = results
-      .map(result => `${result.sentence.id}\t${result.sentence.route}\t${result.errors.length === 0 ? "ok" : "X"}\t${result.got.kind}\t[${result.got.questionIds}]\t${result.got.confident}\t${result.sentence.text}\t${result.sentence.expect}\t${result.errors.join("; ")}`)
+      .map(
+        result =>
+          `${result.sentence.id}\t${result.sentence.route}\t${result.errors.length === 0 ? "ok" : "X"}\t${result.got.kind}\t[${result.got.questionIds}]\t${result.got.confident}\t${result.sentence.text}\t${result.sentence.expect}\t${result.errors.join("; ")}`,
+      )
       .join("\n");
-    writeFileSync("/tmp/ask-understanding-report.tsv", `id\troute\tstatus\tkind\tids\tconfident\ttext\texpect\terrors\n${summary}\n`, "utf8");
+    console.log(`id\troute\tstatus\tkind\tids\tconfident\ttext\texpect\terrors\n${summary}`);
     expect(lines.length).toBe(failed.length);
   });
 });

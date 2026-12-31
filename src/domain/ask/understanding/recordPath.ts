@@ -16,12 +16,13 @@ import { readAmounts } from "./amounts.js";
 import { buildDraft, detectType, type DraftBuild } from "./drafts.js";
 import { inGroup, MONEY, OPS } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
+import { normalizeArabic } from "./normalize.js";
 import { splitSegments } from "./segments.js";
 
 const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
 const PAID_TO = cleanedGroup("دفعت|دفع");
 const ON_ACCOUNT = cleanedGroup("الحساب");
-const NO_VERB_NOUNS = cleanedGroup("مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب");
+const NO_VERB_NOUNS = cleanedGroup("مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل");
 
 export interface RecordOutcome {
   operations: AskOperationDraft[];
@@ -143,7 +144,7 @@ function choiceFor(
   return null;
 }
 
-/** هل في الجملة فعل عملية أو اسم عملية مع رقم؟ */
+/** هل في الجملة فعل عملية أو اسم عملية؟ */
 export function looksLikeRecord(words: readonly string[]): boolean {
   const verbs = [
     ...MONEY.spent,
@@ -156,7 +157,30 @@ export function looksLikeRecord(words: readonly string[]): boolean {
     ...OPS.transfer,
     ...OPS.collected,
   ];
-  return words.some(word => inGroup(new Set(verbs), word)) || has(words, NO_VERB_NOUNS);
+  return (
+    words.some(word => inGroup(new Set(verbs), word)) ||
+    has(words, NO_VERB_NOUNS) ||
+    has(words, EXPENSE_VERBS)
+  );
+}
+
+/** في الجملة ما يُسجَّل: رقم مبلغ (لا تاريخ ولا وقت)، أو «سجل» بلا رقم فيسأل عن المبلغ. */
+export function hasAmountToRecord(text: string, names: AskNamesResponse): boolean {
+  const mentions = readAmounts(text, { products: names.products.map(product => product.name) });
+  const money = mentions.some(
+    mention =>
+      (mention.kind === "amount" || mention.kind === "unit_price" || mention.kind === "quantity") &&
+      !mention.relative,
+  );
+  const imperative = mentions.length === 0 && has(wordsOf(text), RECORD_IMPERATIVE);
+  return money || imperative;
+}
+
+const RECORD_IMPERATIVE = cleanedGroup("سجل|سجلي|سجلو");
+const EXPENSE_VERBS = cleanedGroup("اعطيت|عملت|اعطي");
+
+function wordsOf(text: string): string[] {
+  return normalizeArabic(text).text.split(" ").filter(Boolean);
 }
 
 export function recordOutcome(

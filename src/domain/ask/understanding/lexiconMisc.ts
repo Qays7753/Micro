@@ -95,7 +95,7 @@ export const SMALLTALK = {
 export const DANGER = {
   cancel: cleanedGroup("الغي|الغاء|كانسل|الغيها|الغيها"),
   delete: cleanedGroup("امسح|مسح|حذف|احذف|نحذف|نمسح|امسحي|مسحي"),
-  undo: cleanedGroup("رجعها|تراجع|رجوع|رجعها لي|رجعوها|رجعت"),
+  undo: cleanedGroup("رجعها|تراجع|رجوع|رجعوها"),
   discount: cleanedGroup("خصم|خصومات|خصم"),
   settings: cleanedGroup("اعدادات|ضبط"),
   everything: cleanedGroup("كل|كله|كلشي|كل شيء|كل البيانات|كل بياناتي"),

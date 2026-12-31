@@ -19,7 +19,7 @@ export const Q = {
   howMuch: cleanedGroup("كم|قديش|قداش|قدس|شقد|كام|قده"),
   who: cleanedGroup("مين|منو|حدا|لمين|لمن"),
   why: cleanedGroup("ليش|ليه|لماذا|سبب"),
-  what: cleanedGroup("شو|ايش|شنو|ايه|ماذا"),
+  what: cleanedGroup("شو|ايش|شنو|ايه|ماذا|كيف|شلون|ازاي"),
   when: cleanedGroup("ايمتي|متى|امتي"),
   where: cleanedGroup("وين|اين|فين"),
   which: cleanedGroup("اي|ايا|انو"),
@@ -37,7 +37,7 @@ export const MONEY = {
   cash: cleanedGroup("كاش|نقد|نقدي|درج|صندوق|جيب|محفظه"),
   account: cleanedGroup("بنك|حساب|فيزا|كليك|تحويل"),
   personal: cleanedGroup("جيبي|جيبتي|جيبك|الخاص|الشخصي"),
-  credit: cleanedGroup("بالدين|عالدفتر|لبعدين|اجل"),
+  credit: cleanedGroup("بالدين|دين|عالدفتر|لبعدين|اجل"),
   balance: cleanedGroup("رصيد|رصيدي|بضل|ضايل|معي|عندي|ضايله"),
   paid: cleanedGroup("دفعت|دفع|مدفوع|دفعه|دفعات|مسدد|سدد|سددت|تسديد|دفعلي|سددلي|ادفعه|ادفع|بدفع"),
   received: cleanedGroup("قبضت|لميت|حصلت|رجعلي|دخل|دخلت|مقبوض|متحصل|استلمت|استلم|قبض|جابلي"),
@@ -55,16 +55,19 @@ export const OPS = {
   collected: cleanedGroup("لميت|حصيله|تحصيل|لمي|المحصل|رجعتلي|رجعولي|رجعلي|رجعوا"),
   paidDebt: cleanedGroup("وفيت|وفي"),
   withdrawal: cleanedGroup("سحبت|سحب|لنفسي|لالي|ليا|مصروف البيت|سحوبات|اخذت"),
-  deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس مال|وديعه|دخّل"),
+  deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس مال|وديعه"),
   transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت"),
 } as const;
 
-const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "و", "ب", "ل", "ك", "ف"];
+const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "عال", "و", "ب", "ل", "ك", "ف"];
 
 /** الكلمة تطابق المجموعة مع «ال» والبادئة اللاصقة أو بدونهما: «بالكاش»، «وشهر». */
 export function inGroup(words: ReadonlySet<string>, text: string): boolean {
   if (words.has(text)) return true;
   if (text.startsWith("ال") && words.has(text.slice(2))) return true;
+  // «عالحساب» = على + الحساب.
+  if (text.startsWith("عال") && words.has(text.slice(3, 5) === "ال" ? text.slice(5) : text.slice(3)))
+    return true;
   const stripped = stripClitic(text);
   if (stripped !== text && words.has(stripped)) return true;
   for (const prefix of CLITIC_PREFIXES) {

@@ -8,7 +8,7 @@ import { cleanedGroup } from "./lexiconWords.js";
 export const TOPIC = {
   profit: cleanedGroup("ربح|ربحان|طلعلي|كسبت|ربحي|ارباح|مربح|يربح|بربح|بربحني|ربحت|اربح|اخسر|اكسب"),
   loss: cleanedGroup("خسران|خسرت|بالناقص|خساره|بخسر|خسر|خسائر|اخسر"),
-  negative: cleanedGroup("سالب|بالسالب|تحت الصفر"),
+  negative: cleanedGroup("سالب|بالسالب|تحت الصفر|بالناقص"),
   reconcile: cleanedGroup("مطابقه|مطابقة|عديت|عد|عددت|عديتها|طابقت|مطابق"),
   difference: cleanedGroup("فرق|ناقص|زياده|فائض|نقص"),
   moves: cleanedGroup("حركات|حركه|عمليات|عملية"),
@@ -32,7 +32,7 @@ export const TOPIC = {
   late: cleanedGroup("متاخر|متاخره|ورا"),
   agenda: cleanedGroup("شغل|جدول|اعمال|مشاغل"),
   value: cleanedGroup("قيمه|قيمة|قيمتها|قيمتهم|قيم|تساوي|بسوي|بسوى|بكم"),
-  average: cleanedGroup("متوسط|معدل|متوسطه"),
+  average: cleanedGroup("متوسط|معدل|متوسطه|بكم"),
 
   /** المصاريف. */
   categories: cleanedGroup("انواع|نوع|تصنيف|بند|بنود"),

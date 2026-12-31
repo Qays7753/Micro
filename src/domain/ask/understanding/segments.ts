@@ -7,6 +7,10 @@ import { normalizeArabic, tokenizeArabic } from "./normalize.js";
 import { inGroup } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import { numberWordValue } from "./numberWords.js";
+import { findCategory } from "./categories.js";
+
+const PAID_VERBS = cleanedGroup("دفعت|دفعلي|سددلي|دفعتلي");
+const RECORD_WORD = cleanedGroup("سجل|سجلي|سجلو");
 
 export interface Segment {
   /** كلمات الجزء (بلا الترقيم). */
@@ -20,7 +24,7 @@ const VERBS = cleanedGroup(
   "دفعت|صرفت|اشتريت|جبت|شريت|بعت|سحبت|حطيت|حولت|نزلت|نقلت|دخلت|ادخلت|اودعت|لميت|حصلت|قبضت|سددت|اخذت|اعطيت|عملت|رجعت|وفيت|سجلت",
 );
 
-function isVerb(word: string): boolean {
+export function isRecordVerb(word: string): boolean {
   return inGroup(VERBS, word);
 }
 
@@ -40,7 +44,10 @@ export function splitSegments(text: string): Segment[] {
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index] ?? "";
     const next = words[index + 1] ?? "";
-    if (verbSeen && isVerb(word)) {
+    // فعل الدفع داخل بيع أو شراء («دفعتلي 30 كاش») مدفوع لا عملية جديدة، إلا إن تبعه نوع مصروف.
+    const paidVerb = inGroup(PAID_VERBS, word);
+    const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
+    if (verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater)) {
       bounds.push(index);
       hasNumber = false;
       continue;
@@ -50,7 +57,7 @@ export function splitSegments(text: string): Segment[] {
       hasNumber = false;
       continue;
     }
-    if (isVerb(word)) verbSeen = true;
+    if (isRecordVerb(word) || inGroup(RECORD_WORD, word)) verbSeen = true;
     if (isNumber(word)) hasNumber = true;
   }
   const starts = [...new Set(bounds)];

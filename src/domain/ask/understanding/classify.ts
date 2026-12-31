@@ -98,7 +98,7 @@ function quantityAfter(context: AmountContext, n: Neighbors): boolean {
 /** «ب 5»: مبلغ؛ و«كل وحدة بـ3» أو بعد كمية: سعر وحدة. */
 function kindAfterBa(n: Neighbors, previous: NumberKind | null): NumberKind {
   const unitBefore = n.prev2 !== null && inSet(UNIT_PRICE_WORDS, n.prev2);
-  return unitBefore || previous === "quantity" ? "unit_price" : "amount";
+  return unitBefore ? "unit_price" : "amount";
 }
 
 /** نوع الرقم من كلماته المجاورة؛ والافتراضي مبلغ. */

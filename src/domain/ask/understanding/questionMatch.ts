@@ -16,6 +16,7 @@ export interface TextFacts {
   components: readonly number[];
   percentIndex: number | null;
   amountAfterBaIndex: number | null;
+  notPaidIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
@@ -37,10 +38,12 @@ const MARKERS = [
   "__since__",
   "__today__",
   "__tomorrow__",
-  "__next_month__",
-  "__month__",
   "__order_number__",
+  "__not_paid__",
 ];
+
+/** العلامة `__x__` تعني «في النص فترة من نوع x»؛ `since` اسمها في العقد `since_start`. */
+const PERIOD_KIND_BY_MARKER: Readonly<Record<string, string>> = { since: "since_start" };
 
 function markerIndexes(marker: string, facts: TextFacts): number[] {
   switch (marker) {
@@ -56,17 +59,20 @@ function markerIndexes(marker: string, facts: TextFacts): number[] {
       return facts.percentIndex === null ? [] : [facts.percentIndex];
     case "__amount_ba__":
       return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
+    case "__not_paid__":
+      return facts.notPaidIndex === null || facts.notPaidIndex < 0 ? [] : [facts.notPaidIndex];
     case "__order_number__":
       return facts.orderNumberIndex === null ? [] : [facts.orderNumberIndex];
     default:
-      return facts.periodKinds.has(marker.slice(2, -2)) ? [-1] : [];
-      return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
+      return facts.periodKinds.has(PERIOD_KIND_BY_MARKER[marker.slice(2, -2)] ?? marker.slice(2, -2))
+        ? [-1]
+        : [];
   }
 }
 
 function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
-  const marker = MARKERS.find(candidate => group.has(candidate));
-  if (marker) return markerIndexes(marker, facts);
+  const markers = MARKERS.filter(candidate => group.has(candidate));
+  if (markers.length > 0) return markers.flatMap(marker => markerIndexes(marker, facts));
   const indexes: number[] = [];
   facts.words.forEach((word, index) => {
     if (inGroup(group, word)) indexes.push(index);

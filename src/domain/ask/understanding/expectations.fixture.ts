@@ -26,6 +26,8 @@ export interface Expected {
   periodKind?: string;
   periodsCount?: number;
   confident?: boolean;
+  newPrice?: number;
+  toBox?: AskBox;
 }
 
 const CATEGORY_BY_LABEL: Record<string, string> = {
@@ -86,20 +88,43 @@ export function parseExpect(id: number, expect: string): Expected {
   if (expect.includes("1.250 أم 1250.000")) result.choice = "is_amount";
   if (expect.includes("أي رنا")) result.choice = "which_person";
   const amounts = parseAmounts(expect);
-  if (expect.includes("مصروف")) result.type = expect.includes("شراء بالدين") ? "credit_purchase" : "expense";
-  if (expect.includes("شراء بالدين")) result.type = "credit_purchase";
-  if (expect.includes("بيع") && !expect.includes("عمليت")) result.type = "sale";
-  if (expect.includes("تحصيل")) result.type = "collect";
-  if (expect.includes("سداد")) result.type = "pay_debt";
-  if (expect.includes("سحب شخصي")) result.type = "withdrawal";
-  if (expect.includes("إيداع")) result.type = "deposit";
-  if (expect.includes("تحويل")) result.type = "transfer";
-  if (expect.includes("طلب جديد")) result.type = "order";
-  if (expect.includes("عمليتان") || expect.includes("عمليتا") || expect.includes("3 عمليات")) {
-    result.type = undefined;
+  // نوع العملية من أول «المتوقع» فقط، لا من نثر الشرح.
+  const typeMatch = /^(مصروف|شراء بالدين|بيع|تحصيل|سداد|سحب شخصي|إيداع|تحويل|طلب جديد) /.exec(expect);
+  const TYPE_BY_WORD: Record<string, AskOperationType> = {
+    مصروف: "expense",
+    "شراء بالدين": "credit_purchase",
+    بيع: "sale",
+    تحصيل: "collect",
+    سداد: "pay_debt",
+    "سحب شخصي": "withdrawal",
+    إيداع: "deposit",
+    تحويل: "transfer",
+    "طلب جديد": "order",
+  };
+  const typeName = typeMatch?.[1];
+  if (typeName && TYPE_BY_WORD[typeName]) result.type = TYPE_BY_WORD[typeName] as AskOperationType;
+  // شراء دُفع بعضه وبقي بعضه: الباقي دين، فيلزم اسم صاحبه.
+  if (typeName === "مصروف" && expect.includes("المدفوع") && expect.includes("الباقي"))
+    result.type = "credit_purchase";
+  const multi = expect.includes("عمليتان") || expect.includes("عمليتا") || expect.includes("3 عمليات");
+  if (multi) {
+    delete result.type;
     result.amounts = amounts;
-  } else if (amounts.length > 0 && result.type && !expect.includes("بكل المستحق")) {
-    result.amount = amounts[0];
+  } else if (
+    amounts.length > 0 &&
+    result.type &&
+    !expect.includes("بكل المستحق") &&
+    result.type !== "transfer"
+  ) {
+    const first = amounts[0];
+    if (first !== undefined) result.amount = first;
+  }
+  if (result.type === "transfer") {
+    // «تحويل 100.000 من الكاش إلى الحساب»: المبلغ أول رقم، والصندوقان من النثر.
+    const first = amounts[0];
+    if (first !== undefined) result.amount = first;
+    if (expect.includes("من الكاش")) result.box = "cash";
+    if (expect.includes("إلى الحساب")) result.toBox = "account";
   }
   const paid = /المدفوع (\d+\.\d{3})/.exec(expect);
   if (paid?.[1]) result.paid = money(paid[1]);
@@ -109,7 +134,7 @@ export function parseExpect(id: number, expect: string): Expected {
   if (unitPrice?.[1]) result.unitPrice = money(unitPrice[1]);
   if (expect.includes("بالدين") && result.type === "sale") result.paid = 0;
   for (const [label, category] of Object.entries(CATEGORY_BY_LABEL)) {
-    if (expect.includes(label)) result.category = category;
+    if (expect.includes(label) && category !== undefined) result.category = category;
   }
   if (expect.includes("(تأكّد منه)")) result.guessed = result.type === "transfer" ? ["box"] : ["category"];
   if (expect.includes("الكاش") && !expect.includes("الحساب أم") && !expect.includes("الكاش أم الحساب"))
@@ -161,7 +186,10 @@ export function parseExpect(id: number, expect: string): Expected {
   if (expect.includes("خارج الموضوع")) result.kind = "outside";
   if (expect.includes("قلق")) result.kind = "question";
   const periodLabel = /الفترة: (.+)$/.exec(expect)?.[1];
-  if (periodLabel) result.periodKind = periodOf(periodLabel)?.kind;
+  if (periodLabel) {
+    const kind = periodOf(periodLabel)?.kind;
+    if (kind) result.periodKind = kind;
+  }
   if (expect.includes("اليوم: الجمعة الماضي")) result.periodKind = "day";
   if (expect.includes("الفترة: غداً")) result.periodKind = "day";
   if (expect.includes("3 فترات")) result.periodsCount = 3;
@@ -169,7 +197,10 @@ export function parseExpect(id: number, expect: string): Expected {
   // 164: «ماذا لو: سعر الكيكة 2.000» — سؤال ربح الوحدة بالسعر الجديد.
   if (id === 164) {
     result.ids = [64];
-    result.amount = 2000;
+    delete result.amount;
+    result.newPrice = 2000;
   }
+  if (expect.includes("خطوات") || expect.includes("اعتراض") || expect.includes("معنى مصطلح"))
+    delete result.special;
   return result;
 }

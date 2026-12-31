@@ -35,7 +35,7 @@ const DIENS = union(MONEY.credit, cleanedGroup("ديون"));
 export const QUESTION_RULES: readonly QuestionRule[] = [
   /* الرصيد */
   { id: 10, all: [TOPIC.negative, BOXES] },
-  { id: 9, all: [TOPIC.difference, BOXES], none: [WHEN_OR_LAST] },
+  { id: 9, all: [TOPIC.difference, BOXES], none: [WHEN_OR_LAST, cleanedGroup("بالناقص")] },
   { id: 8, all: [WHEN_OR_LAST, TOPIC.reconcile] },
   { id: 3, all: [TOPIC.remained, MONEY.paid] },
   { id: 4, all: [MONEY.received, union(MONEY.spent, Q.upDown)] },
@@ -75,7 +75,13 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 57, all: [OPS.order, union(TOPIC.upcoming, TOMORROW_WORDS), TOPIC.value] },
   { id: 53, all: [OPS.order, union(TOPIC.upcoming, TOMORROW_WORDS)], none: [TOPIC.value, Q.howMuch] },
   { id: 54, all: [OPS.order, TOPIC.late] },
-  { id: 55, all: [union(TOPIC.delivered, cleanedGroup("استلم")), TOPIC.notPaidYet] },
+  {
+    id: 55,
+    all: [
+      union(TOPIC.delivered, cleanedGroup("استلم")),
+      union(TOPIC.notPaidYet, cleanedGroup("__not_paid__")),
+    ],
+  },
   { id: 58, all: [union(TOPIC.onTime, TOPIC.overdue), union(OPS.customer, TOPIC.delivered)] },
   { id: 59, all: [OPS.order, TOPIC.cancelled] },
   { id: 60, all: [OPS.order, TOPIC.lowMargin] },
@@ -84,10 +90,11 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
     all: [union(OPS.order, TOPIC.agenda), TODAY_WORDS],
     none: [TOPIC.delivered, TOPIC.late, Q.howMuch, TOPIC.cancelled],
   },
+  { id: 56, all: [OPS.order, union(cleanedGroup("__person__"), cleanedGroup("__order_number__"))] },
   {
     id: 23,
     all: [ANY_SOLD, union(Q.upDown, Q.moreLess)],
-    none: [TODAY_WORDS, YESTERDAY_WORDS, WEEK_WORDS, TOPIC.byDay],
+    none: [TODAY_WORDS, YESTERDAY_WORDS, WEEK_WORDS, TOPIC.byDay, TOPIC.products],
   },
   {
     id: 85,
@@ -97,7 +104,6 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
       Q.or,
       TODAY_WORDS,
       YESTERDAY_WORDS,
-      TOPIC.byDay,
       TOPIC.average,
       TOPIC.products,
       TOPIC.unit,
@@ -127,7 +133,6 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
       TOPIC.delivery,
       TOPIC.ads,
       MONEY.personal,
-      Q.howMuch,
       TOPIC.unit,
     ],
   },
@@ -155,7 +160,7 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   {
     id: 45,
     all: [TOPIC.iOwe, union(Q.who, Q.howMuch)],
-    none: [TOPIC.schedule, TOPIC.overdue, TOPIC.covers, TOPIC.fixedMonthly],
+    none: [TOPIC.schedule, TOPIC.overdue, TOPIC.covers, TOPIC.fixedMonthly, TOPIC.writtenOff],
   },
 
   /* المنتجات */

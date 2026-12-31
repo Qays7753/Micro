@@ -21,7 +21,8 @@ const ALL_OUTSTANDING = cleanedGroup("كل|كله|كلها");
 const RECORD_CASH = cleanedGroup("كاش|نقد|نقدي|درج|جيب|محفظه");
 const PERSONAL = cleanedGroup("جيبي|جيبتي|جيبك|الخاص|الشخصي|خاصتي");
 const WITHDRAWAL_VERB = cleanedGroup("سحبت|سحبون|لنفسي|لالي|ليا|مصروف البيت|سحوبات|بسحب|اسحب");
-const EXPENSE_VERB = cleanedGroup("اعطيت|عملت|سجل مصروف|بدفع|ادفع|بصرف|اصرف");
+const EXPENSE_VERB = cleanedGroup("اعطيت|عملت|بدفع|ادفع|بصرف|اصرف|سجل");
+const HOUSEHOLD = cleanedGroup("البيت|بيت|الدار|دار");
 
 export interface DraftBuild {
   draft: AskOperationDraft;
@@ -44,13 +45,15 @@ export function detectType(
   people: readonly string[],
 ): AskOperationType | null {
   if (has(words, OPS.transfer)) return "transfer";
-  if (has(words, WITHDRAWAL_VERB)) return "withdrawal";
+  // «مصروف البيت» سحب شخصي لا شراء، وإن سبقه «أخذت».
+  if (has(words, WITHDRAWAL_VERB) || hasPhrase(words, "مصروف", HOUSEHOLD)) return "withdrawal";
   if (has(words, OPS.deposit)) return "deposit";
   if (has(words, OPS.paidDebt)) return "pay_debt";
   if (has(words, OPS.collected)) return "collect";
   if (has(words, OPS.order)) return "order";
   if (has(words, MONEY.sold)) return "sale";
-  if (has(words, MONEY.bought)) return has(words, CREDIT) ? "credit_purchase" : "expense";
+  if (has(words, MONEY.bought))
+    return has(words, CREDIT) || notPaidPhrase(words) ? "credit_purchase" : "expense";
   if (has(words, MONEY.paid)) {
     if (has(words, FROM_DEBT)) return "pay_debt";
     if (has(words, SCHEDULE)) return "pay_schedule";
@@ -119,8 +122,24 @@ function readPaid(words: readonly string[], money: Money, segment: string): numb
     );
     if (other?.fils !== undefined && other.fils !== null) return other.fils;
   }
-  if (has(words, CREDIT)) return 0;
+  if (has(words, CREDIT) || notPaidPhrase(words)) return 0;
   return null;
+}
+
+/** «ما دفعت»، «لسا ما دفعت»: لم يُدفع بعد. */
+function notPaidPhrase(words: readonly string[]): boolean {
+  return words.some(
+    (word, index) =>
+      (word === "ما" || word === "وما" || word === "لسا") && inGroup(MONEY.paid, words[index + 1] ?? ""),
+  );
+}
+
+function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<string>): boolean {
+  return words.some(
+    (word, index) =>
+      (word === first || (word.startsWith("و") && word.slice(1) === first)) &&
+      inGroup(second, words[index + 1] ?? ""),
+  );
 }
 
 function boxOf(words: readonly string[], allowPersonal: boolean): AskBox | "personal" | null {

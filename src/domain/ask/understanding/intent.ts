@@ -1,92 +1,95 @@
 /**
  * تصنيف القصد الأولي: تحية، وخطر (إلغاء/حذف/تراجع/مرتجع/خصم)، وتأكيد مكتوب، واعتراض،
- * وتعديل بطاقة، ومتابعة، وكيف أستعمل، ومصطلح، واستشارة، وحالة خاصة، وخارج الموضوع.
+ * وتعديل بطاقة، ومتابعة، وكيف أستعمل، ومصطلح، وحالة خاصة.
  * الترتيب مهم: الأفعال الخطرة قبل كل شيء، لأنها لا تنتج عملية أبداً.
  */
+import type { AskSpecialCase as SpecialCase } from "../conversation.js";
 import { anyIn, DANGER, EDIT, INTENT_WORDS, MONEY, Q, SMALLTALK, TOPIC } from "./lexicon.js";
 import { inGroup } from "./lexiconWords.js";
 import { cleanedGroup } from "./lexiconWords.js";
 
-import type { AskSpecialCase as SpecialCase } from "../conversation.js";
-
 export type { SpecialCase };
 
-const RETURN_TO_CUSTOMER = cleanedGroup("من الطلب|للزبون|لرنا|لابو|للعميل|مرتجع|رجعت");
-const HOWTO_TOPICS = cleanedGroup("مرتجع|سجل|الحركات|المصاريف القديمه|كيف|شلون");
-const EDIT_AMOUNT_ONLY = cleanedGroup("خليها|خليه|خلي|حطها|حطه|بدلها|غيرها|عدلها|صححها|اجعلها");
-const FOLLOWUP_START = cleanedGroup("و|طيب|وبعد|وكمان|وبقي|وما");
+/** «مرتجع»: رجوع للزبون لا تراجعاً عن عملية. */
+const RETURN_WORDS = cleanedGroup("مرتجع|مرتجعات");
+const YES_WORDS = cleanedGroup("نعم|ايوه|اكيد|بلى");
+const CONFIRM_VERBS = cleanedGroup("سجلها|احفظها|سجليها|سجلوها|خزنها");
+/** «كيف أسجّل»، «وين ألاقي»: فعل الاستعمال بعد أداة السؤال. */
+const HOWTO_VERBS = cleanedGroup("اسجل|اسوي|اعمل|اضيف|احسب|اعدل|اخفي|احول|اطابق|الاقي|القى|احصل|اللاقي");
+const TERM_SUBJECTS = [TOPIC.profit, MONEY.balance, TOPIC.cost, TOPIC.netWorth];
+
+function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<string>): boolean {
+  return words.some(
+    (word, index) => (word === first || word === `و${first}`) && inGroup(second, words[index + 1] ?? ""),
+  );
+}
 
 /** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. */
 export function dangerCase(words: readonly string[]): SpecialCase | null {
+  if (anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) return "return";
   const first = words.findIndex(
     word =>
       inGroup(DANGER.cancel, word) ||
       inGroup(DANGER.delete, word) ||
       inGroup(DANGER.undo, word) ||
-      inGroup(DANGER.discount, word) ||
-      inGroup(RETURN_TO_CUSTOMER, word),
+      inGroup(DANGER.discount, word),
   );
   if (first < 0) return null;
   const word = words[first] ?? "";
   if (inGroup(DANGER.cancel, word)) return "cancel_order";
-  if (inGroup(DANGER.delete, word)) return anyIn(DANGER.everything, words) ? "delete_data" : "undo";
+  if (inGroup(DANGER.delete, word)) return "delete_data";
   if (inGroup(DANGER.undo, word)) return "undo";
-  if (inGroup(DANGER.discount, word)) return "discount";
-  return "return";
+  return "discount";
 }
 
 /** تحية أو شكر بلا كلام مالي. */
 export function smalltalkKind(words: readonly string[]): "smalltalk" | null {
   const hasMoneyTalk = words.some(word => inGroup(TOPIC.profit, word) || inGroup(Q.howMuch, word));
   if (hasMoneyTalk) return null;
-  if (anyIn(SMALLTALK.greet, words)) return "smalltalk";
-  if (anyIn(SMALLTALK.thanks, words)) return "smalltalk";
-  return null;
+  return anyIn(SMALLTALK.greet, words) || anyIn(SMALLTALK.thanks, words) ? "smalltalk" : null;
 }
 
-/** «نعم سجلها»: تأكيد مكتوب لا يحفظ. */
+/** «نعم سجلها»: تأكيد مكتوب لا يحفظ. «سجل مصروف» ليس تأكيداً. */
 export function pressConfirm(words: readonly string[]): boolean {
-  return anyIn(EDIT.pressConfirm, words) && !anyIn(TOPIC.priority, words);
+  if (anyIn(YES_WORDS, words)) return true;
+  const recordNoun = words.some(word => inGroup(MONEY.spent, word) || inGroup(MONEY.sold, word));
+  return words.length <= 3 && anyIn(CONFIRM_VERBS, words) && !recordNoun;
 }
 
-/** اعتراض على رقم («الي حكيته غلط») حين لا توجد بطاقة مفتوحة. */
+/** اعتراض على رقم («الي حكيته غلط»). */
 export function isDispute(words: readonly string[]): boolean {
-  return anyIn(EDIT.dispute, words) && !anyIn(EDIT.notThis, words.slice(0, 1));
+  return anyIn(EDIT.dispute, words) && !anyIn(Q.howMuch, words);
 }
 
 /** تعديل البطاقة: كلمات تعديل أو رقم أو صندوق أو تاريخ، بلا فعل عملية جديدة. */
 export function isEdit(words: readonly string[], hasOpenDraft: boolean, hasRecordVerb: boolean): boolean {
   if (!hasOpenDraft || hasRecordVerb) return false;
-  const editWords = anyIn(EDIT_AMOUNT_ONLY, words) || anyIn(EDIT.notThis, words);
-  const bare = words.length <= 6;
-  return editWords || bare;
+  const editWords = anyIn(EDIT.setAmount, words) || anyIn(EDIT.notThis, words);
+  return editWords || words.length <= 6;
 }
 
-/** متابعة: تبدأ بواو العطف أو «طيب»، وفيها فترة أو صندوق أو اسم أو «كمان» أو «قارن». */
+/** متابعة: آخر جواب موجود، والجملة قصيرة بلا فعل عملية. */
 export function isFollowup(words: readonly string[], hasLastAnswer: boolean): boolean {
-  if (!hasLastAnswer || words.length === 0) return false;
-  const first = words[0] ?? "";
-  const startsWithWaw = first === "و" || first.startsWith("و") || inGroup(FOLLOWUP_START, first);
-  const trailing = cleanedGroup("كمان|بعد|بقي|قارن|قارنها|كمان مين|هو|هي|و");
-  return startsWithWaw || anyIn(trailing, words.slice(0, 2));
+  return hasLastAnswer && words.length > 0 && words.length <= 5;
 }
 
-/** كيف أستعمل مايكرو. */
+/** كيف أستعمل مايكرو: «كيف أسجّل»، «وين ألاقي». */
 export function isHowto(words: readonly string[]): boolean {
-  return anyIn(INTENT_WORDS.howto, words) && !anyIn(Q.howMuch, words);
+  return (
+    hasPhrase(words, "كيف", HOWTO_VERBS) ||
+    hasPhrase(words, "شلون", HOWTO_VERBS) ||
+    hasPhrase(words, "وين", HOWTO_VERBS)
+  );
 }
 
 /** معنى مصطلح. */
 export function isTerm(words: readonly string[]): boolean {
-  return (
-    anyIn(INTENT_WORDS.term, words) &&
-    (anyIn(TOPIC.profit, words) || anyIn(MONEY.balance, words) || anyIn(TOPIC.cost, words))
-  );
+  return anyIn(INTENT_WORDS.term, words) && TERM_SUBJECTS.some(set => anyIn(set, words));
 }
 
 /** حالة خاصة من قسم 4 من النصوص. */
 export function specialCase(words: readonly string[]): SpecialCase | null {
-  if (anyIn(INTENT_WORDS.inventory, words) && !anyIn(Q.what, words)) return "inventory";
+  if (anyIn(INTENT_WORDS.inventory, words) && anyIn(MONEY.balance, words)) return "inventory";
   if (anyIn(INTENT_WORDS.competitors, words)) return "competitors";
   if (anyIn(INTENT_WORDS.taxLoan, words)) return "tax_or_loan";
   if (anyIn(INTENT_WORDS.marketDelivery, words) && !anyIn(TOPIC.delivery, words)) return "market_or_delivery";
