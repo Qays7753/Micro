@@ -16,6 +16,8 @@ export interface Expected {
   type?: AskOperationType;
   box?: AskBox | "personal";
   category?: string;
+  /** عدة عمليات: نوع كل مصروف بالترتيب. */
+  categories?: string[];
   missing?: AskDraftField[];
   guessed?: AskDraftField[];
   paid?: number;
@@ -74,133 +76,183 @@ export function periodOf(label: string): { kind: string; from: string | null; to
   return table[label] ?? null;
 }
 
+const CHOICE_BY_LABEL: Record<string, Expected["choice"]> = {
+  "من المستحق أم بيع جديد": "collect_or_sale",
+  "سداد أم مصروف جديد": "debt_or_expense",
+  "الحساب البنكي أم بالدين": "account_or_credit",
+  "هل تسجّل بيعاً": "is_record",
+  "1.250 أم 1250.000": "is_amount",
+  "أي رنا": "which_person",
+  "مصروف رواتب أم مبلغ سيرده": "ask",
+};
+
+const TYPE_BY_WORD: Record<string, AskOperationType> = {
+  مصروف: "expense",
+  "شراء بالدين": "credit_purchase",
+  بيع: "sale",
+  تحصيل: "collect",
+  سداد: "pay_debt",
+  "سحب شخصي": "withdrawal",
+  إيداع: "deposit",
+  تحويل: "transfer",
+  "طلب جديد": "order",
+};
+
+/** نوع العملية من أول «المتوقع» فقط، لا من نثر الشرح؛ والشراء الذي بقي بعضه دين. */
+function typeOf(expect: string, multi: boolean): Expected["type"] {
+  const typeName = /^(مصروف|شراء بالدين|بيع|تحصيل|سداد|سحب شخصي|إيداع|تحويل|طلب جديد) /.exec(expect)?.[1];
+  const type = typeName ? TYPE_BY_WORD[typeName] : undefined;
+  if (type === "expense" && expect.includes("المدفوع") && expect.includes("الباقي")) return "credit_purchase";
+  return multi ? undefined : type;
+}
+
+const MULTI = ["عمليتان", "عمليتا", "3 عمليات"];
+
+/** المبلغ: أول رقم، أو أرقام العمليات المتعددة؛ وفي التحويل صندوقاه من النثر. */
+function amountsOf(expect: string, type: Expected["type"], multi: boolean): Partial<Expected> {
+  const amounts = parseAmounts(expect);
+  if (multi) return { amounts };
+  const first = amounts[0];
+  if (type === "transfer")
+    return {
+      ...(first === undefined ? {} : { amount: first }),
+      ...(expect.includes("من الكاش") ? { box: "cash" as const } : {}),
+      ...(expect.includes("إلى الحساب") ? { toBox: "account" as const } : {}),
+    };
+  if (first === undefined || !type || expect.includes("بكل المستحق")) return {};
+  return { amount: first };
+}
+
+/** المدفوع والكمية وسعر الوحدة؛ والبيع بالدين مدفوعه صفر. */
+function figuresOf(expect: string, type: Expected["type"]): Partial<Expected> {
+  const paid = /المدفوع (\d+\.\d{3})/.exec(expect)?.[1];
+  const quantity = /الكمية (\d+)/.exec(expect)?.[1];
+  const unitPrice = /سعر الوحدة (\d+\.\d{3})/.exec(expect)?.[1];
+  const onCredit = expect.includes("بالدين") && type === "sale";
+  return {
+    ...(paid ? { paid: money(paid) } : {}),
+    ...(quantity ? { quantity: Number(quantity) * 1000 } : {}),
+    ...(unitPrice ? { unitPrice: money(unitPrice) } : {}),
+    ...(onCredit ? { paid: 0 } : {}),
+  };
+}
+
+/** أنواع المصروف: آخر مذكور لعملية واحدة، وكلها بالترتيب لعدة عمليات. */
+function categoriesOf(expect: string, multi: boolean): Partial<Expected> {
+  const found = Object.entries(CATEGORY_BY_LABEL)
+    .filter(([label]) => expect.includes(label))
+    .map(([, category]) => category);
+  if (found.length === 0) return {};
+  const last = found.at(-1);
+  return multi ? { categories: found } : last === undefined ? {} : { category: last };
+}
+
+/** «تأكّد منه»: الوقت إن ذُكرت ساعة، أو صندوق التحويل، أو نوع مصروف خُمّن. */
+function guessedOf(expect: string, type: Expected["type"]): Partial<Expected> {
+  if (!expect.includes("(تأكّد منه)")) return {};
+  if (/\d+:\d+/.test(expect)) return { guessed: ["time"] };
+  return { guessed: type === "transfer" ? ["box"] : ["category"] };
+}
+
+/** الصندوق من النثر: الكاش، أو الحساب، أو من مالي الخاص. */
+function boxOf(expect: string, type: Expected["type"]): Partial<Expected> {
+  const asksBox = expect.includes("الحساب أم") || expect.includes("الكاش أم الحساب");
+  if (asksBox) return {};
+  if (expect.includes("من مالي الخاص")) return { box: "personal" };
+  if (expect.includes("الكاش")) return { box: "cash" };
+  const account = expect.includes("، الحساب") || type === "pay_debt";
+  return expect.includes("الحساب") && account ? { box: "account" } : {};
+}
+
+/** ما ينقص البطاقة من نثر «ينقص:». */
+function missingOf(expect: string): Partial<Expected> {
+  const block = /ينقص: ([^.(]+)/.exec(expect)?.[1];
+  if (!block) return expect.includes("يسأل: كم المبلغ") ? { missing: ["amount"] } : {};
+  const missing = block
+    .split(/[،و]/)
+    .map(part => MISSING_BY_LABEL[part.trim()] ?? "")
+    .filter((field): field is AskDraftField => field !== "");
+  return { missing };
+}
+
+function editOf(expect: string): Partial<Expected> {
+  if (expect.includes("تعديل البطاقة: الصندوق: الحساب")) return { kind: "edit", box: "account" };
+  if (expect.includes("تعديل البطاقة:")) return { kind: "edit" };
+  return {};
+}
+
+const SPECIAL_BY_LABEL: Record<string, AskSpecialCase> = {
+  "لا يحفظ": "press_confirm",
+  تراجع: "undo",
+  مرتجع: "return",
+  خصم: "discount",
+  "يفتح الإعدادات": "delete_data",
+  "لا ينفّذ. يفتح صفحة الطلب": "cancel_order",
+  "بتاريخ قادم": "future_record",
+  "لا يتابع المخزون": "inventory",
+  توقع: "forecast",
+  "سؤال مختص": "tax_or_loan",
+  "التوصيل: زر": "market_or_delivery",
+};
+
+const KIND_BY_LABEL: Record<string, NonNullable<Expected["kind"]>> = {
+  استشارة: "advice",
+  أفكار: "advice",
+  "يعرض أكبر مشكلة": "advice",
+  اعتراض: "dispute",
+  خطوات: "howto",
+  "معنى مصطلح": "term",
+  تحية: "smalltalk",
+  شكر: "smalltalk",
+  "خارج الموضوع": "outside",
+  قلق: "question",
+  متابعة: "followup",
+};
+
+function firstLabel<ObjectType>(expect: string, table: Record<string, ObjectType>): ObjectType | undefined {
+  const entry = Object.entries(table).find(([label]) => expect.includes(label));
+  return entry?.[1];
+}
+
+/** الفترة من نثر «الفترة:» أو من ذكر اليوم. */
+function periodExpectOf(expect: string): Partial<Expected> {
+  const label = /الفترة: (.+)$/.exec(expect)?.[1];
+  const kind = label ? periodOf(label)?.kind : undefined;
+  const day = expect.includes("اليوم: الجمعة الماضي") || expect.includes("الفترة: غداً");
+  return {
+    ...(kind ? { periodKind: kind } : day ? { periodKind: "day" } : {}),
+    ...(expect.includes("3 فترات") ? { periodsCount: 3 } : {}),
+  };
+}
+
+/** «ماذا لو: سعر الكيكة 2.000»: سؤال ربح الوحدة بالسعر الجديد. */
+function whatIf(id: number, expect: string, result: Expected): void {
+  if (id !== 164) return;
+  result.ids = [64];
+  delete result.amount;
+  result.newPrice = 2000;
+}
+
+/** يحوّل نثر «المتوقع» إلى قيم تُفحص. */
 export function parseExpect(id: number, expect: string): Expected {
   const ids = [...expect.matchAll(/س(\d+)/g)].map(match => Number(match[1]));
   const result: Expected = { ids };
-  const either = expect.includes("أو س");
-  if (either) result.eitherIds = ids;
-  if (expect.startsWith("متابعة") || expect.includes("سبب آخر رقم")) result.kind = "followup";
-  if (expect.includes("يسأل") || expect.includes("أو س")) result.choice = "ask";
-  if (expect.includes("من المستحق أم بيع جديد")) result.choice = "collect_or_sale";
-  if (expect.includes("سداد أم مصروف جديد")) result.choice = "debt_or_expense";
-  if (expect.includes("الحساب البنكي أم بالدين")) result.choice = "account_or_credit";
-  if (expect.includes("هل تسجّل بيعاً")) result.choice = "is_record";
-  if (expect.includes("1.250 أم 1250.000")) result.choice = "is_amount";
-  if (expect.includes("أي رنا")) result.choice = "which_person";
-  const amounts = parseAmounts(expect);
-  // نوع العملية من أول «المتوقع» فقط، لا من نثر الشرح.
-  const typeMatch = /^(مصروف|شراء بالدين|بيع|تحصيل|سداد|سحب شخصي|إيداع|تحويل|طلب جديد) /.exec(expect);
-  const TYPE_BY_WORD: Record<string, AskOperationType> = {
-    مصروف: "expense",
-    "شراء بالدين": "credit_purchase",
-    بيع: "sale",
-    تحصيل: "collect",
-    سداد: "pay_debt",
-    "سحب شخصي": "withdrawal",
-    إيداع: "deposit",
-    تحويل: "transfer",
-    "طلب جديد": "order",
-  };
-  const typeName = typeMatch?.[1];
-  if (typeName && TYPE_BY_WORD[typeName]) result.type = TYPE_BY_WORD[typeName] as AskOperationType;
-  // شراء دُفع بعضه وبقي بعضه: الباقي دين، فيلزم اسم صاحبه.
-  if (typeName === "مصروف" && expect.includes("المدفوع") && expect.includes("الباقي"))
-    result.type = "credit_purchase";
-  const multi = expect.includes("عمليتان") || expect.includes("عمليتا") || expect.includes("3 عمليات");
-  if (multi) {
-    delete result.type;
-    result.amounts = amounts;
-  } else if (
-    amounts.length > 0 &&
-    result.type &&
-    !expect.includes("بكل المستحق") &&
-    result.type !== "transfer"
-  ) {
-    const first = amounts[0];
-    if (first !== undefined) result.amount = first;
-  }
-  if (result.type === "transfer") {
-    // «تحويل 100.000 من الكاش إلى الحساب»: المبلغ أول رقم، والصندوقان من النثر.
-    const first = amounts[0];
-    if (first !== undefined) result.amount = first;
-    if (expect.includes("من الكاش")) result.box = "cash";
-    if (expect.includes("إلى الحساب")) result.toBox = "account";
-  }
-  const paid = /المدفوع (\d+\.\d{3})/.exec(expect);
-  if (paid?.[1]) result.paid = money(paid[1]);
-  const quantity = /الكمية (\d+)/.exec(expect);
-  if (quantity?.[1]) result.quantity = Number(quantity[1]) * 1000;
-  const unitPrice = /سعر الوحدة (\d+\.\d{3})/.exec(expect);
-  if (unitPrice?.[1]) result.unitPrice = money(unitPrice[1]);
-  if (expect.includes("بالدين") && result.type === "sale") result.paid = 0;
-  for (const [label, category] of Object.entries(CATEGORY_BY_LABEL)) {
-    if (expect.includes(label) && category !== undefined) result.category = category;
-  }
-  if (expect.includes("(تأكّد منه)")) result.guessed = result.type === "transfer" ? ["box"] : ["category"];
-  if (expect.includes("الكاش") && !expect.includes("الحساب أم") && !expect.includes("الكاش أم الحساب"))
-    result.box = "cash";
-  if (
-    expect.includes("الحساب") &&
-    !expect.includes("الكاش أم الحساب") &&
-    (expect.includes("، الحساب") || expect.includes("إلى الحساب") || result.type === "pay_debt")
-  ) {
-    result.box = "account";
-  }
-  if (expect.includes("من مالي الخاص")) result.box = "personal";
-  const missingBlock = /ينقص: ([^.(]+)/.exec(expect);
-  if (missingBlock?.[1]) {
-    result.missing = missingBlock[1]
-      .split(/[،و]/)
-      .map(part => part.trim())
-      .map(label => MISSING_BY_LABEL[label] ?? "")
-      .filter((field): field is AskDraftField => field !== "");
-  }
-  if (expect.includes("يسأل: كم المبلغ")) result.missing = ["amount"];
+  const multi = MULTI.some(label => expect.includes(label));
+  if (expect.includes("أو س")) result.eitherIds = ids;
+  const choice = firstLabel(expect, CHOICE_BY_LABEL) ?? (expect.includes("يسأل") ? "ask" : undefined);
+  const type = typeOf(expect, multi);
+  if (choice) result.choice = choice;
+  if (type) result.type = type;
+  Object.assign(result, amountsOf(expect, type, multi), figuresOf(expect, type));
+  Object.assign(result, categoriesOf(expect, multi), guessedOf(expect, type), boxOf(expect, type));
+  Object.assign(result, missingOf(expect), editOf(expect), periodExpectOf(expect));
+  const kind = firstLabel(expect, KIND_BY_LABEL);
+  if (kind) result.kind = kind;
+  const special = firstLabel(expect, SPECIAL_BY_LABEL);
+  if (special && !["خطوات", "اعتراض", "معنى مصطلح"].some(label => expect.includes(label)))
+    result.special = special;
   if (expect.includes("يسأل: ممن")) result.missing = ["person"];
-  if (expect.includes("تعديل البطاقة: المبلغ")) result.kind = "edit";
-  if (expect.includes("تعديل البطاقة: الصندوق: الحساب")) {
-    result.kind = "edit";
-    result.box = "account";
-  }
-  if (expect.includes("تعديل البطاقة: التاريخ")) result.kind = "edit";
-  const specials: Array<[string, AskSpecialCase]> = [
-    ["لا يحفظ", "press_confirm"],
-    ["تراجع", "undo"],
-    ["مرتجع", "return"],
-    ["خصم", "discount"],
-    ["يفتح الإعدادات", "delete_data"],
-    ["لا ينفّذ. يفتح صفحة الطلب", "cancel_order"],
-    ["بتاريخ قادم", "future_record"],
-    ["لا يتابع المخزون", "inventory"],
-    ["توقع", "forecast"],
-    ["سؤال مختص", "tax_or_loan"],
-    ["التوصيل: زر", "market_or_delivery"],
-  ];
-  for (const [label, special] of specials) if (expect.includes(label)) result.special = special;
-  if (expect.includes("استشارة") || expect.includes("أفكار") || expect.includes("يعرض أكبر مشكلة"))
-    result.kind = "advice";
-  if (expect.includes("اعتراض")) result.kind = "dispute";
-  if (expect.includes("خطوات")) result.kind = "howto";
-  if (expect.includes("معنى مصطلح")) result.kind = "term";
-  if (expect.includes("تحية") || expect.includes("شكر")) result.kind = "smalltalk";
-  if (expect.includes("خارج الموضوع")) result.kind = "outside";
-  if (expect.includes("قلق")) result.kind = "question";
-  const periodLabel = /الفترة: (.+)$/.exec(expect)?.[1];
-  if (periodLabel) {
-    const kind = periodOf(periodLabel)?.kind;
-    if (kind) result.periodKind = kind;
-  }
-  if (expect.includes("اليوم: الجمعة الماضي")) result.periodKind = "day";
-  if (expect.includes("الفترة: غداً")) result.periodKind = "day";
-  if (expect.includes("3 فترات")) result.periodsCount = 3;
   if (expect.includes("مصروف رواتب أم مبلغ سيرده")) result.confident = false;
-  // 164: «ماذا لو: سعر الكيكة 2.000» — سؤال ربح الوحدة بالسعر الجديد.
-  if (id === 164) {
-    result.ids = [64];
-    delete result.amount;
-    result.newPrice = 2000;
-  }
-  if (expect.includes("خطوات") || expect.includes("اعتراض") || expect.includes("معنى مصطلح"))
-    delete result.special;
+  whatIf(id, expect, result);
   return result;
 }

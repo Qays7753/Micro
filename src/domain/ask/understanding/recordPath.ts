@@ -20,6 +20,8 @@ import { splitSegments } from "./segments.js";
 
 const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
 const PAID_TO = cleanedGroup("دفعت|دفع");
+/** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
+const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
 const ON_ACCOUNT = cleanedGroup("الحساب");
 const NO_VERB_NOUNS = cleanedGroup("مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل");
 const EXPENSE_VERBS = cleanedGroup("اعطيت|عملت|اعطي");
@@ -123,6 +125,22 @@ function debtOrExpense(draft: AskOperationDraft, understanding: AskUnderstanding
   );
 }
 
+/** السلفة: مصروف بأجر، أو مبلغ يردّه صاحبه (ليس عملية من عمليات مايكرو). */
+function advanceChoice(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  const expense: AskOperationDraft = {
+    ...withType(draft, "expense"),
+    box: null,
+    missing: ["box"],
+    guessed: [],
+  };
+  return choiceOf(
+    "debt_or_expense",
+    understanding,
+    { operations: [expense] },
+    { operations: [], confident: false },
+  );
+}
+
 function isAmountChoice(
   alternatives: number[],
   draft: AskOperationDraft,
@@ -148,21 +166,40 @@ function personChoice(names: string[], draft: AskOperationDraft, understanding: 
   return { reason: "which_person", options };
 }
 
+/** الغموض في الأرقام والأسماء: رقم ببدائل، أو عدة أسماء طابقت. */
+function wordingChoice(build: DraftBuild, understanding: AskUnderstanding): AskChoice | null {
+  if (build.alternatives) return isAmountChoice(build.alternatives, build.draft, understanding);
+  if (build.personOptions.length > 1) return personChoice(build.personOptions, build.draft, understanding);
+  return null;
+}
+
+/** «على الحساب»: دُفع في الحساب البنكي، أم بالدين؟ */
+function onAccount(words: readonly string[]): boolean {
+  return has(words, ON_ACCOUNT) && has(words, cleanedGroup("علي|على"));
+}
+
+/** الغموض في المعنى: الحساب أم الدين، المستحق أم بيع، سداد أم مصروف، سلفة أم أجر. */
+function meaningChoice(
+  draft: AskOperationDraft,
+  words: readonly string[],
+  understanding: AskUnderstanding,
+): AskChoice | null {
+  if (draft.type === "sale" && onAccount(words)) return accountOrCredit(draft, understanding);
+  const collectFrom = draft.type === "collect" && has(words, COLLECT_FROM) && draft.personName !== null;
+  if (collectFrom) return collectOrSale(draft, understanding);
+  const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
+  if (paidTo && has(words, PAID_TO)) return debtOrExpense(draft, understanding);
+  // «الموظف سحب 20 سلفة»: مصروف رواتب، أم مبلغ سيرده؟
+  if (draft.type === "withdrawal" && has(words, ADVANCE)) return advanceChoice(draft, understanding);
+  return null;
+}
+
 function choiceFor(
   build: DraftBuild,
   words: readonly string[],
   understanding: AskUnderstanding,
 ): AskChoice | null {
-  const { draft } = build;
-  if (build.alternatives) return isAmountChoice(build.alternatives, draft, understanding);
-  if (build.personOptions.length > 1) return personChoice(build.personOptions, draft, understanding);
-  if (has(words, ON_ACCOUNT) && has(words, cleanedGroup("علي|على")) && draft.type === "sale")
-    return accountOrCredit(draft, understanding);
-  if (draft.type === "collect" && has(words, COLLECT_FROM) && draft.personName !== null)
-    return collectOrSale(draft, understanding);
-  if (draft.type === "expense" && draft.personName !== null && draft.category === null && has(words, PAID_TO))
-    return debtOrExpense(draft, understanding);
-  return null;
+  return wordingChoice(build, understanding) ?? meaningChoice(build.draft, words, understanding);
 }
 
 /** هل في الجملة فعل عملية أو اسم عملية؟ */
@@ -170,9 +207,12 @@ export function looksLikeRecord(words: readonly string[]): boolean {
   return words.some(word => inGroup(RECORD_VERB_SET, word)) || has(words, NO_VERB_NOUNS);
 }
 
-/** هل في الجملة فعل عملية ماضٍ أو «سجل» الأمر؟ بلا فعل تكون الجملة رقماً لا تسجيلاً. */
+/** فعل عملية حقيقي («دخل»، «بعت») أو «سجل» الأمر؛ أما «مبيعات 5» فاسم ورقم بلا فعل. */
 export function recordVerbIn(words: readonly string[]): boolean {
-  return words.some(word => inGroup(RECORD_VERB_SET, word));
+  return words.some(
+    word =>
+      inGroup(RECORD_VERB_SET, word) && (inGroup(RECORD_IMPERATIVE, word) || !inGroup(NO_VERB_NOUNS, word)),
+  );
 }
 
 /** «كل الي عليها»، «قسط الايجار»: مبلغ بلا رقم هو كل المستحق أو الموعد. */

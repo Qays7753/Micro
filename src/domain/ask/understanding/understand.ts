@@ -31,6 +31,7 @@ import {
 } from "./recordPath.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import { normalizeArabic } from "./normalize.js";
+import { isRecordVerb } from "./segments.js";
 
 /** آخر جواب، للمتابعة («والشهر الماضي؟»، «وبالحساب؟»). */
 export interface AskLastAnswer {
@@ -177,23 +178,42 @@ function editPath(words: readonly string[], openDraft: AskOperationDraft, parts:
 
 /* ---------- الاستشارة والتسجيل ---------- */
 
+/** الرسالة وما يُستخلص منها قبل الأجزاء. */
+interface Message {
+  text: string;
+  today: string;
+  names: AskNamesResponse;
+  openDraft: AskOperationDraft | null;
+  lastAnswer: AskLastAnswer | null;
+  words: string[];
+  question: boolean;
+}
+
 /** «كيف أزيد ربحي» استشارة بموضوعها؛ و«كيف ماشي الربح» سؤال أرقام. */
 function howTopic(words: readonly string[]): boolean {
   const howQuestion = words.some(word => inGroup(Q.what, word) && inGroup(HOW_WORDS, word));
   return has(words, Q.what) && howQuestion && ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
 }
 
-/** استشارة: كلمة استشارة، أو «كيف» مع موضوعها، أو سؤال بموضوعها بلا قاعدة سؤال تطابقه. */
-function advicePath(
+/** استشارة بصيغة سؤال: موضوعها موجود، ولا قاعدة سؤال تطابق النص («الطحين أثر على ربحي؟» سؤال أرقام). */
+function adviceByQuestionForm(
   words: readonly string[],
   question: boolean,
   hits: readonly QuestionHit[],
-  parts: Parts,
-): AskUnderstanding | null {
-  const topicWords = ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
-  const byQuestionForm =
-    question && topicWords && !has(words, Q.howMuch) && !has(words, Q.why) && hits.length === 0;
-  if (!anyIn(INTENT_WORDS.advice, words) && !howTopic(words) && !byQuestionForm) return null;
+): boolean {
+  const noAmountQuestion = !has(words, Q.howMuch) && !has(words, Q.why);
+  const topic = ADVICE_TOPIC_BY_SET.some(([, set]) => has(words, set));
+  return question && topic && noAmountQuestion && hits.length === 0;
+}
+
+/** استشارة: كلمة استشارة، أو «كيف» مع موضوعها، أو سؤال بموضوعها بلا قاعدة سؤال تطابقه. */
+function advicePath(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding | null {
+  const { words, question } = message;
+  const asked =
+    anyIn(INTENT_WORDS.advice, words) || howTopic(words) || adviceByQuestionForm(words, question, hits);
+  // استشارة بصيغة سؤال ولو فيها رقم («أوظف أحداً بـ250؟»): الرقم مدخل الاستشارة لا عملية.
+  const recordable = !question && hasAmountToRecord(message.text, message.names, words);
+  if (!asked || recordable) return null;
   return {
     ...emptyUnderstanding("advice"),
     topic: adviceTopic(words),
@@ -204,65 +224,95 @@ function advicePath(
 }
 
 /** سؤال أم تسجيل: صيغة سؤال ← سؤال؛ فعل ومبلغ بلا صيغة سؤال ← تسجيل. */
-function recordPath(
-  text: string,
-  words: readonly string[],
-  question: boolean,
-  names: AskNamesResponse,
-): boolean {
-  if (!looksLikeRecord(words) || question || !hasAmountToRecord(text, names, words)) return false;
-  const pastVerb = recordVerbIn(words);
+function isRecordSentence(message: Message): boolean {
+  const { words, question } = message;
+  if (!looksLikeRecord(words) || question || !hasAmountToRecord(message.text, message.names, words))
+    return false;
+  const pastVerb = words.some(word => isRecordVerb(word));
   const questionish =
     [Q.moreLess, Q.what, Q.who, Q.where, Q.why].some(group => has(words, group)) && !pastVerb;
   return pastVerb || !questionish;
 }
 
-/** يفهم رسالة واحدة. بلا شبكة ولا ذكاء؛ وإن لم يتأكد سأل. */
-export function understandMessage(input: UnderstandInput): AskUnderstanding {
-  const { text, today, names, openDraft, lastAnswer } = input;
-  const words = wordsOf(text);
-  if (words.length === 0) return { ...emptyUnderstanding("unknown"), confident: false };
-  const question = isQuestionForm(text, words);
+/** تسجيل: بطاقة أو أكثر، أو سؤال قصير. «مبيعات 5» بلا فعل تسأل: هل تسجّل؟ */
+function recordPath(message: Message): AskUnderstanding {
+  const { text, words, today, names } = message;
+  const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
+  return {
+    ...emptyUnderstanding("record"),
+    ...outcome,
+    confident: outcome.choice === null && outcome.operations.length > 0,
+  };
+}
+
+/** سؤال أرقام، أو خارج الموضوع إن كانت كل الكلمات مجهولة، أو «لم أفهم». */
+function questionOrUnknown(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding {
+  const { words } = message;
+  const understood = questionPath(words, parts, hits);
+  if (understood.questionIds.length > 0 || message.question) return understood;
+  if (words.every(word => !isKnownWord(word))) return emptyUnderstanding("outside");
+  return { ...emptyUnderstanding("unknown"), confident: false, unread: unreadWords(words, parts.known, []) };
+}
+
+/* ---------- الباب ---------- */
+
+function messageOf(input: UnderstandInput): Message {
+  const words = wordsOf(input.text);
+  return { ...input, words, question: isQuestionForm(input.text, words) };
+}
+
+/** الخطوات التي تسبق قراءة الأجزاء: أول خطوة تعيد نتيجة تفصل الجواب. */
+function beforeParts(message: Message): AskUnderstanding | null {
+  const { words, openDraft } = message;
   if (isHowto(words)) return emptyUnderstanding("howto");
   const danger = dangerCase(words);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
   const greeting = smalltalkKind(words);
   if (greeting) return emptyUnderstanding(greeting);
-  if (pressConfirm(words)) {
-    return {
-      ...emptyUnderstanding(openDraft ? "edit" : "unknown"),
-      special: "press_confirm",
-      confident: openDraft !== null,
-    };
-  }
-  const parts = readParts(text, words, names, today);
+  if (!pressConfirm(words)) return null;
+  return {
+    ...emptyUnderstanding(openDraft ? "edit" : "unknown"),
+    special: "press_confirm",
+    confident: openDraft !== null,
+  };
+}
+
+/** الخطوات التي تحتاج الأجزاء: تعديل البطاقة، اعتراض، متابعة، مصطلح، حالة خاصة. */
+function directed(message: Message, parts: Parts): AskUnderstanding | null {
+  const { words, openDraft, lastAnswer } = message;
   if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (lastAnswer && isFollowup(words, true)) return followupPath(words, parts, lastAnswer);
   if (isTerm(words)) return emptyUnderstanding("term");
+  return specialPath(words);
+}
+
+/** الحالة الخاصة من قسم 4 من النصوص: توجيه لا رقماً. */
+function specialPath(words: readonly string[]): AskUnderstanding | null {
   const special = specialCase(words);
-  if (special)
-    return {
-      ...emptyUnderstanding(
-        special === "forecast" || special === "concern" || special === "tax_or_loan" ? "question" : "unknown",
-      ),
-      special,
-    };
+  if (!special) return null;
+  const numeric = special === "forecast" || special === "concern" || special === "tax_or_loan";
+  return { ...emptyUnderstanding(numeric ? "question" : "unknown"), special };
+}
+
+/** يفهم رسالة واحدة. بلا شبكة ولا ذكاء؛ وإن لم يتأكد سأل. */
+export function understandMessage(input: UnderstandInput): AskUnderstanding {
+  const message = messageOf(input);
+  if (message.words.length === 0) return { ...emptyUnderstanding("unknown"), confident: false };
+  const early = beforeParts(message);
+  if (early) return early;
+  const parts = readParts(message.text, message.words, message.names, message.today);
   const hits = matchQuestions(QUESTION_RULES, parts.facts);
-  const advice = advicePath(words, question, hits, parts);
-  // استشارة بصيغة سؤال ولو فيها رقم («أوظف أحداً بـ250؟»): الرقم مدخل الاستشارة لا عملية.
-  if (advice && (question || !hasAmountToRecord(text, names, words))) return advice;
-  if (recordPath(text, words, question, names)) {
-    const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
-    return {
-      ...emptyUnderstanding("record"),
-      ...outcome,
-      confident: outcome.choice === null && outcome.operations.length > 0,
-    };
-  }
-  if (anyIn(INTENT_WORDS.outsideTaste, words)) return emptyUnderstanding("outside");
-  const understood = questionPath(words, parts, hits);
-  if (understood.questionIds.length > 0 || question) return understood;
-  if (words.every(word => !isKnownWord(word))) return emptyUnderstanding("outside");
-  return { ...emptyUnderstanding("unknown"), confident: false, unread: unreadWords(words, parts.known, []) };
+  return (
+    directed(message, parts) ??
+    advicePath(message, parts, hits) ??
+    (isRecordSentence(message) ? recordPath(message) : null) ??
+    outsideOrQuestion(message, parts, hits)
+  );
+}
+
+/** خارج الموضوع بذوق صاحبه («شو أحسن مطعم»)، وإلا سؤال أو «لم أفهم». */
+function outsideOrQuestion(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding {
+  if (anyIn(INTENT_WORDS.outsideTaste, message.words)) return emptyUnderstanding("outside");
+  return questionOrUnknown(message, parts, hits);
 }

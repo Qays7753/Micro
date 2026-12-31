@@ -54,31 +54,33 @@ export const ASK_PAIRS: ReadonlyArray<readonly [number, number]> = [
 /** العلامة `__x__` تعني «في النص فترة من نوع x»؛ `since` اسمها في العقد `since_start`. */
 const PERIOD_KIND_BY_MARKER: Readonly<Record<string, string>> = { since: "since_start" };
 
+/** كل علامة والدالة التي تعيد فهارس كلماتها في النص. */
+const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> = [
+  ["__category__", facts => one(facts.categoryIndex)],
+  ["__person__", facts => [...facts.persons]],
+  ["__product__", facts => [...facts.products]],
+  ["__component__", facts => [...facts.components]],
+  ["__percent__", facts => one(facts.percentIndex)],
+  ["__amount_ba__", facts => one(facts.amountAfterBaIndex)],
+  ["__not_paid__", facts => one(facts.notPaidIndex)],
+  ["__not_delivered__", facts => one(facts.notDeliveredIndex)],
+  ["__order_number__", facts => one(facts.orderNumberIndex)],
+];
+
+/** فهرساً واحداً إن كان موجوداً وغير سالب. */
+function one(index: number | null): number[] {
+  return index === null || index < 0 ? [] : [index];
+}
+
+/** علامات الفترات (`__since__`، `__today__`) تعني «في النص فترة من هذا النوع». */
+function periodMarkerIndexes(marker: string, facts: TextFacts): number[] {
+  const kind = PERIOD_KIND_BY_MARKER[marker.slice(2, -2)] ?? marker.slice(2, -2);
+  return facts.periodKinds.has(kind) ? [-1] : [];
+}
+
 function markerIndexes(marker: string, facts: TextFacts): number[] {
-  switch (marker) {
-    case "__category__":
-      return facts.categoryIndex === null ? [] : [facts.categoryIndex];
-    case "__person__":
-      return [...facts.persons];
-    case "__product__":
-      return [...facts.products];
-    case "__component__":
-      return [...facts.components];
-    case "__percent__":
-      return facts.percentIndex === null ? [] : [facts.percentIndex];
-    case "__amount_ba__":
-      return facts.amountAfterBaIndex === null ? [] : [facts.amountAfterBaIndex];
-    case "__not_paid__":
-      return facts.notPaidIndex === null || facts.notPaidIndex < 0 ? [] : [facts.notPaidIndex];
-    case "__not_delivered__":
-      return facts.notDeliveredIndex === null || facts.notDeliveredIndex < 0 ? [] : [facts.notDeliveredIndex];
-    case "__order_number__":
-      return facts.orderNumberIndex === null ? [] : [facts.orderNumberIndex];
-    default:
-      return facts.periodKinds.has(PERIOD_KIND_BY_MARKER[marker.slice(2, -2)] ?? marker.slice(2, -2))
-        ? [-1]
-        : [];
-  }
+  const entry = INDEX_BY_MARKER.find(([name]) => name === marker);
+  return entry ? entry[1](facts) : periodMarkerIndexes(marker, facts);
 }
 
 function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {

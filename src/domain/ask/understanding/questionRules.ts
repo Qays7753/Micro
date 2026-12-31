@@ -101,7 +101,8 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 56, all: [OPS.order, union(cleanedGroup("__person__"), cleanedGroup("__order_number__"))] },
   {
     id: 23,
-    all: [ANY_SOLD, union(Q.upDown, Q.moreLess)],
+    // «أكثر أشي بينبع» (س61) سؤال منتجات؛ والاتجاه (س23) أفعاله: نزل، زاد، طلع.
+    all: [ANY_SOLD, Q.upDown],
     none: [TODAY_WORDS, YESTERDAY_WORDS, WEEK_WORDS, TOPIC.byDay, TOPIC.products],
   },
   {
@@ -187,6 +188,8 @@ export const QUESTION_RULES: readonly QuestionRule[] = [
   { id: 65, all: [TOPIC.products, STAGNANT] },
   { id: 62, all: [TOPIC.products, TOPIC.profit, Q.moreLess] },
   { id: 63, all: [union(TOPIC.sells, TOPIC.products), A_LOT] },
+  // «شو ببيع كثير وما بطلع منه اشي»: «بطلع» ليست اتجاهاً.
+  { id: 63, all: [Q.what, union(TOPIC.sells, TOPIC.products), A_LOT] },
   { id: 61, all: [Q.moreLess, union(TOPIC.sells, TOPIC.products)], none: [TOPIC.profit] },
   { id: 87, all: [MONEY.sold, cleanedGroup("__product__")] },
 

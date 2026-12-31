@@ -4,7 +4,7 @@
  */
 import type { AskBox } from "../contract.js";
 import type { AskDraftField, AskOperationDraft, AskOperationType } from "../conversation.js";
-import { readAmounts } from "./amounts.js";
+import { readAmounts, type NumberMention } from "./amounts.js";
 import { inGroup, MONEY } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 export const RECORD_CASH = cleanedGroup("كاش|نقد|نقدي|درج|جيب|محفظه");
@@ -34,29 +34,78 @@ function wordIndexOf(text: string, position: number): number {
   return text.slice(0, position).split(" ").filter(Boolean).length;
 }
 
-export function readMoney(segment: string, words: readonly string[], products: readonly string[]): Money {
+/** أرقام الجزء مفصولة بالدور: مبلغ، وكمية، وسعر وحدة، ونسبة مدفوع، ووقت. */
+interface MentionRoles {
+  money: NumberMention[];
+  quantity: NumberMention | undefined;
+  unitPrice: NumberMention | undefined;
+  relative: NumberMention | undefined;
+  time: NumberMention | undefined;
+}
+
+function rolesOf(segment: string, products: readonly string[]): MentionRoles {
   const mentions = readAmounts(segment, { products });
-  const money = mentions.filter(
-    mention => (mention.kind === "amount" || mention.kind === "unit_price") && !mention.relative,
-  );
-  const quantity = mentions.find(mention => mention.kind === "quantity");
-  const unitPrice = mentions.find(mention => mention.kind === "unit_price");
-  const afterBa = money.find(mention => words[wordIndexOf(segment, mention.start) - 1] === "ب");
-  const quantityMilli = quantity?.value ?? null;
-  const unitPriceFils = unitPrice?.fils ?? null;
-  const computed =
-    quantityMilli !== null && unitPriceFils !== null ? (quantityMilli * unitPriceFils) / 1000 : null;
-  const relative = mentions.find(mention => mention.relative);
-  const time = mentions.find(mention => mention.kind === "time");
   return {
-    amount: computed ?? afterBa?.fils ?? money[0]?.fils ?? null,
-    quantityMilli,
-    unitPriceFils,
-    relativePaid: relative && computed === null ? (relative.value ?? null) : null,
-    alternatives: mentions.find(mention => mention.ambiguous)?.alternatives ?? null,
-    timeMinutes: time?.value ?? null,
-    timeGuessed: time !== undefined && !/[صم]|pm|am/i.test(time.raw),
+    money: mentions.filter(
+      mention => (mention.kind === "amount" || mention.kind === "unit_price") && !mention.relative,
+    ),
+    quantity: mentions.find(mention => mention.kind === "quantity"),
+    unitPrice: mentions.find(mention => mention.kind === "unit_price"),
+    relative: mentions.find(mention => mention.relative),
+    time: mentions.find(mention => mention.kind === "time"),
   };
+}
+
+/** حاصل الكمية في سعر الوحدة، أو null. */
+function computedAmount(roles: MentionRoles): number | null {
+  const quantityMilli = roles.quantity?.value ?? null;
+  const unitPriceFils = roles.unitPrice?.fils ?? null;
+  return quantityMilli !== null && unitPriceFils !== null ? (quantityMilli * unitPriceFils) / 1000 : null;
+}
+
+/** الرقم المذكور بعد «بـ» مباشرة. */
+function afterBaOf(segment: string, words: readonly string[], roles: MentionRoles): number | null {
+  const afterBa = roles.money.find(
+    mention => words[segment.slice(0, mention.start).split(" ").filter(Boolean).length - 1] === "ب",
+  );
+  return afterBa?.fils ?? null;
+}
+
+const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
+
+/** الوقت: رقمه، وهل خُمّن صباحاً أو مساءً لعدم ذكر «ص» أو «م». */
+function timeOf(time: NumberMention | undefined): Pick<Money, "timeMinutes" | "timeGuessed"> {
+  if (time === undefined) return { timeMinutes: null, timeGuessed: false };
+  return { timeMinutes: orNull(time.value), timeGuessed: !/[صم]|pm|am/i.test(time.raw) };
+}
+
+/** «نصهم»: نسبة المدفوع من المبلغ، ما لم يكن المبلغ حاصل كمية في سعر. */
+function relativePaidOf(roles: MentionRoles, computed: number | null): number | null {
+  return roles.relative && computed === null ? orNull(roles.relative.value) : null;
+}
+
+/** الكمية والسعر والبدائل: أرقام الجزء كما هي، أو null. */
+function figuresOf(
+  segment: string,
+  products: readonly string[],
+  roles: MentionRoles,
+  computed: number | null,
+) {
+  const ambiguous = readAmounts(segment, { products }).find(mention => mention.ambiguous);
+  return {
+    quantityMilli: orNull(roles.quantity?.value),
+    unitPriceFils: orNull(roles.unitPrice?.fils),
+    relativePaid: relativePaidOf(roles, computed),
+    alternatives: orNull(ambiguous?.alternatives),
+  };
+}
+
+/** قراءة النقود: المبلغ ثم الكمية والسعر والمدفوع النسبي والوقت. */
+export function readMoney(segment: string, words: readonly string[], products: readonly string[]): Money {
+  const roles = rolesOf(segment, products);
+  const computed = computedAmount(roles);
+  const amount = computed ?? afterBaOf(segment, words, roles) ?? orNull(roles.money[0]?.fils);
+  return { amount, ...figuresOf(segment, products, roles, computed), ...timeOf(roles.time) };
 }
 
 /** «ما دفعت»، «لسا ما دفعت»: لم يُدفع بعد. */
@@ -111,28 +160,49 @@ const NEEDS_BOX: readonly AskOperationType[] = [
 ];
 const NEEDS_PERSON: readonly AskOperationType[] = ["collect", "pay_debt", "credit_purchase"];
 
-/** ما ينقص البطاقة قبل الحفظ؛ تسأل عنه البطاقة. */
+type Shortage = [boolean, AskDraftField];
+const is = (type: AskOperationType, ...types: readonly AskOperationType[]): boolean => types.includes(type);
+
+/** شروط نقص البطاقة قبل الحفظ؛ تسأل عنه البطاقة. */
 export function missingFields(
   type: AskOperationType,
   draft: AskOperationDraft,
   allOutstanding: boolean,
 ): AskDraftField[] {
-  const missing = new Set<AskDraftField>();
-  const unpaidPurchase = type === "credit_purchase" && (draft.paidFils ?? 0) > 0;
-  if (draft.amountFils === null && !(type === "collect" && allOutstanding) && type !== "pay_schedule")
-    missing.add("amount");
-  if ((type === "expense" || type === "credit_purchase") && draft.category === null) missing.add("category");
-  if (type === "order" && draft.effectiveOn === null) missing.add("date");
-  if (NEEDS_PERSON.includes(type) && draft.personName === null) missing.add("person");
+  const rules: Shortage[] = [
+    [noAmount(type, draft, allOutstanding), "amount"],
+    [noCategory(type, draft), "category"],
+    [is(type, "order") && draft.effectiveOn === null, "date"],
+    [is(type, ...NEEDS_PERSON) && draft.personName === null, "person"],
+    [creditSale(type, draft), "person"],
+    [cashSale(type, draft), "box"],
+    [noBox(type, draft), "box"],
+    [is(type, "transfer") && draft.toBox === null, "to_box"],
+  ];
+  return rules.filter(([short]) => short).map(([, field]) => field);
+}
+
+function noAmount(type: AskOperationType, draft: AskOperationDraft, allOutstanding: boolean): boolean {
+  const wholeDue = (type === "collect" && allOutstanding) || type === "pay_schedule";
+  return draft.amountFils === null && !wholeDue;
+}
+
+function noCategory(type: AskOperationType, draft: AskOperationDraft): boolean {
+  return is(type, "expense", "credit_purchase") && draft.category === null;
+}
+
+/** بيع بالدين بلا اسم: على من الباقي؟ */
+function creditSale(type: AskOperationType, draft: AskOperationDraft): boolean {
+  return type === "sale" && draft.personName === null && draft.paidFils === 0;
+}
+
+/** بيع وصل ماله: أين وضعت المبلغ؟ */
+function cashSale(type: AskOperationType, draft: AskOperationDraft): boolean {
   const moneyArrives = draft.paidFils === null || draft.paidFils > 0;
-  const creditSale = type === "sale" && draft.personName === null && draft.paidFils === 0;
-  const cashSale = type === "sale" && draft.box === null && moneyArrives;
-  const needsBox = NEEDS_BOX.includes(type) || unpaidPurchase;
-  if (creditSale) missing.add("person");
-  if (cashSale || (needsBox && draft.box === null)) missing.add("box");
-  if (type === "transfer") {
-    if (draft.box === null) missing.add("box");
-    if (draft.toBox === null) missing.add("to_box");
-  }
-  return [...missing];
+  return type === "sale" && draft.box === null && moneyArrives;
+}
+
+function noBox(type: AskOperationType, draft: AskOperationDraft): boolean {
+  const unpaidPurchase = is(type, "credit_purchase") && (draft.paidFils ?? 0) > 0;
+  return (is(type, ...NEEDS_BOX) || unpaidPurchase || is(type, "transfer")) && draft.box === null;
 }

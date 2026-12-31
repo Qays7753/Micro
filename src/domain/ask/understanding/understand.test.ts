@@ -117,6 +117,13 @@ function problems(sentence: Sentence, got: AskUnderstanding): string[] {
   if (want.box && first) check(first.box === want.box, `box ${first.box} ≠ ${want.box}`);
   if (want.category && first)
     check(first.category === want.category, `category ${first.category} ≠ ${want.category}`);
+  if (want.categories) {
+    const categories = got.operations.map(operation => operation.category);
+    check(
+      JSON.stringify(categories) === JSON.stringify(want.categories),
+      `categories ${JSON.stringify(categories)} ≠ ${JSON.stringify(want.categories)}`,
+    );
+  }
   for (const field of want.missing ?? []) {
     check((first?.missing ?? []).includes(field) || got.choice !== null, `missing ∌ ${field}`);
   }

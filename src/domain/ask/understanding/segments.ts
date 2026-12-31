@@ -32,6 +32,27 @@ function isNumber(word: string): boolean {
   return /^\d/.test(word) || numberWordValue(word) !== null;
 }
 
+interface Scan {
+  verbSeen: boolean;
+  hasNumber: boolean;
+}
+
+/** هل تبدأ هنا عملية جديدة؟ فعل بعد فعل، أو «و» قبل رقم بعد رقم. */
+function startsOperation(
+  word: string,
+  next: string,
+  words: readonly string[],
+  index: number,
+  scan: Scan,
+): boolean {
+  // فعل الدفع داخل بيع أو شراء («دفعتلي 30 كاش») مدفوع لا عملية جديدة، إلا إن تبعه نوع مصروف.
+  const paidVerb = inGroup(PAID_VERBS, word);
+  const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
+  const newVerb = scan.verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater);
+  const newNumber = scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber;
+  return newVerb || newNumber;
+}
+
 /** أجزاء الجملة، كل جزء عملية. الجزء الأول يشمل ما قبل الفعل الأول (سياق مشترك). */
 export function splitSegments(text: string): Segment[] {
   const tokens = tokenizeArabic(normalizeArabic(text).text).filter(token =>
@@ -39,30 +60,21 @@ export function splitSegments(text: string): Segment[] {
   );
   const words = tokens.map(token => token.text);
   const bounds: number[] = [0];
-  let hasNumber = false;
-  let verbSeen = false;
+  const scan: Scan = { verbSeen: false, hasNumber: false };
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index] ?? "";
-    const next = words[index + 1] ?? "";
-    // فعل الدفع داخل بيع أو شراء («دفعتلي 30 كاش») مدفوع لا عملية جديدة، إلا إن تبعه نوع مصروف.
-    const paidVerb = inGroup(PAID_VERBS, word);
-    const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
-    if (verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater)) {
+    if (startsOperation(word, words[index + 1] ?? "", words, index, scan)) {
       bounds.push(index);
-      hasNumber = false;
+      scan.hasNumber = false;
       continue;
     }
-    if (verbSeen && word === "و" && isNumber(next) && hasNumber) {
-      bounds.push(index);
-      hasNumber = false;
-      continue;
-    }
-    if (isRecordVerb(word) || inGroup(RECORD_WORD, word)) verbSeen = true;
-    if (isNumber(word)) hasNumber = true;
+    if (isRecordVerb(word) || inGroup(RECORD_WORD, word)) scan.verbSeen = true;
+    if (isNumber(word)) scan.hasNumber = true;
   }
   const starts = [...new Set(bounds)];
-  return starts.map((start, position) => {
-    const end = starts[position + 1] ?? words.length;
-    return { words: words.slice(start, end), start, end };
-  });
+  return starts.map((start, position) => ({
+    words: words.slice(start, starts[position + 1] ?? words.length),
+    start,
+    end: starts[position + 1] ?? words.length,
+  }));
 }
