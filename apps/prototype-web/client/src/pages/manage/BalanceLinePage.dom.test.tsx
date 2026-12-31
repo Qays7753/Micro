@@ -252,7 +252,7 @@ describe("و2 — «ذكّره» على الدين", () => {
     expect(screen.getByTestId("manage-message-sheet").getAttribute("role")).toBe("dialog");
     /* نص الأمر حرفياً: التحية والتذكير سطراً واسم المشروع سطراً. */
     expect((screen.getByTestId("manage-message-text") as HTMLTextAreaElement).value).toBe(
-      "مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث",
+      "مرحباً أبو أحمد، تذكير بالمبلغ المتبقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث",
     );
     expect(saleApi).toHaveBeenCalledWith("s1");
   });
@@ -270,7 +270,7 @@ describe("و2 — «ذكّره» على الدين", () => {
     await screen.findByText("سامي");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
     const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
-    expect(text).toContain("تذكير بالمبلغ الباقي: 30.000 د.");
+    expect(text).toContain("تذكير بالمبلغ المتبقي: 30.000 د.");
     expect(text).not.toContain("50.000");
     expect(text.match(/د/g)).toHaveLength(1);
   });
@@ -301,7 +301,7 @@ describe("و2 — «ذكّره» على الدين", () => {
     await screen.findByText(MANAGE_STRINGS_AR["l.no_name"]);
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
     const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
-    expect(text).toBe("مرحباً، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
+    expect(text).toBe("مرحباً، تذكير بالمبلغ المتبقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
     expect(text).not.toContain("بدون اسم");
     expect(saleApi).not.toHaveBeenCalled();
   });
@@ -320,6 +320,6 @@ describe("و2 — «ذكّره» على الدين", () => {
     await screen.findByText("أبو أحمد");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
     const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
-    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
+    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ المتبقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
   });
 });

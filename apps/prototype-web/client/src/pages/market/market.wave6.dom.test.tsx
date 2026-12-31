@@ -245,7 +245,7 @@ describe("الموجة 6 — الخطوة 4: M-11 المحفوظة", () => {
     wouterState.path = "/market/saved";
     render(<MarketSaved />);
     await waitFor(() => {
-      expect(screen.getByText("لا إعلانات محفوظة بعد.")).toBeTruthy();
+      expect(screen.getByText("لا توجد إعلانات محفوظة بعد.")).toBeTruthy();
     });
     expect(screen.getByText("احفظ الإعلانات لترجع إليها بسرعة.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("market-saved-browse"));

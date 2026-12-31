@@ -82,15 +82,14 @@ class ErrorBoundary extends Component<Props, State> {
           <span className="micro-empty-symbol">
             <AlertTriangle aria-hidden="true" />
           </span>
-          <span className="micro-overline">تعذر فتح هذا السطح</span>
+          <span className="micro-overline">تعذّر فتح هذه الصفحة</span>
           <h1 tabIndex={-1} ref={this.focusHeading}>
-            لم يتم تغيير بياناتك
+            لم تتغير بياناتك
           </h1>
-          <p>أعد فتح التطبيق. إذا تكرر الأمر لاحقًا، ستتمكن من تصدير بياناتك المحلية قبل أي إعادة ضبط.</p>
+          <p>أعد فتح التطبيق. إن تكررت المشكلة، أبلغ عنها.</p>
           {this.state.incidentId ? (
             <p className="micro-incident-reference">
-              معرّف الحادثة المحلي — آمن للنسخ إن احتجت مراجعته لاحقًا:{" "}
-              <bdi dir="ltr">{this.state.incidentId}</bdi>
+              رقم العطل، ويمكنك إرساله مع البلاغ: <bdi dir="ltr">{this.state.incidentId}</bdi>
             </p>
           ) : null}
           <Button action="save" onClick={() => window.location.reload()}>

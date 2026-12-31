@@ -62,6 +62,8 @@ describe("persistent storage — P-01 الطبقة 0", () => {
       expect(copy.title.length).toBeGreaterThan(0);
       expect(copy.text).not.toMatch(/نسخة احتياطية تلقائية|محمي بالكامل|مزامنة/);
     }
-    expect(persistentStorageCopy("persisted").text).toMatch(/التصدير ما زال مطلوبًا/);
+    expect(persistentStorageCopy("persisted").text).toMatch(
+      /احفظ نسخة احتياطية تحسباً لفقدان الجهاز أو مسح البيانات/,
+    );
   });
 });

@@ -93,7 +93,7 @@ describe("D-02 التقديم — الخطوة 1", () => {
     serviceMocks.saveStep.mockResolvedValue({ driverNo: 1042, reached: 1 });
     render(<DriverApplicationPage />);
     await waitFor(() => expect(screen.getByTestId("d02-name")).toBeTruthy());
-    expect(screen.getByText("عنك")).toBeTruthy();
+    expect(screen.getByText("بياناتك الشخصية")).toBeTruthy();
     expect(screen.getByText("وجهك واضح ومن الأمام.")).toBeTruthy();
     expect(screen.getByText("لا يراه إلا الإدارة.")).toBeTruthy();
 
@@ -147,7 +147,7 @@ describe("D-02 التقديم — الخطوة 8 (راجع وأرسل)", () => {
     expect(well.textContent).toContain("الاتفاق والتعويض بين صاحب المشروع والسائق.");
     expect(screen.getByText("أوافق على مسؤولية Micro.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("d02-send"));
-    await waitFor(() => expect(screen.getByText("يجب الموافقة على الاثنين.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("يجب الموافقة على البندين.")).toBeTruthy());
     expect(serviceMocks.submit).not.toHaveBeenCalled();
   });
 
@@ -194,11 +194,11 @@ describe("D-02 إصلاح مراجعة الكود 3 (الوكيل الثاني 2
     render(<DriverApplicationPage />);
     /* التحميل: المكوّن القائم — لا شاشة بيضاء (null سابقاً) ولا رسالة خطأ. */
     expect(screen.getByTestId("d02-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل: رسالة الخطأ مع «حاول مرة أخرى». */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("d02-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه (لا location.reload) — الحقول تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.getByTestId("d02-name")).toBeTruthy());

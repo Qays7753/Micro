@@ -26230,6 +26230,348 @@
         "ocRef": "DOC-073",
         "trigger": "قسم «الإغلاق» في أمر التصحيحات 31/12/2026: نمو SavedComponentsPage.tsx من قيمة الأساس 433 إلى 434 nbLOC"
       }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-01",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 584,
+        "band": "WATCH"
+      },
+      "reason": "نوع owesByProject صار لكل مشروع ثلاثة حقول (projectIsOwedMinor وdriverIsOwedMinor وnetMinor) بتعليقه — إ2 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 584 (كانت 584 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-02",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 505,
+        "band": "WATCH"
+      },
+      "reason": "حقل codFareMode في نوع حجز شاشة الحالة A-09 بتعليقه — إ1 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 505 (كانت 505 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-03",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1552,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "كتالوج نصوص التوصيل: 18 قيمة جديدة (a09.money_* وa09.events_* وa09.change_* وa06.money_*؛ المفتاحان a06.money_project_owed/a06.money_driver_owed بدل a06.money_row) لأمر تصحيحات الإدارة وتعليقاتها المؤرخة — والملف في شريحة SPLIT_NOW أصلاً؛ نصوص إ8 (145+9) استبدلت قيماً لا أضافت — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 1552 (كانت 1552 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-04",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1498,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مفاتيح القيم الثمانية عشرة الجديدة نفسها بتعليقاتها المؤرخة — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 1498 (كانت 1498 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-05",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 429,
+        "band": "WATCH"
+      },
+      "reason": "تبويب «المبالغ» يعرض الاتجاهين منفصلين والصافي (إ2) بتعليقه — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 429 (كانت 429 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-06",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/api/adminAwaiting.ts",
+      "from": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 423,
+        "band": "WATCH"
+      },
+      "reason": "مصدر «توثيق مورد» المستقل (readMarketVerifications) ونوعه وتعليقاته المؤرخة (إ7)، بعد إزالة مصدر الصور (إ6) — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 423 (كانت 423 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-07",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 630,
+        "band": "WATCH"
+      },
+      "reason": "سجل أحداث الحجز في استجابة عرض الحجز (استعلام + تعيين الأحداث) وحقل codFareMode بتعليقهما — إ4 وإ1 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 630 (كانت 630 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-08",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 900,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "حقل codFareMode في نوع النتيجة وفي تعيينها بتعليقه — إ1 (نمو سابق من أوامر أخرى أدخل الملف SPLIT_CANDIDATE) — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 900 (كانت 900 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-09",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 793,
+        "band": "WATCH"
+      },
+      "reason": "حدث request_modified يحمل changes لما تغيّر فعلاً (مقارنة القيم القديمة داخل القفل) بتعليقه — إ4 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 793 (كانت 793 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-10",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 666,
+        "band": "WATCH"
+      },
+      "reason": "تجميع سجل السائق بصفوف الحجز وbookingNetMinorOfRow بدل SUM التجميعي، ونوع owesByProject بثلاثة حقول، بتعليقها — إ2 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 666 (كانت 666 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-11",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/domain/marketAdminCategories.ts",
+      "from": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 453,
+        "band": "WATCH"
+      },
+      "reason": "changedFields (قبل/بعد للحقول المتغيرة) وإعادة القيم من updateCategory وupdateCategoryProperty بتعليقها — إ5 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 453 (كانت 453 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-12",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/domain/marketAdminDecision.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "الملف دخل شريط WATCH: reason في نتيجة decideListing/suspendListing وpreviousStatus من unsuspendListing بتعليقها — إ5 — أمر «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 — دمج origin/main (913dfa00 — PR #501) فوق fix/admin-corrections: القيمة النهائية المقيسة على الشجرة المدموجة 406 (كانت 406 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «تصحيحات لوحة الإدارة، ونصوص السوق والتوصيل» 31/12/2026 (DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» 2 في الأمر: نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-01",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 783,
+        "band": "WATCH"
+      },
+      "reason": "shapes.ts: حقول profitExplanation وprofitExplanationDays في ManageFiguresResponse (ش1/ش2 — الأساس 744) فصار 751 nbLOC (WATCH) — دمج origin/feat/number-explanations (f1177072 — PR #503) فوق fix/admin-corrections بعد دمج origin/main (913dfa00 — PR #501): القيمة النهائية المقيسة على الشجرة المدموجة 783 (كانت 751 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: shapes.ts: حقول profitExplanation وprofitExplanationDays في ManageFiguresResponse (ش1/ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-02",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 26 قيمة px.* لقسم «سبب تغيّر الربح» (ش2 — الأساس 426) فصار 457 nbLOC (WATCH) — دمج origin/feat/number-explanations (f1177072 — PR #503) فوق fix/admin-corrections بعد دمج origin/main (913dfa00 — PR #501): القيمة النهائية المقيسة على الشجرة المدموجة 481 (كانت 457 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: كتالوج نصوص مانج: 26 قيمة px.* لقسم «سبب تغيّر الربح» (ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-03",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 459,
+        "band": "WATCH"
+      },
+      "reason": "كتالوج نصوص مانج: 26 مفتاح px.* لقسم «سبب تغيّر الربح» (ش2 — الأساس 406) فصار 434 nbLOC (WATCH) — دمج origin/feat/number-explanations (f1177072 — PR #503) فوق fix/admin-corrections بعد دمج origin/main (913dfa00 — PR #501): القيمة النهائية المقيسة على الشجرة المدموجة 459 (كانت 434 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: كتالوج نصوص مانج: 26 مفتاح px.* لقسم «سبب تغيّر الربح» (ش2",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-04",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1030,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ش4: فتح مجموعة البيانات من مرساة زر النسخة والتمرير إليها (الأساس 1023) فصار 1030 nbLOC (SPLIT_CANDIDATE) — دمج origin/feat/number-explanations (f1177072 — PR #503) فوق fix/admin-corrections بعد دمج origin/main (913dfa00 — PR #501): القيمة النهائية المقيسة على الشجرة المدموجة 1030 (كانت 1030 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: ش4: فتح مجموعة البيانات من مرساة زر النسخة والتمرير إليها (الأساس 1023) فصار 1030 nbLOC (SPLIT_CANDIDATE)",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "NUMBER-EXPLANATIONS-2026-12-31-05",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1362,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ش1: شرح تغيّر الربح في موديول القراءة الواحد (حقلا profitExplanation وprofitExplanationDays — الأساس 1316) فصار 1362 nbLOC (SPLIT_NOW) — دمج origin/feat/number-explanations (f1177072 — PR #503) فوق fix/admin-corrections بعد دمج origin/main (913dfa00 — PR #501): القيمة النهائية المقيسة على الشجرة المدموجة 1362 (كانت 1362 قبل الدمج).",
+      "authorization": {
+        "ownerReview": "أمر المالك «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google» 31/12/2026 (DOC-074/WS-272) — تنفيذ البنود ش1–ش4 على الفرع والـPR نفسيهما؛ هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "قسم «الإغلاق» في الأمر: ش1: شرح تغيّر الربح في موديول القراءة الواحد (حقلا profitExplanation وprofitExplanationDays",
+        "ocRef": "DOC-074"
+      }
+    },
+    {
+      "id": "ADMIN-CORRECTIONS-2026-12-31-13",
+      "date": "2026-12-31",
+      "path": "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 717,
+        "band": "WATCH"
+      },
+      "reason": "تصحيح المالك 31/12/2026 (أمر جمع #502 و#503): بطاقة «يوجد مكوّن محفوظ بالاسم نفسه» (existingChoice) تحفظ رقم الصف — صارت تُغلق عند حذف أي صف وعند تعديل اسم الصف المقصود أو تكلفته (تعليق توثيقي + سطر في معالجي الاسم والتكلفة + تحويل معالجي الحذف إلى كتلة) فوق قيمة PR #501 (708).",
+      "authorization": {
+        "ownerReview": "تصحيح المالك 31/12/2026 (أمر الجمع — PR #502 يضم #503، DOC-075/WS-273) — هذا الإرساء جزء من diff الـPR نفسه",
+        "trigger": "تصحيح (ب) في أمر المالك 31/12/2026: إغلاق بطاقة existingChoice عند حذف صف أو تعديل الصف المقصود — نمو مسجّل في سجل الإرساء بمرجع DOC-075",
+        "ocRef": "DOC-075"
+      }
     }
   ]
 }

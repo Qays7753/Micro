@@ -69,8 +69,12 @@ describe("MNG-LOCAL-06: import depth/count resource limits", () => {
   });
 
   it("the limit messages state honestly that nothing was written", () => {
-    expect(IMPORT_DEPTH_LIMIT_MESSAGE).toContain("قبل أي كتابة");
-    expect(IMPORT_COUNT_LIMIT_MESSAGE).toContain("قبل أي كتابة");
+    expect(IMPORT_DEPTH_LIMIT_MESSAGE).toBe(
+      "هذا ليس ملف نسخة احتياطية من Micro. اختر الملف الصحيح. لم تتغير بيانات هذا الجهاز.",
+    );
+    expect(IMPORT_COUNT_LIMIT_MESSAGE).toBe(
+      "الملف أكبر من الحد المسموح. تأكد من اختيار الملف الصحيح. لم تتغير بيانات هذا الجهاز.",
+    );
     expect(MAX_IMPORT_TOTAL_RECORDS).toBeGreaterThan(MAX_IMPORT_FAMILY_RECORDS);
   });
 
@@ -129,10 +133,11 @@ describe("MNG-LOCAL-04: the export-authenticity honest labeling", () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const settings = fs.readFileSync(path.resolve(import.meta.dirname, "../../pages/Settings.tsx"), "utf8");
-    /* التسمية الصادقة: البصمة تكشف التلف العرضي فقط ولا تثبت الأصالة —
-     * النص في رسالة نجاح التصدير نفسها. */
-    expect(settings).toContain("تكشف التلف العرضي");
-    expect(settings).toContain("لا تثبت أصالة الملف");
+    /* النص المعتمد (أمر المالك 31/12/2026) لرسالة نجاح التصدير: يحفظها خارج
+     * الجهاز ويصرّح بأنها تُفقد إن فُقد الجهاز. التسمية الصادقة عن قدر بصمة
+     * التكامل (MNG-LOCAL-04) صارت عند لحظة قرار الثقة — معاينة الاستعادة
+     * (الاختبار التالي). */
+    expect(settings).toContain("النسخة جاهزة. احفظها في مكان آمن خارج هذا الجهاز، فهي تُفقد إن فُقد الجهاز.");
     expect(settings).toContain("MNG-LOCAL-04");
   });
 
@@ -147,9 +152,8 @@ describe("MNG-LOCAL-04: the export-authenticity honest labeling", () => {
       "utf8",
     );
     expect(section).toContain("MNG-LOCAL-04");
-    expect(section).toContain("يكشف التلف العرضي");
-    expect(section).toContain("ولا يثبت مصدر الملف أو أصالته");
-    expect(section).toContain("لا توقيعًا رقميًّا");
-    expect(section).toContain("مصدرك الموثوق");
+    expect(section).toContain(
+      "يتحقق Micro من سلامة الملف، ولا يمكنه التحقق من مصدره. لا تستعِد إلا ملفاً حفظته بنفسك.",
+    );
   });
 });

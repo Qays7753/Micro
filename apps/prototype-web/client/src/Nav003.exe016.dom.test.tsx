@@ -77,7 +77,7 @@ describe("EXE-016 — عقود الروابط العميقة على التطبي
   it("المسار المجهول يفشل بأمان: NotFound بلا انفجار مع مخرج واحد واضح", async () => {
     navigateTo("/nope-not-a-route");
     await mountApp();
-    expect(await screen.findByRole("heading", { name: "هذه الصفحة ليست جزءًا من هذا الإصدار" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "الصفحة غير موجودة" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "العودة إلى الرئيسية" })).toBeTruthy();
   });
 

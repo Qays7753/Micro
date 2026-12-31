@@ -160,6 +160,7 @@ const BOOKING_VIEW = {
     phone: "962790000010",
   },
   openCase: null,
+  events: [],
 };
 
 function mockApi() {
@@ -424,7 +425,7 @@ describe("عرض الحجز للقراءة (أ.6/أ.11 البند 5) وإحال�
     expect(screen.getByTestId("admin-booking-view-case-link")).toBeTruthy();
   });
 
-  it("ثغورة الخطوة 5: «إلغي الحجز» للجاري — ورقة سبب إلزامية والقرار يسجل والصفحة تتحدث", async () => {
+  it("ثغورة الخطوة 5: «إلغاء الحجز» للجاري — ورقة سبب إلزامية والقرار يسجل والصفحة تتحدث", async () => {
     /* الحجز في حالة جارية (موطمأٍ) من الثلاث التي يعمل عليها الإلغاء خادمياً. */
     apiMocks.apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/api/admin/booking-view/")) {

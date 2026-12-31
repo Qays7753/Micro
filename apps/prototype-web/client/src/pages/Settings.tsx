@@ -36,6 +36,9 @@ import { exportAccountMange, resetAccountMange } from "@/application/network";
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
 import { fetchManageProject } from "@/application/manage/api";
+/* ش4 (أمر المالك 31/12/2026 — DOC-074): مرساة مكان زر «نزّل نسخة من
+ * بيانات مشروعك» — رابط صفحة الحساب يفتح مجموعة البيانات ويصل إليها. */
+import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
 
 import {
   PHONE_WIPE_CONFIRM_PHRASE,
@@ -123,7 +126,7 @@ export default function SettingsPage() {
     if (clipboard === undefined || typeof clipboard.writeText !== "function") {
       setDiagnosticCopyResult({
         kind: "error",
-        message: "الحافظة غير متاحة في هذا المتصفح — لا يمكن نسخ التقرير.",
+        message: "لا يسمح هذا المتصفح بنسخ التقرير.",
       });
       return;
     }
@@ -131,12 +134,12 @@ export default function SettingsPage() {
       await clipboard.writeText(localDiagnostics.reportText());
       setDiagnosticCopyResult({
         kind: "completion",
-        message: "نُسخ تقرير التشخيص إلى الحافظة — بيانات محلية آمنة فقط؛ لا يُرسل شيء تلقائيًا أبدًا.",
+        message: "تم نسخ تقرير الأعطال.",
       });
     } catch {
       setDiagnosticCopyResult({
         kind: "error",
-        message: "تعذر النسخ إلى الحافظة — بقيت بياناتك كما هي ولم يُرسل شيء.",
+        message: "تعذّر نسخ التقرير.",
       });
     }
   }
@@ -149,11 +152,24 @@ export default function SettingsPage() {
    * للفهرس؛ تجمع الوظائف القائمة فقط بلا فئة فارغة ولا إعداد مالي جديد.
    * «الدقة والإعدادات المالية» لا مجموعة لها عمدًا: لا وظيفة قائمة تسكنها،
    * والقائمة تمنع الفئة الفارغة (عقد SET). */
-  const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(null);
+  /* ش4 (أمر المالك 31/12/2026 — DOC-074): فتح الإعدادات بمرساة زر «نزّل
+   * نسخة من بيانات مشروعك» (من رابط جلسات الأجهزة) يفتح مجموعة البيانات
+   * مباشرة بلا ضغط على الفهرس. */
+  const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(() =>
+    window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}` ? "data" : null,
+  );
   /* Wave 4.2 — P-4.2-3 (T2): القسم الموحد «البيانات والنسخ الاحتياطي» —
    * الطبقتان القديمتان دُمجتا في قسم واحد مفتوح افتراضيًا؛ إشعارات التخزين
    * تفتحه ليُرى أثرها (السلوك القائم محفوظ). القيمة المجهولة تُهمل. */
   const [dataSectionOpen, setDataSectionOpen] = useState(true);
+  /* ش4: المرساة نفسها — حين تكون مجموعة البيانات مفتوحة والرابط يحمل
+   * المرساة يُومض التمرير إلى مكان الزر (بلا قفزة إن لم يوجد العنصر بعد). */
+  useEffect(() => {
+    if (activeGroup !== "data" || window.location.hash !== `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`) {
+      return;
+    }
+    document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR)?.scrollIntoView?.({ block: "start" });
+  }, [activeGroup]);
   const [persistence, setPersistence] = useState<BrowserPersistenceReading | null>(null);
   /* ٥.٧: حالة النسخة المُتحققة وبوابة «ابدأ من جديد». */
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -431,7 +447,7 @@ export default function SettingsPage() {
     notifyDataChanged();
     setOfferingNotice({
       kind: "completion",
-      text: "تم حفظ تفضيل ما يقدّمه مشروعك على هذا الجهاز فقط — لا يغيّر أي سجل أو رقم.",
+      text: "حُفظ التفضيل على هذا الجهاز.",
     });
   }
 
@@ -451,7 +467,7 @@ export default function SettingsPage() {
     }
     setOperatingMode({ phase: "ready", value: result.value });
     notifyDataChanged();
-    setModeNotice("completion", "تم حفظ طريقة العمل وتتبع الوقت على هذا الجهاز فقط.");
+    setModeNotice("completion", "حُفظت طريقة العمل على هذا الجهاز.");
   }
 
   async function exportLocal() {
@@ -464,7 +480,7 @@ export default function SettingsPage() {
     /* ٥.٧: تصدير مُتحقق منه — يُعاد تحليل الملف دورة كاملة قبل إعلان جهوزيته. */
     if (!transfers) {
       setIsWorking(false);
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     const result = await transfers.createVerifiedExport();
@@ -490,7 +506,7 @@ export default function SettingsPage() {
       /* MNG-LOCAL-04 (Post-Group 6 Wave 5 / DOC-041): تسمية صادقة لقدر بصمة
        * SHA-256 داخل الملف — تكشف التلف العرضي (نقل/تخزين) فقط، ولا تثبت
        * الأصالة أمام طرف ثالث (لا توقيع بمفتاح مستقل في هذا الإصدار). */
-      "النسخة جاهزة ومُتحقق منها — احفظها بمكان آمن، فيها كل أرقامك. البصمة داخل الملف تكشف التلف العرضي عند النقل أو التخزين فقط، ولا تثبت أصالة الملف أمام طرف آخر — لا توقيعًا رقميًّا في هذا الإصدار. لو ضاع الجهاز تضيع معه؛ لا سحابة في هذا الإصدار.",
+      "النسخة جاهزة. احفظها في مكان آمن خارج هذا الجهاز، فهي تُفقد إن فُقد الجهاز.",
     );
   }
 
@@ -503,7 +519,7 @@ export default function SettingsPage() {
     try {
       const serverExport = await exportAccountMange();
       if (!serverExport.exists || serverExport.digest === undefined) {
-        setStorageNotice("error", "لا توجد بيانات مانج على الخادم لهذا الحساب — لا ملف للتنزيل.");
+        setStorageNotice("error", "لا توجد بيانات مالية محفوظة في هذا الحساب لتنزيلها.");
         return;
       }
       const envelope = serverExport.envelope ?? {};
@@ -520,15 +536,9 @@ export default function SettingsPage() {
       serverLink.click();
       /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
       globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
-      setStorageNotice(
-        "completion",
-        "نُزّلت نسخة بيانات مشروعك من الخادم — بياناتك وجلستك كما هي، ولا يمكن استعادتها داخل Micro.",
-      );
+      setStorageNotice("completion", "نُزّلت نسخة من بيانات مشروعك. لا يمكن استعادتها داخل Micro.");
     } catch {
-      setStorageNotice(
-        "error",
-        "تعذر تنزيل نسخة بيانات مشروعك من الخادم الآن — تحقق من اتصالك وأعد المحاولة. بياناتك كما هي ولم يُنزّل أي ملف.",
-      );
+      setStorageNotice("error", "تعذّر تنزيل النسخة. تحقّق من اتصالك وحاول مرة أخرى. لم تتغير بياناتك.");
     }
   }
 
@@ -541,17 +551,14 @@ export default function SettingsPage() {
     setNotice(null);
     if (!transfers) {
       setResetFlow({ phase: "idle" });
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     setResetFlow({ phase: "exporting" });
     const result = await transfers.createVerifiedExport();
     if (!result.ok) {
       setResetFlow({ phase: "idle" });
-      setStorageNotice(
-        "error",
-        `${result.message} بياناتك كما هي — لا يبدأ أي تصفير قبل نسخة احتياطية ناجحة.`,
-      );
+      setStorageNotice("error", `${result.message} لم تتغير بياناتك. لا يبدأ المسح قبل حفظ نسخة احتياطية.`);
       return;
     }
     const blob = new Blob([JSON.stringify(result.value.file, null, 2)], { type: "application/json" });
@@ -588,7 +595,7 @@ export default function SettingsPage() {
       setResetFlow({ phase: "idle" });
       setStorageNotice(
         "error",
-        "تعذر تصدير بيانات مانج من الخادم الآن — لا يبدأ أي مسح قبل تصدير ناجح لكل بياناتك (الجهاز والخادم). بياناتك كما هي؛ أعد المحاولة بعد لحظة.",
+        "تعذّر حفظ نسخة من بياناتك المالية، لذلك لم يبدأ المسح. لم تتغير بياناتك. حاول بعد قليل.",
       );
       return;
     }
@@ -605,7 +612,7 @@ export default function SettingsPage() {
     if (!transfers) {
       setIsWorking(false);
       setResetFlow({ phase: "idle" });
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     /* 4ج — شرط الإطلاق: مسح الخادم أولاً (كلمة التأكيد المكتوبة نفسها
@@ -625,7 +632,7 @@ export default function SettingsPage() {
     ) {
       setIsWorking(false);
       setResetFlow({ phase: "idle" });
-      setStorageNotice("error", `اكتب العبارة «${PHONE_WIPE_CONFIRM_PHRASE}» حرفياً للتأكيد — لم يُمس شيء.`);
+      setStorageNotice("error", `اكتب العبارة «${PHONE_WIPE_CONFIRM_PHRASE}» كما هي للتأكيد. لم يُمسح شيء.`);
       return;
     }
     let serverCleaned = false;
@@ -642,7 +649,7 @@ export default function SettingsPage() {
         setResetFlow({ phase: "idle" });
         setStorageNotice(
           "error",
-          `${error instanceof Error ? error.message : "تعذر مسح بيانات المشروع على الخادم."} بيانات جهازك كما هي ولم يُمس شيء منها؛ نزّل نسخة جديدة ثم أعد المحاولة.`,
+          `${error instanceof Error ? error.message : "تعذر مسح بيانات المشروع على الخادم."} لم تتغير بيانات جهازك. نزّل نسخة جديدة ثم حاول مرة أخرى.`,
         );
         return;
       }
@@ -654,7 +661,7 @@ export default function SettingsPage() {
        * يعيد تنظيف الهاتف وحده (لا يُعاد مسح الخادم). */
       if (serverCleaned) {
         setResetFlow({ phase: "phonePending" });
-        setStorageNotice("error", "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.");
+        setStorageNotice("error", "مُسحت بيانات المشروع من الخادم، ولم يكتمل المسح من هذا الهاتف.");
         return;
       }
       setResetFlow({ phase: "idle" });
@@ -675,7 +682,7 @@ export default function SettingsPage() {
     if (!cleared.ok) {
       setNotice({
         kind: "error",
-        text: "تمت إعادة التعيين، لكن تعذر مسح مسودات النماذج غير المُسلّمة — لم يُسجّل أي أثر مالي؛ افتح النموذج وتجاهل مسودته.",
+        text: "اكتمل المسح، لكن تعذّر حذف المسودات. افتح النموذج واحذف مسودته.",
         section: "storage",
       });
       setDataSectionOpen(true);
@@ -693,13 +700,13 @@ export default function SettingsPage() {
     setIsWorking(true);
     if (!transfers) {
       setIsWorking(false);
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     const result = await transfers.resetAll();
     setIsWorking(false);
     if (!result.ok) {
-      setStorageNotice("error", "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.");
+      setStorageNotice("error", "مُسحت بيانات المشروع من الخادم، ولم يكتمل المسح من هذا الهاتف.");
       return;
     }
     const cleared = await formDrafts.clearAll();
@@ -708,7 +715,7 @@ export default function SettingsPage() {
     if (!cleared.ok) {
       setNotice({
         kind: "error",
-        text: "تمت إعادة التعيين، لكن تعذر مسح مسودات النماذج غير المُسلّمة — لم يُسجّل أي أثر مالي؛ افتح النموذج وتجاهل مسودته.",
+        text: "اكتمل المسح، لكن تعذّر حذف المسودات. افتح النموذج واحذف مسودته.",
         section: "storage",
       });
       setDataSectionOpen(true);
@@ -732,7 +739,7 @@ export default function SettingsPage() {
         return;
       }
       if (!transfers) {
-        setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+        setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
         return;
       }
       /* S02-A (SH-02): المعاينة مربوطة بالمراجعة — الجيل وبصمة الحالة الحية
@@ -763,7 +770,7 @@ export default function SettingsPage() {
   async function performImport() {
     if (!preview) return;
     if (!transfers) {
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     setNotice(null);
@@ -792,7 +799,7 @@ export default function SettingsPage() {
      * مع اللقطة القديمة عند الاسترجاع. */
     setStorageNotice(
       "completion",
-      "تم استبدال البيانات المحلية بالملف الذي راجعته؛ نسخة بياناتك السابقة محفوظة أدناه (تنزيل أو استرجاع كامل بمراجعة وتأكيد) — ومعها المسودات غير المُسلّمة معزولة كما كانت.",
+      "اكتملت الاستعادة. نسخة بياناتك السابقة محفوظة أدناه، ويمكنك تنزيلها أو استعادتها.",
     );
     /* قرار المالك (2026-12-01 — إزالة شاشة /setup): ملف النسخة بلا ملف
      * مشروع؟ البداية تفتح مشروعك (بوابة الدخول ثم P-01) — والملف المحلي
@@ -804,12 +811,12 @@ export default function SettingsPage() {
    * فتُنزَّل حتى بعد إعادة التحميل (نفس آلية التصدير: Blob + رابط مؤجل الإبطال). */
   async function downloadRestoreBackup() {
     if (!transfers) {
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     const rollback = await transfers.readActiveRollback();
     if (!rollback.ok || rollback.value === null) {
-      setStorageNotice("error", "لا توجد نسخة سابقة محفوظة على هذا الجهاز — لا ما يُنزَّل.");
+      setStorageNotice("error", "لا توجد نسخة سابقة محفوظة على هذا الجهاز.");
       return;
     }
     const blob = new Blob([JSON.stringify(rollback.value.file, null, 2)], { type: "application/json" });
@@ -826,7 +833,7 @@ export default function SettingsPage() {
    * الرجوع أيضًا؛ لا استرجاع من مجرد نقرة إشعار. */
   async function startRollbackRestore() {
     if (!transfers) {
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
+      setStorageNotice("error", "جارٍ تجهيز البيانات. حاول بعد قليل.");
       return;
     }
     setNotice(null);
@@ -856,9 +863,9 @@ export default function SettingsPage() {
         <p>خيارات الواجهة وحماية البيانات على هذا الجهاز.</p>
       </div>
       <DecisionPanel
-        label="الحقيقة المحلية"
-        truth="بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة وبعض الإعدادات على هذا الجهاز."
-        nextAction="ما يبقى على هذا الجهاز (محفوظات الحاسبة والإعدادات) يفقد بحذف بيانات المتصفح — صدّر نسخة محلية قبل تغيير الهاتف."
+        label="مكان حفظ البيانات"
+        truth="بيانات مشروعك المالية محفوظة في حسابك. وتبقى حسابات الأدوات وبعض الإعدادات على هذا الجهاز."
+        nextAction="تُفقد البيانات المحفوظة على الجهاز عند مسح بيانات المتصفح. احفظ نسخة منها قبل تغيير الهاتف."
         tone="warning"
       />
       {activeGroup === null ? (
@@ -895,7 +902,7 @@ export default function SettingsPage() {
             </span>
             <span>
               <b>الأدوات</b>
-              <small>الحاسبة وثمن الساعة ومراجعة الأفكار — على جهازك.</small>
+              <small>الحاسبة وقيمة ساعة العمل ومراجعة الأفكار.</small>
             </span>
             <ChevronLeft aria-hidden="true" />
           </button>
@@ -941,7 +948,7 @@ export default function SettingsPage() {
               <CircleUserRound aria-hidden="true" />
               <div>
                 <b>ملف المالك</b>
-                <small>هوية المالك المحلية — محفوظة على هذا الجهاز فقط.</small>
+                <small>اسمك وبريدك الإلكتروني.</small>
               </div>
               <button
                 className="micro-text-action"

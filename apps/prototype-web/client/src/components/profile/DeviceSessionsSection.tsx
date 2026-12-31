@@ -13,6 +13,9 @@
  * إصلاح 4.6 (أمر المالك 23/12/2026 — فشل CI على ba8a2ded عند
  * text-density: «OVER Profile: 74 (cap 70)»): نصوص هذا القسم الجديدة
  * (العنوان وزرا السحب) تُقرأ من كتالوج pf.* — بلا رفع سقف Profile.
+ * ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه «من يفقد حساب Google يفقد
+ * بياناته» نص من كتالوج pf.* تحت عنوان القسم، مع رابط إلى مكان زر نسخ
+ * بيانات المشروع في الإعدادات.
  */
 import { MonitorSmartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -31,6 +34,7 @@ import {
 } from "@/application/session";
 import { t } from "@/application/profile/strings";
 import { Button } from "@/components/primitives";
+import { SETTINGS_DOWNLOAD_PROJECT_COPY_HREF } from "@/lib/settingsAnchors";
 import { formatLocalDate, localDateInAmman } from "@/presentation/formatters";
 
 type SessionsState =
@@ -120,7 +124,7 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       await load();
     } catch (cause) {
       setBusyId(null);
-      setError(cause instanceof ApiError ? cause.message : "تعذر سحب الجلسة الآن — أعد المحاولة.");
+      setError(cause instanceof ApiError ? cause.message : "تعذّر إنهاء الجلسة. حاول مرة أخرى.");
     }
   }
 
@@ -136,6 +140,13 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
           <h2 id="device-sessions-title">{t("pf.sessions.title")}</h2>
         </div>
       </div>
+      {/* ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه حساب Google — نص عادي من
+       * كتالوج pf.* بلا نافذة ولا إشعار، تحت عنوان القسم، مع رابط إلى مكان
+       * زر «نزّل نسخة من بيانات مشروعك» في الإعدادات. لا وعد باستعادة. */}
+      <p className="micro-profile-future-note">
+        <span>{t("pf.google_account_warning")}</span>{" "}
+        <a href={SETTINGS_DOWNLOAD_PROJECT_COPY_HREF}>{t("pf.google_account_download_link")}</a>
+      </p>
       {state.phase === "loading" ? (
         <p role="status">جارٍ قراءة جلساتك…</p>
       ) : state.phase === "failed" ? (
@@ -167,7 +178,7 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
                   }}
                 >
                   {busyId === session.id
-                    ? "جارٍ السحب…"
+                    ? "جارٍ إنهاء الجلسة…"
                     : session.current
                       ? t("pf.sessions.revoke_current")
                       : t("pf.sessions.revoke_other")}

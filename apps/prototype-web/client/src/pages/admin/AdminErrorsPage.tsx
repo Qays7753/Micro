@@ -19,10 +19,10 @@ type LoadPhase = "loading" | "ready" | "error" | "refused";
 
 /** عرض رمز العطل — جدول تسميات مغلق؛ المجهول برمزه مع تسمية عامة. */
 const CRASH_CODE_LABELS: Readonly<Record<string, string>> = {
-  render_crash: "سقوط شاشة",
-  uncaught_error: "خطأ غير معلَن",
-  unhandled_rejection: "وعد مرفوض",
-  chunk_load_failed: "فشل تحميل شظية",
+  render_crash: "تعطّل شاشة",
+  uncaught_error: "خطأ برمجي",
+  unhandled_rejection: "عملية لم تكتمل",
+  chunk_load_failed: "تعذّر تحميل جزء من التطبيق",
 };
 
 function codeLabel(code: string): string {
@@ -126,7 +126,7 @@ export default function AdminErrorsPage() {
         </p>
       ) : null}
       {phase === "ready" && rows.length === 0 ? (
-        <EmptyState data-testid="admin-errors-empty" title="لا أعطال مسجلة." />
+        <EmptyState data-testid="admin-errors-empty" title="لا توجد أعطال مسجّلة." />
       ) : null}
       {phase === "ready" && rows.length > 0 ? (
         <div className="admin-crash-list" data-testid="admin-crash-list">

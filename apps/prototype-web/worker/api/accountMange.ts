@@ -161,7 +161,7 @@ export async function resetAccountMange(ctx: RouteContext, auth: AuthenticatedCo
     if (/export_required/.test(String(error))) {
       throw new HttpError(409, "conflict", {
         reason: "export_required",
-        message: "نزّل نسخة من بيانات المشروع أولًا ثم أكّد المسح — لا مسح بلا نسخة سابقة.",
+        message: "نزّل نسخة من بيانات المشروع أولاً، ثم أكّد المسح.",
       });
     }
     if (/export_digest_mismatch/.test(String(error))) {

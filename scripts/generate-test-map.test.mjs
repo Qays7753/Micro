@@ -48,6 +48,13 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
       "pages/admin/adminMarketVerificationTab.tsx",
+      /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (DOC-075): وحدة سجل أحداث
+       * الحجز في مجلد صفحات التوصيل (تحتاج مولّد الجملة القائم
+       * bookingEventLog — R7 يمنع المكوّنات من استيراد الصفحات)؛ سطحها
+       * مغطى عبر اختبار صفحة عرض الحجز نفسها (AdminBookingEvents.dom.test.tsx
+       * يستورد الصفحة التي تستورد الوحدة) فتُعلن صراحةً كأجزاء الصفحات
+       * المقسولة أعلاه. */
+      "pages/delivery/AdminBookingEvents.tsx",
       /* M-24 (إغلاق الجولة الثانية، 28/12/2026): DriverLogPage غطيت بدليلها
        * المباشر (DriverLogPage.dom.test.tsx — 2deda92a وe32368c4) فحُذفت
        * من القائمة المعلنة كما وعدت الموجة 3د. */
@@ -147,7 +154,10 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/admin/adminMarketListingPreview.tsx" &&
             k !== "pages/admin/adminMarketListingsTab.tsx" &&
             k !== "pages/admin/adminMarketReportsTab.tsx" &&
-            k !== "pages/admin/adminMarketVerificationTab.tsx",
+            k !== "pages/admin/adminMarketVerificationTab.tsx" &&
+            /* أمر تصحيحات الإدارة 31/12/2026 (DOC-075): وحدة سجل الأحداث
+             * المعلنة أعلاه — سطحها عبر اختبار صفحة عرض الحجز. */
+            k !== "pages/delivery/AdminBookingEvents.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);

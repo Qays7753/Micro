@@ -57,8 +57,8 @@ export function NetworkSessionGate({ children }: { children: ReactNode }) {
           <h1>تسجيل الدخول</h1>
         </div>
         <EmptyState
-          title="هذا الجزء يحتاج تسجيل الدخول"
-          description="بيانات هذا الجزء محفوظة على الخادم لحسابك وحده — سجّل الدخول بحسابك لاستخدامها."
+          title="يتطلب هذا القسم تسجيل الدخول"
+          description="بيانات هذا القسم محفوظة في حسابك. سجّل الدخول للوصول إليها."
           action={
             <>
               {/* 6.8 (SYS-57/59): نمط بصري واحد ونفس زر Google في كل البوابات؛
@@ -73,7 +73,7 @@ export function NetworkSessionGate({ children }: { children: ReactNode }) {
           }
         />
         <p className="micro-prim-consent-line">
-          بدخولك بتوافق على{" "}
+          بتسجيل دخولك، فإنك توافق على{" "}
           <Link className="micro-prim-link" href="/privacy">
             سياسة الخصوصية
           </Link>

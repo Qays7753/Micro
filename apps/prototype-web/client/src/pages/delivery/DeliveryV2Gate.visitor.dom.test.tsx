@@ -120,7 +120,7 @@ describe("أمر ما قبل الإطلاق 3.1 (SYS-09) — الزائر عبر
     expect(screen.getByTestId("v01-banner").textContent).toContain("التوصيل لأصحاب المشاريع.");
     expect(screen.getByText("سجّل الدخول")).toBeTruthy();
     /* لا error ولا حالة مغلقة — رحلة الزائر سالمة. */
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     expect(screen.queryByText("التوصيل الجديد غير مفعّل بعد")).toBeNull();
   });
 
@@ -135,7 +135,7 @@ describe("أمر ما قبل الإطلاق 3.1 (SYS-09) — الزائر عبر
     await waitFor(() => expect(screen.getByTestId("v03-login")).toBeTruthy());
     expect(screen.getByText("سجّل الدخول لتحجز")).toBeTruthy();
     expect(screen.getByText("المتابعة بحساب Google")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     expect(screen.queryByText("التوصيل الجديد غير مفعّل بعد")).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe("أمر ما قبل الإطلاق 3.1 (SYS-09) — الزائر عبر
       </DeliveryV2Gate>,
     );
     await waitFor(() => expect(screen.getByText("التوصيل الجديد غير مفعّل بعد")).toBeTruthy());
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     expect(screen.queryByTestId("v03-login")).toBeNull();
   });
 });

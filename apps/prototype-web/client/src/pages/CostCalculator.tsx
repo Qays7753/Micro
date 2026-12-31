@@ -399,10 +399,10 @@ export default function CostCalculator() {
     setMessage({
       tone: "success",
       text: asCopy
-        ? "حُفظت نسخة جديدة بهوية مستقلة — الأصل باقٍ كما هو."
+        ? "حُفظت نسخة جديدة، ولم يتغير الحساب الأصلي."
         : editingId && !asCopy
-          ? "حُفظ تعديل الحساب نفسه — بلا أي حركة مالية أو مخزون."
-          : "تم حفظ الحساب لمراجعته لاحقًا — لم تُنشأ أي حركة مالية ولا مخزون.",
+          ? "حُفظت التعديلات."
+          : "حُفظ الحساب، ويمكنك العودة إليه لاحقاً.",
     });
     void refreshList();
     return true;
@@ -448,7 +448,7 @@ export default function CostCalculator() {
     estimated: "تقديرية",
     partial: "جزئية",
     incomplete: "ناقصة",
-    stale: "متقادمة",
+    stale: "قديمة",
     variable: "متغيرة",
   };
 
@@ -460,13 +460,13 @@ export default function CostCalculator() {
       <div className="micro-page-heading">
         <span className="micro-overline">أداة تخطيط مستقلة</span>
         <h1>حاسبة التكلفة والتسعير</h1>
-        <p>احسب تكلفة منتج افتراضي وجرّب سعره — النتيجة متوقعة بحدود ما أدخلته، بلا أي تسجيل.</p>
+        <p>احسب تكلفة منتج وجرّب أسعار بيعه. النتيجة تقديرية وفق ما أدخلته.</p>
       </div>
 
       <section className="micro-decision-card" aria-label="قاعدة الأداة">
         <span>قاعدة هذه الأداة</span>
-        <strong>هذا حساب تقديري. ما انحفظت أي حركة مالية ولا مخزون.</strong>
-        <p>سعر البيع حر بلا حد أدنى؛ الربح المتوقع هنا ليس ربحًا محققًا ولا وعدًا.</p>
+        <strong>هذا حساب تقديري، ولا يُسجَّل في مالية مشروعك أو مخزونه.</strong>
+        <p>الربح المعروض تقدير، وليس ربحاً محققاً.</p>
       </section>
 
       {listPhase === "error" ? (
@@ -480,7 +480,7 @@ export default function CostCalculator() {
       ) : null}
       {openPhase === "missing" ? (
         <p className="micro-save-note" role="status">
-          لم نجد الحساب المطلوب فتحه (قد حُذف)؛ فُتحت الحاسبة فارغة ولم يتغير شيء.
+          لم يُعثر على الحساب، وقد يكون محذوفاً. يمكنك بدء حساب جديد.
         </p>
       ) : null}
       {openPhase === "loading" ? (
@@ -583,7 +583,7 @@ export default function CostCalculator() {
                   <option value="estimated">تقديري</option>
                 </select>
               </label>
-              <p className="micro-home-quiet">وقتك هنا تقدير تسعيري — لا يُدفع منه أجر ولا يُسجل مصروف.</p>
+              <p className="micro-home-quiet">تُستخدم قيمة وقتك في التسعير فقط، ولا تُسجَّل مصروفاً.</p>
             </div>
           ) : null}
 
@@ -595,7 +595,7 @@ export default function CostCalculator() {
             <summary className="micro-decision-layer-summary">
               <span>
                 <b>توصيل المشروع وإيرادات ومصاريف أخرى</b>
-                <small>اختيارية كلها — مرة واحدة للحساب كله.</small>
+                <small>اختيارية، وتُحتسب مرة واحدة للحساب كله.</small>
               </span>
               <strong>{showOptional ? "أخفِ التفاصيل" : "افتح التفاصيل"}</strong>
             </summary>
@@ -607,7 +607,7 @@ export default function CostCalculator() {
                 onNumericChange={setDeliveryMinor}
                 aria-label="تكلفة التوصيل على المشروع"
               />
-              <small>مرة واحدة للحساب كله — لا رسوم توصيل على الزبون هنا.</small>
+              <small>تُحتسب مرة واحدة للحساب كله، ولا تشمل ما يدفعه الزبون للتوصيل.</small>
             </label>
             <div className="micro-field-grid">
               <label className="micro-field">
@@ -714,8 +714,8 @@ export default function CostCalculator() {
           <details className="micro-decision-layer">
             <summary className="micro-decision-layer-summary">
               <span>
-                <b>تجربة السعر: خصم وعملولة</b>
-                <small>اختيارية — بأساس معلن لا صامت.</small>
+                <b>تجربة السعر: خصم وعمولة</b>
+                <small>اختيارية</small>
               </span>
               <strong>افتح التجربة</strong>
             </summary>
@@ -769,7 +769,7 @@ export default function CostCalculator() {
                 }
               >
                 <option value="no">بلا عمولة</option>
-                <option value="yes">نعم — عمولة بأساس معلن</option>
+                <option value="yes">نعم، أضف عمولة</option>
               </select>
             </label>
             {commission.enabled ? (
@@ -786,7 +786,7 @@ export default function CostCalculator() {
                     }
                   >
                     <option value="amount">مبلغ ثابت</option>
-                    <option value="percent">نسبة بأساس معلن</option>
+                    <option value="percent">نسبة مئوية</option>
                   </select>
                 </label>
                 <label className="micro-field">
@@ -827,7 +827,7 @@ export default function CostCalculator() {
             <summary className="micro-decision-layer-summary">
               <span>
                 <b>ساعدني في تحديد السعر</b>
-                <small>اقتراح اختياري بأساس معلن — السعر قرارك.</small>
+                <small>اقتراح يساعدك، والقرار لك.</small>
               </span>
               <strong>افتح المساعدة</strong>
             </summary>
@@ -959,10 +959,7 @@ export default function CostCalculator() {
                 ))
               )
             ) : null}
-            <p className="micro-home-quiet">
-              هامش الربح نسبة من سعر البيع (الربح ÷ البيع)، والزيادة نسبة من التكلفة — مقامان مختلفان لا
-              يخلطان.
-            </p>
+            <p className="micro-home-quiet">هامش الربح نسبة من سعر البيع، والزيادة نسبة من التكلفة.</p>
           </details>
 
           {!planningCalculations ? (
@@ -994,7 +991,7 @@ export default function CostCalculator() {
                 )}{" "}
                 · تكلفة التسعير:{" "}
                 {preview.pricingCostMinor !== null ? <MoneyValue minor={preview.pricingCostMinor} /> : "—"} ·
-                تكلفة الوحدة: <MoneyValue minor={preview.unitCostMinor} /> · حالة المعرفة:{" "}
+                تكلفة الوحدة: <MoneyValue minor={preview.unitCostMinor} /> · اكتمال البيانات:{" "}
                 {knowledgeLabel[preview.knowledgeState] ?? preview.knowledgeState}
               </p>
               {/* ت6 (أمر المالك 28/12/2026 — live-trial-round1): العمولة أو
@@ -1007,19 +1004,18 @@ export default function CostCalculator() {
               ) : null}
               {preview.excludedComponentNames.length > 0 ? (
                 <p className="micro-cost-disclaimer">
-                  مستثنى من الحساب (مسماة بلا سعر — «غير محدد بعد» لا صفر):{" "}
-                  {preview.excludedComponentNames.join("، ")}.
+                  لم يدخل في الحساب، لعدم تحديد سعره: {preview.excludedComponentNames.join("، ")}.
                 </p>
               ) : null}
               {!timeKnown ? (
                 <p className="micro-cost-disclaimer">وقت عملك غير مُدخل — النتيجة بلا أجر وقتك.</p>
               ) : null}
               {preview.expectedProfitMinor !== null && preview.expectedProfitMinor < 0 ? (
-                <p className="micro-cost-disclaimer">بهذا السعر هناك خسارة متوقعة — الرقم صادق والقرار لك.</p>
+                <p className="micro-cost-disclaimer">
+                  يؤدي هذا السعر إلى خسارة متوقعة. راجع السعر أو التكلفة.
+                </p>
               ) : null}
-              <p className="micro-cost-disclaimer">
-                هذا حساب تقديري بحسب التكاليف المدرجة — لا بيع ولا مصروف ولا طلب.
-              </p>
+              <p className="micro-cost-disclaimer">حساب تقديري وفق التكاليف المدخلة.</p>
             </section>
           ) : (
             <p className="micro-field-error" role="alert">
@@ -1052,9 +1048,7 @@ export default function CostCalculator() {
         <SavedCalculations estimates={savedEstimates} onOpen={openEstimate} onDelete={removeEstimate} />
       ) : null}
 
-      <p className="micro-local-truth">
-        حسابك يبقى على هذا الجهاز — الحاسبة لا تكتب أي سجل مالي أو مخزون أو طلب.
-      </p>
+      <p className="micro-local-truth">يُحفظ حسابك على هذا الجهاز، ولا يؤثر على سجلات مشروعك.</p>
     </section>
   );
 }

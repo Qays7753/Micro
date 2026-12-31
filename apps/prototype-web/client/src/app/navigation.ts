@@ -17,7 +17,7 @@ export type NavigationItem = { href: string; label: string; icon: LucideIcon };
  * البادئة العامة بلا «dl.» — نمط تسميات المقاعد الخمسة نفسه. */
 export const driverNavigation: readonly NavigationItem[] = [
   { href: "/v2/driver/requests", label: "الطلبات", icon: ClipboardList },
-  { href: "/v2/driver/work", label: "عملي", icon: Truck },
+  { href: "/v2/driver/work", label: "مهامي", icon: Truck },
   { href: "/v2/driver/log", label: "سجلّي", icon: History },
   { href: "/v2/driver/profile", label: "ملفي", icon: CircleUserRound },
 ];
@@ -177,6 +177,6 @@ export function storageTruthNoteFor(pathname: string): string {
   const manageSurface =
     pathname.startsWith("/manage") || pathname === "/finance" || pathname === "/orders" || pathname === "/";
   return manageSurface
-    ? "بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة تبقى على هذا الجهاز."
-    : "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.";
+    ? "بيانات مشروعك المالية محفوظة في حسابك. وتبقى حسابات الأدوات على هذا الجهاز."
+    : "بيانات حسابك ومشروعك والسوق والتوصيل محفوظة في حسابك على خادم Micro.";
 }

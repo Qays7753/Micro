@@ -53,7 +53,7 @@ describe("P-4.2-2 — تنظيف «أدواتي» (F03/T4/T5/T6)", () => {
     await screen.findByRole("heading", { name: "احسب قبل أن تلتزم" });
 
     /* الشرح الصادق بصيغة S10: أدوات تخطيط مستقلة لا تغيّر السجلات. */
-    expect(screen.getByText(/أدوات تخطيط مستقلة — لا تغيّر سجلات مشروعك/)).toBeTruthy();
+    expect(screen.getByText(/أدوات للتخطيط بنتائج تقديرية، ولا تغيّر سجلات مشروعك/)).toBeTruthy();
 
     /* الخمسة فقط: الحاسبة + قيمة الساعة + كمية البيع + نصيب الفاتورة + فحص الفكرة. */
     expect(screen.getAllByTestId(/tool-entry-/)).toHaveLength(5);

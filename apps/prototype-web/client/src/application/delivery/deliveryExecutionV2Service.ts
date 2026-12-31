@@ -175,6 +175,8 @@ export interface AdminCaseDetailView {
     codRecordedBy: string | null;
     codHandedAt: number | null;
     codConfirmedAt: number | null;
+    /** أمر تصحيحات الإدارة 31/12/2026 (إ1): من يدفع الأجرة — null بلا تحصيل. */
+    codFareMode: "owner_pays" | "driver_deducts" | null;
     netMinor: string | null;
     notCompletedReason: string | null;
     adminNote: string | null;

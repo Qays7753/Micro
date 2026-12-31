@@ -11,8 +11,8 @@
  *
  * قواعد أ.4 الملزمة هنا:
  *  - «عنصر واحد لكل سبب»: بلاغات الإعلان نفسه صف واحد بعددها (GROUP BY
- *    object_id)، وصور الإعلان المنشور صف لكل إعلان بعدد صوره، وصور
- *    الإعلان قيد المراجعة داخل صفه (لا صف صور منفصل له — دمج أ.5).
+ *    object_id)، وصور الإعلان قيد المراجعة داخل صفه (لا صف صور منفصل
+ *    له — دمج أ.5).
  *  - «لا يُعدّ العنصر مرتين إن ظهر في طابورين» (أ.11 البند 3): القراءة
  *    من الشاشات المرجع وحدها (A-08/A-02/A-11/A-12/A-13 ومراجعة السوق)
  *    لا من طوابير لوحة /admin القديمة — فلا ازدواج أصلاً.
@@ -23,11 +23,12 @@
  *    يُعلن برمزه في failed والباقي يعود.
  *  - المدير وحده (نقطة فحص المدير الواحدة من الخطوة 2 — requireAdmin).
  *
- * مصادر أ.4 الاثنا عشر بعد حذف المركبات والتوثيق بقرار D-009 (أ.14):
- * حجز لدى الإدارة، وبلاغ حجز، وبلاغ إعلان فيه احتيال، واعتراض، وتقديم
- * سائق، وتعديل ملف سائق، وإعلان قيد المراجعة (بصوره داخله — أ.5)، وصور
- * جديدة لإعلان منشور، وبلاغ إعلان غير الاحتيال، وإشارة متكررة، ووثيقة
- * تنتهي، وطلب سائق لطريق.
+ * مصادر أ.4 بعد حذف المركبات بقرار D-009 (أ.14): حجز لدى الإدارة، وبلاغ
+ * حجز، وبلاغ إعلان فيه احتيال، واعتراض، وتقديم سائق، وتعديل ملف سائق،
+ * وإعلان قيد المراجعة (بصوره داخله — أ.5)، وبلاغ إعلان غير الاحتيال،
+ * وإشارة متكررة، ووثيقة تنتهي، وطلب سائق لطريق. وأمر «تصحيحات لوحة
+ * الإدارة» 31/12/2026: مصدر «صور جديدة لإعلان منشور» زال (إ6)، ومصدر
+ * «توثيق مورد» عاد (إ7).
  */
 import { nowMs } from "../clock.ts";
 import type { Db } from "../db/db.ts";
@@ -73,13 +74,16 @@ export interface AdminAwaitingRow {
   targetId: string;
 }
 
-/** رموز المصادر التسعة كما تُعلن في failed عند فشل مصدر واحد (أ.4). */
+/** رموز المصادر التسعة كما تُعلن في failed عند فشل مصدر واحد (أ.4) —
+ * أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ6): مصدر «صور جديدة لإعلان
+ * منشور» (market_media) زال: كان يعيد كل إعلان منشور فيه صور فلا يخرج من
+ * القائمة أبداً، والصور الجديدة تُراجع مع الإعلان أصلاً. */
 export type AdminAwaitingSourceCode =
   | "cases"
   | "driver_applications"
   | "driver_changes"
   | "market_listings"
-  | "market_media"
+  | "market_verification"
   | "market_reports"
   | "flags"
   | "documents"
@@ -95,9 +99,9 @@ export type AdminAwaitingSourceCode =
 const FRAUD_REPORT_REASONS: readonly string[] = ["fraud"];
 
 const CASE_KIND_LABELS: Record<string, string> = {
-  problem: "هناك مشكلة",
+  problem: "توجد مشكلة",
   not_arrived: "الغرض لم يصل",
-  stuck: "عالقة",
+  stuck: "متوقفة منذ مدة",
   no_show_objection: "اعتراض لم يحضر",
   rating_objection: "اعتراض تقييم",
   report: "بلاغ",
@@ -241,48 +245,49 @@ async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<voi
   }
 }
 
-interface MediaQueueRow {
-  listing_id: string | null;
-  title: string | null;
-  status: string | null;
-  n: number;
-  first_at: number;
+/** أسماء أنواع وثيقة التوثيق بالعربي كما تعرضها شاشة التوثيق
+ * (mk.vf.doc_commercial وmk.vf.doc_license في كتالوج السوق). */
+const VERIFICATION_DOC_LABELS: Readonly<Record<string, string>> = {
+  commercial_registry: "السجل التجاري",
+  trade_license: "رخصة المهن",
+};
+
+interface VerificationQueueRow {
+  id: string;
+  display_name: string;
+  verified_doc_type: string | null;
+  updated_at: number;
 }
 
-async function readMarketMedia(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
-  /* السوق الجديد (الموجة 8 الخطوة 2): الصور ترتدي مع مراجعة الإعلان
-   * (مسودة أو نسخة معدلة) داخل صفه — والتدفق القديم لا يضيف صوراً
-   * لمنشور بلا نسخة؛ فالطابور المنفصل (أ.5/أ.4) يبقى للمعلقة بلا
-   * إعلان وحدها — رفع مهجور ينتظر التنظيف، والصور على منشور محافظة
-   * الحالة إن وجدت (لم يعد له تدفق إضافة مباشرة). الغرض
-   * market_listing_media القائم والتجميع دفعة واحدة لكل إعلان (حالة
-   * الصف ماتت مع موافقة الصور القديمة). */
-  const media = await db
+async function readMarketVerifications(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ7): طلبات التوثيق تعاد إلى
+   * «بانتظارك» كمصدر مستقل من mk_vendor حيث verified_status = 'pending' —
+   * استعلام مستقل بترتيبه (الأقدم أولاً) وحدّه، لا قص لقائمة
+   * adminVerificationList المختلطة (التي ترتب بالحالة ثم بالأحدث وتقص
+   * إلى 100، فتحجب مئات الموارد الموثّقة حديثاً طلباً معلّقاً قديماً).
+   * القرار نفسه في تبويب التوثيق من شاشة السوق. فشل المصدر في حوضه. */
+  const vendors = await db
     .prepare(
-      "SELECT lm.listing_id, l.title, l.status, COUNT(*) AS n, MIN(m.created_at) AS first_at " +
-        "FROM media_object m JOIN mk_listing_media lm ON lm.media_id = m.id " +
-        "LEFT JOIN mk_listing l ON l.id = lm.listing_id " +
-        "WHERE m.purpose = 'market_listing_media' " +
-        "GROUP BY lm.listing_id, l.title, l.status",
+      "SELECT id, display_name, verified_doc_type, updated_at FROM mk_vendor " +
+        "WHERE verified_status = 'pending' ORDER BY updated_at ASC LIMIT " +
+        SOURCE_LIMIT,
     )
-    .all<MediaQueueRow>();
-  for (const mediaRow of media.results.slice(0, SOURCE_LIMIT)) {
-    /* صور الإعلان قيد المراجعة داخل صفه — لا صف منفصل له. */
-    if (mediaRow.listing_id !== null && mediaRow.status !== "published") continue;
-    const photos = Number(mediaRow.n);
+    .all<VerificationQueueRow>();
+  for (const vendor of vendors.results) {
+    const docType = vendor.verified_doc_type;
     rows.push({
-      id: `market.listing.photos:${mediaRow.listing_id ?? "unattached"}`,
-      type: "market.listing.photos",
-      typeName: "صور جديدة لإعلان منشور",
+      id: `market.vendor.verification:${vendor.id}`,
+      type: "market.vendor.verification",
+      typeName: "توثيق مورد",
       section: "market",
-      category: 3,
-      createdAt: Number(mediaRow.first_at),
+      category: 2,
+      createdAt: Number(vendor.updated_at),
       deadlineAt: null,
-      subject: mediaRow.listing_id === null ? "صور بلا إعلان" : `الإعلان · ${mediaRow.title ?? "—"}`,
-      line: `${photos} صور جديدة`,
-      count: photos,
-      href: "/admin/market?tab=listings",
-      targetId: mediaRow.listing_id ?? "",
+      subject: vendor.display_name,
+      line: docType === null ? null : (VERIFICATION_DOC_LABELS[docType] ?? docType),
+      count: null,
+      href: "/admin/market?tab=verification",
+      targetId: vendor.id,
     });
   }
 }
@@ -418,7 +423,7 @@ export async function adminAwaitingQueue(ctx: RouteContext, auth: AuthenticatedC
     { code: "driver_applications", run: () => readDriverApplications(db, rows) },
     { code: "driver_changes", run: () => readDriverChanges(db, rows) },
     { code: "market_listings", run: () => readMarketListings(db, rows) },
-    { code: "market_media", run: () => readMarketMedia(db, rows) },
+    { code: "market_verification", run: () => readMarketVerifications(db, rows) },
     { code: "market_reports", run: () => readMarketReports(db, rows) },
     { code: "flags", run: () => readFlags(db, rows) },
     { code: "documents", run: () => readDocuments(db, now, rows) },

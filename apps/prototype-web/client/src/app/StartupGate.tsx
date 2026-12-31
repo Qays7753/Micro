@@ -49,17 +49,17 @@ export function storageRecoveryCopy(failure: StorageFailure): { title: string; d
     case "storage_blocked":
       return {
         title: "Micro مفتوح في نافذة أخرى.",
-        description: "أغلق النوافذ الأخرى ثم أعد المحاولة. لم يتم تغيير بياناتك.",
+        description: "أغلق النوافذ الأخرى ثم أعد المحاولة. لم تتغير بياناتك.",
       };
     case "storage_upgrade_failed":
       return {
-        title: "تعذر ترقية التخزين المحلي بأمان.",
+        title: "تعذّر تحديث البيانات المحفوظة على الجهاز.",
         description: "أغلق النسخ الأخرى ثم أعد المحاولة. لا تستخدم هذه النسخة لإدخال بيانات جديدة.",
       };
     case "storage_stale":
       return {
         title: "هذه النسخة من Micro قديمة.",
-        description: "أعد تحميل التطبيق قبل إدخال بيانات جديدة. لم يتم تغيير بياناتك.",
+        description: "أعد تحميل التطبيق قبل إدخال بيانات جديدة. لم تتغير بياناتك.",
       };
     default:
       return {

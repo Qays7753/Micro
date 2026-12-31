@@ -111,7 +111,7 @@ export function registerPwaServiceWorker() {
       void registration?.update().catch(() => undefined);
     },
     onRegisterError(error) {
-      state = { ...state, error: "تعذر تفعيل وضع التطبيق المحلي؛ سيستمر Micro من المتصفح." };
+      state = { ...state, error: "تعذّر تفعيل العمل كتطبيق. يمكنك متابعة استخدام Micro من المتصفح." };
       emit();
       console.warn("Micro PWA registration failed", error);
       recordPwaIncident("pwa_register_failed");

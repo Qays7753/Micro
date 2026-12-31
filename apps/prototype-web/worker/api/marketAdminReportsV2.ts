@@ -60,7 +60,12 @@ export async function adminMarketReportDecision(
       objectType: "mk_report",
       objectId: String(reportId),
       result: "success",
-      meta: { decision: result, route: "/api/admin/market-v2/reports/:id/decision" },
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ5): ملاحظة البلاغ إن وُجدت. */
+      meta: {
+        decision: result,
+        route: "/api/admin/market-v2/reports/:id/decision",
+        ...(note !== null ? { reason: note } : {}),
+      },
     },
     nowMs(),
   );

@@ -310,8 +310,8 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     renderMyListings();
     expect(await screen.findByText("ابدأ البيع في السوق.")).toBeTruthy();
     expect(screen.getByText("اعرض ما تبيعه لأصحاب المشاريع في الأردن.")).toBeTruthy();
-    expect(screen.getByText("يتوصلون معك مباشرة باتصال أو واتساب.")).toBeTruthy();
-    expect(screen.getByText("ترى كم شخصاً شاهد إعلانك وتواصل معك.")).toBeTruthy();
+    expect(screen.getByText("يتواصل معك المهتمون مباشرةً بالاتصال أو عبر واتساب.")).toBeTruthy();
+    expect(screen.getByText("تابع عدد من شاهدوا إعلانك وتواصلوا معك.")).toBeTruthy();
     expect(screen.getByTestId("market-ml-add")).toBeTruthy();
     expect(screen.queryByTestId("market-ml-tabs")).toBeNull();
     expect(screen.queryByTestId("market-ml-list")).toBeNull();
@@ -347,7 +347,7 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     expect(follows(tabs, list)).toBe(true);
     expect(follows(list, add)).toBe(true);
     expect(screen.getByTestId("market-ml-tab-published").textContent).toBe("منشورة (2)");
-    expect(screen.getByTestId("market-ml-tab-action").textContent).toBe("تحتاج إجراء (0)");
+    expect(screen.getByTestId("market-ml-tab-action").textContent).toBe("تتطلب إجراءً (0)");
     expect(screen.getByTestId("market-ml-tab-review").textContent).toBe("قيد المراجعة (0)");
     expect(screen.getByTestId("market-ml-tab-drafts").textContent).toBe("مسودات (0)");
     expect(screen.getByTestId("market-ml-tab-paused").textContent).toBe("موقوفة (0)");
@@ -385,7 +385,7 @@ describe("S-01 — التبويبات والافتراضي", () => {
     expect(reads).toBe(2);
     const action = screen.getByTestId("market-ml-tab-action");
     expect(action.getAttribute("aria-selected")).toBe("true");
-    expect(action.textContent).toBe("تحتاج إجراء (3)");
+    expect(action.textContent).toBe("تتطلب إجراءً (3)");
     expect(screen.getByTestId("market-ml-row-lst_3")).toBeTruthy();
   });
 
@@ -424,10 +424,10 @@ describe("S-01 — التبويبات والافتراضي", () => {
     });
     renderMyListings();
     await screen.findByTestId("market-ml-empty");
-    expect(screen.getByText("لا إعلانات منشورة.")).toBeTruthy();
+    expect(screen.getByText("لا توجد إعلانات منشورة.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("market-ml-tab-drafts"));
     await waitFor(() => {
-      expect(screen.getByText("لا مسودات.")).toBeTruthy();
+      expect(screen.getByText("لا توجد مسودات.")).toBeTruthy();
     });
     const draftsCall = fetchMock.mock.calls.find(([input]) => String(input).includes("tab=drafts"));
     expect(draftsCall).toBeTruthy();
@@ -507,7 +507,7 @@ describe("S-01 — البحث", () => {
     });
     fireEvent.change(input, { target: { value: "لا شيء" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
-    expect(await screen.findByText('لا إعلانات تطابق "لا شيء".')).toBeTruthy();
+    expect(await screen.findByText('لا توجد إعلانات تطابق "لا شيء".')).toBeTruthy();
   });
 });
 
@@ -586,7 +586,7 @@ describe("S-01 — أزرار الصف لكل حالة (جدول 3.1) وأسطر
     expect(actionOf("lst_2").hasAttribute("disabled")).toBe(true);
     gate.resolve?.(jsonResponse(afterView));
     await waitFor(() => {
-      expect(screen.getByText("لا شيء يحتاج إجراء.")).toBeTruthy();
+      expect(screen.getByText("لا يوجد ما يتطلب إجراءً.")).toBeTruthy();
     });
   });
 
@@ -807,7 +807,7 @@ describe("S-02 — ورقة التحديث السريع", () => {
     expect(screen.getByTestId("market-ml-quick-availability-available")).toBeTruthy();
     expect(screen.getByTestId("market-ml-quick-availability-on_order")).toBeTruthy();
     expect(screen.getByTestId("market-ml-quick-availability-out_of_stock")).toBeTruthy();
-    expect(sheet.textContent).toContain('لتغيير غير ذلك، استعمل "عدّل".');
+    expect(sheet.textContent).toContain('لتعديل بيانات أخرى، استخدم "عدّل".');
     expect(screen.getByTestId("market-ml-quick-save").textContent).toBe("احفظ");
     expect(screen.getByTestId("market-ml-quick-option-o1").textContent).toContain("40×30×20");
   });

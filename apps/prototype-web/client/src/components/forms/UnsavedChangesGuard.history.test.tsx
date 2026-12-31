@@ -108,7 +108,7 @@ describe("unsaved changes guard against browser back (U-01)", () => {
     );
     await user.type(screen.getByLabelText("ملاحظة التكلفة"), "نص");
     back();
-    expect(await screen.findByText(/إذا أغلقت الصفحة أو التطبيق قبل الحفظ يفقد ما لم تحفظه/)).toBeTruthy();
+    expect(await screen.findByText(/ستفقد التعديلات غير المحفوظة إذا خرجت قبل حفظها/)).toBeTruthy();
     expect(screen.queryByText(/لن يُفقد عملك ما لم تختر الخروج/)).toBeNull();
   });
 });

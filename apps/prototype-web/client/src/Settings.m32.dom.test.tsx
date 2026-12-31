@@ -150,7 +150,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
     expect(clickedAnchor!.download).toContain("micro-manage-server-");
     expect(clickedAnchor!.download).toMatch(/\.json$/);
     /* رسالة الإتمام الصادقة — البيانات والجلسة كما هي. */
-    await waitFor(() => expect(screen.getByText(/نُزّلت نسخة بيانات مشروعك من الخادم/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/نُزّلت نسخة من بيانات مشروعك/)).toBeTruthy());
     /* بوابة «ابدأ من جديد» لم تُفتح — الزر مستقل بلا خطوة بعده. */
     expect(screen.queryByText(/اكتب «ابدأ من جديد» للتأكيد/)).toBeNull();
   });
@@ -162,9 +162,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
 
     const button = await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" });
     fireEvent.click(button);
-    await waitFor(() =>
-      expect(screen.getByText(/تعذر تنزيل نسخة بيانات مشروعك من الخادم الآن/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/تعذّر تنزيل النسخة/)).toBeTruthy());
     /* لا Blob ولا رابط — لم يُنزّل ملف فارغ. */
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
     expect(anchorClickSpy).not.toHaveBeenCalled();
@@ -185,7 +183,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
     await openDataSection();
 
     fireEvent.click(await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" }));
-    await waitFor(() => expect(screen.getByText(/لا توجد بيانات مانج على الخادم لهذا الحساب/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/لا توجد بيانات مالية محفوظة في هذا الحساب/)).toBeTruthy());
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
   });
 });

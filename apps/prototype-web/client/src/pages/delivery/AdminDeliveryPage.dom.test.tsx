@@ -54,7 +54,7 @@ describe("A-01 التوصيل: المهام والبحث", () => {
   it("الفراغ الصادق: «لا شيء ينتظرك.» مع صفوف المهام بأصفارها", async () => {
     serviceMocks.queue.mockResolvedValue(EMPTY_QUEUE);
     render(<AdminDeliveryPage />);
-    await waitFor(() => expect(screen.getByText("لا شيء ينتظرك.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا توجد مهام بانتظارك.")).toBeTruthy());
     expect(screen.getByText("طلبات السائقين")).toBeTruthy();
     expect(screen.getByText("تعديلات الملفات")).toBeTruthy();
     expect(screen.getByText("الإشارات المتكررة")).toBeTruthy();

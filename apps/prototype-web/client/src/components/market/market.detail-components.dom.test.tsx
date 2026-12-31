@@ -163,7 +163,7 @@ describe("بطاقة السعر والحاسبة (M-09 البند 6 / القرا
     fireEvent.blur(input);
     expect(input.value).toBe("10");
     expect(screen.getByTestId("market-qty-min-note").textContent).toContain(
-      "أقل طلب لهذا الإعلان 10 كراتين.",
+      "الحد الأدنى للطلب في هذا الإعلان 10 كراتين.",
     );
 
     fireEvent.change(input, { target: { value: "12" } });
@@ -316,7 +316,7 @@ describe("شريط التواصل (2.1.7)", () => {
     fireEvent.click(screen.getByTestId("market-contact-call"));
     await waitFor(() =>
       expect(screen.getByTestId("market-contact-status").textContent).toContain(
-        "تعذّر الوصول للرقم. حاول مرة أخرى.",
+        "تعذّر عرض الرقم. حاول مرة أخرى.",
       ),
     );
   });
@@ -347,7 +347,7 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
     const onConfirm = vi.fn();
     render(<SafetySheet open onDismiss={() => undefined} onConfirm={onConfirm} />);
     expect(screen.getByTestId("market-safety-text").textContent).toBe(
-      "قبل ما تتفق: تأكد من المورد والبضاعة قبل أي دفعة، وتجنب تحويل دفعات مقدمة لمورد لا تعرفه.",
+      "قبل الاتفاق، تحقّق من المورد والبضاعة، وتجنّب تحويل دفعات مقدمة إلى مورد لا تعرفه.",
     );
     fireEvent.click(screen.getByTestId("market-safety-confirm"));
     expect(onConfirm).toHaveBeenCalled();

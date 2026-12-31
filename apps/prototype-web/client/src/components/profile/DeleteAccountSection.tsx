@@ -87,10 +87,9 @@ export function DeleteAccountSection({ onDeleted }: DeleteAccountSectionProps) {
         </div>
       </div>
       <p className="micro-roles-note">
-        حذف الحساب نهائي: تُحذف بياناتك المالية على الخادم (بعد تنزيل نسختها أمامك)، وتُغلق جلساتك في كل
-        الأجهزة، وأدوارك تُخفى. الحجوزات الجارية تمنع الحذف حتى تكتمل أو تُصفّى، والسجلات المشتركة المكتملة
-        تبقى للطرف الآخر باسم «مستخدم سابق». بيانات هذا الجهاز المحلية لا تُمس هنا — «ابدأ من جديد» في
-        الإعدادات يمسحها.
+        حذف الحساب نهائي. تُنزَّل نسخة من بياناتك المالية ثم تُحذف من الخادم، ويُسجَّل خروجك من جميع الأجهزة،
+        وتُخفى أدوارك. لا يمكن الحذف قبل إنهاء الحجوزات الجارية. وتبقى السجلات المشتركة المكتملة لدى الطرف
+        الآخر باسم «مستخدم سابق». أما البيانات المحفوظة على هذا الجهاز فتُمسح من الإعدادات.
       </p>
       {!confirming ? (
         <Button
@@ -107,8 +106,8 @@ export function DeleteAccountSection({ onDeleted }: DeleteAccountSectionProps) {
       ) : (
         <div className="micro-confirm-box" role="alertdialog" aria-label="تأكيد حذف الحساب">
           <p>
-            لكتابة التأكيد اكتب «{CONFIRM_PHRASE}» نفسها في الحقل أدناه. ستُنزَّل نسخة بياناتك المالية على
-            الخادم تلقائياً قبل الحذف — احفظها بمكان آمن، فهي نسختك الوحيدة.
+            للتأكيد، اكتب «{CONFIRM_PHRASE}» في الحقل أدناه. ستُنزَّل نسخة من بياناتك المالية تلقائياً قبل
+            الحذف. احفظها في مكان آمن، فهي نسختك الوحيدة.
           </p>
           <label className="micro-field">
             <span>اكتب «{CONFIRM_PHRASE}» للتأكيد</span>
@@ -121,7 +120,7 @@ export function DeleteAccountSection({ onDeleted }: DeleteAccountSectionProps) {
           </label>
           <div className="micro-form-actions">
             <Button action="quiet" disabled={busy} onClick={() => setConfirming(false)}>
-              تراجع — حسابي يبقى
+              رجوع دون حذف
             </Button>
             <Button
               action="destructive"

@@ -420,7 +420,7 @@ describe("الجزء 3 — مواعيد الدفع (§2)", () => {
     });
   });
 
-  it("PS-8: «لن أدفعه هذه المرة» بلا أثر مالي، والشهر التالي يبقى", async () => {
+  it("PS-8: «تخطّي هذه الدفعة» بلا أثر مالي، والشهر التالي يبقى", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
       const scheduleId = await addSchedule(sql, ctx, {

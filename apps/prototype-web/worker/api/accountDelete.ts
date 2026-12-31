@@ -136,7 +136,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     throw new HttpError(400, "bad_request", {
       field: "confirm",
       reason: "confirmation_token_required",
-      message: "التأكيد يحتاج كتابة عبارة «حذف حسابي» نفسها — لا حذف بالخطأ أبدًا.",
+      message: "للتأكيد، اكتب عبارة «حذف حسابي» كما هي.",
     });
   }
   const identityId = auth.identityId;
@@ -166,8 +166,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     if (Number(ongoing?.n ?? 0) > 0) {
       throw new HttpError(409, "conflict", {
         reason: "ongoing_booking_blocks_deletion",
-        message:
-          "لا يمكن حذف الحساب الآن — لديك حجز جارٍ. أكمله أو صفِّه أولًا؛ الحذف لا يلغي حجزًا تلقائيًا أبدًا.",
+        message: "لا يمكن حذف الحساب الآن، لأن لديك حجزاً جارياً. أكمله أو ألغِه أولاً.",
       });
     }
 
@@ -203,7 +202,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     if (manageProjectId !== undefined && mangeExportDigest === null) {
       throw new HttpError(409, "conflict", {
         reason: "export_required",
-        message: "عندك بيانات مانج مالية على الخادم — صدّرها أولًا ثم أكّد حذف الحساب.",
+        message: "لديك بيانات مالية محفوظة في حسابك. نزّل نسخة منها أولاً، ثم أكّد الحذف.",
       });
     }
 
@@ -393,7 +392,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         } else if (/export_digest_mismatch/.test(String(error))) {
           throw new HttpError(409, "conflict", {
             reason: "export_required",
-            message: "بيانات مانج تغيّرت منذ تصديرك — صدّرها من جديد ثم أكّد حذف الحساب.",
+            message: "تغيّرت بياناتك المالية بعد آخر نسخة. نزّل نسخة جديدة، ثم أكّد الحذف.",
           });
         } else {
           throw error;

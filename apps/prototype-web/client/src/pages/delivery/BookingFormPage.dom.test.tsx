@@ -115,7 +115,7 @@ describe("O-05 نموذج الحجز", () => {
     fireEvent.click(screen.getByTestId("o05-review"));
     await waitFor(() => expect(screen.getByTestId("o05-errors")).toBeTruthy());
     expect(screen.getByTestId("o05-errors").textContent).toContain("اكتب الاسم.");
-    expect(screen.getByTestId("o05-errors").textContent).toContain("اكتب رقماً أردنياً صحيحاً");
+    expect(screen.getByTestId("o05-errors").textContent).toContain("أدخل رقماً أردنياً صحيحاً");
     expect(serviceMocks.analyze).not.toHaveBeenCalled();
     expect(screen.queryByTestId("o07-review")).toBeNull();
   });

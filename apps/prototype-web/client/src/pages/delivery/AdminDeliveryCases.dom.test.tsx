@@ -192,11 +192,11 @@ describe("A-09 حجز لدى الإدارة (ديليفري v2 — 3ج)", () => 
       .mockResolvedValueOnce(caseDetail as never);
     render(<AdminCaseDetailPage />);
     expect(screen.getByTestId("a09-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("a09-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.getByTestId("a09-detail")).toBeTruthy());
@@ -232,11 +232,11 @@ describe("A-15 المشروع (ديليفري v2 — 3ج)", () => {
       .mockResolvedValueOnce(projectView as never);
     render(<AdminProjectPage />);
     expect(screen.getByTestId("a15-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("a15-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.getByTestId("a15-project")).toBeTruthy());

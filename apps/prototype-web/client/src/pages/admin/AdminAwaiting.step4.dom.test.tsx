@@ -22,7 +22,7 @@ import AdminAwaitingPage from "@/pages/admin/AdminAwaitingPage";
 import { AdminQueueLayout } from "@/components/layout/AdminQueueLayout";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import type { AdminAwaitingRow } from "@/application/admin";
+import { failedSectionsOf, type AdminAwaitingRow } from "@/application/admin";
 
 /* ─── محاكاة الجلسة والشبكة (نمط AdminFrame.step3 نفسه) ─────────────── */
 
@@ -83,7 +83,7 @@ function awaitingRow(overrides: Partial<AdminAwaitingRow> = {}): AdminAwaitingRo
     createdAt: Date.now() - 60 * 60 * 1000,
     deadlineAt: null,
     subject: "الحجز 20931 · نقل أثاث",
-    line: "هناك مشكلة",
+    line: "توجد مشكلة",
     count: null,
     href: "/admin/delivery/cases/ac-1",
     targetId: "ac-1",
@@ -143,7 +143,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     /* الصف: النوع والموضوع والسطر والعمر. */
     expect(screen.getByText("حجز لدى الإدارة")).toBeTruthy();
     expect(screen.getByText("الحجز 20931 · نقل أثاث")).toBeTruthy();
-    expect(screen.getByText("هناك مشكلة")).toBeTruthy();
+    expect(screen.getByText("توجد مشكلة")).toBeTruthy();
     expect(screen.getAllByText("منذ 1 ساعة")).toHaveLength(2);
     expect(screen.getByText("مورد جديد · 6 صور")).toBeTruthy();
   });
@@ -152,14 +152,14 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     const rows = [
       awaitingRow({ id: "delivery.case:ac-9", type: "delivery.case", targetId: "ac-9" }),
       awaitingRow({
-        id: "market.listing.photos:sl-2",
-        type: "market.listing.photos",
-        typeName: "صور جديدة لإعلان منشور",
+        id: "market.listing.report:sl-2",
+        type: "market.listing.report",
+        typeName: "بلاغ عن إعلان",
         section: "market",
         category: 3,
         subject: "الإعلان · أكواب",
-        line: "2 صور جديدة",
-        href: "/admin/market",
+        line: "2 بلاغات",
+        href: "/admin/market?tab=reports",
         targetId: "sl-2",
       }),
     ];
@@ -179,16 +179,16 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     mockAwaiting([]);
     render(<AdminAwaitingPage />);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-empty")).toBeTruthy());
-    expect(screen.getByText("لا شيء ينتظرك.")).toBeTruthy();
+    expect(screen.getByText("لا توجد مهام بانتظارك.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("admin-awaiting-filter-market"));
     await waitFor(() => expect(screen.getByText("لا شيء ينتظرك في السوق.")).toBeTruthy());
   });
 
-  it("الفشل الجزئي: الباقي يُعرض مع «لم نتمكن من تحميل طوابير السوق.» وزر المحاولة", async () => {
+  it("الفشل الجزئي: الباقي يُعرض مع «تعذّر تحميل قائمة السوق.» وزر المحاولة", async () => {
     mockAwaiting([awaitingRow({ id: "delivery.case:ac-7", targetId: "ac-7" })], ["market_reports"]);
     render(<AdminAwaitingPage />);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-partial-failure")).toBeTruthy());
-    expect(screen.getByText("لم نتمكن من تحميل طوابير السوق.")).toBeTruthy();
+    expect(screen.getByText("تعذّر تحميل قائمة السوق.")).toBeTruthy();
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1);
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
@@ -395,6 +395,35 @@ describe("الموجة 8 (الخطوة 1) — صفوف السوق تفتح تب�
     fireEvent.click(screen.getAllByTestId("admin-awaiting-row")[0]!);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-details").textContent).not.toBe(""));
     expect(window.location.pathname).toBe("/admin");
+    window.history.pushState({}, "", "/");
+  });
+});
+
+describe("إ7 — «توثيق مورد» صف في «بانتظارك» (أمر تصحيحات الإدارة 31/12/2026)", () => {
+  it("صف توثيق مورد يفتح تبويب التوثيق من /admin/market، وفشل مصدره يعُدّ فشلاً في قسم السوق", async () => {
+    mockAwaiting([
+      awaitingRow({
+        id: "market.vendor.verification:vnd-1",
+        type: "market.vendor.verification",
+        typeName: "توثيق مورد",
+        section: "market",
+        category: 2,
+        subject: "مورد التوثيق",
+        line: "السجل التجاري",
+        href: "/admin/market?tab=verification",
+        targetId: "vnd-1",
+      }),
+    ]);
+    window.history.pushState({}, "", "/admin");
+    render(<AdminAwaitingPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1));
+    expect(screen.getByText("توثيق مورد")).toBeTruthy();
+    expect(screen.getByText("السجل التجاري")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("admin-awaiting-row"));
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=verification"),
+    );
+    expect(failedSectionsOf(["market_verification"])).toEqual(["market"]);
     window.history.pushState({}, "", "/");
   });
 });

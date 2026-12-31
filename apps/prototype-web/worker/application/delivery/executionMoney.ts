@@ -125,6 +125,13 @@ function moneyViewOf(row: MoneyRow): BookingMoneyView {
   };
 }
 
+/** صافي حجز واحد من صف الحجز — codNetMinor نفسها بالضبط التي تراها شاشة
+ * صاحب المشروع (O-15). أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ2): تجميع
+ * سجل السائق (A-06 «المبالغ») يمرّ من هنا أيضًا فلا معادلة ثانية. */
+export function bookingNetMinorOfRow(row: Record<string, unknown>): string {
+  return moneyViewOf(mapMoneyRow(row)).netMinor;
+}
+
 const SETTLED_WINDOW_DAYS = 30;
 
 /** O-15: مبالغ لدى السائقين — بالموجب قسم «لدى السائقين»، وبالسالب قسم
@@ -159,9 +166,8 @@ export async function listOwnerDriverBalances(db: Db, projectId: string): Promis
     .all<Record<string, unknown>>();
   const byDriver = new Map<string, { net: bigint; count: number; row: Record<string, unknown> }>();
   for (const raw of rows.results) {
-    const money = mapMoneyRow(raw);
     const driverId = rowString(raw, "driver_profile_id");
-    const net = BigInt(moneyViewOf(money).netMinor);
+    const net = BigInt(bookingNetMinorOfRow(raw));
     const entry = byDriver.get(driverId) ?? { net: 0n, count: 0, row: raw };
     entry.net += net;
     entry.count += 1;

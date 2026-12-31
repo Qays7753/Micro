@@ -22,21 +22,21 @@ export const MK_WAVE7_STRINGS_AR = {
    * رسالة الانقطاع الصادقة لا «أعد المحاولة» التي لن تنفع قبل عودة الاتصال. */
   "mk.adm.offline": "أنت غير متصل. لم يُحفظ شيء.",
   "mk.adm.retry": "حاول مرة أخرى",
-  "mk.adm.empty": "لا شيء هنا بعد.",
+  "mk.adm.empty": "لا توجد عناصر بعد.",
   "mk.adm.done": "تم",
   // ─── سوق-22 (أمر market-part1): أقسام المعاينة الناقصة ───
   // ─── سوق-23 (أمر market-part1): تفاصيل صغيرة في الإدارة ───
   "mk.adm.open_listing": "افتح الإعلان",
   "mk.adm.cat_stop": "أوقف",
   "mk.adm.cat_activate": "فعّل",
-  "mk.adm.cat_in_use": "لا يوقف قسم عليه إعلانات ظاهرة ({N}).",
+  "mk.adm.cat_in_use": "لا يمكن إيقاف قسم فيه إعلانات ظاهرة ({N}).",
   // ─── سوق-30/سوق-33 (أمر market-part1) — نقلت من ar.ts بمراجعة المالك (PR 477)
   // (حارس حجم الملفات) ───
   "mk.s.vendor_listings": "إعلانات {الاسم}",
   "mk.d.stats_days7": "7 أيام",
   "mk.d.stats_days30": "30 يوماً",
   "mk.d.stats_range": "المدى",
-  "mk.d.option_min_order": "أقل طلب {الكمية} · {التوفر}",
+  "mk.d.option_min_order": "الحد الأدنى للطلب {الكمية} · {التوفر}",
   "mk.adm.pay_label": "الدفع",
   "mk.adm.delivery_label": "التوصيل",
   "mk.adm.hours_label": "ساعات التواصل",
@@ -82,7 +82,7 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.change_description": "الوصف",
   "mk.adm.change_price": "السعر",
   "mk.adm.change_unit": "الوحدة",
-  "mk.adm.change_min_qty": "أقل طلب",
+  "mk.adm.change_min_qty": "الحد الأدنى للطلب",
   "mk.adm.change_contact_phone": "رقم التواصل",
   "mk.adm.change_whatsapp_phone": "رقم واتساب",
   "mk.adm.change_gallery": "عدد الصور",
@@ -93,7 +93,7 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.republish": "أعد النشر",
   // ─── تبويب البلاغات ───
   "mk.adm.report_subject": "البلاغ",
-  "mk.adm.report_details": "تفاصيل المبلّغ المكتوبة",
+  "mk.adm.report_details": "التفاصيل التي كتبها المبلّغ",
   "mk.adm.reporter": "المبلّغ",
   // ─── سوق-20 (أمر market-part1): البلاغ الآلي ───
   "mk.adm.report_auto": "بلاغ تلقائي",
@@ -104,7 +104,7 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.report_note": "ملاحظة (اختيارية)",
   "mk.adm.report_action": "اتُّخذ إجراء",
   "mk.adm.report_no_violation": "لم نجد مخالفة",
-  "mk.adm.report_suspend_hint": "إيقاف الإعلان فعل مستقل — سبب إلزامي.",
+  "mk.adm.report_suspend_hint": "إيقاف الإعلان إجراء مستقل، ويتطلب كتابة السبب.",
   // ─── تبويب التوثيق ───
   "mk.adm.vf_subject": "توثيق النشاط",
   "mk.adm.vf_doc": "الوثيقة",

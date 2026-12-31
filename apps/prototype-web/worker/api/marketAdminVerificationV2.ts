@@ -111,7 +111,12 @@ export async function adminMarketVerificationDecision(
       objectType: "mk_vendor",
       objectId: vendorId,
       result: "success",
-      meta: { decision, route: "/api/admin/market-v2/verification/:vendorId/decision" },
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ5): سبب الرفض كما حُفظ؛ القبول بلا سبب. */
+      meta: {
+        decision,
+        route: "/api/admin/market-v2/verification/:vendorId/decision",
+        ...(result.reason !== null ? { reason: result.reason } : {}),
+      },
     },
     nowMs(),
   );

@@ -141,7 +141,10 @@ export default function ProductEditorPage() {
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [pickerAttempt, setPickerAttempt] = useState(0);
   /* ت4 (تصحيحات مراجعة PR 501): «احفظه في مكوناتي» حين يوجد المكوّن بالاسم
-   * نفسه بسعر مختلف — سؤال قبل الربط بخيارين (فارغ = لا سؤال معلقاً). */
+   * نفسه بسعر مختلف — سؤال قبل الربط بخيارين (فارغ = لا سؤال معلقاً).
+   * تصحيح المالك 31/12/2026 (أمر الجمع): البطاقة تحفظ رقم الصف، فإذا حُذف
+   * صف قبله زاحت الصفوف وصار الرقم يشير إلى صف آخر — لذلك تُغلق عند حذف
+   * أي صف، وعند تعديل اسم الصف المقصود أو تكلفته (تغيّر ما سُئل عنه). */
   const [existingChoice, setExistingChoice] = useState<{
     index: number;
     savedComponent: SavedComponentItem;
@@ -484,6 +487,7 @@ export default function ProductEditorPage() {
                     const components = [...draft.components];
                     components[index] = { ...component, name: event.target.value };
                     setDraft({ ...draft, components });
+                    if (existingChoice?.index === index) setExistingChoice(null);
                   }}
                   className="micro-manage-field__input"
                 />
@@ -506,6 +510,7 @@ export default function ProductEditorPage() {
                         costText: normalizeAsciiNumericInput(event.target.value),
                       };
                       setDraft({ ...draft, components });
+                      if (existingChoice?.index === index) setExistingChoice(null);
                     }}
                     className="micro-manage-amount__input"
                   />
@@ -517,12 +522,14 @@ export default function ProductEditorPage() {
                   type="button"
                   className="micro-manage-icon-button"
                   aria-label={t("a.delete_line")}
-                  onClick={() =>
+                  onClick={() => {
+                    /* حذف أي صف يزيح أرقام الصفوف بعده: السؤال المعلقاً يُغلق. */
+                    setExistingChoice(null);
                     setDraft({
                       ...draft,
                       components: draft.components.filter((_, i) => i !== index),
-                    })
-                  }
+                    });
+                  }}
                 >
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
@@ -575,12 +582,14 @@ export default function ProductEditorPage() {
                   type="button"
                   className="micro-manage-icon-button"
                   aria-label={t("a.delete_line")}
-                  onClick={() =>
+                  onClick={() => {
+                    /* حذف أي صف يزيح أرقام الصفوف بعده: السؤال المعلقاً يُغلق. */
+                    setExistingChoice(null);
                     setDraft({
                       ...draft,
                       components: draft.components.filter((_, i) => i !== index),
-                    })
-                  }
+                    });
+                  }}
                 >
                   <Trash2 size={16} aria-hidden="true" />
                 </button>

@@ -172,7 +172,7 @@ export async function beginReplacementIntent(
           resolve({
             ok: false,
             code: "replacement_intent_busy",
-            message: "عملية استبدال أخرى قيد الحسم — لن تبدأ عملية ثانية فوقها.",
+            message: "توجد عملية استعادة أخرى جارية. انتظر اكتمالها.",
           });
         else resolve({ ok: true, value: null });
       };

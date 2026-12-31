@@ -600,3 +600,74 @@ describe("ت4 — «احفظه في مكوناتي» والاسم موجود ب�
     expect(screen.queryByText(sameNameMessage(250))).toBeNull();
   });
 });
+
+describe("بطاقة «يوجد مكوّن محفوظ بالاسم نفسه» تُغلق حين يصير رقم الصف لا يُوثق به (أمر الجمع 31/12/2026)", () => {
+  /* البطاقة تحفظ رقم الصف (index) وقت السؤال؛ حذف صف قبله يزيح الصفوف
+   * فيصير الرقم يشير إلى صف آخر، وتعديل اسم الصف المقصود أو تكلفته يغيّر
+   * ما سأل عنه السؤال أصلاً — في الحالتين تُغلق البطاقة بلا ربط. */
+  const savedBox = {
+    savedComponentId: "sc-box",
+    name: "علبة",
+    unitLabel: "كرتون",
+    costFils: 300,
+    archived: false,
+    usageCount: 0,
+    updatedAt: "2026-12-31T10:00:00.000Z",
+  };
+  function sameNameMessage(): string {
+    return MANAGE_STRINGS_AR["d.saved_component_same_name"].replace("{المبلغ}", jodInputText(300));
+  }
+  /** محرر جديد بصفين حرّين كاملين: «كرتون» 1.000 ثم «علبة» 0.250. */
+  async function twoRowsEditor() {
+    render(<ProductEditorPage />);
+    await waitFor(() => expect(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"])).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_component"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_component"]));
+    const names = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"]);
+    const costs = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_cost"]);
+    fireEvent.change(names[0], { target: { value: "كرتون" } });
+    fireEvent.change(costs[0], { target: { value: "1.000" } });
+    fireEvent.change(names[1], { target: { value: "علبة" } });
+    fireEvent.change(costs[1], { target: { value: "0.250" } });
+    /* «احفظه في مكوناتي» على الصف الثاني (علبة) والموجود بسعر آخر → السؤال. */
+    findOrCreateApi.mockResolvedValue({ savedComponent: savedBox });
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.save_to_saved_components"])[1]);
+    await waitFor(() => expect(screen.getByText(sameNameMessage())).toBeTruthy());
+  }
+
+  it("حذف الصف الذي قبله والبطاقة مفتوحة: البطاقة تُغلق ولا يُربط أي صف آخر", async () => {
+    await twoRowsEditor();
+    /* تعديل صف آخر غير المقصود لا يغلق البطاقة: السؤال ما زال عن الصف نفسه. */
+    fireEvent.change(screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"])[0], {
+      target: { value: "كرتون كبير" },
+    });
+    expect(screen.getByText(sameNameMessage())).toBeTruthy();
+    fireEvent.click(screen.getAllByLabelText(MANAGE_STRINGS_AR["a.delete_line"])[0]);
+    await waitFor(() => expect(screen.queryByText(sameNameMessage())).toBeNull());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["a.saved_component_use_existing"])).toBeNull();
+    /* لم يُربط شيء: الصف الباقي («علبة») حرّ بلا حقل عدد، ولم يُنشأ صف ثانٍ. */
+    expect(screen.queryByTestId("manage-component-quantity")).toBeNull();
+    expect(screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"])).toHaveLength(1);
+    expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.component_name"]) as HTMLInputElement).value).toBe(
+      "علبة",
+    );
+  });
+
+  it("تعديل اسم الصف المقصود والبطاقة مفتوحة: البطاقة تُغلق", async () => {
+    await twoRowsEditor();
+    fireEvent.change(screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"])[1], {
+      target: { value: "علبة كبيرة" },
+    });
+    await waitFor(() => expect(screen.queryByText(sameNameMessage())).toBeNull());
+    expect(screen.queryByTestId("manage-component-quantity")).toBeNull();
+  });
+
+  it("تعديل تكلفة الصف المقصود والبطاقة مفتوحة: البطاقة تُغلق", async () => {
+    await twoRowsEditor();
+    fireEvent.change(screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_cost"])[1], {
+      target: { value: "0.300" },
+    });
+    await waitFor(() => expect(screen.queryByText(sameNameMessage())).toBeNull());
+    expect(screen.queryByTestId("manage-component-quantity")).toBeNull();
+  });
+});

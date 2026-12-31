@@ -43,6 +43,9 @@ export interface AdminDecisionResult {
   trust: "new" | "trusted";
   /** عدد الأرقام التي حققها هذا القرار (phoneVerified). */
   phonesVerified: number;
+  /** أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ5): السبب الذي حُفظ فعلاً بعد
+   * التشذيب (needs_edit/reject) — null للقبول (لا سبب يُحفظ). */
+  reason: string | null;
 }
 
 /** جسم POST /listings/:id/decision كما تفكّه طبقة API.
@@ -216,6 +219,7 @@ export async function decideListing(
       notified,
       trust: trust.trustLevel,
       phonesVerified,
+      reason: null,
     };
   }
 
@@ -292,6 +296,7 @@ export async function decideListing(
     /* أمر 1.6: رفض النسخة يخفض (§17.3) — يُعاد فوق الثقة الحالية لا «تُقرأ كما هي». */
     trust: trustAfter,
     phonesVerified: 0,
+    reason,
   };
 }
 
@@ -303,7 +308,7 @@ export async function suspendListing(
   reason: string | null,
   now: number,
   onNotified?: (notice: MarketPushNotice) => void,
-): Promise<{ status: string; notified: boolean; trust: "new" | "trusted" }> {
+): Promise<{ status: string; notified: boolean; trust: "new" | "trusted"; reason: string }> {
   const trimmed = (reason ?? "").trim();
   if (trimmed.length < ADMIN_REASON_MIN) {
     throw new HttpError(400, "bad_request", { field: "reason", code: "required" });
@@ -348,14 +353,18 @@ export async function suspendListing(
         );
   /* الرجوع إلى «جديد»: قرار إداري (§17.3) — تخفض الثقة عند الإيقاف. */
   const trust = await recomputeTrust(db, row.vendor_id, now, {}, onNotified);
-  return { status: "admin_suspended", notified, trust: trust.trustLevel };
+  return { status: "admin_suspended", notified, trust: trust.trustLevel, reason: trimmed };
 }
 
 /** POST /listings/:id/unsuspend — يعيد الإعلان كما كان (لا نشرًا لمحتوى
  * متغيّر): تعديلات المورد أثناء الإيقاف الإداري ممنوعة خادميًا (أمر 1.2)،
  * وأي رقم في الأعمدة غير محقّق (§14.3) يحوّل العودة إلى مراجعة (pending)
  * لا نشرًا — لا يظهر رقم جديد بعد فك الإيقاف قبل تحققه (أمر 1.3). */
-export async function unsuspendListing(db: Db, listingId: string, now: number): Promise<{ status: string }> {
+export async function unsuspendListing(
+  db: Db,
+  listingId: string,
+  now: number,
+): Promise<{ status: string; previousStatus: string }> {
   const row = await db
     .prepare(
       "SELECT vendor_id, status, status_before_suspension, contact_phone, whatsapp_mode, whatsapp_phone " +
@@ -402,5 +411,7 @@ export async function unsuspendListing(db: Db, listingId: string, now: number): 
   if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "conflict", { reason: "listing_status_changed" });
   }
-  return { status: targetStatus };
+  /* previousStatus: الحالة التي كان عليها الإعلان قبل الفك (admin_suspended)
+   * — لسجل الإدارة قبل/بعد (أمر تصحيحات الإدارة 31/12/2026 إ5). */
+  return { status: targetStatus, previousStatus: String(row.status) };
 }

@@ -83,7 +83,7 @@ export function SavedCalculations({
           </button>
           {confirmDeleteId === estimate.id ? (
             <p className="micro-estimate-delete-confirm" role="alert">
-              احذف «{estimate.title}» نهائيًا؟ لا يحذف هذا أي طلب أو منتج أو سجل مالي.
+              احذف «{estimate.title}» نهائيًا؟ لن تتأثر الطلبات أو المنتجات أو السجلات المالية.
               <button
                 className="micro-text-action"
                 type="button"

@@ -537,7 +537,9 @@ export const DL_STRING_KEYS = [
   "a06.removed",
   "a06.no_signals",
   "a06.flag_line",
-  "a06.money_row",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ2): الاتجاهان منفصلان بلا رقم سالب ───
+  "a06.money_project_owed",
+  "a06.money_driver_owed",
   "a06.driver_no",
   // ─── الجزء 3أ: A-07 إيقاف سائق ───
   "a07.title",
@@ -1333,6 +1335,26 @@ export const DL_STRING_KEYS = [
   "a09.decision_uphold",
   "a09.decision_cancel",
   "a09.decision_save",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ1): كل رقم في مال الحجز باسمه ───
+  "a09.money_required",
+  "a09.money_received",
+  "a09.money_received_missing",
+  "a09.money_fare_agreed",
+  "a09.money_fare_offered",
+  "a09.money_fare_owner_pays",
+  "a09.money_fare_driver_deducts",
+  "a09.money_handed_at",
+  "a09.money_confirmed_at",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ4): سجل أحداث الحجز للمدير وتغييراته ───
+  "a09.events_title",
+  "a09.events_by_owner",
+  "a09.events_by_driver",
+  "a09.events_by_admin",
+  "a09.events_by_system",
+  "a09.change_cod_amount",
+  "a09.change_offered_fare",
+  "a09.change_fare_mode",
+  "a09.change_none",
   // ─── الجزء 4أ (§10 A-10): قرار اعتراض التقييم ───
   "a10.rating_title",
   "a10.stars_line",

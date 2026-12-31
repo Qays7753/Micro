@@ -16,7 +16,7 @@ import { ApiError } from "@/application/network";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { ContactBar } from "@/components/delivery/ContactBar";
 import { t, tf } from "@/application/delivery/strings";
-import { deliveryMoneyText } from "@/components/delivery/Money";
+import { adminDeliveryMoneyText } from "@/components/delivery/Money";
 import {
   acceptDeliveryApplication,
   fetchDeliveryApplication,
@@ -295,7 +295,7 @@ export function AdminDriverReviewPage({
               {tf("route.pair", { من: price.fromGovernorate, إلى: price.toGovernorate })} —{" "}
               {/* ق6 (27/12/2026): كان يعرض الوحدات الدنيا الخام كأنها دنانير —
                * الآن ثلاث منازل ومع «د» كسائر أسعار السائق. */}
-              {deliveryMoneyText(price.priceMinor, "detailed")}
+              {adminDeliveryMoneyText(price.priceMinor, "detailed")}
             </li>
           ))}
           {detail.routes.map(route => (

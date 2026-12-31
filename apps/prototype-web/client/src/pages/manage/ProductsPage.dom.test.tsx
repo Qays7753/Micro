@@ -142,16 +142,16 @@ describe("M5.3 — P-22 منتجاتي", () => {
 
   it("#26/#27: خطأ 500 — رسالة خطأ بلا انتقال", async () => {
     productsApi.mockRejectedValueOnce(
-      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع. حاول مرة أخرى." }),
     );
     render(<ProductsPage />);
-    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(await screen.findByText("حدث خطأ غير متوقع. حاول مرة أخرى.")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 
   it("#26/#27: 401 — استدعاء refresh (شاشة الدخول الموجودة) لا الانتقال إلى البداية", async () => {
     productsApi.mockRejectedValueOnce(
-      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+      new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." }),
     );
     render(<ProductsPage />);
     await waitFor(() => expect(refreshSession).toHaveBeenCalled());

@@ -86,7 +86,7 @@ describe("أمر ما قبل الإطلاق 4.6 — قسم جلسات الأجه
 
     const user = userEvent.setup();
     /* زران للجهازين غير الحاليين — أول سحب يستهدف ses_other (الأحدث). */
-    await user.click(screen.getAllByRole("button", { name: "اسحب هذا الجهاز" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "إخراج هذا الجهاز" })[0]!);
     await waitFor(() => {
       expect(serviceMocks.revokeDeviceSession).toHaveBeenCalledWith("ses_other");
     });

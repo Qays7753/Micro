@@ -32,7 +32,7 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
     );
     expect(
       bookingEventLine(event("driver_approved", "driver", { priceMinor: "4500", pickupAt: 3 }), names),
-    ).toContain("وافق أحمد الخطيب بـ 4.500 د، والجلب");
+    ).toContain("وافق أحمد الخطيب مقابل 4.500 د، والجلب");
     expect(bookingEventLine(event("driver_apologized", "driver", { reason: "لست متاحاً" }), names)).toBe(
       "اعتذر أحمد الخطيب: لست متاحاً",
     );
@@ -52,7 +52,7 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
         event("booking_cancelled", "owner", { by: "owner", reasonKey: "customer_cancelled" }),
         names,
       ),
-    ).toBe("ألغى ورشة النجارة الحجز: ألغى العميل الطلب");
+    ).toBe("ألغى ورشة النجارة الحجز: ألغى الزبون الطلب");
   });
 
   it("خطوات التنفيذ والمال والأسباب بمساراتها (ومتغيّر اليوم الكامل)", () => {
@@ -63,13 +63,13 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
     );
     expect(
       bookingEventLine(event("driver_failed_delivery", "driver", { reasonKey: "customer_refused" }), names),
-    ).toBe("تعذّر التسليم: رفض العميل الاستلام");
+    ).toBe("تعذّر التسليم: رفض الزبون الاستلام");
     expect(
       bookingEventLine(
         event("driver_failed_delivery", "driver", { reasonKey: "customer_refused", fullDay: true }),
         names,
       ),
-    ).toBe("تعذّر إكمال اليوم: رفض العميل الاستلام");
+    ).toBe("تعذّر إكمال اليوم: رفض الزبون الاستلام");
     expect(bookingEventLine(event("driver_returned_goods", "driver", {}), names)).toBe(
       "أرجع أحمد الخطيب الغرض",
     );
@@ -91,7 +91,7 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
       "أكّد ورشة النجارة أن الغرض وصل",
     );
     expect(bookingEventLine(event("owner_confirmed_arrival", "owner", { receivedMinor: "500" }), names)).toBe(
-      "أكّد ورشة النجارة أن الغرض وصل، وسجّل أن العميل دفع 0.500 د",
+      "أكّد ورشة النجارة أن الغرض وصل، وسجّل أن الزبون دفع 0.500 د",
     );
     expect(bookingEventLine(event("booking_rated", "owner", { stars: 5 }), names)).toBe(
       "قيّم ورشة النجارة السائق",
@@ -104,7 +104,7 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
         event("owner_reported_not_arrived", "owner", { reasonKey: "customer_says_not_received" }),
         names,
       ),
-    ).toBe("سجّل ورشة النجارة أن الغرض لم يصل: قال العميل إنه لم يستلم");
+    ).toBe("سجّل ورشة النجارة أن الغرض لم يصل: أفاد الزبون بأنه لم يستلم");
   });
 
   it("الانتقالات المحسومة بأسطر 3ج المولودة مع أحداثها، وقرار الإدارة وأحكامه", () => {
@@ -113,7 +113,7 @@ describe("bookingEventLog — أسطر السجل الدائم (13.5)", () => {
       "أُغلق الحجز تلقائيًا «مكتمل»",
     );
     expect(bookingEventLine(event("stale_not_completed", "system", {}), names)).toBe(
-      "لم يُسجَّل أحد شيئاً حتى نهاية المهلة",
+      "لم يُسجَّل أي إجراء حتى نهاية المهلة",
     );
     expect(bookingEventLine(event("moved_to_admin_stuck", "system", { reason: "stuck" }), names)).toBe(
       "انتقل الحجز إلى الإدارة (عالق)",

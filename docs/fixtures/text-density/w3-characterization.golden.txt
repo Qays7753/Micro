@@ -1,4 +1,4 @@
-OK  Profile                    67 distinct at-rest strings (cap 70)
+OK  Profile                    66 distinct at-rest strings (cap 70)
 OK  AskMicro                   17 distinct at-rest strings (cap 61)
 OK  Privacy                    21 distinct at-rest strings (cap 21)
 OK  CostCalculator             64 distinct at-rest strings (cap 66)

@@ -58,13 +58,13 @@ export default function IdeaReview() {
       <div className="micro-page-heading">
         <span className="micro-overline">أداة تخطيط مستقلة</span>
         <h1>راجع فكرتك قبل البدء</h1>
-        <p>خمسة أسئلة قصيرة تنظّم ما تعرفه وما ينقصك — بلا درجة ولا حكم جدوى.</p>
+        <p>خمسة أسئلة قصيرة تساعدك على تقييم ما تعرفه وما ينقصك.</p>
       </div>
 
       <section className="micro-decision-card" aria-label="قاعدة الأداة">
         <span>قاعدة هذه الأداة</span>
-        <strong>مراجعة أولية من إجاباتك فقط — لا تقييم نجاح ولا توصية اقتراض.</strong>
-        <p>كل إجابة غير محددة تظهر في «ما يحتاج توضيحًا» كما هي؛ لا نخترع لك إجابات.</p>
+        <strong>مراجعة أولية بناءً على إجاباتك.</strong>
+        <p>تظهر الأسئلة التي لم تجب عنها في «ما يتطلب توضيحاً».</p>
       </section>
 
       <section className="micro-form-card" aria-label="أسئلة فحص الفكرة">
@@ -109,7 +109,7 @@ export default function IdeaReview() {
             ) : null}
             {result.needsClarification.length > 0 ? (
               <>
-                <span className="micro-overline">ما يحتاج توضيحًا</span>
+                <span className="micro-overline">ما يتطلب توضيحاً</span>
                 <ul className="micro-idea-review-list">
                   {result.needsClarification.map(question => (
                     <li key={question}>{question}</li>
@@ -120,12 +120,12 @@ export default function IdeaReview() {
             <span className="micro-overline">خطوتك التالية</span>
             <strong>{result.nextStep}</strong>
             <p className="micro-cost-disclaimer">
-              هذه مراجعة أولية من إجاباتك — ليست دراسة جدوى ولا تقييمًا لطلب السوق ولا توصية اقتراض.
+              هذه مراجعة أولية بناءً على إجاباتك، وليست دراسة جدوى أو توصية بالاقتراض.
             </p>
           </section>
         ) : null}
       </section>
-      <p className="micro-local-truth">أدوات التخطيط لا تكتب أي سجل — إجاباتك لا تُحفظ.</p>
+      <p className="micro-local-truth">لا تُحفظ إجاباتك.</p>
     </section>
   );
 }

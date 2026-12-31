@@ -189,10 +189,10 @@ describe("D-05 الطلبات", () => {
     render(<DriverRequestsPage />);
     /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
     expect(screen.getByTestId("d05-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل: خطأ بالكتالوج مع إعادة المحاولة. */
     await waitFor(() => expect(screen.getByTestId("d05-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.getByTestId("d05-requests")).toBeTruthy());
@@ -219,7 +219,7 @@ describe("D-06 تفاصيل الطلب", () => {
     expect(screen.getByTestId("d06-times").textContent).toContain("الجلب: تحدده أنت");
     /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): السجل الدائم بسطور الكتالوج
      * لا رموز الخام — {السائق} اسم السائق نفسه في D-09. */
-    expect(screen.getByTestId("d09-log").textContent).toContain("وافق أحمد الخطيب بـ 3.500 د");
+    expect(screen.getByTestId("d09-log").textContent).toContain("وافق أحمد الخطيب مقابل 3.500 د");
   });
 
   it("ورقة الموافقة: السعر بأسعارك وزر «وافق بـ … د» يستدعي الموافقة بالسعر ووقت الجلب (قرار 16)", async () => {
@@ -230,7 +230,7 @@ describe("D-06 تفاصيل الطلب", () => {
     fireEvent.click(screen.getByTestId("d06-approve-open"));
     await waitFor(() => expect(screen.getByTestId("d06-approve-sheet")).toBeTruthy());
     expect(screen.getByText("وافق على الطلب")).toBeTruthy();
-    expect(screen.getByTestId("d06-approve").textContent).toBe("وافق بـ 3.500 د");
+    expect(screen.getByTestId("d06-approve").textContent).toBe("وافق مقابل 3.500 د");
     fireEvent.click(screen.getByTestId("d06-approve"));
     await waitFor(() => expect(serviceMocks.approve).toHaveBeenCalledWith("b1", "3500", 4));
     /* تحديث موثّق (M-10، أمر 26/12/2026): بعد قبول الطلب وتأكيده يوجّه
@@ -246,7 +246,7 @@ describe("D-06 تفاصيل الطلب", () => {
     await waitFor(() => expect(screen.getByTestId("d06-detail")).toBeTruthy());
     fireEvent.click(screen.getByTestId("d06-apologize-open"));
     await waitFor(() => expect(screen.getByTestId("d06-apologize-sheet")).toBeTruthy());
-    expect(screen.getByText("لماذا تعتذر؟")).toBeTruthy();
+    expect(screen.getByText("سبب الاعتذار")).toBeTruthy();
     fireEvent.change(screen.getByTestId("d06-apologize-reason"), { target: { value: "مشغول بخط ثابت" } });
     fireEvent.click(screen.getByTestId("d06-apologize"));
     await waitFor(() => expect(serviceMocks.apologize).toHaveBeenCalledWith("b1", "مشغول بخط ثابت"));
@@ -300,7 +300,7 @@ describe("D-08 عملي", () => {
   it("لا عمل مؤكد: الحالة الصادقة", async () => {
     serviceMocks.work.mockResolvedValue({ work: [] });
     render(<DriverWorkPage />);
-    await waitFor(() => expect(screen.getByText("لا يوجد عمل مؤكد لديك.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا توجد لديك مهام مؤكدة.")).toBeTruthy());
   });
 });
 

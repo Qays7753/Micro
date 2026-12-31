@@ -167,11 +167,11 @@ describe("O-09 حجوزاتي — حالات M-23 (أمر phase4-final)", () => 
     render(<MyBookingsPage />);
     /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
     expect(screen.getByTestId("o09-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل: خطأ بالكتالوج مع إعادة المحاولة. */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("o09-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.getByTestId("o09-bookings")).toBeTruthy());

@@ -1253,6 +1253,10 @@
     "apps/prototype-web/worker/application/manage/exportDelete.ts": {
       "nbLoc": 417,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
+      "nbLoc": 406,
+      "band": "WATCH"
     }
   }
 }

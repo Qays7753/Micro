@@ -28,7 +28,7 @@ afterEach(() => cleanup());
 describe("G-01 اختيار الدور", () => {
   it("يعرض الخيارات الثلاثة بعناوينها وشروحها و«متابعة» معطلاً", () => {
     render(<DriverChooseRolePage />);
-    expect(screen.getByText("كيف تريد استعمال Micro؟")).toBeTruthy();
+    expect(screen.getByText("كيف تريد استخدام Micro؟")).toBeTruthy();
     expect(screen.getByText("لدي مشروع")).toBeTruthy();
     expect(screen.getByText("سائق")).toBeTruthy();
     expect(screen.getByText("الاثنان")).toBeTruthy();

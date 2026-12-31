@@ -176,7 +176,7 @@ export async function decideVendorVerification(
   reason: string | null,
   now: number,
   onNotified?: (notice: MarketPushNotice) => void,
-): Promise<{ status: "verified" | "rejected"; notified: boolean }> {
+): Promise<{ status: "verified" | "rejected"; notified: boolean; reason: string | null }> {
   const vendor = await db
     .prepare("SELECT id, verified_status FROM mk_vendor WHERE id = ?")
     .bind(vendorId)
@@ -186,8 +186,9 @@ export async function decideVendorVerification(
     /* idempotent: القرار على توثيق ليس قيد المراجعة ← 409 ولا تغيير. */
     throw new HttpError(409, "conflict", { reason: `verified_status_${vendor.verified_status}` });
   }
+  let trimmed: string | null = null;
   if (decision === "reject") {
-    const trimmed = (reason ?? "").trim();
+    trimmed = (reason ?? "").trim();
     if (trimmed.length < ADMIN_REASON_MIN) {
       throw new HttpError(400, "bad_request", { field: "reason", code: "required" });
     }
@@ -212,5 +213,11 @@ export async function decideVendorVerification(
     now,
     onNotified,
   );
-  return { status: decision === "verify" ? "verified" : "rejected", notified: outcome.notified };
+  /* أمر تصحيحات الإدارة 31/12/2026 (إ5): السبب الذي حُفظ فعلاً بعد التشذيب —
+   * رفض فقط؛ القبول لا يحفظ سبباً. */
+  return {
+    status: decision === "verify" ? "verified" : "rejected",
+    notified: outcome.notified,
+    reason: decision === "reject" ? trimmed : null,
+  };
 }

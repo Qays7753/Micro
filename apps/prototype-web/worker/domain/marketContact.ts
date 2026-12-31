@@ -28,10 +28,10 @@ import { readVendorPhones } from "./marketVendorPhone.ts";
 
 /** الرسالة الجاهزة (10.1) — حرفية بلهجة الكلام كما نصت المواصفة. */
 const WHATSAPP_READY_MESSAGE =
-  'مرحبا، شفت إعلانك "{title}" (الإعلان {listingNo}) على سوق Micro وحابب أستفسر عنه. {link}';
+  'مرحباً، اطلعت على إعلانك "{title}" (الإعلان {listingNo}) في سوق Micro، وأرغب في الاستفسار عنه. {link}';
 
 /** جملة الكمية (10.1) — تضاف بعد مسافة عند إرسال الكمية. */
-const QUANTITY_SENTENCE = "الكمية اللي بدي إياها تقريباً {qty} {unit}.";
+const QUANTITY_SENTENCE = "الكمية المطلوبة تقريباً {qty} {unit}.";
 
 /** رسالة تجاوز الحد اليومي (§12.5 / 2.1.7 — قرار 13). */
 export const DAILY_CONTACT_LIMIT_MESSAGE = "تجاوزت حد التواصل اليومي، حاول غداً.";

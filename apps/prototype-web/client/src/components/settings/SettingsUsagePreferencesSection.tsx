@@ -24,9 +24,9 @@ import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives
 export type OfferingSelection = OfferingPreference | "";
 
 export const offeringOptions: Array<{ value: OfferingSelection; label: string; hint: string }> = [
-  { value: "", label: "لم أحدد بعد", hint: "محايد — لا يُفترض شيء عن مشروعك." },
+  { value: "", label: "لم أحدد بعد", hint: "يمكنك التحديد لاحقاً." },
   { value: "products", label: "منتجات", hint: "تبيع أشياء تصنعها أو تجلبها." },
-  { value: "services", label: "خدمات", hint: "تنجز عملًا أو خدمة للعميل." },
+  { value: "services", label: "خدمات", hint: "تنجز عملاً أو خدمة للزبون." },
   { value: "both", label: "منتجات وخدمات معًا", hint: "تقدم النوعين معًا." },
 ];
 
@@ -56,7 +56,7 @@ export function SettingsUsagePreferencesSection({
       <summary className="micro-decision-layer-summary">
         <span>
           <b>ما يقدّمه مشروعك</b>
-          <small>تفضيل اختياري محايد — يُستخدم لعرض الأدوات الأقرب، ولا يمس أي سجل.</small>
+          <small>اختياري، ويساعد على عرض الأدوات الأنسب لك.</small>
         </span>
         <strong>افتح التفضيل</strong>
       </summary>
@@ -68,10 +68,7 @@ export function SettingsUsagePreferencesSection({
           </div>
           <Store aria-hidden="true" />
         </div>
-        <p>
-          نفس سؤال البداية في الإعداد، من مصدر واحد. مستقل تمامًا عن طريقة العمل (المادة/الوقت) ولا يغيّر نوع
-          نشاطك أو أي سجل تاريخي أو رقمًا ماليًا.
-        </p>
+        <p>يساعد اختيارك على عرض الأدوات الأنسب لمشروعك، ولا يغيّر سجلاتك أو أرقامك.</p>
         {offeringState.phase === "loading" ? (
           <p className="micro-route-loading" role="status">
             جارٍ قراءة تفضيل ما يقدّمه مشروعك…

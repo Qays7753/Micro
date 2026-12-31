@@ -23,7 +23,7 @@ export function SettingsProblemReportEntry({ onOpen }: { onOpen: () => void }) {
       </span>
       <span>
         <b>أبلغ عن مشكلة</b>
-        <small>زر لا يعمل أو رقم غريب — قلها للإدارة من داخل التطبيق.</small>
+        <small>أبلغ الإدارة عن خلل أو رقم غير صحيح.</small>
       </span>
       <ChevronLeft aria-hidden="true" />
     </button>

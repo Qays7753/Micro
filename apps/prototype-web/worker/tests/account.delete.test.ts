@@ -301,7 +301,7 @@ describe("4ج — حذف الحساب", () => {
     expect(blockedBody.error.code).toBe("driver_has_unsettled_money");
     expect(blockedBody.error.details.reason).toBe("driver_has_unsettled_money");
     expect(blockedBody.error.details.message).toContain("لا يمكنك حذف حسابك الآن");
-    expect(blockedBody.error.details.message).toContain("مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد");
+    expect(blockedBody.error.details.message).toContain("لديك مبلغاً لم يُسلَّم أو لم يُؤكَّد استلامه");
     /* لا يتغير شيء في الحساب ولا الجلسة — الرفض بلا أي كتابة. */
     const session1 = (await (await worker.fetch("/api/auth/session", { headers: { cookie } })).json()) as {
       authenticated: boolean;

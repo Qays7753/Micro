@@ -360,17 +360,21 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
       expect(waitingListingRow!.line).toContain("مورد جديد");
       expect(waitingListingRow!.line).toContain("صور");
       expect(waitingListingRow!.category).toBe(2);
-      const photoRowsForWaiting = rows.filter(
-        row => row.type === "market.listing.photos" && row.targetId === waitingListingId,
-      );
-      expect(photoRowsForWaiting).toHaveLength(0);
+      expect(rows.filter(row => row.type === "market.listing.photos")).toHaveLength(0);
 
-      /* الصور الجديدة للإعلان المنشور: صف واحد بعدد صوره. */
-      const photosRows = byType("market.listing.photos");
-      expect(photosRows).toHaveLength(1);
-      expect(photosRows[0]!.count).toBe(2);
-      expect(photosRows[0]!.category).toBe(3);
-      expect(photosRows[0]!.targetId).toBe(publishedListingId);
+      /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ6): مصدر «صور جديدة لإعلان
+       * منشور» زال — الصور الجديدة تُراجع مع الإعلان (نسخة معدلة تدخل صف
+       * المراجعة)، والإعلان المنشور بصوره لا يخرج من القائمة أبداً لأن
+       * readMarketMedia كانت تعيد كل منشور فيه صور. */
+      expect(byType("market.listing.photos")).toHaveLength(0);
+      expect(
+        rows.some(row => row.targetId === publishedListingId && row.type !== "market.listing.report"),
+      ).toBe(false);
+      /* والإعلان قيد المراجعة يبقى صفاً واحداً بعدد صوره (أ.5). */
+      expect(
+        rows.filter(row => row.targetId === waitingListingId && row.type === "market.listing.review"),
+      ).toHaveLength(1);
+      expect(waitingListingRow!.count).toBeGreaterThan(0);
 
       /* حالات الإدارة: ثلاثة أنواع ثلاثة صفوف، ولكل منها فئته ورابطه. */
       expect(byType("delivery.case")).toHaveLength(1);
@@ -413,8 +417,9 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
         expect(categoryOne[0]!.createdAt!).toBeLessThanOrEqual(categoryOne[position]!.createdAt!);
       }
 
-      /* الإجمالي: 12 نوعاً حاضراً بلا صف زائد. */
-      expect(rows).toHaveLength(12);
+      /* الإجمالي: 11 صفاً حاضراً بلا صف زائد — كان 12 قبل إزالة مصدر «صور
+       * جديدة لإعلان منشور» (أمر تصحيحات الإدارة 31/12/2026 إ6). */
+      expect(rows).toHaveLength(11);
     },
   );
 

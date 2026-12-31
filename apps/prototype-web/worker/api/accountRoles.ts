@@ -229,9 +229,9 @@ export async function removeSupplierRole(ctx: RouteContext, auth: AuthenticatedC
 export const DRIVER_UNSETTLED_MONEY_CONDITION =
   "cod_received_minor IS NOT NULL AND cod_received_minor <> '0' AND (cod_handed_at IS NULL OR cod_confirmed_at IS NULL)";
 export const DRIVER_UNSETTLED_MONEY_REMOVE_MESSAGE =
-  "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.";
+  "لا يمكنك إزالة دور السائق الآن، لأن لديك مبلغاً لم يُسلَّم أو لم يُؤكَّد استلامه. أتمم تسويته مع صاحب المشروع أولاً.";
 export const DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE =
-  "لا يمكنك حذف حسابك الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.";
+  "لا يمكنك حذف حسابك الآن، لأن لديك مبلغاً لم يُسلَّم أو لم يُؤكَّد استلامه. أتمم تسويته مع صاحب المشروع أولاً.";
 
 export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const now = nowMs();

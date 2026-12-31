@@ -34,9 +34,11 @@ import {
   periodRangeOf,
   previousComparisonRange,
   profitBarsOf,
+  profitExplanationOf,
   type FigurePeriodKind,
   type PerTenRatio,
   type PeriodRange,
+  type ProfitExplanationSentence,
 } from "../../../../../src/domain/manage/figures/index.js";
 import { localDateMonthEnd, localDatePlusDays } from "../../../../../src/domain/shared/index.js";
 import {
@@ -594,6 +596,13 @@ export interface ManageFiguresResponse {
     /** كل بند مصروف في الفترتين — الغائب في إحداهما صفر. */
     expensesByCategory: Array<{ category: string } & ComparedFigure>;
   } | null;
+  /** ش1 (أمر المالك 31/12/2026 — سبب تغيّر الربح): جمل مرتبة بمفاتيحها
+   *  ومعاملاتها الجاهزة (النتيجة، السبب الأكبر، العامل المعاكس) — أو null
+   *  بلا قسم: لا مقارنة، أو فترة بلا مبيعات ولا مصاريف ولا مرتجعات، أو
+   *  غياب غير مكتمل في إحدى الفترتين. الحساب والاختيار هنا لا في الواجهة. */
+  profitExplanation: ProfitExplanationSentence[] | null;
+  /** ش2: عدد أيام الفترة السابقة التي قورنت («أول N يوماً») — null بلا شرح. */
+  profitExplanationDays: number | null;
   /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض؛
    *  يوم بلا حركة يكرر قيمة اليوم قبله ولا نقاط لأيام لم تأتِ؛ «منذ
    *  البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق. */
@@ -1106,26 +1115,39 @@ export async function computeManageFigures(
   /* ر3 (القرار 16): الفترة السابقة — من أولها بعدد الأيام التي مضت من
    * الحالية؛ «منذ البداية» بلا مقارنة، ومشروع بدأ بعد أولها: فارغة. */
   const previousRange = previousComparisonRange(periodKind, today);
-  const periodComparison = (() => {
-    if (previousRange === null) return null;
-    if (s.firstDate > previousRange.from) return null;
-    const prevSales = sumWhere(
+  /* أرقام الفترة السابقة تُحسب مرة واحدة — لر3 ولش1 (سبب تغيّر الربح):
+   * القيم والمعادلات كما كانت حرفياً، والمكان وحده تغيّر. */
+  const previousFigures = (() => {
+    if (previousRange === null || s.firstDate > previousRange.from) return null;
+    const salesFils = sumWhere(
       s,
       "REV",
       p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
       previousRange,
     );
-    const prevReturns =
+    const returnsFils =
       -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", previousRange) + 0;
+    const expensesFils = sumAccount(s, "EXP", previousRange);
+    return {
+      salesFils,
+      returnsFils,
+      expensesFils,
+      expensesByCategory: expenseCategories(s, previousRange).byCategory,
+    };
+  })();
+  const periodComparison = (() => {
+    if (previousFigures === null) return null;
+    const prevSales = previousFigures.salesFils;
+    const prevReturns = previousFigures.returnsFils;
+    const prevExpenses = previousFigures.expensesFils;
     const prevNetSales = prevSales - prevReturns;
-    const prevExpenses = sumAccount(s, "EXP", previousRange);
     const prevNetProfit = prevNetSales - prevExpenses;
     const compare = (current: number, previous: number): ComparedFigure => ({
       currentFils: current,
       previousFils: previous,
       changePercentCenti: previous <= 0 ? null : percentCentiOf(current - previous, previous),
     });
-    const { byCategory: prevByCategoryList } = expenseCategories(s, previousRange);
+    const prevByCategoryList = previousFigures.expensesByCategory;
     const currentByCategory = new Map(byCategory.map(c => [c.category, c.fils]));
     const previousByCategory = new Map(prevByCategoryList.map(c => [c.category, c.fils]));
     const categories = [...new Set([...currentByCategory.keys(), ...previousByCategory.keys()])].sort(
@@ -1142,6 +1164,29 @@ export async function computeManageFigures(
       })),
     };
   })();
+
+  /* ش1 (أمر المالك 31/12/2026 — سبب تغيّر الربح): الحساب والاختيار في الخادم
+   * بالفلس الصحيح بلا تقريب، والدالة النقية تملك القواعد؛ null بلا مقارنة أو
+   * بفترة بلا مبيعات ولا مصاريف ولا مرتجعات أو بغياب غير مكتمل في إحدى
+   * الفترتين — ورصيد افتتاحي مجهول وحده لا يمنع (لا يغيّر الربح). المبلغ
+   * نص الخادم بتنسيق قائمة الدخل (moneyFigure)، والتصنيف مفتاح يُستوفى في
+   * الواجهة من الكتالوج كما في صفوف المصاريف. */
+  const profitExplanation =
+    previousFigures === null
+      ? null
+      : profitExplanationOf({
+          current: { salesFils, returnsFils, expensesFils, expensesByCategory: byCategory },
+          previous: previousFigures,
+          incompleteAbsence:
+            periodOverlapsIncompleteAbsence(range, s.absences) ||
+            (previousRange === null ? false : periodOverlapsIncompleteAbsence(previousRange, s.absences)),
+          formatAmount: fils => moneyFigure(fils).text,
+        });
+  /* ش2: أيام الفترة السابقة الفعلية — لسطر «المقارنة بأول N …». */
+  const profitExplanationDays =
+    profitExplanation === null || previousRange === null
+      ? null
+      : daysInclusive(previousRange.from, previousRange.to);
 
   /* ر4: الربح المتراكم — يوم بلا حركة يكرر قيمة اليوم قبله، ولا نقاط
    * لأيام لم تأتِ؛ الإلغاء بقيده المعكوس بتاريخه الأصلي يعدّل النقاط من
@@ -1368,6 +1413,8 @@ export async function computeManageFigures(
     salesLast7Days,
     salesPrevious7Days,
     periodComparison,
+    profitExplanation,
+    profitExplanationDays,
     cumulativeProfit,
     dailyFigures,
     standingOrders,

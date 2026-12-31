@@ -193,7 +193,7 @@ describe("S10 planning calculations (T01) through the single kernel", () => {
     const updated = await planning.updatePlanning(saved.value.id, planningInput());
     expect(updated.ok).toBe(false);
     if (updated.ok) return;
-    expect(updated.message).toContain("غير موجود");
+    expect(updated.message).toContain("حُذف هذا الحساب");
   });
 
   it("حذف حساب التخطيط يحذفه وحده ولا يمس حسابًا آخر ولا أي سجل أعمال", async () => {

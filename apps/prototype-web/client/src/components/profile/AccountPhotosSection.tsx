@@ -50,11 +50,11 @@ function PhotoSlot({
     setError(null);
     setNotice(null);
     if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-      setError("الصورة يجب أن تكون JPG أو PNG أو WebP — الصورة القديمة كما هي.");
+      setError("يجب أن تكون الصورة بصيغة JPG أو PNG أو WebP. لم تتغير صورتك الحالية.");
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      setError("حجم الصورة أكبر من ٥ ميغابايت — الصورة القديمة كما هي.");
+      setError("حجم الصورة أكبر من 5 ميغابايت. لم تتغير صورتك الحالية.");
       return;
     }
     setBusy(true);
@@ -64,7 +64,7 @@ function PhotoSlot({
       setNotice(currentId === null ? "أُضيفت الصورة." : "استُبدلت الصورة.");
       onRefresh();
     } catch {
-      setError("تعذّر حفظ الصورة الآن — تحقق من اتصالك وأعد المحاولة. الصورة القديمة كما هي.");
+      setError("تعذّر حفظ الصورة. تحقّق من اتصالك وحاول مرة أخرى. لم تتغير صورتك الحالية.");
     } finally {
       setBusy(false);
     }
@@ -96,7 +96,7 @@ function PhotoSlot({
           data-testid={`account-photo-${kind}-preview`}
         />
       ) : (
-        <span className="micro-profile-photo-empty">لا صورة بعد — اختيارية.</span>
+        <span className="micro-profile-photo-empty">لا توجد صورة. إضافتها اختيارية.</span>
       )}
       <div className="micro-form-actions">
         <input

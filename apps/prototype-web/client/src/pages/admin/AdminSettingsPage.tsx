@@ -23,7 +23,7 @@ import { Button, Notice } from "@/components/primitives";
 const SETTING_KEY = "delivery_v2_testers";
 
 /** اسم الإعداد المعروض في ورقة التغيير (أ.8: «غيّر {الاسم}؟»). */
-const SETTING_NAME = "مختبِرو ديليفري v2";
+const SETTING_NAME = "مختبرو التوصيل الجديد";
 
 /** أقل طول للسبب بعد التقليم — القيمة الأكثر استعمالاً في شاشات الإدارة
  * وخادم الخطوة 2 (المواصفة أ.5 تذكر 10؛ موثّق الفرق في تقرير الخطوة 3). */
@@ -152,7 +152,7 @@ export default function AdminSettingsPage() {
       <div className="micro-page-heading">
         <span className="micro-overline">لوحة المشرف</span>
         <h1>إعدادات الإدارة</h1>
-        <p>قائمة سماح خاصة بالمختبِرين — المفتاح العام لديليفري v2 يبقى مغلقًا.</p>
+        <p>الحسابات المسموح لها بتجربة التوصيل الجديد قبل إطلاقه للجميع.</p>
       </div>
 
       {/* أ.8: السطر الثابت فوق الإعدادات. */}
@@ -161,7 +161,7 @@ export default function AdminSettingsPage() {
       </p>
 
       <section className="micro-admin-section" aria-labelledby="admin-testers-title">
-        <h2 id="admin-testers-title">مختبِرو ديليفري v2</h2>
+        <h2 id="admin-testers-title">مختبرو التوصيل الجديد</h2>
         <p className="micro-admin-note">
           كل سطر إيميل حساب Google واحد. تُقارن القائمة على الخادم بلا حساسية لحالة الأحرف؛ الحساب المسجل
           بإيميل في القائمة يرى الميزة، وغيره لا يراها حتى يُفتح المفتاح العام.
@@ -187,7 +187,7 @@ export default function AdminSettingsPage() {
             </Button>
             {saved ? (
               <Notice tone="info" data-testid="admin-testers-saved">
-                حُفظت القائمة — المفتاح العام لم يتغير.
+                حُفظت القائمة. لم يتغير إعداد الإطلاق العام.
               </Notice>
             ) : null}
             {error ? <Notice tone="error">{error}</Notice> : null}

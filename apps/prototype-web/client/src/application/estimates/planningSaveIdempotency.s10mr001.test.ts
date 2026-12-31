@@ -126,7 +126,7 @@ describe("S10-MR-001 — حتمية مفتاح نية حفظ حساب T01 عند
     expect(losers).toHaveLength(1);
     const loser = losers[0];
     if (loser.ok) throw new Error("unreachable");
-    expect(loser.message).toContain("نية");
+    expect(loser.message).toContain("سبق حفظ هذا الحساب بقيم مختلفة");
     expect(loser.message).toContain("لم يُحفظ تعديلك");
     const list = await new CostEstimateService(store, now).list();
     if (!list.ok) throw new Error(list.message);

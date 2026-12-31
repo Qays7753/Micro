@@ -29,7 +29,7 @@ export default function InvoiceShare() {
 
   function calculate() {
     if (billTotalMinor === null) {
-      setError("أدخل قيمة الفاتورة — الحقل الفارغ غير معروف ولا يُحسب صفرًا.");
+      setError("أدخل قيمة الفاتورة.");
       setResult(null);
       return;
     }
@@ -82,22 +82,22 @@ export default function InvoiceShare() {
       </button>
       <div className="micro-page-heading">
         <span className="micro-overline">أداة تخطيط مستقلة</span>
-        <h1>نصيب المشروع من فاتورة مشتركة</h1>
-        <p>مثل فاتورة كهرباء البيت التي يستخدم جزءًا منها المشروع — نصيب تقديري بأساس واضح.</p>
+        <h1>حصة المشروع من فاتورة مشتركة</h1>
+        <p>تقدير حصة المشروع من فاتورة تتشاركها معه جهة أخرى، مثل كهرباء المنزل.</p>
       </div>
 
       <section className="micro-decision-card" aria-label="قاعدة الأداة">
         <span>قاعدة هذه الأداة</span>
-        <strong>هذا نصيب تقديري للتخطيط. لا يُسجل منه أي مصروف.</strong>
-        <p>تسجيل المصروف الفعلي قرار منفصل عند صاحبه — وهنا لا يُخصم شيء ولا يُكرر أي مبلغ.</p>
+        <strong>هذه حصة تقديرية للتخطيط، ولا تُسجَّل مصروفاً.</strong>
+        <p>لتسجيل المصروف الفعلي، استخدم «المالية».</p>
       </section>
 
       <section className="micro-form-card" aria-label="مدخلات نصيب الفاتورة">
         <div className="micro-section-title">
           <Receipt aria-hidden="true" />
           <div>
-            <span className="micro-overline">فاتورة وأساس معلوم</span>
-            <h2>احسب نصيب المشروع التقديري</h2>
+            <span className="micro-overline">بيانات الفاتورة</span>
+            <h2>احسب الحصة التقديرية للمشروع</h2>
           </div>
         </div>
         <label className="micro-field">
@@ -120,7 +120,7 @@ export default function InvoiceShare() {
           />
         </label>
         <label className="micro-field">
-          <span>كيف تريد تقدير نصيب المشروع؟</span>
+          <span>طريقة تقدير حصة المشروع</span>
           <select
             value={method}
             onChange={event => setMethod(event.target.value === "usage" ? "usage" : "percent")}
@@ -140,7 +140,7 @@ export default function InvoiceShare() {
               onNumericChange={setPercentValue}
               aria-label="نسبة المشروع من الفاتورة"
             />
-            <small>بين 0 و100 — النسبة تختارها أنت؛ لا نسبة مفترضة.</small>
+            <small>أدخل نسبة بين 0 و100.</small>
           </label>
         ) : (
           <div className="micro-field-grid">
@@ -167,23 +167,21 @@ export default function InvoiceShare() {
               />
             </label>
             <p className="micro-home-quiet">
-              استخدم قياسًا أو تقديرًا يناسب الفاتورة (عدّاد، ساعات، صفحات) — بالمقياس نفسه في الحقلين.
+              استخدم وحدة القياس نفسها في الحقلين، مثل قراءة العدّاد أو الساعات.
             </p>
           </div>
         )}
         <details className="micro-decision-layer">
           <summary className="micro-decision-layer-summary">
             <span>
-              <b>مساعدة: اختيار الأساس</b>
-              <small>متى تناسب النسبة ومتى يناسب الاستخدام.</small>
+              <b>مساعدة: اختيار طريقة التقدير</b>
+              <small>الفرق بين النسبة والاستخدام.</small>
             </span>
             <strong>افتح المساعدة</strong>
           </summary>
           <p className="micro-home-quiet">
-            النسبة تناسبك إن كنت تعرف حصة المشروع تقريبًا من قبل. أساس الاستخدام أدق حين يوجد عدّاد أو وقت
-            مشترك — كهرباء بعدّاد أو إنترنت بساعات. لا نستنتج الحصة من ساعات العمل وحدها؛ فالاستهلاك المختلف
-            والرسوم الثابتة قد يجعلان التناسب غير مناسب. إن لم تعرف أساسًا مناسبًا يمكنك الخروج بلا نتيجة — لا
-            نخمن لك رقمًا.
+            اختر النسبة إن كنت تعرف حصة المشروع تقريباً. واختر الاستخدام إن كان لديك عدّاد أو ساعات استخدام،
+            لأنه أدق. قد لا تعبّر ساعات العمل وحدها عن الحصة الفعلية بسبب اختلاف الاستهلاك والرسوم الثابتة.
           </p>
         </details>
         {error ? (
@@ -192,11 +190,11 @@ export default function InvoiceShare() {
           </p>
         ) : null}
         <Button action="save" onClick={calculate}>
-          احسب نصيب المشروع
+          احسب حصة المشروع
         </Button>
         {result ? (
           <section className="micro-cost-result" aria-live="polite">
-            <span className="micro-overline">نصيب المشروع التقديري</span>
+            <span className="micro-overline">الحصة التقديرية للمشروع</span>
             <strong>
               <MoneyValue minor={result.shareMinor} /> <small>د</small>
             </strong>
@@ -217,14 +215,11 @@ export default function InvoiceShare() {
             <p>
               المتبقي خارج حصة المشروع: <MoneyValue minor={result.remainingMinor} />
             </p>
-            <p className="micro-cost-disclaimer">
-              النتيجة تقديرية حتى لو بدت الأرقام دقيقة — تسجيل المصروف الفعلي فعل منفصل عند صاحبه، ولا يُكرر
-              أي مبلغ هنا.
-            </p>
+            <p className="micro-cost-disclaimer">النتيجة تقديرية، ولا تُسجَّل مصروفاً.</p>
           </section>
         ) : null}
       </section>
-      <p className="micro-local-truth">أدوات التخطيط لا تكتب أي سجل — حسابك يبقى على هذا الجهاز.</p>
+      <p className="micro-local-truth">لا يؤثر هذا الحساب على سجلات مشروعك.</p>
     </section>
   );
 }

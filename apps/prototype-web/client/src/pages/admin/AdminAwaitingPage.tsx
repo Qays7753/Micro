@@ -71,8 +71,10 @@ const SECTION_FILTERS: readonly { key: AdminAwaitingSectionFilter; label: string
  * بدل شاشة القرار القديمة المضمّنة التي حُذفت. */
 const MARKET_ROW_TABS: Readonly<Record<string, string>> = {
   "market.listing.review": "/admin/market?tab=listings",
-  "market.listing.photos": "/admin/market?tab=listings",
   "market.listing.report": "/admin/market?tab=reports",
+  /* أمر تصحيحات الإدارة 31/12/2026 (إ7): «توثيق مورد» يعود إلى «بانتظارك»
+   * ويفتح تبويب التوثيق من الشاشة الجديدة. */
+  "market.vendor.verification": "/admin/market?tab=verification",
 };
 
 function marketRowDestination(type: string): string | null {
@@ -336,7 +338,7 @@ export default function AdminAwaitingPage() {
                     className="admin-awaiting-failed"
                     data-testid="admin-awaiting-partial-failure"
                   >
-                    <p>لم نتمكن من تحميل طوابير {AWAITING_SECTION_LABELS[section]}.</p>
+                    <p>تعذّر تحميل قائمة {AWAITING_SECTION_LABELS[section]}.</p>
                     <Button action="secondary" onClick={() => void load()}>
                       حاول مرة أخرى
                     </Button>
@@ -345,7 +347,9 @@ export default function AdminAwaitingPage() {
               : null}
             {state.phase === "ready" && filtered.length === 0 ? (
               <p className="admin-awaiting-empty" data-testid="admin-awaiting-empty">
-                {filter === "all" ? "لا شيء ينتظرك." : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
+                {filter === "all"
+                  ? "لا توجد مهام بانتظارك."
+                  : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
               </p>
             ) : null}
             {AWAITING_CATEGORY_TITLES.map(({ category, title }) => {

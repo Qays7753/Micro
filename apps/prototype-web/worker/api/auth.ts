@@ -329,10 +329,7 @@ export async function googleCallback(
   outbound?: OutboundFetch,
 ): Promise<Response> {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
-    return signInErrorPage(
-      503,
-      "طبقة الدخول غير مهيأة بعد — هذه خطوة تهيئة يقوم بها المالك وليست مشكلة من جهتك. أعد المحاولة لاحقًا.",
-    );
+    return signInErrorPage(503, "تسجيل الدخول غير متاح حالياً. حاول لاحقاً.");
   }
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
@@ -356,14 +353,11 @@ export async function googleCallback(
     return signInErrorPage(400, "رفض Google إكمال الدخول — أعد المحاولة من صفحة الدخول.", cancelReturnTo);
   }
   if (!code || !state) {
-    return signInErrorPage(400, "رد الدخول من Google غير مكتمل — أعد المحاولة من صفحة الدخول.");
+    return signInErrorPage(400, "لم يكتمل الدخول عبر Google. حاول مرة أخرى.");
   }
   const flow = await consumeOAuthFlow(db, state, flowCookie, now);
   if (!flow) {
-    return signInErrorPage(
-      401,
-      "انتهت صلاحية محاولة الدخول أو تعذّر التحقق منها (حالة الدخول غير مطابقة) — أعد المحاولة.",
-    );
+    return signInErrorPage(401, "انتهت صلاحية محاولة الدخول. حاول مرة أخرى.");
   }
   /* أمر ما قبل الإطلاق 5.4 (SYS-89): نفس أصل البداية — PUBLIC_ORIGIN إن
    * وُجد وإلا url.origin؛ الاتساق بين البداية والصرف شرط Google. */
@@ -387,11 +381,7 @@ export async function googleCallback(
   } catch {
     // Visible honest failure — the code exchange or the ID token validation
     // failed (expired code, mismatched nonce/audience…). No session opens.
-    return signInErrorPage(
-      401,
-      "تعذّر التحقق من هويتك مع Google (فشل تبادل الرمز أو التحقق منه) — أعد المحاولة.",
-      flow.return_to,
-    );
+    return signInErrorPage(401, "تعذّر التحقق من حسابك في Google. حاول مرة أخرى.", flow.return_to);
   }
   const identityId = await upsertIdentity(db, idTokenPayload, now, newId("idn", randomToken));
   /* Post-Group 6 continuous completion (G02 — Q129 «إيقاف هوية كاملة

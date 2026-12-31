@@ -128,44 +128,42 @@ export function ManageOnlineSection() {
     try {
       setProof(generateManageProofSecret());
     } catch {
-      setActionError("تعذر توليد السر في هذا المتصفح — أعد المحاولة.");
+      setActionError("تعذّر إنشاء الرمز في هذا المتصفح. حاول مرة أخرى.");
     }
   }
 
   return (
     <section
       className="micro-profile-account"
-      aria-label="ربط Manage المتصل"
+      aria-label="ربط المالية بحسابك"
       data-testid="manage-online-section"
     >
-      <h2>ربط Manage المتصل</h2>
+      <h2>ربط المالية بحسابك</h2>
       {stateLoading ? (
         <p role="status">جارٍ قراءة حالة الربط…</p>
       ) : stateFailed ? (
         <>
-          <p role="alert">تعذر قراءة حالة ربط Manage الآن — أعد المحاولة؛ لم يتغير شيء في بياناتك.</p>
+          <p role="alert">تعذّر عرض حالة الربط. حاول مرة أخرى. لم تتغير بياناتك.</p>
           <Button action="quiet" onClick={() => void loadState()}>
             إعادة المحاولة
           </Button>
         </>
       ) : state === null || state.workspaces.length === 0 ? (
-        <p>لا توجد مساحة عمل متصلة لحسابك بعد — تُنشأ تلقائيًا مع أول فعل عمل متصل.</p>
+        <p>لم يُنشأ مشروع في حسابك بعد.</p>
       ) : state.workspaces.every(w => !w.manageEnabled) ? (
-        <p data-testid="manage-capability-disabled">
-          قدرة Manage غير مفعلة لمساحة عملك بعد — تفعيلها خطوة مشغل بعد تطبيق المخطط والتحقق منه.
-        </p>
+        <p data-testid="manage-capability-disabled">المالية غير مفعّلة لمشروعك بعد.</p>
       ) : linked ? (
         <>
           <p data-testid="manage-linked" className="micro-save-note" role="status">
-            ربط موثق قائم: هذا الحساب هو مالك Manage لهذه المساحة (بإثبات ملكية موثق، لا بمطابقة البريد).
+            هذا الحساب هو مالك بيانات المشروع المالية.
           </p>
           <p data-testid="manage-working-mode">
             وضع العمل:{" "}
             {onlineOnly === null
               ? "جارٍ قراءة وضع العمل…"
               : onlineOnly
-                ? "متصل فقط — مفعّل بقرار المشغل؛ الكتابة المالية متصلة حصرًا"
-                : "وضع قديم لهذه المساحة — لم يُفعّل «متصل فقط» بعد"}
+                ? "يتطلب اتصالاً بالإنترنت"
+                : "الوضع السابق"}
           </p>
           <div className="micro-form-actions">
             <Button
@@ -178,13 +176,11 @@ export function ManageOnlineSection() {
           </div>
         </>
       ) : state.workspaces.some(w => w.linkStatus === "taken") ? (
-        <p data-testid="manage-link-taken">
-          هذه المساحة لها مالك Manage مربوط بالفعل — لا يمكن ربط مالك ثانٍ.
-        </p>
+        <p data-testid="manage-link-taken">لهذا المشروع مالك بالفعل، ولا يمكن إضافة مالك آخر.</p>
       ) : phase.step === "pending" || phase.step === "confirming" ? (
         <>
           <p role="status" data-testid="manage-link-pending">
-            طلب ربط قائم بانتظار التأكيد الثاني داخل هذه الجلسة — تنتهي مهلته خلال ١٥ دقيقة.
+            طلب الربط بانتظار تأكيدك، وتنتهي مهلته خلال 15 دقيقة.
           </p>
           <div className="micro-form-actions">
             <Button
@@ -198,26 +194,23 @@ export function ManageOnlineSection() {
         </>
       ) : (
         <>
-          <p>
-            اربط مالك هذا الجهاز بحسابك عبر إثبات ملكية موثق: ولّد سرًا هنا، انسخه واحتفظ به، ثم ابدأ الربط
-            وأكّده.
-          </p>
+          <p>لربط بيانات هذا الجهاز بحسابك، أنشئ رمزاً سرياً واحتفظ به، ثم ابدأ الربط وأكّده.</p>
           <label className="micro-field">
-            <span>سر إثبات الملكية</span>
+            <span>الرمز السري</span>
             <input
               value={proof}
               onChange={event => setProof(event.target.value)}
-              placeholder="ولّد سرًا ثم انسخه واحتفظ به"
+              placeholder="أنشئ رمزاً ثم انسخه واحتفظ به"
               inputMode="text"
               dir="ltr"
               lang="en"
               data-testid="manage-proof-input"
             />
-            <small>يُولَّد داخل Manage على هذا الجهاز — لا يُخزن ولا يدخل ملف التصدير أبدًا.</small>
+            <small>يُنشأ الرمز على هذا الجهاز، ولا يُحفظ ولا يُضاف إلى ملف التصدير.</small>
           </label>
           <div className="micro-form-actions">
             <Button action="secondary" onClick={generateProof}>
-              ولّد سرًا
+              إنشاء رمز
             </Button>
             <Button
               action="save"
@@ -235,8 +228,8 @@ export function ManageOnlineSection() {
         </p>
       ) : null}
       <p className="micro-profile-future-note">
-        <Link2 aria-hidden="true" /> الربط لا ينقل بياناتك ولا يوقف عملك — الترحيل خطوة مستقلة بموافقة موثقة،{" "}
-        <ShieldCheck aria-hidden="true" /> وبياناتك المالية الحية في حسابك على خادم Micro.
+        <Link2 aria-hidden="true" /> لا ينقل الربط بياناتك ولا يوقف عملك، <ShieldCheck aria-hidden="true" />{" "}
+        وبياناتك المالية محفوظة في حسابك على خادم Micro.
       </p>
     </section>
   );

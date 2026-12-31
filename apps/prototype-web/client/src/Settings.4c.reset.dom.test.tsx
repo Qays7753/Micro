@@ -139,8 +139,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     fireEvent.click(await screen.findByTestId("settings-group-data"));
 
     /* بدء المسار — التصدير المحلي المُتحقق ثم تصدير الخادم (كلاهما قبل أي مسح). */
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     expect(transfersMock.createVerifiedExport).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(fetchCalls).toContain("/api/account/mange/export"));
 
@@ -170,8 +170,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
 
     /* الخادم يرفض المسح (409 export_required بعد تغيّر البيانات) — صادقة. */
     vi.stubGlobal(
@@ -210,7 +210,7 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     expect(transfersMock.resetAll).not.toHaveBeenCalled();
     expect(clearAll).not.toHaveBeenCalled();
     expect(wouterMocks.navigate).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByText(/بيانات جهازك كما هي ولم يُمس شيء منها/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/لم تتغير بيانات جهازك/)).toBeTruthy());
   });
 
   it("س1: النص يذكر أن المشروع واسمه يبقيان، وأن المسح لا يشمل السوق ولا التوصيل، وأن البيانات لا يمكن استعادتها داخل مايكرو", async () => {
@@ -222,12 +222,12 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
     expect(screen.getByRole("heading", { name: "امسح بيانات المشروع" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
-    const panel = screen.getByText(/المشروع واسمه يبقيان/);
-    expect(panel.textContent).toContain("المشروع واسمه يبقيان");
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
+    const panel = screen.getByText(/يبقى المشروع واسمه/);
+    expect(panel.textContent).toContain("يبقى المشروع واسمه");
     expect(panel.textContent).toContain("لا يشمل المسح السوق ولا التوصيل");
-    expect(panel.textContent).toContain("لا يمكن استعادة البيانات داخل مايكرو");
+    expect(panel.textContent).toContain("لا يمكن استعادة البيانات داخل Micro");
   });
 
   it("س1: changed_since_export يعرض نصّه الحرفي ولا يمسح الجهاز", async () => {
@@ -238,8 +238,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -283,20 +283,24 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     fireEvent.change(screen.getByPlaceholderText("اسم المشروع"), { target: { value: "ورشة اختبار" } });
     fireEvent.click(screen.getByRole("button", { name: "امسح بيانات المشروع" }));
     await waitFor(() => expect(mangeResetBodies).toHaveLength(1));
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف." }),
+        screen.getByRole("heading", {
+          name: "مُسحت بيانات المشروع من الخادم، ولم يكتمل المسح من هذا الهاتف.",
+        }),
       ).toBeTruthy(),
     );
-    expect(screen.getAllByText("مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.")).toHaveLength(2);
+    expect(
+      screen.getAllByText("مُسحت بيانات المشروع من الخادم، ولم يكتمل المسح من هذا الهاتف."),
+    ).toHaveLength(2);
 
     /* إعادة المحاولة تعيد تنظيف الهاتف وحده — الخادم لا يُمسح مرتين. */
-    fireEvent.click(screen.getByRole("button", { name: "أعد محاولة تنظيف هذا الهاتف" }));
+    fireEvent.click(screen.getByRole("button", { name: "إكمال المسح من الهاتف" }));
     await waitFor(() => expect(transfersMock.resetAll).toHaveBeenCalledTimes(2));
     expect(mangeResetBodies).toHaveLength(1);
     await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/"));
@@ -327,8 +331,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     /* تسمية الحقل وشرحه في حالة بلا مشروع خادمي تطلبان العبارة الثابتة. */
     const input = screen.getByPlaceholderText("امسح بيانات الهاتف");
     expect(screen.getByText("اكتب «امسح بيانات الهاتف» للتأكيد")).toBeTruthy();
@@ -360,8 +364,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     const wipeButton = () => screen.getByRole("button", { name: "امسح بيانات المشروع" }) as HTMLButtonElement;
     const input = screen.getByPlaceholderText("امسح بيانات الهاتف");
     /* الزر لا يعمل قبل كتابة العبارة. */
@@ -390,8 +394,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
-    fireEvent.click(screen.getByRole("button", { name: "بدء مسار المشروع الجديد" }));
-    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة ومُتحقق منها")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "بدء مسح بيانات المشروع" }));
+    await waitFor(() => expect(screen.getByText("النسخة الاحتياطية جاهزة")).toBeTruthy());
     /* الحقل باسم المشروع (لا عبارة ثابتة) والزر مقفول حتى يُكتب. */
     const input = screen.getByPlaceholderText("اسم المشروع");
     expect(screen.queryByPlaceholderText("امسح بيانات الهاتف")).toBeNull();

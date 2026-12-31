@@ -1,7 +1,7 @@
 {
   "id": "WS-271",
   "title": "أمر المالك 31/12/2026 — «المكونات المحفوظة» (م1 إلى م4 مع النقل والحذف وترحيل 0059) على feat/saved-components",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-073"
   ],
@@ -45,11 +45,9 @@
     "docs/system/TRACKER.md",
     "docs/system/reports/saved-components.md",
     "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md",
     "docs/operations/control/workstreams/WS-271.json",
     "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
     "apps/prototype-web/client/src/R2.renderSmoke.test.tsx",
-    "apps/prototype-web/client/src/RouterSmokeSync.r10b.test.ts",
     "apps/prototype-web/worker/tests/manage.batchA.expenseCategories.test.ts",
     "apps/prototype-web/worker/tests/manage.batchA.saleTime.test.ts",
     "apps/prototype-web/worker/tests/manage.batchA.orderNumber.test.ts",
@@ -70,7 +68,7 @@
   "pr": 501,
   "started_at": "2026-12-31",
   "updated_at": "2026-12-31",
-  "next_action": "مراجعة المالك للـPR #501 ثم تطبيق الترحيل 0059 على الإنتاج بيده قبل الدمج؛ VERIFIED بعد اخضرار main فقط.",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #501).",
   "notes": [
     "الفرع feat/saved-components مبني على رأس main عند 200842fb (الرقمان DOC-071 وDOC-072 محجوزان لفروع أخرى بنص الأمر؛ DOC-072/WS-270 صراحة).",
     "الترحيل 0059 ملف جديد وإضافة محضة — يُكتب ويُختبر محلياً فقط ولا يُطبَّق على الإنتاج من هذا الفرع؛ تطبيقه على الإنتاج بيد المالك وحده قبل دمج الـPR.",
@@ -98,14 +96,27 @@
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
       "reason": "اكتمل أمر «المكونات المحفوظة» بالقبول والإغلاق الكاملين (دمج origin/main عند d699b5a1 بmerge وتسوية WS-269/WS-270 بالانتقال القانوني والمواصفة والTRACKERs والتقرير وإرساءات الأحجام وأسطح الحزمة ثلاثي البيئات والفحوص كلها خضراء) — PR #501 إلى main مفتوح بلا دمج؛ لا يُدمج قبل تطبيق الترحيل 0059 على الإنتاج بيد المالك."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #501 دُمج في main عند 913dfa00 (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر الجمع على fix/admin-corrections عند دمج origin/main — نص أمر المالك 31/12/2026)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 913dfa00 (checks success: static وapp-tests-1/2/3 وCloudflare Pages) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط 200842fb (نص أمر المالك 31/12/2026)."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "913dfa009918385357f120c8ea7bd8a9905906b3",
+  "verified_on_main_sha": "913dfa009918385357f120c8ea7bd8a9905906b3",
   "evidence": [
     "docs/system/orders/saved-components-2026-12-31.md",
     "docs/system/reports/saved-components.md",
-    "https://github.com/Qays7753/Micro/pull/501"
+    "https://github.com/Qays7753/Micro/pull/501",
+    "https://github.com/Qays7753/Micro/commit/913dfa009918385357f120c8ea7bd8a9905906b3"
   ]
 }

@@ -78,11 +78,11 @@ describe("D-11 سجلّي — إصلاح مراجعة الكود (حالات م�
     render(<DriverLogPage />);
     /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
     expect(screen.getByTestId("d11-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل بلا بيانات: حالة الخطأ القائمة بنصّي الكتالوج. */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("d11-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     /* «حاول مرة أخرى» يعيد الطلب نفسه (لا window.location.reload) — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));

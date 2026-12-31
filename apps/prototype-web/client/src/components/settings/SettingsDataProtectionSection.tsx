@@ -34,6 +34,8 @@ import type { BoundRestoreIntent, TransferSummary } from "@/application/transfer
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
+import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
 /**
  * تصحيح ت4: عبارة التأكيد الثابتة لمسح الهاتف حين لا يوجد مشروع على
  * الخادم — لا يقبل الزر غيرها في هذه الحالة وحدها.
@@ -142,7 +144,7 @@ export function SettingsDataProtectionSection({
       <summary className="micro-decision-layer-summary">
         <span>
           <b>البيانات والنسخ الاحتياطي</b>
-          <small>تصدير واستيراد حساس؛ راجع الملف قبل استبدال بيانات الجهاز.</small>
+          <small>احفظ نسخة من بياناتك أو استعدها.</small>
         </span>
         <strong>افتح البيانات</strong>
       </summary>
@@ -160,8 +162,8 @@ export function SettingsDataProtectionSection({
             <Shield aria-hidden="true" />
           </span>
           <div>
-            <h2>بياناتك على هذا الجهاز</h2>
-            <p>لا توجد مزامنة سحابية أو تسجيل دخول أو نسخة احتياطية تلقائية هنا.</p>
+            <h2>البيانات المحفوظة على هذا الجهاز</h2>
+            <p>يخص هذا القسم حسابات الأدوات والإعدادات المحفوظة على جهازك، ولا تُنسخ احتياطياً تلقائياً.</p>
           </div>
         </article>
         {persistence !== null ? (
@@ -180,16 +182,16 @@ export function SettingsDataProtectionSection({
         {/* ٣ — الفعل الأساسي للقسم: تصدير ينشئ ملفًا ولا يمس السجل. */}
         <StorageRow
           icon={Download}
-          title={lastExport ? "حفظ نسخة مُتحقق" : "حفظ نسخة احتياطية"}
+          title={lastExport ? "حفظ نسخة جديدة" : "حفظ نسخة احتياطية"}
           text={
             lastExport
-              ? `آخر ملف نسخة جرى تجهيزه: ${
+              ? `آخر نسخة احتياطية: ${
                   /* R2 (M-05/X3): تاريخ العرض من اللحظة المخزنة عبر عقد وقت الأعمال.
                    * S02-B (عقد ٠٤٤ B2/U044-P03): صدق النتيجة — تجهيز الملف وطلب حفظه،
                    * لا ادعاء حفظ خارجي مؤكد من المتصفح. */
                   formatLocalDate(businessDateFromTimestamp(lastExport)) ?? lastExport.slice(0, 10)
-                } — التحقق دورة كاملة قبل إعلان الجهوزية، وتأكيد حفظه خارج الجهاز منك أنت.`
-              : "ينشئ ملف نسخة مُتحققًا منه لبياناتك الحالية على هذا الجهاز، دون أسرار أو مفاتيح."
+                } . تأكد من حفظها خارج هذا الجهاز.`
+              : "ينشئ ملفاً يحتوي على البيانات المحفوظة على هذا الجهاز."
           }
           actionLabel="حفظ نسخة"
           label="حفظ نسخة"
@@ -200,17 +202,24 @@ export function SettingsDataProtectionSection({
          * بيانات مشروعك» — تصدير الخادم الموجود بلا مسح وبلا خطوة بعده؛
          * يظهر فقط لمن له مشروع مانج على الخادم، والجملة تحته صادقة:
          * للاحتفاظ فقط لا استعادة داخل Micro في هذا الإصدار. */}
-        {hasServerManageProject ? (
-          <StorageRow
-            icon={CloudDownload}
-            title="نزّل نسخة من بيانات مشروعك"
-            text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
-            actionLabel="نزّل نسخة"
-            label="نزّل نسخة من بيانات مشروعك"
-            disabled={isWorking}
-            onClick={downloadManageServerCopy}
-          />
-        ) : null}
+        <div id={SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR} data-download-project-copy="">
+          {hasServerManageProject ? (
+            <StorageRow
+              icon={CloudDownload}
+              title="نزّل نسخة من بيانات مشروعك"
+              text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
+              actionLabel="نزّل نسخة"
+              label="نزّل نسخة من بيانات مشروعك"
+              disabled={isWorking}
+              onClick={downloadManageServerCopy}
+            />
+          ) : null}
+          {/* ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه «من يفقد حساب Google
+           * يفقد بياناته» — نص عادي من كتالوج pf.* تحت الزر مباشرة، بلا نافذة
+           * ولا إشعار وبلا وعد باستعادة. المرساة تبقى موجودة بلا زر (من لا
+           * مشروع مانج له على الخادم) حتى يصل رابط صفحة الحساب إلى المكان. */}
+          <p className="micro-muted-copy">{t("pf.google_account_warning")}</p>
+        </div>
         {/* S18 (DOC-027 / SDF-068 — عقد ٠٤٤ B1-5): مساعدة مسماة قابلة للتركيز
             «عن النسخ الاحتياطي» — native details/summary (اسم ظاهر + تركيز
             بلوحة المفاتيح)؛ الأثر المهم (الاستبدال وحماية الموجود) يبقى ظاهرًا
@@ -219,7 +228,7 @@ export function SettingsDataProtectionSection({
           <summary className="micro-decision-layer-summary">
             <span>
               <b>عن النسخ الاحتياطي</b>
-              <small>ما الملف، وكيف يختلف عن المزامنة، وخصوصيته.</small>
+              <small>محتوى الملف وخصوصيته وطريقة حفظه.</small>
             </span>
             <strong>افتح المساعدة</strong>
           </summary>
@@ -229,15 +238,14 @@ export function SettingsDataProtectionSection({
                 <Shield aria-hidden="true" />
               </span>
               <div>
-                <h2>الملف ملكك وبيده أنت</h2>
+                <h2>أنت المسؤول عن حفظ الملف</h2>
                 <p>
-                  «حفظ نسخة احتياطية» يجهّز ملفًا واحدًا يُنزَّل إلى جهازك؛ حفظه خارج التطبيق في مكان آمن
-                  مسؤوليتك أنت — تجهيز الملف لا يعني حُفظه. لا توجد مزامنة سحابية ولا نسخ تلقائي على خادم؛
-                  النقل بين الأجهزة يدوي بهذا الملف.
+                  ينشئ «حفظ نسخة احتياطية» ملفاً يُنزَّل إلى جهازك. احفظه في مكان آمن خارج الجهاز. ولنقل هذه
+                  البيانات إلى جهاز آخر، استعد الملف عليه.
                 </p>
                 <p>
-                  الملف يحتوي بيانات مشروعك؛ احتفظ به لنفسك. استبدال بيانات الجهاز بالاستعادة يمر دائمًا
-                  بمعاينة أثرها وتأكيدها، وتُحفظ نسخة رجوع من بياناتك الحالية قبل أي استبدال.
+                  يحتوي الملف على بياناتك، فلا تشاركه. قبل الاستعادة تُعرض محتوياته لتؤكدها، وتُحفظ نسخة من
+                  بياناتك الحالية.
                 </p>
               </div>
             </article>
@@ -265,37 +273,32 @@ export function SettingsDataProtectionSection({
             <span className="micro-overline">
               <FileCheck2 aria-hidden="true" /> ملف جاهز للمراجعة
             </span>
-            <h2>لم نغير بياناتك بعد</h2>
+            <h2>لم تتغير بياناتك بعد</h2>
             <p>
-              الملف صادر في <DateTimeValue value={preview.summary.exportedAt} /> ويحتوي على:
+              تاريخ الملف: <DateTimeValue value={preview.summary.exportedAt} /> ويحتوي على:
             </p>
             <ul>
-              <li>{preview.summary.profile ? "ملف نشاط واحد" : "لا يحتوي ملف نشاط"}</li>
-              <li>{preview.summary.ownerProfile ? "هوية مالك محلية" : "لا يحتوي هوية مالك"}</li>
-              <li>
-                {preview.summary.preferences ? "تفضيل مظهر وطريقة عمل محفوظ" : "لا يحتوي تفضيلًا محفوظًا"}
-              </li>
+              <li>{preview.summary.profile ? "ملف المشروع" : "لا يحتوي على ملف مشروع"}</li>
+              <li>{preview.summary.ownerProfile ? "البيانات الشخصية" : "لا يحتوي على بيانات شخصية"}</li>
+              <li>{preview.summary.preferences ? "تفضيلات المظهر وطريقة العمل" : "لا يحتوي على تفضيلات"}</li>
               <li>
                 <IntegerValue value={preview.summary.costEstimates} className="micro-inline-number" /> حساب
                 تكلفة محفوظ
               </li>
               <li>
-                <IntegerValue value={preview.summary.commandReceipts} className="micro-inline-number" /> إيصال
-                أوامر (دليل استرداد)
+                <IntegerValue value={preview.summary.commandReceipts} className="micro-inline-number" /> سجل
+                عمليات
               </li>
             </ul>
             <p className="micro-field-error">
-              التأكيد سيستبدل البيانات المحلية الحالية بهذا الملف. لا توجد استعادة تلقائية بعد الضغط.
+              عند التأكيد، ستحل بيانات هذا الملف محل البيانات الحالية على الجهاز.
             </p>
             {/* MNG-LOCAL-04 (إصلاح النتيجة المفتوحة 2026-11-23 — WS-254/DOC-044):
              * التسمية الصادقة لقدر بصمة SHA-256 المضمّنة عند لحظة قرار الثقة
              * نفسها (معاينة الاستيراد)، لا في إشعار التصدير وحده — التحقق يكشف
              * التلف العرضي فقط ولا يثبت مصدر الملف أو أصالته أمام طرف آخر:
              * لا توقيعًا رقميًّا ولا مفتاحًا مستقلًا في هذا الإصدار. */}
-            <p>
-              التحقق من الملف (بصمة التكامل والعدادات) يكشف التلف العرضي عند النقل أو التخزين فقط، ولا يثبت
-              مصدر الملف أو أصالته — لا توقيعًا رقميًّا في هذا الإصدار؛ لا تستعِد ملفًا إلا من مصدرك الموثوق.
-            </p>
+            <p>يتحقق Micro من سلامة الملف، ولا يمكنه التحقق من مصدره. لا تستعِد إلا ملفاً حفظته بنفسك.</p>
             {/* ٥.٧: معاينة الاستعادة تعرض ما سيُستبدل — أرقامك الحالية مقابل محتوى الملف. */}
             {currentSummary ? (
               <p>
@@ -304,19 +307,15 @@ export function SettingsDataProtectionSection({
                 <b>ما سيُستبدل من بياناتك الحالية:</b> {currentSummary.profile ? "ملف نشاط" : "بلا ملف نشاط"}{" "}
                 · {currentSummary.ownerProfile ? "هوية مالك" : "بلا هوية مالك"} ·{" "}
                 {currentSummary.preferences ? "تفضيلات محفوظة" : "بلا تفضيلات"} ·{" "}
-                {currentSummary.costEstimates} حساب تكلفة · {currentSummary.commandReceipts} إيصال أوامر.
+                {currentSummary.costEstimates} حساب تكلفة · {currentSummary.commandReceipts} سجل عمليات.
               </p>
             ) : null}
             {/* EXE-014 (DATA-001 / AUD-NEW-09): الاستثناءات المقصودة تُفصح في
                 المعاينة بوضوح — تبقى خارج الاستبدال ولا تتحول لبيانات مالية
                 مستعادة دون قرار. */}
+            <p className="micro-local-truth">لا يشمل الاستبدال رمز القفل ولا المسودات غير المرسلة.</p>
             <p className="micro-local-truth">
-              يبقى خارج الاستبدال: رمز القفل المحلي وحماية هذا الجهاز، ومسودات النماذج غير المُسلّمة — تُحفظ
-              كما هي وتُعرض عند فتح نماذجها.
-            </p>
-            <p className="micro-local-truth">
-              قبل الاستبدال تُنشأ نسخة احتياطية مُتحقّقة من بياناتك الحالية وتظهر هنا للتنزيل فور نجاح
-              الاستعادة — لا استبدال بلا طريق رجوع.
+              قبل الاستبدال، تُحفظ نسخة من بياناتك الحالية، ويمكنك تنزيلها من هنا بعد الاستعادة.
             </p>
             <div className="micro-form-actions">
               <Button
@@ -347,16 +346,16 @@ export function SettingsDataProtectionSection({
             <div>
               <strong>نسخة بياناتك السابقة محفوظة</strong>
               <small>
-                لقطة ما قبل آخر استبدال — جُهزت <DateTimeValue value={rollbackStatus.createdAt} /> وصمدت
-                لإعادة التحميل؛ نزّلها خارج الجهاز للاطمئنان، أو استرجعها بمراجعة وتأكيد كاملين.
+                نسخة من بياناتك قبل آخر استعادة، بتاريخ <DateTimeValue value={rollbackStatus.createdAt} /> .
+                يمكنك تنزيلها أو استعادتها.
               </small>
             </div>
             <div className="micro-setting-row-actions">
               <Button action="secondary" onClick={downloadRestoreBackup}>
-                <Download aria-hidden="true" /> نزّلها
+                <Download aria-hidden="true" /> تنزيل
               </Button>
               <Button action="secondary" disabled={isWorking} onClick={() => void startRollbackRestore()}>
-                <RotateCcw aria-hidden="true" /> استرجعها
+                <RotateCcw aria-hidden="true" /> استعادة
               </Button>
             </div>
           </article>
@@ -377,8 +376,8 @@ export function SettingsDataProtectionSection({
               <>
                 <p>
                   {backupReminder
-                    ? "مفعّل — سطر هادئ في الشاشة الرئيسية بعد 7 أيام من آخر تصدير مُتحقق."
-                    : "مطفأ — لن يظهر سطر التذكير؛ تصديرك وعمر نسختك يبقيان كما هما في الإعدادات."}
+                    ? "مفعّل. يظهر تذكير في الشاشة الرئيسية بعد 7 أيام من آخر نسخة."
+                    : "متوقف. يمكنك معرفة تاريخ آخر نسخة من الإعدادات."}
                 </p>
                 <button
                   className="micro-text-action"
@@ -386,7 +385,7 @@ export function SettingsDataProtectionSection({
                   disabled={isWorking}
                   onClick={onToggleBackupReminder}
                 >
-                  {backupReminder ? "أطفئ التذكير" : "فعّل التذكير"}
+                  {backupReminder ? "إيقاف التذكير" : "تفعيل التذكير"}
                 </button>
               </>
             )}
@@ -398,17 +397,14 @@ export function SettingsDataProtectionSection({
             <Activity aria-hidden="true" />
           </span>
           <div>
-            <h2>تقرير التشخيص المحلي</h2>
-            <p>
-              سجل حوادث محدود الحجم على هذا الجهاز فقط — معرّف حادثة وقالب مسار ورمز خطأ فقط؛ بلا أسماء أو
-              مبالغ أو رموز قفل؛ ولا يُرسل شيءًا تلقائيًا أبدًا.
-            </p>
+            <h2>تقرير الأعطال</h2>
+            <p>سجل بالأعطال على هذا الجهاز، لا يتضمن أسماءً أو مبالغ، ولا يُرسل تلقائياً.</p>
             <Button
               action="secondary"
 
               onClick={() => void copyDiagnosticReport()}
             >
-              <FileCheck2 aria-hidden="true" /> نسخ التقرير المحلي
+              <FileCheck2 aria-hidden="true" /> نسخ التقرير
             </Button>
             {diagnosticCopyResult ? (
               <FeedbackNote kind={diagnosticCopyResult.kind} word={diagnosticCopyResult.message} />
@@ -421,12 +417,8 @@ export function SettingsDataProtectionSection({
             <CircleDollarSign aria-hidden="true" />
           </span>
           <div>
-            <h2>دقة المال: قرشان للدينار</h2>
-            <p>
-              كل مبلغ في Micro يُدخل ويُحسب ويُعرض بمنزلتين عشريتين (القرش) — سعر البيع والتكلفة والمصروف
-              والتصدير سواء. الثمن بثلاث منزلات يُدخل بقيمة القرش المقرّبة عند الكتابة، بلا قيم نصف قرش ولا
-              وحدتين مختلفتين.
-            </p>
+            <h2>دقة المبالغ</h2>
+            <p>تُسجَّل المبالغ في Micro وتُعرض بمنزلتين عشريتين، ويُقرَّب ما زاد على ذلك إلى أقرب قرش.</p>
           </div>
         </article>
         {/* ٩ — الأشد تدميرًا أخيرًا: بوابة «ابدأ من جديد» — تصدير مُتحقق ثم تأكيد
@@ -435,39 +427,38 @@ export function SettingsDataProtectionSection({
           <StorageRow
             icon={RotateCcw}
             title="امسح بيانات المشروع"
-            text="يمسح بيانات هذا المشروع على هذا الجهاز وعلى الخادم بعد نسخة احتياطية مُتحقق منها إلزاميًا. المشروع واسمه يبقيان، ولا يشمل المسح السوق ولا التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها."
+            text="يمسح بيانات المشروع من هذا الجهاز ومن الخادم بعد حفظ نسخة منها. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. لا يمكن استعادة البيانات داخل Micro بعد المسح."
             actionLabel="ابدأ"
-            label="بدء مسار المشروع الجديد"
+            label="بدء مسح بيانات المشروع"
             disabled={isWorking}
             onClick={() => void startResetFlow()}
           />
         ) : null}
         {resetFlow.phase === "exporting" ? (
           <p className="micro-save-note" role="status">
-            جارٍ إنشاء نسخة احتياطية مُتحقق منها والتحقق منها (بيانات الجهاز وبيانات مانج على الخادم)… لم يُمس
-            أي شيء بعد.
+            جارٍ إنشاء نسخة احتياطية من بيانات الجهاز والخادم… لم يُمسح شيء بعد.
           </p>
         ) : null}
         {resetFlow.phase === "confirm" ? (
           <section className="micro-import-preview" aria-live="polite">
             <span className="micro-overline">
-              <RotateCcw aria-hidden="true" /> بوابة البدء من جديد
+              <RotateCcw aria-hidden="true" /> تأكيد المسح
             </span>
-            <h2>النسخة الاحتياطية جاهزة ومُتحقق منها</h2>
+            <h2>النسخة الاحتياطية جاهزة</h2>
             {phoneOnlyReset ? (
               /* تصحيح ت4: لا مشروع على السيرفر — المسح محصور في هذا الهاتف،
                * فالتأكيد عبارة ثابتة لا يعمل الزر قبل كتابتها حرفياً. */
               <p>
-                حُمّل الملف إلى جهازك (micro-local-
+                نُزّل الملف إلى جهازك (micro-local-
                 {businessDateFromTimestamp(lastExport) ?? ""}.json). لا يوجد مشروع لك على الخادم، والمسح يشمل
-                هذا الهاتف وحده. لتأكيد المسح اكتب العبارة «{PHONE_WIPE_CONFIRM_PHRASE}» في الحقل أدناه — لا
-                يعمل الزر قبل كتابتها.
+                هذا الهاتف وحده. لتأكيد المسح اكتب العبارة «{PHONE_WIPE_CONFIRM_PHRASE}» في الحقل أدناه —
+                ليُتاح زر المسح.
               </p>
             ) : (
               <p>
-                حُمّل الملف إلى جهازك (micro-local-
+                نُزّل الملف إلى جهازك (micro-local-
                 {businessDateFromTimestamp(lastExport) ?? ""}.json). لتأكيد مسح بيانات المشروع اكتب اسم مشروعك
-                في الحقل أدناه — يتأكد الخادم من الاسم نفسه قبل أي مسح.
+                في الحقل أدناه.
               </p>
             )}
             <label className="micro-field">
@@ -482,16 +473,14 @@ export function SettingsDataProtectionSection({
             </label>
             {phoneOnlyReset ? (
               <p className="micro-field-error">
-                سيُمسح كل شيء من هذا الهاتف: ملف النشاط وهوية المالك والتفضيلات وحسابات التكلفة ومسودات
-                النماذج غير المُسلّمة. لا يوجد مشروع على الخادم فلا يُمس منه شيء، ولا يمكن استعادة البيانات
-                داخل مايكرو بعدها. الملف المحمّل إلى جهازك نسختك الوحيدة.
+                ستُمسح جميع بيانات Micro من هذا الهاتف: ملف المشروع وبياناتك الشخصية والتفضيلات وحسابات
+                التكلفة والمسودات. لا يمكن استعادتها داخل Micro، والملف الذي نُزّل إلى جهازك هو نسختك الوحيدة.
               </p>
             ) : (
               <p className="micro-field-error">
-                تُمسح بيانات هذا المشروع على الخادم وعلى هذا الجهاز: الطلبات والأحداث المالية والمحافظ
-                والمخزون والتقديرات، مع مسودات النماذج غير المُسلّمة. المشروع واسمه يبقيان، ولا يشمل المسح
-                السوق ولا التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها. الملفان المحمّلان (الجهاز
-                والخادم) نسختك الوحيدة.
+                ستُمسح بيانات المشروع من الخادم ومن هذا الجهاز: الطلبات والحركات المالية والصناديق والمخزون
+                والتقديرات والمسودات. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. لا يمكن استعادة
+                البيانات داخل Micro، والملفان اللذان نُزّلا إلى جهازك هما نسختك الوحيدة.
               </p>
             )}
             <div className="micro-form-actions">
@@ -501,7 +490,7 @@ export function SettingsDataProtectionSection({
                 disabled={isWorking}
                 onClick={() => setResetFlow({ phase: "idle" })}
               >
-                إلغاء — بياناتي تبقى
+                رجوع دون مسح
               </Button>
               <Button
                 action="destructive"
@@ -522,13 +511,13 @@ export function SettingsDataProtectionSection({
         {resetFlow.phase === "phonePending" ? (
           <section className="micro-import-preview" aria-live="polite">
             <span className="micro-overline">
-              <RotateCcw aria-hidden="true" /> بقي تنظيف هذا الهاتف
+              <RotateCcw aria-hidden="true" /> لم يكتمل المسح من الهاتف
             </span>
-            <h2>مُسحت بيانات المشروع، وبقي تنظيف هذا الهاتف.</h2>
-            <p>بيانات المشروع على الخادم مُسحت. أعد المحاولة لتنظيف هذا الهاتف وحده — لا يُعاد مسح الخادم.</p>
+            <h2>مُسحت بيانات المشروع من الخادم، ولم يكتمل المسح من هذا الهاتف.</h2>
+            <p>مُسحت البيانات من الخادم. أعد المحاولة لإكمال المسح من هذا الهاتف.</p>
             <div className="micro-form-actions">
               <Button action="secondary" disabled={isWorking} onClick={() => void retryPhoneCleanup()}>
-                أعد محاولة تنظيف هذا الهاتف
+                إكمال المسح من الهاتف
               </Button>
             </div>
           </section>

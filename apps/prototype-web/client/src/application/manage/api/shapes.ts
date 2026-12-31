@@ -4,6 +4,7 @@
  * الحرفية من الخادم — اتحاد النوع الواحد في الطبقة المحايدة
  * (lib/activityDirection) خارج أسطح مانج الممسوحة بحارس النص الحرفي. */
 import type { ActivityDirection } from "@/lib/activityDirection";
+import type { ManageStringKey } from "../strings/index.js";
 
 /** أرقام مسودة البيع (M5.8 — P-60/P-62): كل قيمة بنص الخادم الجاهز. */
 export interface SaleDraftResponse {
@@ -269,6 +270,12 @@ export interface ManageFiguresResponse {
     sales: ComparedFigure;
     expensesByCategory: Array<{ category: string } & ComparedFigure>;
   } | null;
+  /** ش1/ش2 (أمر المالك 31/12/2026 — سبب تغيّر الربح): جمل الشرح من الخادم
+   *  بمفاتيحها ومعاملاتها الجاهزة (النتيجة، السبب الأكبر، العامل المعاكس)
+   *  أو null؛ وعدد أيام الفترة السابقة التي قورنت. اختياريان: استجابة
+   *  أقدم بلا الحقلين لا تكسر الصفحة (بلا قسم). */
+  profitExplanation?: Array<{ key: ManageStringKey; params: Record<string, string> }> | null;
+  profitExplanationDays?: number | null;
   /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض. */
   cumulativeProfit: {
     current: CumulativeProfitPoint[];

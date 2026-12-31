@@ -299,7 +299,7 @@ describe("الخطوة 3 — صفحة السجل /admin/audit", () => {
     networkMocks.apiFetch.mockResolvedValue({ events: [], page: 1, hasMore: false, pageSize: 50 });
     render(<AdminAuditPage />);
     await waitFor(() => expect(screen.getByTestId("admin-audit-empty")).toBeTruthy());
-    expect(screen.getByText("لا شيء في السجل بهذا الفلتر.")).toBeTruthy();
+    expect(screen.getByText("لا توجد نتائج بهذا الفلتر.")).toBeTruthy();
     expect(networkMocks.apiFetch).toHaveBeenCalledWith("/api/admin/audit?page=1");
     /* اختيار قسم السوق ثم التصفية يرسل القسم. */
     fireEvent.change(screen.getByTestId("admin-audit-section"), { target: { value: "market" } });

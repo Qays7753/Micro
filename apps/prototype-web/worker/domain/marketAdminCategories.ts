@@ -254,7 +254,7 @@ export async function updateCategory(
     isActive?: unknown;
   },
   now: number,
-): Promise<void> {
+): Promise<{ before: Record<string, unknown>; after: Record<string, unknown> }> {
   void now;
   const row = await db
     .prepare("SELECT id, name_full, name_short, icon, kind, sort, is_active FROM mk_category WHERE id = ?")
@@ -263,8 +263,12 @@ export async function updateCategory(
   if (row === null) throw new HttpError(404, "not_found", { reason: "category_not_found" });
   const fields = validateCategoryInput(input);
   const nameFull = fields.nameFull ?? row.name_full;
-  const nameShort =
-    fields.nameShort === undefined && input.nameShort === undefined ? row.name_short : fields.nameShort;
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ5): PATCH بلا nameShort يُبقي
+   * القيمة كما كانت — كان الشرط القديم لا يتحقق أبداً (fields.nameShort نص
+   * أو null لا undefined) فيُمسى الاختصار إلى NULL مع كل تعديل جزئي، ويسجّل
+   * سجل الإدارة تغييراً لم يقصده المدير. الإرسال الصريح (نص أو فارغ
+   * للمسح) يُطبَّق كما كان. */
+  const nameShort = input.nameShort === undefined ? row.name_short : fields.nameShort;
   const icon = fields.icon === null && input.icon !== undefined ? null : (fields.icon ?? row.icon);
   const kind = fields.kind ?? (row.kind as CategoryKind | null);
   const sort = fields.sort ?? Number(row.sort);
@@ -290,6 +294,36 @@ export async function updateCategory(
     )
     .bind(nameFull, nameShort, icon, kind, sort, isActive, categoryId)
     .run();
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ5): الحقول التي تغيّرت وحدها
+   * قبل/بعد لسجل الإدارة — تُقارن القيم المكتوبة بما كان في الصف المقروء. */
+  return changedFields(
+    {
+      nameFull: row.name_full,
+      nameShort: row.name_short,
+      icon: row.icon,
+      kind: row.kind,
+      sort: Number(row.sort),
+      isActive: row.is_active === true,
+    },
+    { nameFull, nameShort, icon, kind, sort, isActive },
+  );
+}
+
+/** الحقول التي تغيّرت وحدها: { before: {حقل: قديم}, after: {حقل: جديد} } —
+ * بلا تغيير: كلاهما فارغ. أسماء الحقول أسماء واجهة الAPI (لا أسماء أعمدة). */
+export function changedFields(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): { before: Record<string, unknown>; after: Record<string, unknown> } {
+  const beforeOut: Record<string, unknown> = {};
+  const afterOut: Record<string, unknown> = {};
+  for (const key of Object.keys(after)) {
+    if (before[key] !== after[key]) {
+      beforeOut[key] = before[key] ?? null;
+      afterOut[key] = after[key] ?? null;
+    }
+  }
+  return { before: beforeOut, after: afterOut };
 }
 
 /** مدخل خاصية — الاسم وقائمة القيم (كل قيمة نص غير فارغ). */
@@ -372,13 +406,14 @@ export async function updateCategoryProperty(
   db: Db,
   propertyId: number,
   input: { name?: unknown; values?: unknown },
-): Promise<void> {
+): Promise<{ before: Record<string, unknown>; after: Record<string, unknown> }> {
   const row = await db
-    .prepare("SELECT id FROM mk_property WHERE id = ?")
+    .prepare("SELECT id, name FROM mk_property WHERE id = ?")
     .bind(propertyId)
-    .first<{ id: number }>();
+    .first<{ id: number; name: string }>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "property_not_found" });
   const parsed = validatePropertyInput(input);
+  let beforeValues: string[] = [];
   await db.begin(async tx => {
     /* سوق-78: القفل الاستشاري المشترك نفسه أول جملة — تعديل القيم يشارك
      * إنشاء القسم والخاصية عدّاد المعرّفات. */
@@ -390,6 +425,7 @@ export async function updateCategoryProperty(
         .bind(propertyId)
         .all<{ id: number; value: string }>()
     ).results;
+    beforeValues = existing.map(entry => entry.value);
     /* المطابقة نصاً: الباقية تحتفظ بمعرّفها ويتحدث sort فقط. */
     let nextSort = 0;
     const keptIds: number[] = [];
@@ -425,4 +461,9 @@ export async function updateCategoryProperty(
       await tx.prepare("DELETE FROM mk_property_value WHERE id = ?").bind(entry.id).run();
     }
   });
+  /* أمر تصحيحات الإدارة 31/12/2026 (إ5): الاسم والقيم قبل/بعد إن تغيّرا. */
+  return changedFields(
+    { name: row.name, values: beforeValues },
+    { name: parsed.name, values: parsed.values },
+  );
 }

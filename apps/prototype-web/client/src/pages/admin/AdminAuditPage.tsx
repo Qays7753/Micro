@@ -193,7 +193,7 @@ export default function AdminAuditPage() {
       {/* الخطوة 5 (أ.6): مؤشر فلتر الشخص النشط من رابط «سجله». */}
       {applied.person !== null ? (
         <p className="admin-audit-person-filter" data-testid="admin-audit-person-filter">
-          السجل مفلتر بشخص — اضغط «مسح الفلاتر» لعرض كل السجل.
+          يعرض السجل قرارات شخص واحد. اضغط «مسح الفلاتر» لعرض السجل كاملاً.
         </p>
       ) : null}
       <form
@@ -261,7 +261,7 @@ export default function AdminAuditPage() {
       ) : null}
 
       {events !== null && !failed && events.length === 0 ? (
-        <EmptyState title="لا شيء في السجل بهذا الفلتر." data-testid="admin-audit-empty" />
+        <EmptyState title="لا توجد نتائج بهذا الفلتر." data-testid="admin-audit-empty" />
       ) : null}
 
       {events !== null && !failed && events.length > 0 ? (

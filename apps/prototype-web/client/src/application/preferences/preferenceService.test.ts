@@ -31,13 +31,13 @@ describe("PreferenceService", () => {
     setStorage(undefined);
     await expect(service.readBrowserPersistence()).resolves.toEqual({
       state: "unsupported",
-      title: "التخزين الدائم غير مدعوم في هذا المتصفح",
+      title: "حماية البيانات المحفوظة غير متاحة في هذا المتصفح",
       text: expect.any(String),
     });
     setStorage({ persisted: async () => true, persist: async () => true });
     await expect(readBrowserPersistence()).resolves.toMatchObject({
       state: "persisted",
-      title: "التخزين الدائم مفعّل",
+      title: "حماية البيانات المحفوظة مفعّلة",
     });
   });
 

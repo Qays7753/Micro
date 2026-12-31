@@ -223,7 +223,7 @@ export class MemoryLocalStore implements PrototypeLocalStore {
       return {
         ok: false,
         code: "replacement_intent_busy",
-        message: "عملية استبدال أخرى قيد الحسم — لن تبدأ عملية ثانية فوقها.",
+        message: "توجد عملية استعادة أخرى جارية. انتظر اكتمالها.",
       };
     }
     this.pendingRollback = clone(pending);
@@ -287,8 +287,7 @@ export class MemoryLocalStore implements PrototypeLocalStore {
         return {
           ok: false,
           code: "replacement_context_stale",
-          message:
-            "تغيّرت بيانات هذا الجهاز من مسار آخر بعد مراجعتك — أُلغي الاستبدال ولم يُكتب شيء؛ راجع النسخة مجددًا.",
+          message: "تغيّرت بيانات هذا الجهاز بعد المراجعة، فأُلغيت الاستعادة. راجع النسخة مرة أخرى.",
         };
       }
     }

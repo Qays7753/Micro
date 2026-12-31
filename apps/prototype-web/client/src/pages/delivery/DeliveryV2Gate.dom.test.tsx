@@ -81,7 +81,9 @@ describe("بوابة ديليفري v2", () => {
         <span data-testid="inside">الابن</span>
       </DeliveryV2Gate>,
     );
-    await waitFor(() => expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy(),
+    );
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     expect(screen.queryByTestId("inside")).toBeNull();
   });

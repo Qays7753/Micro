@@ -99,7 +99,13 @@ export async function adminMarketListingDecision(
       objectType: "mk_listing",
       objectId: listingId,
       result: "success",
-      meta: { decision, route: "/api/admin/market-v2/listings/:id/decision" },
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ5): سبب القرار كما حُفظ فعلاً بعد
+       * التشذيب — القبول لا يحفظ سبباً فيبقى بلا الحقل. */
+      meta: {
+        decision,
+        route: "/api/admin/market-v2/listings/:id/decision",
+        ...(result.reason !== null ? { reason: result.reason } : {}),
+      },
     },
     nowMs(),
   );
@@ -128,7 +134,7 @@ export async function adminMarketListingSuspend(
       objectType: "mk_listing",
       objectId: listingId,
       result: "success",
-      meta: { route: "/api/admin/market-v2/listings/:id/suspend" },
+      meta: { route: "/api/admin/market-v2/listings/:id/suspend", reason: result.reason },
     },
     nowMs(),
   );
@@ -150,7 +156,12 @@ export async function adminMarketListingUnsuspend(
       objectType: "mk_listing",
       objectId: listingId,
       result: "success",
-      meta: { route: "/api/admin/market-v2/listings/:id/unsuspend" },
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ5): إعادة الإعلان — الحالة قبل وبعد. */
+      meta: {
+        route: "/api/admin/market-v2/listings/:id/unsuspend",
+        before: { status: result.previousStatus },
+        after: { status: result.status },
+      },
     },
     nowMs(),
   );
