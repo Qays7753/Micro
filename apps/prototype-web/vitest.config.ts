@@ -9,6 +9,12 @@ export default defineConfig({
     // Boots an embedded PostgreSQL once per run (or uses
     // MICRO_TEST_PG_CONNECTION when provided) for the worker tests.
     globalSetup: [path.resolve(import.meta.dirname, "scripts", "pg-test-server.mjs")],
+    /* أ6 (أمر «اسأل مايكرو» 31/12/2026 — DOC-076): مهلة الاختبار وخطّافاته
+     * مرة واحدة هنا لا في كل ملف — vitest 4 يهمل الرقم في الموضع الثالث، فكانت
+     * المهل لكل ملف بلا أثر وسقطت اختبارات خادم تحت الحمل بمهلة 5ث الافتراضية
+     * (CI #1784). لا تغيير في أي توكيد. */
+    testTimeout: 120_000,
+    hookTimeout: 120_000,
   },
   resolve: {
     alias: {

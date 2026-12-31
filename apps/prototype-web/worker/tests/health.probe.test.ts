@@ -50,7 +50,7 @@ describe("س7 — فحص /api/health بمحاولتين", () => {
     /* لم تنتظر المحاولة الأولى حتى النهاية قبل بدء الثانية (1.5 ثم ~3). */
     expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
     expect(Date.now() - started).toBeLessThan(5000);
-  }, 15_000);
+  });
 
   it("قاعدة متعطلة: 503 خلال 7 ثوانٍ", async () => {
     let calls = 0;
@@ -68,7 +68,7 @@ describe("س7 — فحص /api/health بمحاولتين", () => {
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe("db_unavailable");
     expect(Date.now() - started).toBeLessThan(7000);
     expect(calls).toBe(2);
-  }, 15_000);
+  });
 
   it("المحاولة الأولى المتأخرة لا تترك خطأ غير معالج", async () => {
     const unhandled: unknown[] = [];
@@ -92,5 +92,5 @@ describe("س7 — فحص /api/health بمحاولتين", () => {
     } finally {
       process.off("unhandledRejection", handler);
     }
-  }, 15_000);
+  });
 });

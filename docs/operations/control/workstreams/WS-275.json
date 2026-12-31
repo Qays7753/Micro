@@ -15,8 +15,6 @@
     "apps/prototype-web/client/src/application/manage/api/writes.ts",
     "docs/ask/README.md",
     "docs/system/reports/ask-understanding-2026-12-31.md",
-    "docs/system/TRACKER.md",
-    "docs/manage-v2/TRACKER.md",
     "docs/operations/control/items/DOC-077.json",
     "docs/operations/control/workstreams/WS-275.json"
   ],
@@ -36,7 +34,8 @@
     "الكود نقي في src/domain/ask: بلا شبكة ولا تخزين ولا ساعة، ويستورد src/domain/shared فقط، ولا يستورد src/domain/manage.",
     "WS-274 (الوكيل 1) وWS-276 (الوكيل 3) محجوزان لفرع أخرى؛ ملفاتها لا تُلمس.",
     "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
-    "01/01/2027: ف1 إلى ف7 منتهية كلها بسجل في docs/system/reports/ask-understanding-2026-12-31.md (الفهم: 200/200 جملة واثقة صحيحة، و920/920 صيغة سؤال؛ الجواب: 184 حالة؛ التسجيل: 9 اختبارات). حدود مفتوحة للمالك مجموعة في القسم 6 من التقرير."
+    "01/01/2027: ف1 إلى ف7 منتهية كلها بسجل في docs/system/reports/ask-understanding-2026-12-31.md (الفهم: 200/200 جملة واثقة صحيحة، و920/920 صيغة سؤال؛ الجواب: 184 حالة؛ التسجيل: 9 اختبارات). حدود مفتوحة للمالك مجموعة في القسم 6 من التقرير.",
+    "01/01/2027 (بعد دمج origin/main): أُزيل مسارا TRACKER.md (system وmanage-v2) من areas لأن هذا الوكيل لم يعدّلهما ولن يعدّلهما، ولأن مطالبة WS-274 (الوكيل 1، IN_REVIEW) تعلنهما أيضاً فيتداخل النشطان؛ بلا أي تعديل على مطالبة الوكيل 1."
   ],
   "status_history": [
     {

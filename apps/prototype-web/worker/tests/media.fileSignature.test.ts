@@ -61,26 +61,22 @@ async function mediaRowsOf(email: string): Promise<number> {
 }
 
 describe("أمر ما قبل التجربة ح2: محتوى الملف يطابق النوع المعلن", () => {
-  it(
-    "HTML باسم image/png مرفوض 400 بحقل content_type — بلا أثر في المخزن أو القاعدة",
-    { timeout: 60_000 },
-    async () => {
-      const user = await signInAs(worker, { sub: "sig-html", email: "sig-html@example.test" });
-      const html = new TextEncoder().encode("<html><body>مبلغ 25 ديناراً واسم أحمد</body></html>");
-      const rejected = await uploadMedia(user.cookieHeader, "market_listing_media", html, "image/png");
-      expect(rejected.status).toBe(400);
-      const body = (await rejected.json()) as { error: { code: string; details?: { field?: string } } };
-      expect(body.error.code).toBe("bad_request");
-      expect(body.error.details?.field).toBe("content_type");
-      /* لا أثر: لا صف في media_object ولا كائن في المخزن. */
-      expect(await mediaRowsOf("sig-html@example.test")).toBe(0);
-      const bucket = await mediaBucket();
-      const listing = await bucket.list();
-      expect(listing.objects.length).toBe(0);
-    },
-  );
+  it("HTML باسم image/png مرفوض 400 بحقل content_type — بلا أثر في المخزن أو القاعدة", async () => {
+    const user = await signInAs(worker, { sub: "sig-html", email: "sig-html@example.test" });
+    const html = new TextEncoder().encode("<html><body>مبلغ 25 ديناراً واسم أحمد</body></html>");
+    const rejected = await uploadMedia(user.cookieHeader, "market_listing_media", html, "image/png");
+    expect(rejected.status).toBe(400);
+    const body = (await rejected.json()) as { error: { code: string; details?: { field?: string } } };
+    expect(body.error.code).toBe("bad_request");
+    expect(body.error.details?.field).toBe("content_type");
+    /* لا أثر: لا صف في media_object ولا كائن في المخزن. */
+    expect(await mediaRowsOf("sig-html@example.test")).toBe(0);
+    const bucket = await mediaBucket();
+    const listing = await bucket.list();
+    expect(listing.objects.length).toBe(0);
+  });
 
-  it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", { timeout: 60_000 }, async () => {
+  it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", async () => {
     const user = await signInAs(worker, { sub: "sig-mismatch", email: "sig-mismatch@example.test" });
     const mismatched = await uploadMedia(user.cookieHeader, "market_listing_media", pngBytes(), "image/jpeg");
     expect(mismatched.status).toBe(400);
@@ -92,7 +88,7 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     expect(reversed.status).toBe(400);
   });
 
-  it("ملف أقصر من بداية نوعه مرفوض بلا خطأ 500", { timeout: 60_000 }, async () => {
+  it("ملف أقصر من بداية نوعه مرفوض بلا خطأ 500", async () => {
     const user = await signInAs(worker, { sub: "sig-short", email: "sig-short@example.test" });
     /* أقصر من بداية JPEG (3 بايتات). */
     const shortJpeg = await uploadMedia(
@@ -120,7 +116,7 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     expect(shortWebp.status).toBe(400);
   });
 
-  it("الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب", { timeout: 60_000 }, async () => {
+  it("الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب", async () => {
     const user = await signInAs(worker, { sub: "sig-valid", email: "sig-valid@example.test" });
     /* السوق: JPEG وPNG وWebP بغرض إعلان السوق. */
     for (const [contentType, bytes] of [

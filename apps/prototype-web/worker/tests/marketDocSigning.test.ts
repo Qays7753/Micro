@@ -25,7 +25,7 @@ beforeAll(async () => {
   /* عامل بمفتاح التوقيع وعامل بدونه — المفتاح قيمة اختبار لا تُطبع. */
   keyed = await startWorker({ bindings: { MARKET_DOC_SIGNING_KEY: SIGNING_KEY } });
   plain = await startWorker({ bindings: { MARKET_DOC_SIGNING_KEY: "" } });
-}, 120_000);
+});
 
 afterAll(async () => {
   await keyed.close();

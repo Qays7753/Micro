@@ -89,7 +89,7 @@ beforeAll(async () => {
     consentText: "نص الموافقة 13.1 للاختبار",
   });
   expect(consent.status).toBe(200);
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();
