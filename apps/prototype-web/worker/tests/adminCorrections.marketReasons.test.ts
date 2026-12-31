@@ -163,7 +163,7 @@ beforeAll(async () => {
       .bind(...names.map(name => row[name]))
       .run();
   }
-});
+}, 60_000);
 
 afterAll(async () => {
   await worker.close();

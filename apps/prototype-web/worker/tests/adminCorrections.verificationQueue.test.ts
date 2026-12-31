@@ -91,7 +91,7 @@ beforeAll(async () => {
       .bind(`vnd_adm_v_verified_${index}`, identityId, `مورد موثّق ${index}`, now - HOUR, now - HOUR / 2)
       .run();
   }
-});
+}, 60_000);
 
 afterAll(async () => {
   await worker.close();
