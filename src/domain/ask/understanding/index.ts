@@ -1,0 +1,6 @@
+/**
+ * باب وحدة الفهم — ما يُصدَّر منها إلى بقية «اسأل مايكرو».
+ * الاستيراد من `src/domain/ask/index.ts` وحده.
+ */
+export { readAmounts, type NumberMention, type NumberKind, type ReadAmountsOptions } from "./amounts.js";
+export { normalizeArabic, type NormalizedText, type Token } from "./normalize.js";
