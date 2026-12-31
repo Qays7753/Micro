@@ -159,7 +159,7 @@ describe("ر4 — بطاقة طلب", () => {
 });
 
 describe("ر4 — بطاقة دفعة موعد واحدة", () => {
-  it("«دفعت» يفتح نموذج المصروف معبّأً ومربوطاً بالدفعة (L2: لا شيء قبل «حفظ»)", async () => {
+  it("«تم الدفع» يفتح نموذج المصروف معبّأً ومربوطاً بالدفعة (L2: لا شيء قبل «حفظ»)", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [singleCard] } }),
     );
@@ -175,7 +175,7 @@ describe("ر4 — بطاقة دفعة موعد واحدة", () => {
     expect(groupPayApi).not.toHaveBeenCalled();
   });
 
-  it("«لن أدفعه هذه المرة» تخطي (PS-8) بلا رسالة «تراجع»، و«ما زال قائماً» يطوي بلا عملية", async () => {
+  it("«تخطّي هذه الدفعة» تخطي (PS-8) بلا رسالة «تراجع»، و«ما زال قائماً» يطوي بلا عملية", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [singleCard] } }),
     );
@@ -203,7 +203,7 @@ describe("ر4 — بطاقة دفعة موعد واحدة", () => {
 });
 
 describe("ر4 — بطاقة مجموعة دفعات", () => {
-  it("«دفعتها كلها» (ر2) بعد عرض المجموع — بصندوق واحد تنفذ فوراً وبرسالة «تراجع»", async () => {
+  it("«دُفعت كاملة» (ر2) بعد عرض المجموع — بصندوق واحد تنفذ فوراً وبرسالة «تراجع»", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [groupCard] } }),
     );
@@ -240,7 +240,7 @@ describe("ر4 — بطاقة مجموعة دفعات", () => {
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.undo"] })).toBeTruthy();
   });
 
-  it("«دفعت بعضها» تعرض الدفعات ليختار منها وتستعمل ر2 للمختار — معطلة قبل الاختيار", async () => {
+  it("«تم الدفع بعضها» تعرض الدفعات ليختار منها وتستعمل ر2 للمختار — معطلة قبل الاختيار", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [groupCard] } }),
     );
@@ -264,7 +264,7 @@ describe("ر4 — بطاقة مجموعة دفعات", () => {
     );
   });
 
-  it("«لم أدفعها» بلا عملية ولا رسالة — البطاقة تنطوي", async () => {
+  it("«لم تُدفع» بلا عملية ولا رسالة — البطاقة تنطوي", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [groupCard] } }),
     );
@@ -282,7 +282,7 @@ describe("ر4 — بطاقة مجموعة دفعات", () => {
 });
 
 describe("ر4 — بطاقة دين له تاريخ فات", () => {
-  it("«دفعت» يفتح نموذج السداد معبّأً (المبلغ من الخادم) والمبلغ قابل للتعديل", async () => {
+  it("«تم الدفع» يفتح نموذج السداد معبّأً (المبلغ من الخادم) والمبلغ قابل للتعديل", async () => {
     reviewApi.mockResolvedValue(
       reviewWith({ overduePayments: { shown: true, count: 1, cards: [datedDebtCard] } }),
     );
@@ -406,7 +406,7 @@ describe("ر4 — «تراجع» (ر3) بعد الرجوع من نموذج وL15
     /* الرجوع: البطاقة ما زالت منطوية (نفس المراجعة — نفس المفتاح). */
     reviewApi.mockResolvedValue(withDebt);
     render(<MoneyReviewPage />);
-    await screen.findByText("راجع فلوسك");
+    await screen.findByText("مطابقة الرصيد");
     expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["r.settled"] })).toBeNull();
   });
 
@@ -433,7 +433,7 @@ describe("ر4 — «تراجع» (ر3) بعد الرجوع من نموذج وL15
 });
 
 describe("ر4 — لا شيء مفتوح: يظهر العدّ وحده", () => {
-  it("بلا خطوات مكشوفة: «عدّ فلوسك» وحده وفتحه المطابقة بسياقها", async () => {
+  it("بلا خطوات مكشوفة: «تحقّق من الرصيد» وحده وفتحه المطابقة بسياقها", async () => {
     reviewApi.mockResolvedValue(reviewWith({ lastReviewOn: "2026-12-28" }));
     render(<MoneyReviewPage />);
     expect(

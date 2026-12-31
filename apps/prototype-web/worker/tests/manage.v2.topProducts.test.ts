@@ -143,7 +143,7 @@ async function figuresOf(projectId: string) {
   return withSql(sql => computeManageFigures(sql, projectId, AMMAN_TODAY, "since_start"));
 }
 
-describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» يحسبان الخصم والمرتجع", () => {
+describe("مع3 — «الأكثر مبيعاً» و«الأكثر ربحاً» يحسبان الخصم والمرتجع", () => {
   it("بيع 100 بسعر نهائي 80: يظهر 80 — حصة المنتج من صافي الإيراد لا سعر سطره", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
@@ -335,7 +335,7 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
     });
   });
 
-  it("سطر بلا سعر وحده يأخذ كل الإيراد؛ ومع غيره يبقى صفراً ولا يدخل «الأعلى ربحاً»", async () => {
+  it("سطر بلا سعر وحده يأخذ كل الإيراد؛ ومع غيره يبقى صفراً ولا يدخل «الأكثر ربحاً»", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
       /* وحده: بلا سعر — يأخذ كل صافي الإيراد (40). */

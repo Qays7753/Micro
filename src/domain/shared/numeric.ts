@@ -143,7 +143,7 @@ const FIELD_LABELS_AR: Readonly<Record<string, string>> = {
   reason: "السبب",
   source: "المصدر",
   supplierName: "اسم المورد",
-  customerName: "اسم العميل",
+  customerName: "اسم الزبون",
   itemName: "اسم العمل",
   idempotencyKey: "مفتاح العملية",
   operationKey: "مفتاح العملية",

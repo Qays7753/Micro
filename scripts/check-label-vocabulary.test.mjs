@@ -85,11 +85,11 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
     writeClientFile(
       dir,
       "pages/Probe.tsx",
-      'export const label = "اسم العميل";\n',
+      'export const label = "اسم الزبون";\n',
     );
     const { ok, violations } = checkLabelVocabulary(dir);
     expect(ok).toBe(false);
-    expect(violations.some(v => v.rule === "unclassified-domain-label-literal" && v.key.includes("pages/Probe.tsx") && v.key.includes("اسم العميل"))).toBe(true);
+    expect(violations.some(v => v.rule === "unclassified-domain-label-literal" && v.key.includes("pages/Probe.tsx") && v.key.includes("اسم الزبون"))).toBe(true);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

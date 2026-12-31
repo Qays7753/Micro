@@ -511,7 +511,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 - Entries (atomic): Q20 for every active entry of the original operation; then the entries of the corrected operation, **with the original effective date** (unless the user changes the date itself). Original operation → `reversed`; new operation → `corrects_operation_id`.
 - Validation: final state must satisfy INV-2; otherwise reject with `E-CORRECTION-BREAKS-BALANCES` (message names the dependent operations to fix first).
 - A prepayment of a delivered sale cannot be corrected directly (it would make PRE negative) → `E-CORRECTION-BREAKS-BALANCES`; user must undo delivery first.
-- **Activity log display:** the log lists the current version of each operation. A corrected operation's current version carries «معدَّلة» (`l.edited`); its earlier versions are reachable from its details only. A cancelled operation stays in the log with «ملغاة» (`l.cancelled_op`). The current version of a corrected operation can itself be corrected again. A movement that took its box balance from ≥ 0 to below zero carries «أنزلت الصندوق تحت الصفر» (`l.went_negative` — ر2، أمر المالك 27/12/2026): computed server-side from effective `BOX` postings in `effective_on` then `created_at` order per box; unknown opening → no mark; cancel and correction recompute it, and the same mark shows in the log, recent activity and operation details.
+- **Activity log display:** the log lists the current version of each operation. A corrected operation's current version carries «معدَّلة» (`l.edited`); its earlier versions are reachable from its details only. A cancelled operation stays in the log with «ملغاة» (`l.cancelled_op`). The current version of a corrected operation can itself be corrected again. A movement that took its box balance from ≥ 0 to below zero carries «رصيد سالب» (`l.went_negative` — ر2، أمر المالك 27/12/2026): computed server-side from effective `BOX` postings in `effective_on` then `created_at` order per box; unknown opening → no mark; cancel and correction recompute it, and the same mark shows in the log, recent activity and operation details.
 - Operations created by reconciliation answers can be corrected or cancelled like any other; this does not reopen the reconciliation (the next reconciliation will reflect any new difference).
 - **Correctable / cancellable kinds:** PREPAYMENT, COLLECT, PAY, EXPENSE, SALE-DELIVERY-COST, OWNER-DEPOSIT, OWNER-WITHDRAWAL, TRANSFER, WRITE-OFF, RETURN, ADD-PRIOR-BALANCE.
 - **Not correctable by the generic edit:** SALE_CREATE (edit the sale itself, R-17; cancel = OP-CANCEL-SALE), DELIVER (use OP-UNDO-DELIVERY or OP-PRICE-CORRECTION), UNDO-DELIVERY, PRICE-CORRECTION (apply a new price correction), CANCEL-SALE (final), SETUP/ADD-BOX opening balances (fixed only through reconciliation), RECONCILE adjustments, MERGE/SPLIT.
@@ -707,14 +707,14 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | op.deposit          | إيداع                     |
 | op.withdraw         | سحب                       |
 | op.transfer         | تحويل                     |
-| op.reconcile        | المطابقة                  |
+| op.reconcile        | مطابقة الرصيد                  |
 | f.lines             | البنود                    |
 | f.add_line          | إضافة منتج                |
 | f.quantity          | الكمية                    |
 | f.planned_date      | تاريخ التسليم المخطط      |
 | f.actual_date       | تاريخ التسليم الفعلي      |
 | f.final_price       | السعر النهائي             |
-| f.customer          | اسم العميل                |
+| f.customer          | اسم الزبون                |
 | f.prepayment_q      | هل استلمت دفعة؟           |
 | f.prepayment_full   | المبلغ كاملاً             |
 | f.prepayment_part   | جزء                       |
@@ -742,7 +742,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | f.prior_receivable  | مستحق سابق                |
 | f.prior_payable     | التزام سابق               |
 | f.keep_amount       | كم المبلغ الذي ستحتفظ به؟ |
-| f.refund_now        | رددته الآن                |
+| f.refund_now        | تم الرد الآن                |
 | f.refund_later      | لاحقاً                    |
 | f.short_remain      | يبقى مستحقاً              |
 | f.short_writeoff    | لن يُحصَّل                |
@@ -761,16 +761,16 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 | Key                 | Arabic                  |
 | ------------------- | ----------------------- |
-| st.scheduled        | مجدول                   |
+| st.scheduled        | قادم                   |
 | st.overdue          | متأخر                   |
-| st.delivered_unpaid | مُسلَّم – بانتظار الدفع |
+| st.delivered_unpaid | بانتظار الدفع |
 | st.completed        | مكتمل                   |
 | st.cancelled        | ملغى                    |
 | l.paid_of           | المدفوع {X} من {Y}      |
 | l.expected_profit   | ربح متوقع               |
 | l.edited            | معدَّلة                 |
 | l.cancelled_op      | ملغاة                   |
-| l.went_negative     | أنزلت الصندوق تحت الصفر |
+| l.went_negative     | رصيد سالب |
 | l.incomplete        | بيانات غير مكتملة       |
 | l.unknown_balance   | غير معروف حتى المطابقة  |
 | l.loading           | جارٍ التحميل…           |
@@ -791,7 +791,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | r.more.sale        | هل بعت شيئاً لم تسجّله؟                                       |
 | r.more.deposit     | هل أودعت من مالك الشخصي؟                                      |
 | r.more.borrow      | هل استدنت مبلغاً من أحد؟                                      |
-| r.all_places       | هل راجعت كل أماكن المال؟                                      |
+| r.all_places       | هل راجعت كل الصناديق والحسابات؟                                      |
 | r.finish           | إنهاء                                                         |
 | r.unexplained_less | يوجد نقص {amount} غير مفسَّر                                  |
 | r.unexplained_more | توجد زيادة {amount} غير مفسَّرة                               |
@@ -827,12 +827,12 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | c.materials_alert                 | مشتريات المواد في هذه الفترة {amount}، وقد تكفي لفترات قادمة          |
 | c.empty                           | سجّل أول عملية بيع، وستظهر مؤشراتك هنا                                |
 | S-OVERPAY-KEPT                    | تم احتساب الزيادة {amount} لصالحك                                     |
-| S-REFUND-DUE                      | مستحق للعميل {amount}                                                 |
-| w.negative_box                    | أصبح رصيدك بالسالب، قد تكون هناك عملية غير مسجّلة                     |
+| S-REFUND-DUE                      | مستحق للزبون {amount}                                                 |
+| w.negative_box                    | الرصيد سالب، وقد توجد عملية غير مسجّلة.                     |
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): نصوص #46 المعتمدة من المالك — فشل خطوة بعد نجاح إنشاء الطلب يعرض النص المركب بأسماء الخطوات الثلاث في صفحة الطلب.
 
-| S-SALE-INCOMPLETE | انحفظ الطلب، ولم يكتمل: {step}. أكمل من هنا. |
+| S-SALE-INCOMPLETE | حُفظ الطلب، ولم تكتمل خطوة: {step}. أكملها من هنا. |
 | s.incomplete_deliver | التسليم |
 | s.incomplete_prepayment | الدفعة |
 | s.incomplete_delivery_cost | تكلفة التوصيل |
@@ -928,7 +928,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | t.prepayments_group | الدفعات المقدمة لطلبات قادمة                                                                           |
 | t.to_me / t.by_me   | لك / عليك                                                                                              |
 | t.since_unit        | للوحدة                                                                                                 |
-| d.undo_delivery     | سيُلغى الإيراد ويعود الطلب «مجدولاً»، وتتحول المبالغ المحصَّلة إلى دفعات مقدمة. لن يتغير رصيد الصندوق. |
+| d.undo_delivery     | سيُلغى الإيراد ويعود الطلب «قادماً»، وتتحول المبالغ المحصَّلة إلى دفعات مقدمة. لن يتغير رصيد الصندوق. |
 | d.hide_tracker      | سيُخفى الطلب من المتتبّع، وتبقى حركاته المالية كما هي.                                                 |
 | d.archive_product   | سيختفي المنتج من الاقتراحات. الطلبات السابقة لا تتأثر.                                                 |
 | d.writeoff_sale     | سيُخصم {amount} من إيراد الطلب.                                                                        |
@@ -936,7 +936,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | d.writeoff_loan     | سيُحتسب {amount} سحباً شخصياً.                                                                         |
 | d.cancel_op         | سيتم إلغاء هذه الحركة بحركة عكسية، وتبقى ظاهرة في السجل.                                               |
 | d.merge             | سيصبح رصيد النقد {amount}.                                                                             |
-| d.recon_done        | اكتملت المطابقة                                                                                        |
+| d.recon_done        | الرصيد مطابق                                                                                        |
 | d.recon_later       | لاحقاً                                                                                                 |
 | e.empty_orders_day  | لا توجد طلبات في هذا اليوم                                                                             |
 | e.empty_activity    | لا توجد حركات في هذه الفترة                                                                            |
@@ -945,11 +945,11 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | e.empty_products    | لا توجد منتجات بعد. أضف منتجاً ليُقترح عليك عند البيع                                                  |
 | e.empty_search      | لا توجد نتائج                                                                                          |
 | e.empty_period      | لا توجد بيانات لهذه الفترة                                                                             |
-| t.unknown_now       | لا أعرف الآن                                                                                           |
+| t.unknown_now       | غير معروف حالياً                                                                                           |
 | a.start_recon       | ابدأ المطابقة                                                                                          |
 | a.save_only         | حفظ فقط                                                                                                |
 | t.split_amount      | مبلغ الحساب                                                                                            |
-| d.short_remaining   | بقي {amount}                                                                                           |
+| d.short_remaining   | المتبقي {amount}                                                                                           |
 | d.price_hint        | لتسجيل خصم، استخدم «لن يُحصَّل» أو «مرتجع»                                                             |
 | d.cancel_sale       | سيُلغى الطلب.                                                                                          |
 | r.diff_less         | يوجد نقص {amount}                                                                                      |
@@ -979,7 +979,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | tab.orders               | الطلبات                                         |
 | s.boxes                  | الصناديق                                        |
 | s.balances               | المستحقات والالتزامات                           |
-| s.overdue_receivables    | المستحقات المتأخرة                              |
+| s.overdue_receivables    | مستحقات متأخرة                              |
 | a.tomorrow               | غداً                                            |
 | t.date_value             | التاريخ: {date}                                 |
 | f.name                   | الاسم                                           |
@@ -995,15 +995,15 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | t.all                    | الكل                                            |
 | op.deliver               | تسليم                                           |
 | t.from_to                | من {from} إلى {to}                              |
-| c.title_top_sales        | الأعلى مبيعاً                                   |
-| c.title_top_profit       | الأعلى ربحاً                                    |
+| c.title_top_sales        | الأكثر مبيعاً                                   |
+| c.title_top_profit       | الأكثر ربحاً                                    |
 | c.title_biggest_expense  | أكبر بند مصروف                                  |
 | c.title_ratio            | الربح والسحوبات                                 |
 | rep.expenses_by_category | المصاريف حسب التصنيف                            |
 | s.payables_no_pre        | الالتزامات عليك {amount}                        |
 | l.kind_sale_remainder    | متبقٍ على طلب                                   |
 | l.kind_supplier          | مورد                                            |
-| l.kind_customer_refund   | رد لعميل                                        |
+| l.kind_customer_refund   | مبلغ يُرد لزبون                                        |
 | c.networth_unknown       | صافي قيمة المشروع: غير معروف حتى المطابقة       |
 | r.prompt_single          | رصيدك المسجَّل {total}. هل يطابق الموجود فعلاً؟ |
 | c.withdrawals_only       | سحوباتك الشخصية {w}                             |
@@ -1019,18 +1019,18 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 | Key                     | Arabic                       |
 | ----------------------- | ---------------------------- |
-| s.money_review          | راجع فلوسك                   |
-| r.last_review           | آخر مراجعة {date}            |
-| a.count_money           | عدّ فلوسك                    |
-| r.step_overdue_orders   | طلبات فات موعدها             |
-| r.step_overdue_payments | دفعات فات موعدها             |
-| r.step_open_debts       | ديون مفتوحة لك وعليك         |
-| a.paid                  | دفعت                         |
-| r.paid_all              | دفعتها كلها                  |
-| r.paid_some             | دفعت بعضها                   |
-| r.not_paid              | لم أدفعها                    |
-| r.pay_skip              | لن أدفعه هذه المرة           |
-| r.overdue_group         | {name}: {n} دفعات فات موعدها |
+| s.money_review          | مطابقة الرصيد                   |
+| r.last_review           | آخر مطابقة {date}            |
+| a.count_money           | تحقّق من الرصيد                    |
+| r.step_overdue_orders   | طلبات متأخرة             |
+| r.step_overdue_payments | دفعات متأخرة             |
+| r.step_open_debts       | مستحقات والتزامات مفتوحة         |
+| a.paid                  | تم الدفع                         |
+| r.paid_all              | دُفعت كاملة                  |
+| r.paid_some             | دُفع جزء منها                   |
+| r.not_paid              | لم تُدفع                    |
+| r.pay_skip              | تخطّي هذه الدفعة           |
+| r.overdue_group         | {name}: {n} دفعات متأخرة |
 | a.undo                  | تراجع                        |
 | r.payment_recorded      | سُجّل الدفع                  |
 | l.total                 | المجموع                      |
@@ -1040,17 +1040,17 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | Key                 | Arabic                                                          |
 | ------------------- | --------------------------------------------------------------- |
 | s.payment_dates     | مواعيد الدفع                                                    |
-| f.due_until         | عليك حتى {date}                                                 |
-| f.remains_after     | يبقى بعدها                                                      |
-| f.missing_amount    | ينقصك {amount}                                                  |
-| g.overdue_dates     | فات موعدها                                                      |
+| f.due_until         | المستحق حتى {date}                                                 |
+| f.remains_after     | المتبقي بعدها                                                      |
+| f.missing_amount    | ينقص {amount}                                                  |
+| g.overdue_dates     | متأخرة                                                      |
 | g.this_week         | هذا الأسبوع                                                     |
 | g.later_this_month  | لاحقاً هذا الشهر                                                |
 | g.next_month        | الشهر القادم                                                    |
 | f.every_month       | كل شهر                                                          |
 | a.add_schedule      | أضف موعداً                                                      |
-| e.no_payment_dates  | لا مواعيد دفع. أضف الإيجار أو الكهرباء لتعرف كم يبقى معك بعدها. |
-| e.paid_all_month    | دفعت كل مواعيد هذا الشهر.                                       |
+| e.no_payment_dates  | لا توجد مواعيد دفع. أضف دفعاتك الثابتة، مثل الإيجار والكهرباء، لمعرفة رصيدك المتبقي بعدها. |
+| e.paid_all_month    | سُدّدت جميع دفعات هذا الشهر.                                       |
 | f.due_date          | تاريخ الدفع                                                     |
 | f.repeats_monthly   | يتكرر كل شهر                                                    |
 | E-DATE-REQUIRED     | أدخل تاريخ الدفعة                                               |
@@ -1099,14 +1099,14 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | w.remind                | ذكّره                                                   |
 | w.remind_named          | مرحباً {name}،                                          |
 | w.remind_hello          | مرحباً،                                                 |
-| w.remind_with_sale      | تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك. |
-| w.remind_no_sale        | تذكير بالمبلغ الباقي: {due}. شكراً لك.                  |
+| w.remind_with_sale      | تذكير بالمبلغ المتبقي: {due} من طلب «{title}». شكراً لك. |
+| w.remind_no_sale        | تذكير بالمبلغ المتبقي: {due}. شكراً لك.                  |
 | w.share_summary         | شارك الملخص                                             |
 | w.summary_title         | ملخص طلبك من {project}                                  |
 | w.summary_order_no      | رقم الطلب: {no}                                         |
 | w.summary_price         | السعر: {price}                                          |
 | w.summary_paid          | المدفوع: {paid}                                         |
-| w.summary_remaining     | الباقي: {remaining}                                     |
+| w.summary_remaining     | المتبقي: {remaining}                                     |
 | w.summary_delivery_time | موعد التسليم: {date}، {time}                            |
 | w.summary_delivery      | موعد التسليم: {date}                                    |
 | w.summary_delivered     | تم التسليم: {date}                                      |
@@ -1154,7 +1154,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-QTY                        | الكمية يجب أن تكون أكبر من صفر                                                                                                                  |
 | E-AMOUNT                     | المبلغ يجب أن يكون أكبر من صفر                                                                                                                  |
 | E-NAME-REQUIRED              | أدخل الاسم                                                                                                                                      |
-| E-NAME-REQUIRED-FOR-DEBT     | أدخل اسم العميل، لأن جزءاً من المبلغ لم يُحصَّل                                                                                                 |
+| E-NAME-REQUIRED-FOR-DEBT     | أدخل اسم الزبون، لأن جزءاً من المبلغ لم يُحصَّل                                                                                                 |
 | E-PRICE-REQUIRED             | أدخل السعر النهائي قبل التسليم                                                                                                                  |
 | E-SALE-STATE                 | لا يمكن تنفيذ هذا الإجراء على الطلب في حالته الحالية                                                                                            |
 | E-CANCEL-DELIVERED           | لا يمكن إلغاء طلب مُسلَّم. استخدم «مرتجع» أو «إلغاء التسليم»                                                                                    |
@@ -1170,7 +1170,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-REVERSE-REVERSAL           | لا يمكن إلغاء عملية ملغاة                                                                                                                       |
 | E-DATE-ORDER                 | تاريخ التسليم لا يمكن أن يسبق تاريخ دفعة مسجّلة على الطلب                                                                                       |
 | E-SPLIT-AMOUNT               | المبلغ أكبر من رصيد النقد                                                                                                                       |
-| E-MERGE-UNKNOWN              | طابق أرصدة الصناديق أولاً، ثم أكمل                                                                                                              |
+| E-MERGE-UNKNOWN              | أجرِ مطابقة لأرصدة الصناديق أولاً، ثم أكمل                                                                                                              |
 | E-UNIT-PRICE-REQUIRED        | أدخل سعر البيع للوحدة                                                                                                                           |
 | E-NO-OPEN-BALANCE            | لا يوجد مستحق مفتوح بهذا الاسم. اختر «مستحق سابق» إذا كان من قبل                                                                                |
 | E-OFFLINE                    | لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى                                                                                            |
@@ -1182,7 +1182,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | Code                  | Arabic                                              |
 | --------------------- | --------------------------------------------------- |
 | E-UNDO-ANSWER-EXPIRED | مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع       |
-| E-UNDO-ANSWER-BLOCKED | حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع |
+| E-UNDO-ANSWER-BLOCKED | سُجّلت حركة أحدث على هذا الطلب أو الرصيد، فلا يمكن التراجع |
 | E-UNDO-ANSWER-INVALID | لا يمكن التراجع عن هذه الحركات                      |
 
 ---
