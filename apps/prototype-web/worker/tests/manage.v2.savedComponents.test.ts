@@ -439,4 +439,51 @@ describe("م1 — الجدول والقراءة والكتابة (saved_componen
     });
     expect(bad.status).toBe(400);
   });
+
+  it("ت2 (تصحيحات مراجعة PR #501) — إلغاء الأرشفة باسم محجوز: 400 بالرمز E-SAVED-COMPONENT-NAME لا 500، ولا كتابة فوق أحد", async () => {
+    const sub = `sc1-t2-${suffix()}`;
+    const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
+    const setup = await apiPost(worker, session.cookieHeader, "/api/manage-v2/setup", {
+      requestId: `setup-${suffix()}`,
+      projectName: "مشروع التسوية",
+      boxes: [{ kind: "cash", opening: { openingFils: 0 } }],
+    });
+    expect(setup.status).toBe(200);
+    /* مكوّن «علبة» يُؤرشف ثم يُنشأ مكوّن فعّال جديد بالاسم نفسه — المحجوز. */
+    const archivedId = crypto.randomUUID();
+    const first = await apiPost(worker, session.cookieHeader, "/api/manage-v2/saved-components", {
+      savedComponentId: archivedId,
+      name: "علبة",
+      costFils: 250,
+    });
+    expect(first.status).toBe(200);
+    const archive = await apiPost(worker, session.cookieHeader, "/api/manage-v2/saved-components/archive", {
+      savedComponentId: archivedId,
+      archived: true,
+    });
+    expect(archive.status).toBe(200);
+    const active = await apiPost(worker, session.cookieHeader, "/api/manage-v2/saved-components", {
+      savedComponentId: crypto.randomUUID(),
+      name: "علبة",
+      costFils: 300,
+    });
+    expect(active.status).toBe(200);
+    /* إلغاء أرشفة المؤرشف والاسم محجوز: 400 واضح بالرمز نفسه — لا 500. */
+    const unarchive = await apiPost(
+      worker,
+      session.cookieHeader,
+      "/api/manage-v2/saved-components/archive",
+      { savedComponentId: archivedId, archived: false },
+    );
+    expect(unarchive.status).toBe(400);
+    const body = (await unarchive.json()) as { error?: { code?: string; details?: { field?: string } } };
+    expect(body.error?.code).toBe("e-saved-component-name");
+    expect(body.error?.details?.field).toBe("name");
+    /* ولا كتابة فوق أحد: المؤرشف مؤرشف والفعّال فعّال كما كانا. */
+    const listing = (await (
+      await apiGet(worker, session.cookieHeader, "/api/manage-v2/saved-components")
+    ).json()) as { active: unknown[]; archived: unknown[] };
+    expect(listing.active).toHaveLength(1);
+    expect(listing.archived).toHaveLength(1);
+  });
 });

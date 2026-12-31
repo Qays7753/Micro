@@ -279,7 +279,9 @@ export async function findOrCreateSavedComponent(
 }
 
 /** أرشفة أو إلغاء أرشفة مكوّن محفوظ (R-17: تحديث مباشر — لا يغيّر أي منتج
- * ولا أي طلب). */
+ * ولا أي طلب). ت2 (تصحيحات مراجعة PR #501 — 31/12/2026): إلغاء الأرشفة
+ * والاسم محجوز بفعّال آخر يُحوَّل خرق الفهرس الفريد الجزئي إلى رفض واضح
+ * 400 E-SAVED-COMPONENT-NAME على حقل الاسم (لا 500)، ولا يُكتب فوق أحد. */
 export async function setSavedComponentArchived(
   sql: postgres.Sql,
   input: { projectId: string; savedComponentId: unknown; archived: unknown },
@@ -287,9 +289,16 @@ export async function setSavedComponentArchived(
   const savedComponentId = requireSavedComponentId(input.savedComponentId);
   if (typeof input.archived !== "boolean") throw new OperationRejected("E-AMOUNT");
   await savedComponentOf(sql, input.projectId, savedComponentId);
-  await sql`
-    UPDATE saved_component SET archived = ${input.archived}, updated_at = ${new Date().toISOString()}
-    WHERE id = ${savedComponentId} AND project_id = ${input.projectId}`;
+  try {
+    await sql`
+      UPDATE saved_component SET archived = ${input.archived}, updated_at = ${new Date().toISOString()}
+      WHERE id = ${savedComponentId} AND project_id = ${input.projectId}`;
+  } catch (error) {
+    if (isDuplicateActiveName(error)) {
+      throw new OperationRejected("E-SAVED-COMPONENT-NAME", { field: "name" });
+    }
+    throw error;
+  }
   const saved = await savedComponentOf(sql, input.projectId, savedComponentId);
   return withUsage(sql, input.projectId, saved);
 }

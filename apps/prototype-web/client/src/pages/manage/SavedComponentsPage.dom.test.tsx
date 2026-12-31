@@ -323,3 +323,66 @@ describe("م4 — تغيّر السعر (أمر المكونات المحفوظ�
     );
   });
 });
+
+describe("ت2 — فشل الأرشفة وإلغاؤها (تصحيحات مراجعة PR #501)", () => {
+  /** رفض الخادم للاسم المحجوز كما يصل فعلاً (400 بالرمز الكبير في details). */
+  function nameTakenError(): ApiError {
+    return new ApiError(400, {
+      code: "e-saved-component-name",
+      message: "اسم محجوز",
+      details: { code: "E-SAVED-COMPONENT-NAME", field: "name" },
+    });
+  }
+
+  it("فشل الأرشفة: رسالة خطأ، والنموذج يبقى مفتوحاً، والزر معطّل أثناء الإرسال ثم يعود", async () => {
+    listApi.mockResolvedValue({ active: [component()], archived: [] });
+    render(<SavedComponentsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.archive"]));
+    /* معلّق أثناء الإرسال: زر التأكيد معطّل والبطاقة باقية. */
+    let rejectArchive: (reason?: unknown) => void = () => undefined;
+    archiveApi.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => { rejectArchive = reject; }),
+    );
+    const confirmButton = screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button")!;
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect((screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled).toBe(true));
+    /* الرفض: رسالة اسم محجوز واضحة والنموذج مفتوح (حقل الاسم باق بقيمه). */
+    rejectArchive(nameTakenError());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain(MANAGE_STRINGS_AR["E-SAVED-COMPONENT-NAME"]);
+    const nameField = screen.getByTestId("manage-saved-component-name") as HTMLInputElement;
+    expect(nameField.value).toBe("علبة");
+    /* والزر عاد فعّالاً بعد الفشل (إعادة المحاولة ممكنة). */
+    expect((screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("فشل إلغاء الأرشفة: رسالة خطأ، والنموذج يبقى مفتوحاً، والزر معطّل أثناء الإرسال", async () => {
+    listApi.mockResolvedValue({ active: [], archived: [component({ archived: true })] });
+    render(<SavedComponentsPage />);
+    await waitFor(() =>
+      expect(screen.getByText(new RegExp(MANAGE_STRINGS_AR["l.saved_components_archived"]))).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByText(new RegExp(MANAGE_STRINGS_AR["l.saved_components_archived"])));
+    await waitFor(() => expect(screen.getAllByTestId("saved-component-row")).toHaveLength(1));
+    fireEvent.click(rowOf("علبة"));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.unarchive"])).toBeTruthy());
+    let rejectUnarchive: (reason?: unknown) => void = () => undefined;
+    archiveApi.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => { rejectUnarchive = reject; }),
+    );
+    const unarchiveButton = screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button")!;
+    fireEvent.click(unarchiveButton);
+    await waitFor(() =>
+      expect((screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled).toBe(true),
+    );
+    rejectUnarchive(new TypeError("network"));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain(MANAGE_STRINGS_AR["E-OFFLINE"]);
+    /* النموذج مفتوح والقائمة لم تُعد التحميل (لا كتابة فوق أحد). */
+    const nameField = screen.getByTestId("manage-saved-component-name") as HTMLInputElement;
+    expect(nameField.value).toBe("علبة");
+    expect((screen.getByText(MANAGE_STRINGS_AR["a.unarchive"]).closest("button") as HTMLButtonElement).disabled).toBe(false);
+  });
+});

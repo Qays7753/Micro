@@ -216,6 +216,24 @@ export default function SavedComponentsPage() {
     }
   }
 
+  /** ت2 (تصحيحات مراجعة PR #501): أرشفة/إلغاء الأرشفة من الورقة — الفشل
+   * يعرض رسالة (الاسم المحجوز برمزه الواضح، والانقطاع بـE-OFFLINE) ويبقي
+   * النموذج مفتوحاً، والزر معطّل أثناء الإرسال (لا كتابة فوق أحد). */
+  async function archiveFromSheet(archived: boolean) {
+    if (draft === null || draft.savedComponentId === null) return;
+    setSaving(true);
+    try {
+      await archiveSavedComponent(draft.savedComponentId, archived);
+      setDraft(null);
+      setSaving(false);
+      setConfirmArchive(false);
+      reload();
+    } catch (cause) {
+      setFormError(manageErrorText(cause));
+      setSaving(false);
+    }
+  }
+
   /* فشل التحميل: رسالة مع إعادة محاولة — لا فراغاً كاذباً. */
   if (error !== null) {
     return (
@@ -393,15 +411,7 @@ export default function SavedComponentsPage() {
                   <Button action="quiet" onClick={() => setConfirmArchive(false)}>
                     {t("a.back")}
                   </Button>
-                  <Button
-                    action="destructive"
-                    onClick={() => {
-                      void archiveSavedComponent(draft.savedComponentId!, true).then(() => {
-                        setDraft(null);
-                        reload();
-                      });
-                    }}
-                  >
+                  <Button action="destructive" disabled={saving} onClick={() => void archiveFromSheet(true)}>
                     {t("a.confirm")}
                   </Button>
                 </div>
@@ -424,15 +434,7 @@ export default function SavedComponentsPage() {
               </Button>
             ) : null}
             {draft.savedComponentId !== null && draft.archived ? (
-              <Button
-                action="secondary"
-                onClick={() => {
-                  void archiveSavedComponent(draft.savedComponentId!, false).then(() => {
-                    setDraft(null);
-                    reload();
-                  });
-                }}
-              >
+              <Button action="secondary" disabled={saving} onClick={() => void archiveFromSheet(false)}>
                 {t("a.unarchive")}
               </Button>
             ) : null}
