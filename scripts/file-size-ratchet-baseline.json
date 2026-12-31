@@ -1242,6 +1242,18 @@
       "nbLoc": 317,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx": {
+      "nbLoc": 614,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx": {
+      "nbLoc": 433,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/manage/exportDelete.ts": {
+      "nbLoc": 417,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
       "nbLoc": 406,
       "band": "WATCH"

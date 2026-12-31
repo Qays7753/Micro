@@ -1,95 +1,95 @@
 {
- "id": "WS-269",
- "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
- "status": "VERIFIED",
- "items": [
-  "DOC-071"
- ],
- "branch": "feat/page-search",
- "base_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
- "areas": [
-  "apps/prototype-web/worker/application/manage/activityLog.ts",
-  "apps/prototype-web/worker/application/manage/activityGrouping.ts",
-  "apps/prototype-web/worker/application/manage/saleRows.ts",
-  "apps/prototype-web/worker/domain/marketText.ts",
-  "apps/prototype-web/worker/tests/manage.v2.activityLog.test.ts",
-  "apps/prototype-web/worker/tests/manage.v2.saleRows.test.ts",
-  "apps/prototype-web/client/src/application/searchText.ts",
-  "apps/prototype-web/client/src/application/searchText.test.ts",
-  "apps/prototype-web/client/src/application/market/marketText.ts",
-  "apps/prototype-web/client/src/components/manage/SearchField.tsx",
-  "apps/prototype-web/client/src/components/manage/SearchField.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/BalancesPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/ActivityPages.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
-  "docs/system/reports/page-search.md",
-  "apps/prototype-web/worker/application/market/marketLogSweep.ts",
-  "apps/prototype-web/worker/api/scheduledRun.ts",
-  "apps/prototype-web/worker/index.ts",
-  "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
-  "apps/prototype-web/client/src/pages/Settings.tsx",
-  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
-  "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
- ],
- "contracts": [
-  "docs/system/orders/page-search-2026-12-30.md"
- ],
- "agent": "ZAI — page-search agent (sole implementer under the owner's order 30/12/2026)",
- "pr": 499,
- "started_at": "2026-12-31",
- "updated_at": "2026-12-31",
- "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main عند d699b5a1.",
- "notes": [
-  "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
-  "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
-  "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED لأن فحص checks على main فاشل عند beaeb0b1 فلا يُنقل إلى VERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: client/src/application/manage/api/shapes.ts (حقلا orderNo وlineDescriptions في SaleRow لبحث «طلباتي»)، وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج الجديدان وتغيير t.search)، وmicro-manage-spec-final.md (توسيع §10)، وTRACKERs (الإغلاق).",
-  "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «تم الحفظ» مع «تراجع» WS-266 (PR #495 مدموج في affa79e2 وحالتها IN_REVIEW وتُسوّى بالإغلاق) حُذفت كذلك من مساحات هذه المطالبة وتوثّق هنا: scripts/application-door-surfaces-baseline.json وscripts/check-application-readwrite.mjs وscripts/file-size-ratchet-reanchors.json وscripts/bundle-surfaces-baseline.json وclient/src/index.css (زر المسح) وdocs/operations/current-state.md وcurrent-state-log.md.",
-  "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A ولا تخزين لنص البحث على الجهاز أو السيرفر.",
-  "توسيع مؤرخ (31/12/2026 — أمر التصحيحات بعد فتح الـPR): مسارات ت3 وت4 أُضيفت إلى المساحات — تنظيف سجلات السوق من مدخلَي التشغيل (تصحيح لما دخل مع PR #498) وبوابة مسح الهاتف بلا مشروع خادمي؛ لا تداخل مع أي مطالبة نشطة (WS-269 المطالبة الوحيدة النشطة)."
- ],
- "status_history": [
-  {
-   "status": "CLAIMED",
-   "changed_at": "2026-12-31",
-   "actor": "zai-agent",
-   "reason": "أمر المالك 30/12/2026: البند DOC-071 والعمل WS-269 على feat/page-search (الأرقام 065–070 و263–268 محجوزة)."
-  },
-  {
-   "status": "IN_PROGRESS",
-   "changed_at": "2026-12-31",
-   "actor": "zai-agent",
-   "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push (ش1 منفّذ)."
-  },
-  {
-   "status": "IN_REVIEW",
-   "changed_at": "2026-12-31",
-   "actor": "pr:499",
-   "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
-  },
-  {
-   "status": "MERGED_UNVERIFIED",
-   "changed_at": "2026-12-31",
-   "actor": "claude-review",
-   "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
-  },
-  {
-   "status": "VERIFIED",
-   "changed_at": "2026-12-31",
-   "actor": "verify:main-ci",
-   "reason": "CI أخضر على main عند d699b5a1 (checks success — يحتوي دمج PR 499) — الانتقال القانوني إلى VERIFIED بعد الدمج (نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
-  }
- ],
- "migration_baseline": false,
- "evidence": [
-  "https://github.com/Qays7753/Micro/pull/499",
-  "https://github.com/Qays7753/Micro/commit/4ea707279e92779e563efd2db611b07bce447040",
-  "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
- ],
- "merge_sha": "4ea707279e92779e563efd2db611b07bce447040",
- "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
+  "id": "WS-269",
+  "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
+  "status": "VERIFIED",
+  "items": [
+    "DOC-071"
+  ],
+  "branch": "feat/page-search",
+  "base_sha": "affa79e25196839cf969fcc51e61b2d2a2fbb85a",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/activityLog.ts",
+    "apps/prototype-web/worker/application/manage/activityGrouping.ts",
+    "apps/prototype-web/worker/application/manage/saleRows.ts",
+    "apps/prototype-web/worker/domain/marketText.ts",
+    "apps/prototype-web/worker/tests/manage.v2.activityLog.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.saleRows.test.ts",
+    "apps/prototype-web/client/src/application/searchText.ts",
+    "apps/prototype-web/client/src/application/searchText.test.ts",
+    "apps/prototype-web/client/src/application/market/marketText.ts",
+    "apps/prototype-web/client/src/components/manage/SearchField.tsx",
+    "apps/prototype-web/client/src/components/manage/SearchField.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPages.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
+    "docs/system/reports/page-search.md",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
+  ],
+  "contracts": [
+    "docs/system/orders/page-search-2026-12-30.md"
+  ],
+  "agent": "ZAI — page-search agent (sole implementer under the owner's order 30/12/2026)",
+  "pr": 499,
+  "started_at": "2026-12-31",
+  "updated_at": "2026-12-31",
+  "next_action": "مكتملة: PR #499 دُمج في main (4ea70727) وchecks أخضر على main عند d699b5a1 الذي يضم كود الأمر (الوظائف الست success بتاريخ 31/12/2026) — سوّيت بالانتقال القانوني MERGED_UNVERIFIED ثم VERIFIED من وكيل أمر «المكونات المحفوظة» 31/12/2026.",
+  "notes": [
+    "الفرع feat/page-search موجود ومبني على main عند affa79e2 — لا فرع آخر.",
+    "الرقمان DOC-071 وWS-269 بند المتابعة في نص الأمر؛ الأرقام من 065 إلى 070 ومن 263 إلى 268 محجوزة لفروع أخرى.",
+    "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «راجع فلوسك» WS-261 (PR #492 مدموج وحالتها MERGED_UNVERIFIED لأن فحص checks على main فاشل عند beaeb0b1 فلا يُنقل إلى VERIFIED) حُذفت من مساحات هذه المطالبة لتفكيك التداخل الميكانيكي — وهي تُلمس فعلاً في هذا الأمر وتوثّق هنا: client/src/application/manage/api/shapes.ts (حقلا orderNo وlineDescriptions في SaleRow لبحث «طلباتي»)، وstrings/ar.ts وstrings/keys.ts (نصّا الكتالوج الجديدان وتغيير t.search)، وmicro-manage-spec-final.md (توسيع §10)، وTRACKERs (الإغلاق).",
+    "تضييق مؤرخ (31/12/2026): المسارات المشتركة مع مطالبة «تم الحفظ» مع «تراجع» WS-266 (PR #495 مدموج في affa79e2 وحالتها IN_REVIEW وتُسوّى بالإغلاق) حُذفت كذلك من مساحات هذه المطالبة وتوثّق هنا: scripts/application-door-surfaces-baseline.json وscripts/check-application-readwrite.mjs وscripts/file-size-ratchet-reanchors.json وscripts/bundle-surfaces-baseline.json وclient/src/index.css (زر المسح) وdocs/operations/current-state.md وcurrent-state-log.md.",
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A ولا تخزين لنص البحث على الجهاز أو السيرفر.",
+    "توسيع مؤرخ (31/12/2026 — أمر التصحيحات بعد فتح الـPR): مسارات ت3 وت4 أُضيفت إلى المساحات — تنظيف سجلات السوق من مدخلَي التشغيل (تصحيح لما دخل مع PR #498) وبوابة مسح الهاتف بلا مشروع خادمي؛ لا تداخل مع أي مطالبة نشطة (WS-269 المطالبة الوحيدة النشطة)."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: البند DOC-071 والعمل WS-269 على feat/page-search (الأرقام 065–070 و263–268 محجوزة)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push (ش1 منفّذ)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-31",
+      "actor": "pr:499",
+      "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent (saved-components)",
+      "reason": "تشغيل checks على main أخضر عند d699b5a1 (كل الوظائف الست success — checks وstatic وapp-tests-1..3 وCloudflare Pages، التشغيل 52858176565، تحقق مباشر عبر API بتاريخ 31/12/2026). SHA الدمج 4ea70727 نفسه فشل فيه job static بخطوة «Audit dependencies» وحدها (انقطاع registry خارج الكود — نجحت الوظائف الخمس الأخرى)، وd699b5a1 (رأس main الحاوي لكود PR #499 عبر دمج 66b6bf58) هو أول SHA على main فحصه أخضر كاملاً فيحتويه — تسوية موثقة بالانتقال القانوني من وكيل أمر «المكونات المحفوظة» (DOC-073/WS-271)."
+    }
+  ],
+  "migration_baseline": false,
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/499",
+    "https://github.com/Qays7753/Micro/commit/4ea707279e92779e563efd2db611b07bce447040",
+    "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
+  ],
+  "merge_sha": "4ea707279e92779e563efd2db611b07bce447040",
+  "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
 }

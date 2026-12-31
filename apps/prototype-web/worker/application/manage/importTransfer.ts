@@ -41,7 +41,14 @@
  * entity ids — meaningless (and misleading) after remapping.
  */
 import type postgres from "postgres";
-import { MANAGE_EXPORT_FORMAT, MANAGE_EXPORT_VERSION, digestOfEnvelopeData } from "./exportDelete.js";
+import {
+  MANAGE_EXPORT_FORMAT,
+  MANAGE_EXPORT_VERSION,
+  MANAGE_DATA_TABLES,
+  MANAGE_DATA_TABLES_V3,
+  digestOfEnvelopeData,
+} from "./exportDelete.js";
+import { normalizeSavedComponentName } from "../../../../../src/domain/manage/savedComponents.js";
 import {
   checkInv1,
   checkInv2,
@@ -79,6 +86,10 @@ export interface ManageImportEnvelope {
      * يُرفض عند فحص النسخة قبل الهضم أصلاً. */
     paymentSchedules: Array<Record<string, unknown>>;
     paymentOccurrences: Array<Record<string, unknown>>;
+    /* أمر «المكونات المحفوظة» (31/12/2026): عائلة الجدول الجديد — مطلوبة
+     * في النسخة 4 (يهضمها digestOfEnvelopeData) وغائبة عن ملفات النسخة 3
+     * القديمة التي يأمر المالك باستيرادها كما اليوم. */
+    savedComponents?: Array<Record<string, unknown>>;
   };
 }
 
@@ -227,13 +238,18 @@ export async function importManageProject(
   envelope: ManageImportEnvelope,
   options: ManageImportOptions,
 ): Promise<ManageImportResult> {
-  // 1. The explicit v1 rejection — the new path parses ONLY v2 (S6). The
-  // single inequality covers the v1 artifact (micro-project-export /
-  // version 1) and every other shape: anything that is not exactly the v2
-  // envelope is refused here, before a single row is written.
-  if (envelope.format !== MANAGE_EXPORT_FORMAT || envelope.version !== MANAGE_EXPORT_VERSION) {
+  // 1. The explicit v1 rejection — the new path parses ONLY the v2/v3/v4
+  // envelope (S6 + أمر «المكونات المحفوظة» 31/12/2026: ملف النسخة 3 بلا
+  // الجدول يُقبل كما اليوم بأمر المالك الصريح). The inequality covers the
+  // v1 artifact (micro-project-export / version 1) and every other shape:
+  // anything else is refused here, before a single row is written.
+  const tables = envelope.version === 3 ? MANAGE_DATA_TABLES_V3 : MANAGE_DATA_TABLES;
+  if (
+    envelope.format !== MANAGE_EXPORT_FORMAT ||
+    (envelope.version !== MANAGE_EXPORT_VERSION && envelope.version !== 3)
+  ) {
     throw new Error(
-      "E-ENVELOPE-V1-UNSUPPORTED: the new Manage reads the v2 envelope (micro-manage-export, version 2) only — the old envelope is explicitly rejected, and nothing was written",
+      "E-ENVELOPE-V1-UNSUPPORTED: the new Manage reads the v2 envelope (micro-manage-export, version 4 — or a version-3 legacy file without saved components) only — the old envelope is explicitly rejected, and nothing was written",
     );
   }
   // 2. The shape (a closed surface: exactly the v2 families; extra families
@@ -247,8 +263,9 @@ export async function importManageProject(
   ) {
     throw new Error("E-IMPORT-MALFORMED: the envelope's data.project is missing");
   }
-  // 3. The integrity digest — the ONE implementation (exportDelete's).
-  const digest = await digestOfEnvelopeData(data as Parameters<typeof digestOfEnvelopeData>[0]);
+  // 3. The integrity digest — the ONE implementation (exportDelete's);
+  // ملف النسخة 3 يُهضم على عائلات النسخة 3 نفسها فلا يختل ملف اليوم القديم.
+  const digest = await digestOfEnvelopeData(data as Parameters<typeof digestOfEnvelopeData>[0], tables);
   if (digest !== envelope.digest) {
     throw new Error(
       "E-IMPORT-DIGEST-MISMATCH: the envelope's data no longer matches its digest — export again, then import",
@@ -277,6 +294,10 @@ export async function importManageProject(
       const operationMap = mapIds(data.operations);
       const entryMap = mapIds(data.entries);
       const reconciliationMap = mapIds(data.reconciliations);
+      /* أمر «المكونات المحفوظة» (31/12/2026): المكونات المحفوظة قبل صفوف
+       * المنتجات (product_component يشير إليها بمفتاح أجنبي). name_norm
+       * يُحسب من الاسم بالتطبيع نفسه (معرّف جديد — التطبيع لا يعتمد المعرّف). */
+      const savedComponentMap = mapIds(data.savedComponents ?? []);
 
       // The FK-safe insert order: every parent before its children.
       for (const row of data.boxes) {
@@ -295,10 +316,37 @@ export async function importManageProject(
                        ${row.updated_at as string | null})`;
         counts.product = (counts.product ?? 0) + 1;
       }
+      /* أمر «المكونات المحفوظة» (31/12/2026): الجدول الجديد — كل قيمة كما
+       * هي، وname_norm بالتطبيع نفسه الذي يطبقه الحفظ الحي. */
+      for (const row of data.savedComponents ?? []) {
+        await tx`INSERT INTO saved_component (id, project_id, name, name_norm, unit, cost_minor,
+                                              archived, created_at, updated_at)
+               VALUES (${savedComponentMap.get(String(row.id))!}, ${projectId}, ${row.name as string},
+                       ${normalizeSavedComponentName(String(row.name))},
+                       ${row.unit === undefined || row.unit === null ? null : String(row.unit)},
+                       ${row.cost_minor as number | string}, ${row.archived as boolean},
+                       ${row.created_at as string}, ${row.updated_at as string})`;
+        counts.saved_component = (counts.saved_component ?? 0) + 1;
+      }
       for (const row of data.productComponents) {
-        await tx`INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position)
+        /* الأعمدة الثلاثة (النسخة 4) أو لا شيء (ملف النسخة 3 كما اليوم). */
+        await tx`INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position,
+                                                saved_component_id, quantity_milli, unit_cost_minor)
                VALUES (${crypto.randomUUID()}, ${projectId}, ${ref(productMap, row.product_id)},
-                       ${row.name as string}, ${row.cost_minor as number | string}, ${row.position as number})`;
+                       ${row.name as string}, ${row.cost_minor as number | string}, ${row.position as number},
+                       ${
+                         row.saved_component_id === undefined || row.saved_component_id === null
+                           ? null
+                           : ref(savedComponentMap, row.saved_component_id)
+                       }, ${
+                         row.quantity_milli === undefined || row.quantity_milli === null
+                           ? null
+                           : (row.quantity_milli as number)
+                       }, ${
+                         row.unit_cost_minor === undefined || row.unit_cost_minor === null
+                           ? null
+                           : (row.unit_cost_minor as number | string)
+                       })`;
         counts.product_component = (counts.product_component ?? 0) + 1;
       }
       /* نق12 (أمر المالك 28/12/2026 — manage-batch-a): الأرقام الموجودة

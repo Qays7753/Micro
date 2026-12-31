@@ -1,0 +1,111 @@
+{
+  "id": "WS-271",
+  "title": "أمر المالك 31/12/2026 — «المكونات المحفوظة» (م1 إلى م4 مع النقل والحذف وترحيل 0059) على feat/saved-components",
+  "status": "IN_REVIEW",
+  "items": [
+    "DOC-073"
+  ],
+  "branch": "feat/saved-components",
+  "base_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+  "areas": [
+    "apps/prototype-web/worker/db/migrations-pg/0059_saved_components.sql",
+    "apps/prototype-web/worker/application/manage/savedComponents.ts",
+    "apps/prototype-web/worker/api/manageV2SavedComponents.ts",
+    "apps/prototype-web/worker/application/manage/products.ts",
+    "apps/prototype-web/worker/application/manage/productDraftRead.ts",
+    "apps/prototype-web/worker/application/manage/exportDelete.ts",
+    "apps/prototype-web/worker/application/manage/importTransfer.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/manage.v2.savedComponents.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.exportDelete.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.importTransfer.test.ts",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.0046.name-unification.test.mjs",
+    "src/domain/manage/savedComponents.ts",
+    "src/domain/manage/products.ts",
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.dom.test.tsx",
+    "apps/prototype-web/client/src/application/manage/api/reads.ts",
+    "apps/prototype-web/client/src/application/manage/api/writes.ts",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/routeKnowledgeSync.test.ts",
+    "scripts/application-door-surfaces-baseline.json",
+    "scripts/file-size-ratchet-reanchors.json",
+    "scripts/check-diagnostics-storage.test.mjs",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/saved-components.md",
+    "docs/operations/current-state.md",
+    "docs/operations/current-state-log.md",
+    "docs/operations/control/workstreams/WS-271.json",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "apps/prototype-web/client/src/R2.renderSmoke.test.tsx",
+    "apps/prototype-web/client/src/RouterSmokeSync.r10b.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.expenseCategories.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.saleTime.test.ts",
+    "apps/prototype-web/worker/tests/manage.batchA.orderNumber.test.ts",
+    "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+    "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.exportDeleteCoverage.test.ts",
+    "apps/prototype-web/scripts/manage-test-reset.test.mjs",
+    "apps/prototype-web/client/src/pages/manage/HideAmounts.phase3.dom.test.tsx",
+    "package.json",
+    "pnpm-lock.yaml",
+    "apps/prototype-web/scripts/bundle-surfaces-baseline.json"
+  ],
+  "contracts": [
+    "docs/system/orders/saved-components-2026-12-31.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — saved-components agent (sole implementer under the owner's order 31/12/2026)",
+  "pr": 501,
+  "started_at": "2026-12-31",
+  "updated_at": "2026-12-31",
+  "next_action": "مراجعة المالك للـPR #501 ثم تطبيق الترحيل 0059 على الإنتاج بيده قبل الدمج؛ VERIFIED بعد اخضرار main فقط.",
+  "notes": [
+    "الفرع feat/saved-components مبني على رأس main عند 200842fb (الرقمان DOC-071 وDOC-072 محجوزان لفروع أخرى بنص الأمر؛ DOC-072/WS-270 صراحة).",
+    "الترحيل 0059 ملف جديد وإضافة محضة — يُكتب ويُختبر محلياً فقط ولا يُطبَّق على الإنتاج من هذا الفرع؛ تطبيقه على الإنتاج بيد المالك وحده قبل دمج الـPR.",
+    "بلا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر (feat/page-search وfeat/whatsapp-share لوكيلين آخرين).",
+    "الطلبات القديمة لا تتغير أبداً (INV-7): لا تكلفتها ولا ربحها ولا لقطة مكوناتها؛ وcost_minor في product_component يبقى تكلفة الصف كاملة فلا يتغير أي قارئ حالي ولا أي معادلة.",
+    "عند تحرك main أثناء العمل يُدمج بـmerge لا rebase والملفات المولّدة تُعاد بأوامر المستودع.",
+    "توسيع مؤرخ (31/12/2026 — بعد فشل جولة CI الأولى): دبابيس تكامل في اختبارات أوامر سابقة حُدّثت بسبب تغييرات هذا الأمر — آخر ترحيل صار 0059 (اختبارا 0028.part4c وdropRecord)، ونسخة المظروف صارت 4 (exportDeleteCoverage وmanage-test-reset)، وعائلة savedComponents دخلت المظروفات المبنية يدوياً في اختبارات batchA الثلاثة، والمسار /manage/saved-components دخل سجل قوالب المسار وقائمة دخان الموجّه (routeTemplate.ts وR2.renderSmoke.test.tsx) — كل تعديل بسبب موثق والاختبارات خضراء.",
+    "توسيع مؤرخ (31/12/2026 — بعد جولة CI الثانية): fixture قراءة «مكوناتي» في اختبار إخفاء المبالغ (الصفحة الجديدة تدخل تصييره الآلي لكل صفحات مانج)، ورفع أدوات البناء الأمني ws 8.23.4 وglob 15.0.14 بتنبيهات 31/12/2026 (نمط d285c0b0)، وإعادة إرساء أسطح الحزمة الثلاثي بعده."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 31/12/2026 (saved-components): أول رقم WS غير محجوز بعد WS-268 (WS-269/WS-270 محجوزان لفروع أخرى بنص الأمر) — «المكونات المحفوظة» على feat/saved-components مع بند المتابعة DOC-073."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود الأربعة مع النقل والحذف على الفرع (ترحيل 0059 ومسارات الخادم ثم الشاشة ثم الاختيار ثم تغيّر السعر)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر «المكونات المحفوظة» بالقبول والإغلاق الكاملين (دمج origin/main عند d699b5a1 بmerge وتسوية WS-269/WS-270 بالانتقال القانوني والمواصفة والTRACKERs والتقرير وإرساءات الأحجام وأسطح الحزمة ثلاثي البيئات والفحوص كلها خضراء) — PR #501 إلى main مفتوح بلا دمج؛ لا يُدمج قبل تطبيق الترحيل 0059 على الإنتاج بيد المالك."
+    }
+  ],
+  "migration_baseline": false,
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "evidence": [
+    "docs/system/orders/saved-components-2026-12-31.md",
+    "docs/system/reports/saved-components.md",
+    "https://github.com/Qays7753/Micro/pull/501"
+  ]
+}

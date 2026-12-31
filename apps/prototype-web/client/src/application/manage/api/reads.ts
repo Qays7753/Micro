@@ -20,6 +20,7 @@ import type {
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
+  SavedComponentItem,
   ActivityRow,
   ActivityCompoundRow,
   ActivityLogFilters,
@@ -53,6 +54,7 @@ export type {
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
+  SavedComponentItem,
   ActivityRow,
   ActivityCompoundRow,
   ActivityLogFilters,
@@ -178,16 +180,43 @@ export function fetchManageProducts(): Promise<{ active: ProductItem[]; archived
   return apiFetch<{ active: ProductItem[]; archived: ProductItem[] }>("/api/manage-v2/products");
 }
 
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): قائمة المكوّنات المحفوظة
+ * (الفعّالة والمؤرشفة) مع عدد المنتجات التي تستعمل كل واحد — شكل الخادم
+ * حرفياً (كل رقم منه خادمي D-5). */
+export function fetchSavedComponents(): Promise<{
+  active: SavedComponentItem[];
+  archived: SavedComponentItem[];
+}> {
+  return apiFetch<{ active: SavedComponentItem[]; archived: SavedComponentItem[] }>(
+    "/api/manage-v2/saved-components",
+  );
+}
+
 /** تدقيق ما بعد التنفيذ (R-23 V1) — تكلفة الوحدة الحية لمحرر المنتج
  * (P-23): قراءة بجسم؛ العميل يرسل صفوفه (اسم + فلس مفروس من النص —
  * تحليل فقط) والخادم يجيب بالـΣ بنصه الجاهز (عقد «الصف الكامل» نفسه
  * الذي يطبقه الحفظ). */
 export function fetchProductDraft(input: {
-  components: Array<{ name: string; costFils: number | null }>;
+  /* ت1 (تصحيحات مراجعة PR 501): معرّف المنتج المُحرَّر — منه يقرأ الخادم
+   * تكلفة الواحد المخزنة للصف القائم (منتج جديد: غياب). */
+  productId?: string;
+  components: Array<{
+    name: string;
+    costFils: number | null;
+    /* م3: الصف المربوط يرسل معرّف المكوّن والعدد — بلا أي مبلغ يُثق به
+     * (الخادم يقرأ التكلفة من المكوّن نفسه)؛ وت1: علامة الاختيار الحديث
+     * (منطقية فقط). */
+    savedComponentId?: string;
+    quantityMilli?: number;
+    newlyChosen?: boolean;
+  }>;
 }): Promise<ProductDraftResponse> {
   return apiFetch("/api/manage-v2/product-draft", {
     method: "POST",
-    body: JSON.stringify({ components: input.components }),
+    body: JSON.stringify({
+      ...(input.productId === undefined ? {} : { productId: input.productId }),
+      components: input.components,
+    }),
   });
 }
 

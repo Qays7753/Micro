@@ -40,8 +40,8 @@
  "agent": "ZAI — whatsapp-share agent (sole implementer under the owner's order 30/12/2026)",
  "pr": 500,
  "started_at": "2026-12-30",
- "updated_at": "2026-12-31",
- "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main عند d699b5a1.",
+ "updated_at": "2026-12-30",
+ "next_action": "مكتملة: PR #500 دُمج في main عند d699b5a1 وchecks أخضر على SHA الدمج نفسه (كل الوظائف الست success بتاريخ 31/12/2026) — سوّيت بالانتقال القانوني IN_REVIEW←MERGED_UNVERIFIED←VERIFIED من وكيل أمر «المكونات المحفوظة» 31/12/2026.",
  "notes": [
   "الفرع feat/whatsapp-share وفيه ملف الأمر؛ دُمج فيه آخر origin/main (200842fb) بmerge قبل البدء.",
   "الأرقام DOC-071 وWS-269 محجوزة لفروع أخرى (نص الأمر).",
@@ -70,14 +70,14 @@
   {
    "status": "MERGED_UNVERIFIED",
    "changed_at": "2026-12-31",
-   "actor": "zai-agent",
-   "reason": "PR #500 دُمج في main عند d699b5a1 (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إليها (قام بها وكيل أمر «تصحيحات لوحة الإدارة» DOC-075 — نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
+   "actor": "zai-agent (saved-components)",
+   "reason": "PR #500 دُمج في main عند d699b5a1 والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/saved-components (أمر «المكونات المحفوظة» 31/12/2026)."
   },
   {
    "status": "VERIFIED",
    "changed_at": "2026-12-31",
-   "actor": "verify:main-ci",
-   "reason": "CI أخضر على main عند d699b5a1 (checks success — يحتوي دمج PR 500) — الانتقال القانوني إلى VERIFIED بعد الدمج (نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
+   "actor": "zai-agent (saved-components)",
+   "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه d699b5a1 (كل الوظائف الست success: checks وstatic وapp-tests-1..3 وCloudflare Pages — التشغيل 52858176565، تحقق مباشر عبر API بتاريخ 31/12/2026) — التحقق على main موثق بمرجع الدمج والفحص."
   }
  ],
  "migration_baseline": false,

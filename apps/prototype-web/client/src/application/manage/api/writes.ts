@@ -14,7 +14,7 @@
  */
 import { apiFetch, newIdempotencyKey } from "@/application/network";
 
-import type { PaymentSchedule } from "./shapes.js";
+import type { PaymentSchedule, SavedComponentItem } from "./shapes.js";
 
 /** نتيجة العملية المحفوظة كما يرجعها معالج M2.4 (replay يرجعها حرفيًا). */
 export interface ManageOperationResult {
@@ -127,13 +127,18 @@ export function addSaleToTracker(saleId: string): Promise<{ sale: unknown }> {
   return manageWrite("/api/manage-v2/tracker-add", { saleId }, freshRequestId("add"));
 }
 
-/** M5.3 — حفظ منتج (إنشاء/تحديث — P-23، تحديث مباشر نمط المنتجات). */
+/** M5.3 — حفظ منتج (إنشاء/تحديث — P-23، تحديث مباشر نمط المنتجات).
+ * م3 (أمر «المكونات المحفوظة»): الصف المربوط يرسل المعرّف والعدد فقط —
+ * التكلفة يقرأها الخادم من المكوّن نفسه (لا يثق بمبلغ من العميل). */
 export function saveManageProduct(input: {
   productId: string;
   name: string;
   unitLabel?: string;
   unitPriceFils: number;
-  components?: Array<{ name: string; costFils: number }>;
+  components?: Array<
+    | { name: string; costFils: number }
+    | { savedComponentId: string; quantityMilli: number; newlyChosen?: boolean }
+  >;
 }): Promise<{
   product: {
     productId: string;
@@ -147,9 +152,55 @@ export function saveManageProduct(input: {
   return manageWrite("/api/manage-v2/products", { ...input }, freshRequestId("product"));
 }
 
-/** M5.3 — أرشيفة/إلغاءها (P-24). */
+/** M5.3 — أرشفة/إلغاؤها (P-24). */
 export function archiveManageProduct(productId: string, archived: boolean): Promise<{ product: unknown }> {
   return manageWrite("/api/manage-v2/products/archive", { productId, archived }, freshRequestId("archive"));
+}
+
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): حفظ مكوّن محفوظ (R-17:
+ * تحديث مباشر بلا عملية) — المعرّف من العميل هو مفتاح التكرار (نمط
+ * المنتج)، والخادم يرفض تكرار الاسم بين الفعّالة بعد التطبيع العربي
+ * برفض واضح على حقل الاسم. */
+export function saveSavedComponent(input: {
+  savedComponentId: string;
+  name: string;
+  unitLabel?: string;
+  costFils: number;
+  /* م4 (أمر «المكونات المحفوظة»): خيار «عدّله وحدّث المنتجات»، والمعرّف
+   * الزمني المحمّل لكشف «تغيّر المكوّن من جهاز آخر» (رفض صريح بلا كتابة). */
+  updateProducts?: boolean;
+  expectedUpdatedAt?: string;
+}): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite("/api/manage-v2/saved-components", { ...input }, freshRequestId("saved-component"));
+}
+
+/** م3 (أمر «المكونات المحفوظة»): «احفظه في مكوناتي» من الصف الحر داخل
+ * محرر المنتج — اعثر-أو-أنشئ بالاسم: الموجود الفعّال (بعد التطبيع
+ * العربي) يُرجع كما هو ولا يُنشأ ثانٍ، والجديد يُنشئ بقيم الصف. */
+export function findOrCreateSavedComponent(input: {
+  savedComponentId: string;
+  name: string;
+  unitLabel?: string;
+  costFils: number;
+}): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite(
+    "/api/manage-v2/saved-components/find-or-create",
+    { ...input },
+    freshRequestId("saved-component-find"),
+  );
+}
+
+/** أمر «المكونات المحفوظة» (31/12/2026 — م2): أرشفة/إلغاء أرشفة (لا
+ * يغيّر أي منتج ولا أي طلب — INV-7). */
+export function archiveSavedComponent(
+  savedComponentId: string,
+  archived: boolean,
+): Promise<{ savedComponent: SavedComponentItem }> {
+  return manageWrite(
+    "/api/manage-v2/saved-components/archive",
+    { savedComponentId, archived },
+    freshRequestId("saved-component-archive"),
+  );
 }
 
 /** M5.1 — OP-SETUP (§5): إنشاء المشروع وفتح الصناديك بقيود Q1. */

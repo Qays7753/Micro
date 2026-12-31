@@ -1,118 +1,118 @@
 {
- "id": "DOC-071",
- "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
- "type": "FEATURE",
- "priority": "P1",
- "stage": "page-search-20261230",
- "classification": "BUILD_AFTER_EVIDENCE",
- "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
- "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
- "status": "VERIFIED",
- "summary": "صاحب المشروع يجد طلباً أو اسماً أو منتجاً بكتابة جزء منه داخل الصفحة التي هو فيها، والبحث في كل صفحة يخص محتواها وحده. أمر المالك: قاعدة مطابقة واحدة بعد normalizeArabicText للطرفين (كل كلمة يجب أن توجد بأي ترتيب، والنص الفارغ يعيد كل الصفوف) وبحث «الحركات» يشمل الاسم والملاحظة وأسماء بنود الطلب ورقم الطلب (ش1)؛ وحقل بحث في «طلباتي» يبحث الطلبات الظاهرة بنتائج قائمة واحدة من كل الأيام ويعيد العرض واليوم المختار بعد المسح (ش2)؛ وبحث «منتجاتي» بالاسم و«لمين عليك» باسم الشخص في التبويب المفتوح مع زر التبويب الآخر وعدد نتائجه (ش3)؛ ومكوّن حقل واحد مشترك للصفحات الأربع: type=search واسم مقروء للقارئ الصوتي وزر «امسح البحث» بمساحة لمس 44 وenterKeyHint=search، والإعلان بالعدد بrole=status، والحقل مخفي في صفحة بلا أي صف، ونص البحث في ذاكرة الصفحة وحدها في الصفحات الثلاث الجديدة (ش4).",
- "root_cause": "المطابقة في matchesSearch حرفية بالاسم وحده («احمد» لا يجد «أحمد»)، و«طلباتي» و«منتجاتي» و«لمين عليك» بلا بحث رغم أن كل بياناتها محمّلة في الصفحة.",
- "source": {
-  "report": "docs/system/orders/page-search-2026-12-30.md",
-  "discovered_at_sha": "affa79e2",
+  "id": "DOC-071",
+  "title": "أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "page-search-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
+  "status": "VERIFIED",
+  "summary": "صاحب المشروع يجد طلباً أو اسماً أو منتجاً بكتابة جزء منه داخل الصفحة التي هو فيها، والبحث في كل صفحة يخص محتواها وحده. أمر المالك: قاعدة مطابقة واحدة بعد normalizeArabicText للطرفين (كل كلمة يجب أن توجد بأي ترتيب، والنص الفارغ يعيد كل الصفوف) وبحث «الحركات» يشمل الاسم والملاحظة وأسماء بنود الطلب ورقم الطلب (ش1)؛ وحقل بحث في «طلباتي» يبحث الطلبات الظاهرة بنتائج قائمة واحدة من كل الأيام ويعيد العرض واليوم المختار بعد المسح (ش2)؛ وبحث «منتجاتي» بالاسم و«لمين عليك» باسم الشخص في التبويب المفتوح مع زر التبويب الآخر وعدد نتائجه (ش3)؛ ومكوّن حقل واحد مشترك للصفحات الأربع: type=search واسم مقروء للقارئ الصوتي وزر «امسح البحث» بمساحة لمس 44 وenterKeyHint=search، والإعلان بالعدد بrole=status، والحقل مخفي في صفحة بلا أي صف، ونص البحث في ذاكرة الصفحة وحدها في الصفحات الثلاث الجديدة (ش4).",
+  "root_cause": "المطابقة في matchesSearch حرفية بالاسم وحده («احمد» لا يجد «أحمد»)، و«طلباتي» و«منتجاتي» و«لمين عليك» بلا بحث رغم أن كل بياناتها محمّلة في الصفحة.",
+  "source": {
+    "report": "docs/system/orders/page-search-2026-12-30.md",
+    "discovered_at_sha": "affa79e2",
+    "evidence": [
+      "docs/system/orders/page-search-2026-12-30.md",
+      "apps/prototype-web/worker/application/manage/activityLog.ts",
+      "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx"
+    ]
+  },
+  "acceptance": [
+    "ش1: «احمد» يجد «أحمد»، و«فاطمه» يجد «فاطمة»، و«١٢» يجد طلباً رقمه يحوي 12؛ كلمتان بترتيب معكوس تجدان الصف؛ كلمة من الملاحظة تجد الحركة؛ الصف المجمّع يطابق إن طابق أي جزء منه؛ الفلاتر والفترة والرجوع تعمل كما اليوم والحقل لا يفقد التركيز؛ نص الحقل «بحث» بدل «بحث بالاسم»",
+    "ش2: طلب بعد أسبوعين يظهر بالبحث وأنت على اليوم؛ أثناء النص نتائج قائمة واحدة من كل الأيام بصفوف OrderRow نفسها وأزرارها وتاريخ كل طلب؛ المسح يعيد التقويم على اليوم المختار نفسه؛ طلب مخفي من المتتبّع لا يظهر",
+    "ش3: «منتجاتي» بالاسم والمؤرشف المطابق يظهر في قسمه الذي يُفتح وحده أثناء البحث ويعود كما كان بعد المسح؛ «لمين عليك» باسم الشخص في التبويب المفتوح ويشمل قسم الدفعات المقدمة؛ إن لم يوجد شيء هنا ووُجد في التبويب الآخر يظهر تحت «لا توجد نتائج» زر باسم التبويب الآخر وعدد نتائجه والنص يبقى بعد الانتقال؛ المجاميع لا تتغير مع البحث؛ «لا يوجد اسم» لا يُطابق نص بحث",
+    "ش4: اختبار DOM للمسح والإعلان ومفتاح البحث لكل صفحة من الأربع؛ HideAmounts تبقى خضراء",
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده، ثم typecheck، ثم commit وpush فوري",
+    "الإغلاق: تحديث §10 في micro-manage-spec-final.md وTRACKERs وتقرير docs/system/reports/page-search.md، ودمج آخر origin/main (merge لا rebase)، وPR واحد إلى main بلا دمج، وCI أخضر على آخر commit"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/activityLog.ts",
+    "apps/prototype-web/worker/application/manage/activityGrouping.ts",
+    "apps/prototype-web/worker/application/manage/saleRows.ts",
+    "apps/prototype-web/worker/domain/marketText.ts",
+    "apps/prototype-web/worker/tests/manage.v2.activityLog.test.ts",
+    "apps/prototype-web/worker/tests/manage.v2.saleRows.test.ts",
+    "apps/prototype-web/client/src/application/searchText.ts",
+    "apps/prototype-web/client/src/application/searchText.test.ts",
+    "apps/prototype-web/client/src/application/market/marketText.ts",
+    "apps/prototype-web/client/src/components/manage/SearchField.tsx",
+    "apps/prototype-web/client/src/components/manage/SearchField.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ActivityPages.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
+    "docs/system/reports/page-search.md",
+    "apps/prototype-web/worker/application/market/marketLogSweep.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
+  ],
+  "contracts": [
+    "docs/system/orders/page-search-2026-12-30.md"
+  ],
   "evidence": [
-   "docs/system/orders/page-search-2026-12-30.md",
-   "apps/prototype-web/worker/application/manage/activityLog.ts",
-   "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx"
-  ]
- },
- "acceptance": [
-  "ش1: «احمد» يجد «أحمد»، و«فاطمه» يجد «فاطمة»، و«١٢» يجد طلباً رقمه يحوي 12؛ كلمتان بترتيب معكوس تجدان الصف؛ كلمة من الملاحظة تجد الحركة؛ الصف المجمّع يطابق إن طابق أي جزء منه؛ الفلاتر والفترة والرجوع تعمل كما اليوم والحقل لا يفقد التركيز؛ نص الحقل «بحث» بدل «بحث بالاسم»",
-  "ش2: طلب بعد أسبوعين يظهر بالبحث وأنت على اليوم؛ أثناء النص نتائج قائمة واحدة من كل الأيام بصفوف OrderRow نفسها وأزرارها وتاريخ كل طلب؛ المسح يعيد التقويم على اليوم المختار نفسه؛ طلب مخفي من المتتبّع لا يظهر",
-  "ش3: «منتجاتي» بالاسم والمؤرشف المطابق يظهر في قسمه الذي يُفتح وحده أثناء البحث ويعود كما كان بعد المسح؛ «لمين عليك» باسم الشخص في التبويب المفتوح ويشمل قسم الدفعات المقدمة؛ إن لم يوجد شيء هنا ووُجد في التبويب الآخر يظهر تحت «لا توجد نتائج» زر باسم التبويب الآخر وعدد نتائجه والنص يبقى بعد الانتقال؛ المجاميع لا تتغير مع البحث؛ «لا يوجد اسم» لا يُطابق نص بحث",
-  "ش4: اختبار DOM للمسح والإعلان ومفتاح البحث لكل صفحة من الأربع؛ HideAmounts تبقى خضراء",
-  "لكل بند اختبار يفشل قبل التغيير وينجح بعده، ثم typecheck، ثم commit وpush فوري",
-  "الإغلاق: تحديث §10 في micro-manage-spec-final.md وTRACKERs وتقرير docs/system/reports/page-search.md، ودمج آخر origin/main (merge لا rebase)، وPR واحد إلى main بلا دمج، وCI أخضر على آخر commit"
- ],
- "areas": [
-  "apps/prototype-web/worker/application/manage/activityLog.ts",
-  "apps/prototype-web/worker/application/manage/activityGrouping.ts",
-  "apps/prototype-web/worker/application/manage/saleRows.ts",
-  "apps/prototype-web/worker/domain/marketText.ts",
-  "apps/prototype-web/worker/tests/manage.v2.activityLog.test.ts",
-  "apps/prototype-web/worker/tests/manage.v2.saleRows.test.ts",
-  "apps/prototype-web/client/src/application/searchText.ts",
-  "apps/prototype-web/client/src/application/searchText.test.ts",
-  "apps/prototype-web/client/src/application/market/marketText.ts",
-  "apps/prototype-web/client/src/components/manage/SearchField.tsx",
-  "apps/prototype-web/client/src/components/manage/SearchField.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/ActivityPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/BalancesPage.tsx",
-  "apps/prototype-web/client/src/pages/manage/ActivityPages.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/TrackerPage.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/ProductsPage.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/manage/PageSearch.dom.test.tsx",
-  "docs/system/reports/page-search.md",
-  "apps/prototype-web/worker/application/market/marketLogSweep.ts",
-  "apps/prototype-web/worker/api/scheduledRun.ts",
-  "apps/prototype-web/worker/index.ts",
-  "apps/prototype-web/worker/tests/marketLogSweep.test.ts",
-  "apps/prototype-web/client/src/pages/Settings.tsx",
-  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
-  "apps/prototype-web/client/src/Settings.4c.reset.dom.test.tsx"
- ],
- "contracts": [
-  "docs/system/orders/page-search-2026-12-30.md"
- ],
- "evidence": [
-  "https://github.com/Qays7753/Micro/pull/499",
-  "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
- ],
- "dependencies": [],
- "related_items": [
-  "DOC-063",
-  "DOC-068"
- ],
- "updated_at": "2026-12-31",
- "tests_required": [
-  "لكل بند اختبار يفشل قبل التغيير وينجح بعده (قاعدة الأمر 2)",
-  "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI على آخر commit"
- ],
- "layers": [
-  "client",
-  "worker",
-  "documentation",
-  "operations-control"
- ],
- "status_history": [
-  {
-   "status": "CLAIMED",
-   "changed_at": "2026-12-31",
-   "actor": "zai-agent",
-   "reason": "أمر المالك 30/12/2026 («البحث داخل الصفحات»): حجز البند DOC-071 والعمل WS-269 على الفرع feat/page-search الموجود (affa79e2)."
-  },
-  {
-   "status": "IN_PROGRESS",
-   "changed_at": "2026-12-31",
-   "actor": "zai-agent",
-   "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push (ش1 منفّذ)."
-  },
-  {
-   "status": "IN_REVIEW",
-   "changed_at": "2026-12-31",
-   "actor": "pr:499",
-   "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
-  },
-  {
-   "status": "MERGED_UNVERIFIED",
-   "changed_at": "2026-12-31",
-   "actor": "claude-review",
-   "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
-  },
-  {
-   "status": "VERIFIED",
-   "changed_at": "2026-12-31",
-   "actor": "verify:main-ci",
-   "reason": "CI أخضر على main عند d699b5a1 (checks success — يحتوي دمج PR 499) — الانتقال القانوني إلى VERIFIED بعد الدمج (نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
-  }
- ],
- "migration_baseline": false,
- "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main عند d699b5a1.",
- "merge_sha": "4ea707279e92779e563efd2db611b07bce447040",
- "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
+    "https://github.com/Qays7753/Micro/pull/499",
+    "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-063",
+    "DOC-068"
+  ],
+  "updated_at": "2026-12-31",
+  "tests_required": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده (قاعدة الأمر 2)",
+    "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI على آخر commit"
+  ],
+  "layers": [
+    "client",
+    "worker",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 («البحث داخل الصفحات»): حجز البند DOC-071 والعمل WS-269 على الفرع feat/page-search الموجود (affa79e2)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "بدء التنفيذ بالترتيب ش1 ← ش2 ← ش3 ← ش4، ولكل بند اختباره وtypecheck وcommit/push (ش1 منفّذ)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-31",
+      "actor": "pr:499",
+      "reason": "اكتمل أمر «البحث داخل الصفحات» (ش1–ش4) على feat/page-search مع الإغلاق (TRACKERs والتقرير ودمج origin/main 15a6edbe وإرساءات الحجم وأسطح الحزمة ثلاثية البيئات وتسوية المطالبات المدموجة والفحوص) — PR #499 إلى main مفتوح بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "claude-review",
+      "reason": "PR #499 دُمج في main عند 4ea70727 (30/12/2026 UTC) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني عند دمج origin/main في feat/whatsapp-share."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent (saved-components)",
+      "reason": "checks أخضر على main عند d699b5a1 (كل الوظائف الست success — التشغيل 52858176565؛ SHA الدمج 4ea70727 فشل فيه static بخطوة Audit dependencies وحدها لانقطاع registry، وd699b5a1 أول SHA أخضر كاملاً يحتوي كود البند) — تسوية موثقة بالانتقال القانوني من وكيل أمر «المكونات المحفوظة»."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مكتمل: PR #499 دُمج (4ea70727) وchecks أخضر على main عند d699b5a1 الحاوي لكود البند — سوّي بالانتقال القانوني بتاريخ 31/12/2026.",
+  "merge_sha": "4ea707279e92779e563efd2db611b07bce447040",
+  "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
 }

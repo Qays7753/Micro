@@ -33,6 +33,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 import { importManageProject, type ManageImportEnvelope } from "../application/manage/importTransfer.js";
+import { digestOfEnvelopeData, MANAGE_DATA_TABLES_V3 } from "../application/manage/exportDelete.js";
+import { saveSavedComponent } from "../application/manage/savedComponents.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planOwnerDeposit } from "../../../../src/domain/manage/operations/ownerMoney.js";
@@ -494,5 +496,147 @@ describe("M2.13 — SRV-07 concurrency and rollback", () => {
       });
       expect(armed).toBe(true);
     }
+  });
+});
+
+/* ── أمر «المكونات المحفوظة» (31/12/2026) — النقل والحذف ───────────── */
+
+/** مصدر فيه مكوّن محفوظ مربوط بصف منتج: علبة 0.250 د بعدد 3 = صف 0.750. */
+async function savedComponentsSource(sub: string): Promise<{
+  projectId: string;
+  owner: string;
+  boundProductId: string;
+}> {
+  const { projectId, owner } = await populatedSource(sub);
+  const componentId = crypto.randomUUID();
+  const boundProductId = crypto.randomUUID();
+  await withSql(async sql => {
+    await saveSavedComponent(sql, {
+      projectId,
+      savedComponentId: componentId,
+      name: "علبة",
+      unitLabel: "كرتون",
+      costFils: 250,
+    });
+    await sql`INSERT INTO product (id, project_id, name, unit_price_minor, archived, created_at, updated_at)
+               VALUES (${boundProductId}, ${projectId}, ${"قالب"}, ${9_000}, ${false}, now(), now())`;
+    await sql`INSERT INTO product_component (id, project_id, product_id, name, cost_minor, position,
+                                             saved_component_id, quantity_milli, unit_cost_minor)
+               VALUES (${crypto.randomUUID()}, ${projectId}, ${boundProductId}, ${"علبة"}, ${750}, ${1},
+                       ${componentId}, ${3000}, ${250})`;
+  });
+  return { projectId, owner, boundProductId };
+}
+
+describe("النقل — المكوّنات المحفوظة (أمر المكونات المحفوظة 31/12/2026)", () => {
+  it("التصدير يحمل الجدول والأعمدة الجديدة: نسخة المظروف 4 وعائلة savedComponents وروابط الصفوف", async () => {
+    const sourceOwner = `sc2-exp-${suffix()}`;
+    const { projectId } = await savedComponentsSource(sourceOwner);
+    const envelope = await exportArtifact(projectId, sourceOwner);
+    expect(envelope.version).toBe(4);
+    const savedComponents = envelope.data.savedComponents as Array<Record<string, unknown>>;
+    expect(savedComponents).toHaveLength(1);
+    const component = savedComponents[0]!;
+    expect(component.name).toBe("علبة");
+    expect(Number(component.cost_minor)).toBe(250);
+    expect(component.unit).toBe("كرتون");
+    expect(component.archived).toBe(false);
+    const bound = (envelope.data.productComponents as Array<Record<string, unknown>>).find(
+      row => row.saved_component_id !== null && row.saved_component_id !== undefined,
+    );
+    expect(bound).toBeDefined();
+    expect(Number(bound!.quantity_milli)).toBe(3000);
+    expect(Number(bound!.unit_cost_minor)).toBe(250);
+    expect(Number(bound!.cost_minor)).toBe(750);
+    expect(bound!.name).toBe("علبة");
+  });
+
+  it("استيراد النسخة 4 يعيد الروابط والأعداد والتكاليف نفسها (المعرّفات أُعيد توليدها)", async () => {
+    const sourceOwner = `sc2-imp-${suffix()}`;
+    const { projectId } = await savedComponentsSource(sourceOwner);
+    const envelope = await exportArtifact(projectId, sourceOwner);
+    const targetOwner = `sc2-dst-${suffix()}`;
+    const imported = await withSql(sql =>
+      importManageProject(sql, envelope, { ownerAccountId: targetOwner }),
+    );
+    await withSql(async sql => {
+      const components = (await sql`SELECT id, name, unit, cost_minor, archived FROM saved_component
+                                    WHERE project_id = ${imported.projectId}`) as Array<{
+        id: string;
+        name: string;
+        unit: string | null;
+        cost_minor: string | number;
+        archived: boolean;
+      }>;
+      expect(components).toHaveLength(1);
+      expect(components[0]!.name).toBe("علبة");
+      expect(components[0]!.unit).toBe("كرتون");
+      expect(Number(components[0]!.cost_minor)).toBe(250);
+      expect(components[0]!.archived).toBe(false);
+      const bound = (await sql`SELECT pc.name, pc.cost_minor, pc.quantity_milli, pc.unit_cost_minor,
+                                      pc.saved_component_id, pc.product_id, p.name AS product_name
+                               FROM product_component pc JOIN product p ON p.id = pc.product_id
+                               WHERE pc.project_id = ${imported.projectId}
+                                 AND pc.saved_component_id IS NOT NULL`) as Array<{
+        name: string;
+        cost_minor: string | number;
+        quantity_milli: number | string;
+        unit_cost_minor: string | number;
+        saved_component_id: string;
+        product_name: string;
+      }>;
+      expect(bound).toHaveLength(1);
+      expect(bound[0]!.name).toBe("علبة");
+      expect(bound[0]!.product_name).toBe("قالب");
+      expect(Number(bound[0]!.quantity_milli)).toBe(3000);
+      expect(Number(bound[0]!.unit_cost_minor)).toBe(250);
+      expect(Number(bound[0]!.cost_minor)).toBe(750);
+      /* الرابط يشير إلى المكوّن المستورد نفسه (معرّف جديد لا القديم). */
+      expect(bound[0]!.saved_component_id).toBe(components[0]!.id);
+      expect(components[0]!.id).not.toBe((envelope.data.savedComponents as Array<{ id: string }>)[0]!.id);
+    });
+  });
+
+  it("ملف قديم (نسخة 3 بلا الجدول والأعمدة) يُستورد كما اليوم — بلا مكونات محفوظة", async () => {
+    const sourceOwner = `sc2-v3-${suffix()}`;
+    const { projectId } = await savedComponentsSource(sourceOwner);
+    const envelope = await exportArtifact(projectId, sourceOwner);
+    /* ملف قديم: نسخة 3، بلا عائلة الجدول، وبلا الأعمدة الثلاثة في الصفوف. */
+    const legacy = JSON.parse(JSON.stringify(envelope)) as ManageImportEnvelope & {
+      data: { savedComponents?: unknown };
+    };
+    legacy.version = 3;
+    delete legacy.data.savedComponents;
+    legacy.data.productComponents = (legacy.data.productComponents as Array<Record<string, unknown>>).map(
+      row => {
+        const { saved_component_id, quantity_milli, unit_cost_minor, ...rest } = row as Record<
+          string,
+          unknown
+        >;
+        void saved_component_id;
+        void quantity_milli;
+        void unit_cost_minor;
+        return rest;
+      },
+    );
+    legacy.digest = await digestOfEnvelopeData(legacy.data, MANAGE_DATA_TABLES_V3);
+    const targetOwner = `sc2-v3-dst-${suffix()}`;
+    const imported = await withSql(sql => importManageProject(sql, legacy, { ownerAccountId: targetOwner }));
+    await withSql(async sql => {
+      const components = (await sql`SELECT id FROM saved_component WHERE project_id = ${
+        imported.projectId
+      }`) as Array<{ id: string }>;
+      expect(components).toHaveLength(0);
+      /* الصف الحربقي بلا ربط، وكلفته كما هي (سلوك اليوم). */
+      const row = (await sql`SELECT name, cost_minor, saved_component_id FROM product_component
+                              WHERE project_id = ${imported.projectId} AND name = ${"خشب"}`) as Array<{
+        name: string;
+        cost_minor: string | number;
+        saved_component_id: string | null;
+      }>;
+      expect(row).toHaveLength(1);
+      expect(Number(row[0]!.cost_minor)).toBe(12_000);
+      expect(row[0]!.saved_component_id).toBeNull();
+    });
   });
 });

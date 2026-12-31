@@ -96,6 +96,7 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/manage/op/")) return manageT("op.sale");
   if (pathname.startsWith("/manage/reconcile")) return manageT("op.reconcile");
   if (pathname.startsWith("/manage/settings")) return manageT("t.settings");
+  if (pathname.startsWith("/manage/saved-components")) return manageT("s.saved_components");
   if (pathname.startsWith("/manage/products") || pathname.startsWith("/manage/product"))
     return manageT("s.products");
   if (pathname.startsWith("/manage/sale/")) return manageT("op.sale");
