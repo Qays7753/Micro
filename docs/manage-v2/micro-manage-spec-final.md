@@ -307,6 +307,19 @@ Outstanding amount is **not stored**; it is Σ postings on account `AR`/`AP` ref
 
 Box balance, balance-line outstanding, prepayment per sale, sale status, all report figures. Caching is allowed only if a full recomputation yields identical results (`INV-3`).
 
+### 3.12 `ask_memory` (Ask Micro memory — optional)
+
+> Added (31/12/2026 — owner order «خادم المساعد الذكي وقاعدة بياناته», DOC-078): lines the owner writes about the project for the assistant («لا أعمل يوم الجمعة»). Text only — never an amount, a name from the ledger, or anything the assistant wrote. A pure addition (migration `0060`, additive only); the code runs before the migration is applied to production — the list is empty and saving returns a clear error that never says «تم». Applying `0060` to production is the owner's step alone, before the PR is merged.
+
+| `ask_memory` | Type                                                   |
+| ------------ | ------------------------------------------------------ |
+| id           | UUID PK (from the client — a resend does not duplicate) |
+| project_id   | UUID FK → `project`                                    |
+| line_text    | TEXT (3–200 characters)                                |
+| created_at   | TIMESTAMPTZ                                            |
+
+Limits: at most 50 lines per project. The assistant reads these lines as data inside a marked block, never as instructions.
+
 ---
 
 ## 4. Ledger entry types (the only way numbers change)
@@ -648,6 +661,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 3. When the price of a component in use changes, the save asks first: «هذا المكوّن مستعمل في {N} منتجات.» with two live options and no preselected one — [عدّل المكوّن وحده] and [عدّله وحدّث المنتجات]; changing the name or the unit alone does not ask. «وحدّث المنتجات» recomputes `unit_cost_minor` and `cost_minor` for every bound row (archived products included) by `mulFilsByQuantityMilli` alone, inside the same transaction as the component's save — a failure mid-way rolls everything back (the component included). The row name inside the product follows the component in both cases. A component changed from another device meanwhile is an explicit refusal `E-SAVED-COMPONENT-CHANGED` inside the row lock — a clear message and a sheet reload from the server, never writing over it.
 4. Transfer and deletion: export and import carry the table and the new columns (envelope version 4 with the `savedComponents` family and the row bindings' three columns); a version-3 file without the table imports as today by the owner's explicit command (its digest is computed on version 3's own families — `MANAGE_DATA_TABLES_V3`). «امسح بيانات المشروع» and account deletion delete saved components in a key-safe order (`saved_component` after product rows and before the project, and in the empty-tables check).
 
+> Added (31/12/2026 — DOC-078): the export file version is now **5**; its envelope carries the assistant memory as the `askMemory` family (the owner's own lines, imported with new ids, at most 50 lines of 3–200 characters each). Versions 3 and 4 still import exactly as before (each digested on its own families — `MANAGE_DATA_TABLES_V3` and `MANAGE_DATA_TABLES_V4`). «امسح بيانات المشروع» deletes the project's memory lines; account deletion leaves no row in the memory, the improvement questions, the daily counter or the consent.
+
 **Acceptance (exact numbers):** an old product without the new columns — cost, list and order creation as before, in fils. 0.250 × 3 = 0.750 in the row, the unit cost and a new order's cost. 0.250 → 0.300 with the update: a product holding 3 becomes 0.900; without the update it stays 0.750. An order created before the change keeps its cost and profit in both cases. A mid-update failure changes neither the component nor any product. Export then import restores the same links, quantities and costs; after a wipe no row remains in the table. A project never sees — or links to its products — another project's components.
 
 ## 8. Computed figures (exact formulas)
@@ -717,6 +732,22 @@ The previous period is the same number of days ending right before f (`previousC
 | amounts | absolute values, in the income statement's own formatting, as server text (shown as «•••» when amounts are hidden; the sentence stays) |
 | response fields | `profitExplanation`: the ordered list of `{ key, params }` or `null`; `profitExplanationDays`: the number of days of the previous period the comparison uses (server number) |
 | income statement | one section «سبب تغيّر الربح» (`px.title`) after the net profit line: the sentences in order, then a secondary line — 1 day `px.days_1`, 2 days `px.days_2`, ≤ 10 `px.days_few`, otherwise `px.days_many` with `{n}` from `profitExplanationDays`. `null` → no section, no title, no placeholder. An old response without the two fields renders exactly as before; switching the period never shows the previous period's explanation while loading. No colour alone carries meaning; real headings for the screen reader. |
+
+### 8.4 Any period by two dates — dated 31/12/2026 (owner order «اسأل مايكرو: الأرقام», DOC-076)
+
+`computeManageFiguresInRange(sql, projectId, today, range)` computes the same figures for any period `range = rangeOf(from, to)` (`from` and `to` are YYYY-MM-DD in Amman); the four kinds (week, month, year, since start) are calls to it with their own range, so every figure equals the screen's figure for the same period to the fils (the existing four-period tests run unchanged). `period.kind` gains `"range"` with `from`/`to`. A period that has not ended reads up to today only; its previous period is the same number of elapsed days right before it, and a finished two-date period is compared to a full period of the same length ending the day before it (`previousRangeOf`). The activity log accepts the same `from`/`to` (an invalid range returns no rows).
+
+### 8.5 «اسأل مايكرو» figure routes — dated 31/12/2026 (owner order, DOC-076)
+
+Read-only routes for the phone assistant, owner-only the same way as the manage reads (`authedRoute` + `requireProject`: the project is the caller's own; another project or none → 404 `not_found`), with no AI consent and no provider; one limit of 30 calls a minute per identity across the three (`enforceRate`, 429 `too_many_requests`). The shared shapes are in `src/domain/ask/contract.ts`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /api/ask/figures` | `{ workspaceId?, requests: AskFigureRequest[] }` — 1 to 6 requests | `{ today, answers: AskFigureAnswer[] }` in request order; a request that makes no sense → 400 `bad_request` with `{ request: index, reason }` |
+| `GET /api/ask/names` | `workspaceId?` query | `AskNamesResponse`: people (debts first, then most recently used, max 300), active products, components, active schedules, boxes, `firstOperationOn` |
+| `POST /api/ask/draft-check` | `{ workspaceId?, operations: AskOperationDraft[] }` | `AskDraftCheckResponse`: per draft in order — a duplicate recorded within 24 h, the cumulative box balance after it, the name's outstanding, whether the name is known, the matching due schedule |
+
+A `workspaceId` the caller does not hold is the same 404. Nothing here writes, and no figure comes from a second engine: `answerAskRequests` reads the ledger once per call and computes from the same functions as the manage screens.
 
 ---
 

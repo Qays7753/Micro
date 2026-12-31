@@ -68,7 +68,7 @@ describe("أمر ما قبل الإطلاق 5.1 — صحة health وفحص ال�
     expect(response.status).toBe(503);
     const body = (await response.json()) as { error: { code: string } };
     expect(body.error.code).toBe("db_unavailable");
-  }, 15_000);
+  });
 });
 
 describe("أمر ما قبل الإطلاق 5.1 — تسجيل الفشل غير المعالج بمعرّف (امتداد SYS-34)", () => {

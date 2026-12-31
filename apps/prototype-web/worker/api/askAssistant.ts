@@ -8,7 +8,14 @@
  * `AI` موجود — تشغيل المفتاح بلا ربط لا يقول «يعمل». بلا ترحيل 0060
  * يعمل المسار: مطفأ، والإذن كما في الجدول القديم.
  */
-import { readBodyTextWithin, readJsonBody, type ApiRouter, type RouteContext } from "../router.ts";
+import {
+  readBodyBytesWithin,
+  readBodyTextWithin,
+  readJsonBody,
+  type ApiRouter,
+  type RouteContext,
+} from "../router.ts";
+import { transcribeAsk } from "../application/ask/assistant/voice.ts";
 import { authedRoute } from "../routes.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { HttpError, jsonResponse, requireJsonBody } from "../http.ts";
@@ -38,6 +45,8 @@ import { ASK_MEMORY_MAX_LINES } from "../../../../src/domain/ask/conversation.js
 import {
   ASK_TEXT_MAX_CHARS,
   ASK_TOPICS,
+  ASK_VOICE_MAX_BYTES,
+  ASK_VOICE_TYPES,
   type AskExplainBody,
 } from "../../../../src/domain/ask/conversation.js";
 import type { AskPeriod } from "../../../../src/domain/ask/contract.js";
@@ -77,6 +86,22 @@ export function registerAskAssistantRoutes(router: ApiRouter): void {
     "api/ask/improve",
     authedRoute(async (ctx, auth) => improveRoute(ctx, auth)),
   );
+  // أمر ذ9: الصوت — الجسم ملف الصوت نفسه (لا JSON)، ولا يُحفظ.
+  router.post(
+    "api/ask/transcribe",
+    authedRoute(async (ctx, auth) => transcribeRoute(ctx, auth)),
+  );
+}
+
+/** POST /api/ask/transcribe — جسم خام بنوع من ASK_VOICE_TYPES وحتى ASK_VOICE_MAX_BYTES. */
+async function transcribeRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const type = (ctx.request.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  if (!(ASK_VOICE_TYPES as readonly string[]).includes(type)) {
+    throw new HttpError(415, "unsupported_media_type", { supported: ASK_VOICE_TYPES });
+  }
+  const audio = await readBodyBytesWithin(ctx.request, ASK_VOICE_MAX_BYTES);
+  if (audio.byteLength === 0) throw new HttpError(400, "bad_request", { field: "body" });
+  return jsonResponse(await transcribeAsk(ctx.env.DB, ctx.env, auth.identityId, audio, nowMs()));
 }
 
 /** جسم الفهم كما في العقد: نص 1–500 حرفاً، وآخر رسالتين كذلك. */

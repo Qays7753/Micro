@@ -5,7 +5,8 @@
  * رمز، وهو أعلى من واقع النماذج العربية (رمز لكل حرفين تقريباً) فيُحجز
  * به ولا يُنقص به الاستهلاك أبداً.
  */
-import { askModelSpec } from "./models.ts";
+import { askModelSpec, ASK_VOICE_NEURONS_PER_MINUTE } from "./models.ts";
+import { ASK_VOICE_MAX_SECONDS } from "../../../../../../src/domain/ask/conversation.js";
 
 /** التقدير الحذر: رمز لكل حرف. */
 export const ASK_ESTIMATE_CHARS_PER_TOKEN = 1;
@@ -46,3 +47,14 @@ export function neuronsOfUsage(
 export function reserveNeuronsFor(model: string, inputChars: number, maxOutputTokens: number): number {
   return neuronsOfTokens(model, tokensForChars(inputChars), maxOutputTokens);
 }
+
+/**
+ * استهلاك الصوت من المدة الفعلية (ذ9): 46.6 Neurons للدقيقة، بالزيادة إلى
+ * صحيح. بلا مدة تُحسب ستون ثانية (أقصى تسجيل مسموح).
+ */
+export function voiceNeuronsOf(seconds: number | null): number {
+  return Math.ceil((ASK_VOICE_NEURONS_PER_MINUTE * Math.max(0, seconds ?? 60)) / 60);
+}
+
+/** ما يُحجز قبل نداء الصوت: دقيقة كاملة. */
+export const ASK_VOICE_RESERVE_NEURONS = voiceNeuronsOf(ASK_VOICE_MAX_SECONDS);

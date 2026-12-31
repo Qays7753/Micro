@@ -21,13 +21,9 @@ import type {
 } from "../../../../../../src/domain/ask/contract.js";
 import { askGate } from "./gate.ts";
 import { createNameTokenizer, stripPhones } from "./privacy.ts";
-import {
-  appendAnswerToPack,
-  buildAskPack,
-  unavailableFigureSource,
-  type AskFigureSource,
-  type AskPack,
-} from "./explainPack.ts";
+import { appendAnswerToPack, buildAskPack, type AskFigureSource, type AskPack } from "./explainPack.ts";
+import { rawSqlOf } from "../../../db/db.ts";
+import { answerAskRequests } from "../figures/askFigures.js";
 import { explainMessages } from "./messages.ts";
 import { EXPLAIN_MAX_OUTPUT_TOKENS, EXPLAIN_SCHEMA } from "./schemas.ts";
 import { EXPLAIN_PROMPT_VERSION } from "./prompts/explain.ts";
@@ -97,9 +93,16 @@ export function needRequestsOf(
   return out;
 }
 
+/** مصدر الأرقام الحقيقي: دالة الأرقام الواحدة (عمل الوكيل الأول) على قاعدة
+ * مشروع الطالب وحده — المساعد لا يصل إلى SQL بيانات المشروع إلا منها. */
+export function projectFigureSource(db: Db, projectId: string, today: string): AskFigureSource {
+  const sql = rawSqlOf({ DB: db });
+  return requests => answerAskRequests(sql, projectId, today, requests);
+}
+
 /**
- * المسار كله بعد قراءة الجسم. `source` مصدر الأرقام (الافتراضي: غير متاح حتى
- * يُدمج مصدر الوكيل الأول).
+ * المسار كله بعد قراءة الجسم. `source` مصدر الأرقام: الافتراضي دالة الأرقام
+ * الواحدة لمشروع الطالب؛ ويمرَّر مصدر بديل في الاختبار.
  */
 export async function explainAsk(
   db: Db,
@@ -107,17 +110,18 @@ export async function explainAsk(
   identityId: string,
   body: AskExplainBody,
   now: number,
-  source: AskFigureSource = unavailableFigureSource,
+  source: AskFigureSource | null = null,
 ): Promise<AskExplainResponse> {
   const gate = await askGate(db, env, identityId, body.workspaceId, "assistant");
   if (!gate.ok) return { status: "unavailable", reason: gate.reason };
   const today = ammanDateString(now);
+  const figures = source ?? projectFigureSource(db, gate.projectId, today);
   const names = createNameTokenizer(await registeredNames(db, gate.projectId));
   const clean = (text: string): string => names.clean(stripPhones(text));
   const text = clean(body.text);
   const recent = body.recent.map(clean);
   const memory = (await listAskMemory(db, gate.projectId)).map(line => clean(line.text));
-  const pack = await buildAskPack(body.topic, body, names.names, source, today);
+  const pack = await buildAskPack(body.topic, body, names.names, figures, today);
   const period = body.period ? `${body.period.kind}:${body.period.from ?? ""}:${body.period.to}` : "";
   const packHash = await askPackHash({
     text,
@@ -187,7 +191,7 @@ export async function explainAsk(
       });
       if (!probe.ok || probe.need.length === 0) break;
       const requests = needRequestsOf(probe.need, body);
-      const answers = await source(requests);
+      const answers = await figures(requests);
       requests.forEach((request, index) => appendAnswerToPack(pack, request, answers[index]!, names));
       json = await call(null);
     }

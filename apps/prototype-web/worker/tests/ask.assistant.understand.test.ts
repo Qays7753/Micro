@@ -336,12 +336,12 @@ describe("ذ5: مسار /api/ask/understand", () => {
       "@cf/ibm-granite/granite-4.0-h-micro",
       "@cf/zai-org/glm-4.7-flash",
     ]);
-    // كل نداء سطره: فشل بالنموذج الأساسي ثم نجاح بالاحتياطي.
+    // كل نداء سطره بسببه المعروف (ذ8): حصة، ثم نجاح، ثم فشل مزوّد فنجاح بالاحتياطي.
     const outcomes = await db
       .prepare("SELECT outcome, model FROM ask_call_log ORDER BY called_at")
       .all<{ outcome: string; model: string }>();
     expect(outcomes.results.map(row => [row.outcome, row.model])).toEqual([
-      ["failed", "@cf/ibm-granite/granite-4.0-h-micro"],
+      ["quota", "@cf/ibm-granite/granite-4.0-h-micro"],
       ["ok", "@cf/ibm-granite/granite-4.0-h-micro"],
       ["failed", "@cf/ibm-granite/granite-4.0-h-micro"],
       ["ok", "@cf/zai-org/glm-4.7-flash"],

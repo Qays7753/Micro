@@ -79,7 +79,7 @@ beforeAll(async () => {
   await setMoney(bookingIds[0], "20000", "5000", "driver_deducts");
   await setMoney(bookingIds[1], "10000", "4000", "owner_pays");
   await setMoney(bookingIds[2], "3000", "5000", "driver_deducts");
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();
