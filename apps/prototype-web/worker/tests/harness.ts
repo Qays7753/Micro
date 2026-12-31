@@ -74,7 +74,7 @@ export interface AskProviderMock {
 export interface AskAiMock {
   /** ما يعيده المزوّد في النداء التالي (شكل أ أو ب كما يريد الاختبار). */
   nextResult: unknown | null;
-  /** نص خطأ يرميه المزوّد في النداء التالي (حصة/شبكة/مهلة…) بدل النتيجة. */
+  /** نص خطأ يرميه المزوّد في النداء التالي وحده (حصة/شبكة…) بدل النتيجة. */
   throwError?: string | null;
   /** كل نداء وصل المزوّد، بترتيبه. */
   calls: Array<{ model: string; inputs: unknown; options: unknown }>;
@@ -266,12 +266,12 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
             AI: async (request: Request) => {
               const call = (await request.json()) as { model: string; inputs: unknown; options: unknown };
               aiMock.calls.push(call);
-              /* بروتوكول REST نفسه: نتيجة خام، أو { success: false, errors }. */
+              /* بروتوكول REST نفسه: نتيجة خام، أو { success: false, errors }. الخطأ
+               * المضبوط يُرمى في النداء التالي وحده ثم يُلغى (فيُختبر الاحتياطي). */
               if (aiMock.throwError) {
-                return Response.json(
-                  { success: false, errors: [{ code: 1000, message: aiMock.throwError }] },
-                  { status: 500 },
-                );
+                const message = aiMock.throwError;
+                aiMock.throwError = null;
+                return Response.json({ success: false, errors: [{ code: 1000, message }] }, { status: 500 });
               }
               if (aiMock.nextResult === null) {
                 return Response.json(

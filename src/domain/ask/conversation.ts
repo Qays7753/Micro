@@ -130,6 +130,9 @@ export interface AskUnderstanding {
   choice: AskChoice | null;
   /** كلمات مهمة لم تُفهم. وجودها يعني confident = false. */
   unread: string[];
+  /** ما استنتجه المساعد خارج حقول البطاقة (مثل "period" أو "compare")، فيظهر
+   * معه «تأكّد منه». حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026). */
+  guessedOther?: string[];
 }
 
 /* ---------- المساعد الذكي ---------- */

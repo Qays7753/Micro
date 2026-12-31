@@ -8,8 +8,14 @@
  * فالمحاولة الثانية بعد رفض الفحص تُحسب على الحساب وحده.
  */
 import { randomUUID } from "node:crypto";
+import { ASK_TIMEOUTS_MS } from "./provider.ts";
 import type { Db } from "../../../db/db.ts";
 import { utcDayStartMs } from "./clock.ts";
+import { neuronsOfUsage, reserveNeuronsFor } from "./pricing.ts";
+import { ASK_FALLBACK_KINDS, AskProviderError, runModel, type AskProviderOutcome } from "./provider.ts";
+import type { AskAiBinding } from "../../../env.ts";
+import type { AskMessage } from "./messages.ts";
+import type { JsonSchema } from "./schemas.ts";
 import {
   askReserveLimit,
   finishAskCallLog,
@@ -104,5 +110,62 @@ async function warnIfDue(db: Db, windowStart: number, input: AskCallInput): Prom
     await warnAskCapacityIfDue(db, windowStart, total.used, input.dailyNeuronsCap, input.now);
   } catch {
     /* التنبيه أفضل جهد؛ العدّاد نفسه صُحِّح قبلها. */
+  }
+}
+
+/**
+ * نداء النموذج الأساسي ثم الاحتياطي عند خطأ المزوّد فقط (أمر ذ4)، وكل نداء
+ * له حجزه وسطره في السجل (فالاحتياطي نموذج آخر بسعر آخر). الحصة وفشل
+ * الفحص يرجعان كما هما؛ وسقف الحساب يوقف قبل أي نداء.
+ */
+export async function runAskModelWithFallback(
+  db: Db,
+  binding: AskAiBinding,
+  input: {
+    task: keyof typeof ASK_TIMEOUTS_MS;
+    primaryModel: string;
+    fallbackModel: string;
+    messages: AskMessage[];
+    schema: JsonSchema;
+    promptVersion: string;
+    maxOutputTokens: number;
+    dailyNeuronsCap: number;
+    now: number;
+  },
+): Promise<AskCallResult<AskProviderOutcome>> {
+  const inputChars = input.messages.reduce((sum, message) => sum + message.content.length, 0);
+  const one = (model: string) =>
+    runAskCall(
+      db,
+      {
+        task: input.task,
+        model,
+        promptVersion: input.promptVersion,
+        estimatedNeurons: reserveNeuronsFor(model, inputChars, input.maxOutputTokens),
+        dailyNeuronsCap: input.dailyNeuronsCap,
+        now: input.now,
+      },
+      async () => {
+        const outcome = await runModel(binding, {
+          task: input.task,
+          model,
+          messages: input.messages,
+          schema: input.schema,
+          limits: { maxOutputTokens: input.maxOutputTokens },
+        });
+        return {
+          value: outcome,
+          outcome: "ok",
+          neurons: neuronsOfUsage(model, outcome.usage, inputChars, outcome.text.length),
+          tokensIn: outcome.usage?.tokensIn ?? null,
+          tokensOut: outcome.usage?.tokensOut ?? null,
+        };
+      },
+    );
+  try {
+    return await one(input.primaryModel);
+  } catch (error) {
+    if (!(error instanceof AskProviderError) || !ASK_FALLBACK_KINDS.has(error.kind)) throw error;
+    return await one(input.fallbackModel);
   }
 }
