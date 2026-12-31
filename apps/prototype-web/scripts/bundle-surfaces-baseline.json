@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "head": "6a60da9411610cfc64508306f621d596c2f206d7",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483159→2491606؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة النهائية لأمر «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) على feat/saved-components بعد دمج origin/main (d699b5a1)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من شاشة «مكوناتي» الجديدة (شظية كسولة وجذر ديناميكي جديدان) وتوسيع محرر المنتج (زر «اختر من مكوناتي» والصف المربوط وسؤال تحديث المنتجات) والمفاتيح الـ17 الجديدة ومسارات الخادم: lazy 1360376→1372138 خاماً و413344→416307 gzipNorm، وprecache 2491606→2505723 محلياً و2491696→2505813 ببيئتي الهوية (+90 كما هو)، وswRuntime 34549→34610؛ المدخل ورفقاؤه كما هما (223856/71102)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1360376,
-        "lazyGzipNormTotal": 413344,
-        "precacheBytesTotal": 2491606,
-        "swRuntimeRawTotal": 34549
+        "lazyRawTotal": 1372138,
+        "lazyGzipNormTotal": 416307,
+        "precacheBytesTotal": 2505723,
+        "swRuntimeRawTotal": 34610
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 116,
-        "precacheEntryCount": 239,
+        "dynamicRootsCount": 117,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "head": "6a60da9411610cfc64508306f621d596c2f206d7",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة النهائية لأمر «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) على feat/saved-components بعد دمج origin/main (d699b5a1)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من شاشة «مكوناتي» الجديدة (شظية كسولة وجذر ديناميكي جديدان) وتوسيع محرر المنتج (زر «اختر من مكوناتي» والصف المربوط وسؤال تحديث المنتجات) والمفاتيح الـ17 الجديدة ومسارات الخادم: lazy 1360376→1372138 خاماً و413344→416307 gzipNorm، وprecache 2491606→2505723 محلياً و2491696→2505813 ببيئتي الهوية (+90 كما هو)، وswRuntime 34549→34610؛ المدخل ورفقاؤه كما هما (223856/71102)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1360376,
-        "lazyGzipNormTotal": 413344,
-        "precacheBytesTotal": 2491696,
-        "swRuntimeRawTotal": 34549
+        "lazyRawTotal": 1372138,
+        "lazyGzipNormTotal": 416307,
+        "precacheBytesTotal": 2505813,
+        "swRuntimeRawTotal": 34610
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 116,
-        "precacheEntryCount": 239,
+        "dynamicRootsCount": 117,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "head": "6a60da9411610cfc64508306f621d596c2f206d7",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة النهائية لأمر «المكونات المحفوظة» 31/12/2026 (DOC-073/WS-271) على feat/saved-components بعد دمج origin/main (d699b5a1)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من شاشة «مكوناتي» الجديدة (شظية كسولة وجذر ديناميكي جديدان) وتوسيع محرر المنتج (زر «اختر من مكوناتي» والصف المربوط وسؤال تحديث المنتجات) والمفاتيح الـ17 الجديدة ومسارات الخادم: lazy 1360376→1372138 خاماً و413344→416307 gzipNorm، وprecache 2491606→2505723 محلياً و2491696→2505813 ببيئتي الهوية (+90 كما هو)، وswRuntime 34549→34610؛ المدخل ورفقاؤه كما هما (223856/71102)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1360376,
-        "lazyGzipNormTotal": 413344,
-        "precacheBytesTotal": 2491696,
-        "swRuntimeRawTotal": 34549
+        "lazyRawTotal": 1372138,
+        "lazyGzipNormTotal": 416307,
+        "precacheBytesTotal": 2505813,
+        "swRuntimeRawTotal": 34610
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 184,
         "initialJsCount": 2,
-        "dynamicRootsCount": 116,
-        "precacheEntryCount": 239,
+        "dynamicRootsCount": 117,
+        "precacheEntryCount": 240,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
