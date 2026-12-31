@@ -197,6 +197,17 @@ export type AskExplainResponse =
   | { status: "outside" }
   | { status: "unavailable"; reason: AskUnavailableReason };
 
+/** POST /api/ask/transcribe — الجسم ملف الصوت نفسه، ولا يُحفظ. */
+export const ASK_VOICE_MAX_SECONDS = 60;
+export const ASK_VOICE_MAX_BYTES = 2_000_000;
+export const ASK_VOICE_TYPES = ["audio/webm", "audio/mp4"] as const;
+
+export type AskTranscribeResponse =
+  | { status: "ok"; text: string; seconds: number }
+  | { status: "no_speech" }
+  | { status: "too_long" }
+  | { status: "unavailable"; reason: AskUnavailableReason };
+
 /** GET /api/ask/memory، وPOST يضيف سطراً، وDELETE يحذفه. */
 export interface AskMemoryLine {
   id: string;
