@@ -160,6 +160,7 @@ const BOOKING_VIEW = {
     phone: "962790000010",
   },
   openCase: null,
+  events: [],
 };
 
 function mockApi() {

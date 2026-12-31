@@ -520,6 +520,15 @@ export async function adminBookingView(ctx: RouteContext, auth: AuthenticatedCon
     )
     .bind(booking.id)
     .first<Record<string, unknown>>();
+  /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ4): سجل أحداث الحجز يظهر للمدير
+   * في عرض الحجز — قراءة بسيطة (الحدث ومن ومتى وتفاصيله) الأقدم أولاً. */
+  const eventRows = await database
+    .prepare(
+      "SELECT id, actor_kind, event_type, detail_json, created_at FROM delivery_booking_event " +
+        "WHERE booking_id = ? ORDER BY created_at ASC, id ASC",
+    )
+    .bind(booking.id)
+    .all<Record<string, unknown>>();
   /* أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): القراءة الإدارية لبيانات
    * المستلم تُسجَّل قبل الرد — الفاعل والوقت ومعرف الحجز والسطح حصرًا،
    * لا محتوى أبدًا (لا حمولة ولا أسماء ولا هواتف). */
@@ -577,6 +586,13 @@ export async function adminBookingView(ctx: RouteContext, auth: AuthenticatedCon
       phone: driverPhone,
     },
     openCase: openCase === null ? null : { caseId: String(openCase.id), kind: String(openCase.kind) },
+    events: eventRows.results.map(row => ({
+      id: Number(row.id),
+      actorKind: String(row.actor_kind),
+      eventType: String(row.event_type),
+      detailJson: row.detail_json === null || row.detail_json === undefined ? null : String(row.detail_json),
+      createdAt: Number(row.created_at),
+    })),
     computedAt: nowMs(),
   });
 }

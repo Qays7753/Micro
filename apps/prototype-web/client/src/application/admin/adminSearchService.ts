@@ -132,6 +132,14 @@ export interface AdminBookingViewResponse {
     phone: string | null;
   };
   openCase: { caseId: string; kind: string } | null;
+  /** أمر تصحيحات الإدارة 31/12/2026 (إ4): سجل أحداث الحجز للأقدم أولاً. */
+  events: {
+    id: number;
+    actorKind: string;
+    eventType: string;
+    detailJson: string | null;
+    createdAt: number;
+  }[];
 }
 
 export async function fetchAdminBookingView(ref: string): Promise<AdminBookingViewResponse> {

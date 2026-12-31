@@ -77,6 +77,7 @@ function bookingView(overrides: Record<string, unknown> = {}) {
     owner: { identityId: "idt-owner", name: "صاحب المشروع", phone: null },
     driver: { identityId: "idt-driver", profileId: "drv-1", driverNo: 1042, name: "سائق", phone: null },
     openCase: null,
+    events: [],
   };
 }
 

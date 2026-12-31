@@ -21,6 +21,7 @@ import { ApiError } from "@/application/network";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { AdminBookingMoney } from "@/components/delivery/AdminBookingMoney";
+import { AdminBookingEvents } from "@/pages/delivery/AdminBookingEvents";
 import {
   cancelAdminBooking,
   fetchAdminBookingView,
@@ -249,6 +250,12 @@ export default function AdminBookingViewPage() {
           ملاحظة الإدارة: {booking.adminNote}
         </p>
       ) : null}
+      {/* أمر تصحيحات الإدارة 31/12/2026 (إ4): سجل أحداث الحجز للقراءة —
+       * الحدث ومن ومتى والتغيير (تعديل المبلغ بقديمه وجديده). */}
+      <AdminBookingEvents
+        events={view.events}
+        names={{ driverName: driver.name ?? "", projectName: booking.projectName }}
+      />
       {decided ? (
         <Notice tone="success" data-testid="admin-booking-view-decided">
           ُنفذ الإلغاء وسُجّل بفاعله وسببه في السجل.

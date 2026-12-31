@@ -774,6 +774,23 @@ export async function modifyBookingRequest(
       }
       throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
     }
+    /* أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ4): كان التعديل يستبدل المطلوب
+     * من الزبون والأجرة المعروضة ومن يدفع الأجرة ويكتب الحدث بلا أي مبلغ
+     * فيضيع القديم. صار الحدث يحمل القديم والجديد لما تغيّر فعلاً وحده،
+     * والقيم القديمة تُقرأ من صف الحجز المقفل نفسه (المُمرَّر إلى هذا
+     * النطاق) لا من قراءة خارج القفل. */
+    const nextCodAmountMinor = draft.cod?.amountMinor ?? null;
+    const nextCodFareMode = draft.cod?.fareMode ?? null;
+    const changes: Record<string, { from: string | null; to: string | null }> = {};
+    if (nextCodAmountMinor !== booking.codAmountMinor) {
+      changes.codAmountMinor = { from: booking.codAmountMinor, to: nextCodAmountMinor };
+    }
+    if (analysis.expectedFareMinor !== booking.offeredFareMinor) {
+      changes.offeredFareMinor = { from: booking.offeredFareMinor, to: analysis.expectedFareMinor };
+    }
+    if (nextCodFareMode !== booking.codFareMode) {
+      changes.codFareMode = { from: booking.codFareMode, to: nextCodFareMode };
+    }
     await bookingEvent(
       tx,
       bookingId,
@@ -781,7 +798,7 @@ export async function modifyBookingRequest(
       ownerIdentityId,
       "request_modified",
       "change",
-      { by: "owner" },
+      Object.keys(changes).length > 0 ? { by: "owner", changes } : { by: "owner" },
       now,
     );
     const driverIdentityRow = await tx

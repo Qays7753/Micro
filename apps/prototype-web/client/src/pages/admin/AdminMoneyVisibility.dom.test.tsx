@@ -103,6 +103,7 @@ beforeEach(() => {
         owner: { identityId: "o", name: null, phone: null },
         driver: { identityId: "d", profileId: "d1", driverNo: 1, name: null, phone: null },
         openCase: null,
+        events: [],
       };
     }
     throw new Error(`unexpected api path in test: ${path}`);
