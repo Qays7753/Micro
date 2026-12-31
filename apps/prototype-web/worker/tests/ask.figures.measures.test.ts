@@ -26,7 +26,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startWorker, type WorkerInstance } from "./harness.ts";
-import { fileSqlUrl, resultOf, runPlan, scopedClient } from "./manage.v2.helpers.ts";
+import { fileSqlUrl, resultOf, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 import { answerAskRequests } from "../application/ask/figures/askFigures.js";
 import {
   computeManageFigures,
@@ -85,6 +85,21 @@ async function ask(
 
 const amount = (a: AskFigureAnswer) => (a.value === null ? null : a.value.amount);
 const opsSum = (a: AskFigureAnswer) => a.operations.reduce((s, o) => s + o.signedFils, 0);
+
+/** مشروع بدأ قبل 6 أيام (10/1) بلا أي عملية بعد الافتتاح. */
+async function seedFresh(sql: postgres.Sql): Promise<string> {
+  const projectId = crypto.randomUUID();
+  await setupProject(sql, {
+    projectId,
+    owner: `ask-fresh-${projectId.slice(0, 8)}`,
+    today: "2027-01-10",
+    boxes: [
+      { kind: "cash", opening: { openingFils: 10_000 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ],
+  });
+  return projectId;
+}
 
 let seed: AskSeed;
 let figuresJan: ManageFiguresResponse;
@@ -209,8 +224,8 @@ describe("أ2 — مشروع ثابت: المقاييس المالية هذا ا
         discounts: 500,
         expenses: 5_800,
         net_profit: 11_200,
-        cash_in: 11_800,
-        cash_out: 5_800,
+        cash_in: 11_000,
+        cash_out: 5_000,
         collected: 11_000,
         customer_payments: 11_000,
         owner_deposits: 800,
@@ -226,9 +241,10 @@ describe("أ2 — مشروع ثابت: المقاييس المالية هذا ا
         expect(amount(a), measure).toBe(expected[measure]);
         expect(opsSum(a), `${measure}: مجموع العمليات`).toBe(expected[measure]);
       }
-      /* المقبوض والمدفوع في كانون الأول يشملان «أدوات 800 من المال الخاص»: الدفتر
-       * يقيّدها إيداعاً (Q8: OWN_IN وBOX +800) ومصروفاً (Q10: EXP وBOX −800)
-       * فتدخل الاثنان — 5.000 + 6.000 + 800 = 11.800 و2.000 + 3.000 + 800 = 5.800.
+      /* «أدوات 800 من المال الخاص» لا تدخل المقبوض ولا المدفوع: تدخل الصندوق
+       * وتخرج منه في العملية نفسها (Q8 ثم Q10) فصافيها صفر، وتبقى في
+       * owner_deposits وpaid_personally. المقبوض 5.000 + 6.000 = 11.000،
+       * والمدفوع 2.000 + 3.000 = 5.000.
        * الخصم = تصحيح س8 من 4.000 إلى 3.500؛ الإيجار 2.000 بعد التصحيح لا 2.500. */
       expect(answers[3]!.itemsCount).toBe(1);
       const gas = await ask(sql, seed.projectId, [
@@ -544,15 +560,94 @@ describe("أ2 — التصفية والتقسيم والمقارنة والمت�
       expect(sales?.compare?.period).toEqual({ kind: "range", from: "2026-12-17", to: "2026-12-31" });
       expect(sales?.compare?.value).toEqual({ unit: "fils", amount: 8_500 });
       expect(sales?.compare?.changeCenti).toBe(8235);
-      /* قبل بداية المشروع: لا بيانات (صفر) ← لا نسبة. */
-      expect(lastYear?.compare?.value).toEqual({ unit: "fils", amount: 0 });
-      expect(lastYear?.compare?.changeCenti).toBeNull();
+      /* قبل بداية المشروع: لا مقارنة أصلاً (قاعدة الشاشة) — لا صفر موهم. */
+      expect(lastYear?.compare).toBeNull();
       /* 4.700 ÷ 15 = 313.33 → 313. */
       expect(amount(expenses)).toBe(313);
       /* السابقة 17–31/12: إيجار (1/12) خارجها؛ بنزين 10/12 خارجها؛ أدوات 22/12 800. */
       expect(expensesPrev?.compare?.value?.amount).toBe(800);
       /* (4.700 − 800) ÷ 800 = 487.5% = 48750. */
       expect(expensesPrev?.compare?.changeCenti).toBe(48_750);
+    });
+  });
+
+  it("مراجعة: «هذا الشهر» يُقارن كما تقارنه الشاشة، ولكل صف سابقه، والمتوسط على أيام فترته", async () => {
+    await withSql(async sql => {
+      const month = { kind: "month", from: "2027-01-01", to: "2027-01-31" } as const;
+      const [sales, byCategory, perDay, perDayVsDec] = await ask(sql, seed.projectId, [
+        { measure: "sales", period: month, compare: "previous" },
+        { measure: "expenses", period: month, groupBy: "category", compare: "previous", limit: 12 },
+        { measure: "expenses", period: month, average: "day", compare: "previous" },
+        { measure: "expenses", period: month, average: "day", compare: DEC },
+      ]);
+      const screen = await computeManageFigures(sql, seed.projectId, ASK_TODAY, "month");
+      expect(sales?.compare?.period).toEqual({ kind: "range", from: "2026-12-01", to: "2026-12-15" });
+      expect(sales?.compare?.value.amount).toBe(screen.periodComparison?.sales.previousFils);
+      expect(sales?.compare?.changeCenti).toBe(screen.periodComparison?.sales.changePercentCenti);
+      /* 1–15/12: إيجار 2.000 وبنزين 3.000؛ فالأنواع الثلاثة هذا الشهر كان سابقها صفراً. */
+      expect(byCategory?.compare?.value.amount).toBe(5_000);
+      expect(byCategory?.rows.every(r => r.previous?.amount === 0)).toBe(true);
+      expect(perDay?.compare?.value.amount).toBe(333);
+      /* كانون الأول كله 5.800 ÷ 31 يوماً = 187 (لا ÷ 15). */
+      expect(perDayVsDec?.compare?.value.amount).toBe(187);
+      /* (313 − 187) ÷ 187 = 67.38%. */
+      expect(perDayVsDec?.compare?.changeCenti).toBe(6738);
+      const [dec] = await ask(sql, seed.projectId, [
+        { measure: "customer_payments", period: month, groupBy: "person", compare: DEC },
+      ]);
+      /* كانون الأول: رنا 5.000 (س1)، سارة 6.000 (س2)، ليان وهلا لا شيء. */
+      expect(Object.fromEntries(dec!.rows.map(r => [r.label, r.previous?.amount]))).toEqual({
+        رنا: 5_000,
+        سارة: 6_000,
+        ليان: 0,
+        هلا: 0,
+      });
+    });
+  });
+
+  it("مراجعة: اسم زبون مع منتج أو معدل يعيد رقمه لا صفراً ولا مجموعاً", async () => {
+    await withSql(async sql => {
+      const [units, value, average] = await ask(sql, seed.projectId, [
+        { measure: "units_sold", period: JAN, filter: { personName: "رنا", productId: P.vanilla } },
+        { measure: "product_sales", period: JAN, filter: { personName: "رنا" } },
+        { measure: "average_order_value", period: JAN, filter: { personName: "رنا" } },
+      ]);
+      /* رنا: س9 1×فانيليا (صافي 1.500) + س5 4×فانيليا (8.000). */
+      expect(units?.value).toEqual({ unit: "milli", amount: 5_000 });
+      expect(amount(value)).toBe(9_500);
+      /* (2.000 + 8.000) ÷ 2 = 5.000. */
+      expect(amount(average)).toBe(5_000);
+    });
+  });
+
+  it("مراجعة: الافتتاح لا يدخل المقبوض، و«أكثر يوم» يعدّ الأيام المسجلة وحدها", async () => {
+    await withSql(async sql => {
+      const [opening, weekday] = await ask(sql, seed.projectId, [
+        { measure: "cash_in", period: { kind: "since_start", from: null, to: ASK_TODAY } },
+        {
+          measure: "sales",
+          period: { kind: "range", from: "2026-10-18", to: "2027-01-15" },
+          groupBy: "weekday",
+          average: "day",
+          limit: 7,
+        },
+      ]);
+      /* 11.000 (كانون الأول) + 21.000 (كانون الثاني)، بلا 140.000 الافتتاح. */
+      expect(amount(opening)).toBe(32_000);
+      expect(opening?.operations.some(o => o.kind === "OP-SETUP")).toBe(false);
+      expect(weekday?.status).toBe("ok");
+      const fresh = await seedFresh(sql);
+      const [few] = await ask(sql, fresh, [
+        {
+          measure: "sales",
+          period: { kind: "range", from: "2026-10-18", to: "2027-01-15" },
+          groupBy: "weekday",
+          average: "day",
+          limit: 7,
+        },
+      ]);
+      expect(few?.status).toBe("unknown");
+      expect(few?.gaps).toContainEqual({ kind: "too_few_days", days: 6 });
     });
   });
 
@@ -640,6 +735,8 @@ describe("أ2 — طلب لا معنى له: bad_request واضح لا رقم خ
         [{ measure: "balance", period: JAN }, "position_has_no_period"],
         [{ measure: "receivables", compare: "previous" }, "compare_needs_period"],
         [{ measure: "sales", period: JAN, limit: 3 }, "limit_needs_grouping"],
+        [{ measure: "net_profit", period: JAN, groupBy: "product" }, "group_by_not_for_measure"],
+        [{ measure: "average_order_value", period: JAN, groupBy: "month" }, "group_by_not_for_measure"],
         [{ measure: "sales", period: JAN, filter: { box: "safe" as never } }, "unknown_box"],
         [{ measure: "sales", period: JAN, filter: { box: "cash" } }, "box_not_for_measure"],
         [

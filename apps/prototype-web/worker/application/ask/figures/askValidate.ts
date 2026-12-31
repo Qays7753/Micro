@@ -72,7 +72,10 @@ const NO_PERSON_MEASURES: ReadonlySet<AskMeasure> = new Set([
 export function groupingAllowed(measure: AskMeasure, groupBy: AskGroupBy): boolean {
   const kind = MEASURE_KIND[measure];
   const time = groupBy === "day" || groupBy === "weekday" || groupBy === "week" || groupBy === "month";
-  if (time) return kind === "money" || kind === "order" || measure === "due_payments";
+  /* المعدل والنسبة لا يُجمعان في دلاء، فلا يُقسَّمان بالزمن. */
+  if (time) {
+    return kind === "money" || ["orders_count", "orders_value", "due_payments"].includes(measure);
+  }
   if (groupBy === "person") {
     return (
       kind === "money" || ["receivables", "payables", "refunds_due", "open_prepayments"].includes(measure)
@@ -82,16 +85,10 @@ export function groupingAllowed(measure: AskMeasure, groupBy: AskGroupBy): boole
     return measure === "expenses" || measure === "cash_out" || measure === "paid_personally";
   if (groupBy === "box") return measure === "balance" || measure === "cash_in" || measure === "cash_out";
   if (groupBy === "operation") return kind === "money";
+  /* صفوف المنتج صافي إيراده: ليست ربحاً صافياً ولا مرتجعاً (product_profit
+   * هو ربح المنتج). */
   if (groupBy === "product") {
-    return [
-      "sales",
-      "net_sales",
-      "net_profit",
-      "returns",
-      "units_sold",
-      "product_sales",
-      "product_profit",
-    ].includes(measure);
+    return ["sales", "net_sales", "units_sold", "product_sales", "product_profit"].includes(measure);
   }
   if (groupBy === "order")
     return measure === "orders_count" || measure === "orders_value" || measure === "open_prepayments";

@@ -6,7 +6,7 @@
  * الوحدات ذات معرف العملية مجمّعة بالعملية.
  *
  * cash_in/cash_out: قيود BOX فعّالة غير مرآة، بلا OP-TRANSFER والدمج والتقسيم
- * (3-CALCULATIONS §3 «4، 6»). collected/debts_paid: بسطا نسب ر8 نفسهما.
+ * (3-CALCULATIONS §3 «4، 6») ولا الافتتاح وفرق المطابقة والمال الخاص. collected/debts_paid: بسطا نسب ر8 نفسهما.
  * customer_payments (§4 «71»): الدفعات المقدمة والقبض عند التسليم والتحصيل،
  * ناقص ما رُدّ للزبون. supplier_payments (§4 «74»): المدفوع في المصاريف
  * التي عليها اسم، مع السداد للاسم نفسه. paid_personally (§3 «36»): OP-EXPENSE
@@ -31,9 +31,28 @@ import {
 /** أنواع العمليات التي تحرك المال بين الصناديق فقط — ليست قبضاً ولا دفعاً. */
 const TRANSFER_KINDS: ReadonlySet<string> = new Set(["OP-TRANSFER", "OP-MERGE-BOXES", "OP-SPLIT-BOXES"]);
 
-/** الحركة المالية الحقيقية: قيد BOX فعّال غير مرآة، من عملية غير تحويل. */
+/** الرصيد الافتتاحي وفرق المطابقة يغيّران رقم الصندوق، ولا أحد قبضهما أو
+ * دفعهما: لهما مكانهما (الرصيد، unexplained_difference). */
+const NOT_CASH_KINDS: ReadonlySet<string> = new Set(["OP-SETUP", "OP-ADD-BOX", "OP-RECONCILE"]);
+
+/** الحركة المالية الحقيقية: قيد BOX فعّال غير مرآة، قبضه المشروع أو دفعه. */
 function isCashPosting(p: PostingRow): boolean {
-  return isLiveBoxPosting(p) && !TRANSFER_KINDS.has(p.operation_kind);
+  return (
+    isLiveBoxPosting(p) && !TRANSFER_KINDS.has(p.operation_kind) && !NOT_CASH_KINDS.has(p.operation_kind)
+  );
+}
+
+/** المقبوض أو المدفوع: صافي كل عملية في كل صندوق. المدفوع من المال الخاص
+ * يدخل الصندوق ويخرج منه في العملية نفسها، فصافيه صفر ولا يدخل الاثنين. */
+function cashUnits(call: AskCall, range: PeriodRange | null, filter: AskFilter, isIn: boolean): Unit[] {
+  const byOp = new Map<string, Unit>();
+  for (const u of unitsOf(call, postings(call, range, filter, isCashPosting), isIn ? 1 : -1)) {
+    const key = `${u.operationId}|${u.box}`;
+    const known = byOp.get(key);
+    if (known === undefined) byOp.set(key, u);
+    else known.fils += u.fils;
+  }
+  return [...byOp.values()].filter(u => u.fils > 0);
 }
 
 function inRange(on: string, range: PeriodRange | null): boolean {
@@ -246,15 +265,9 @@ export function moneyMeasure(
       units = [...sales, ...returns, ...expenses.map(u => ({ ...u, fils: -u.fils }))];
       break;
     case "cash_in":
-    case "cash_out": {
-      const isIn = measure === "cash_in";
-      units = unitsOf(
-        call,
-        postings(call, range, filter, p => isCashPosting(p) && delta(p) > 0 === isIn),
-        isIn ? 1 : -1,
-      );
+    case "cash_out":
+      units = cashUnits(call, range, filter, measure === "cash_in");
       break;
-    }
     case "collected":
       units = unitsOf(call, postings(call, range, filter, live(["OP-COLLECT", "OP-PREPAYMENT"])), 1);
       break;

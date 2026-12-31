@@ -4,16 +4,15 @@
  * محسوبين على الهاتف؛ «منذ البداية» وحدها بلا تاريخ أول.
  *
  * كل فترة عدا «منذ البداية» تصير فترة نوعها `range` — فقاعدة المقارنة
- * السابقة واحدة (previousRangeOf): منتهية ← بعدد أيامها قبلها، ولم تنتهِ ←
- * بالأيام الممضية. نقي، بلا ساعة ولا كائن Date.
+ * السابقة واحدة (previousRangeOf): الأسبوع والشهر والسنة كما في الشاشة،
+ * وغيرها بعدد أيامها قبلها. نقي، بلا ساعة ولا كائن Date.
  */
 import {
   isValidLocalDate,
-  localDatePlusDays,
+  localDateMonthEnd,
   localDatePlusMonthsClamped,
 } from "../../../../../../src/domain/shared/index.js";
 import {
-  daysInclusive,
   previousRangeOf,
   rangeOf,
   type PeriodRange,
@@ -59,22 +58,21 @@ export function compareRangeOf(
   if (range === null) badRequest(index, "compare_needs_period");
   if (compare === "previous") return previousRangeOf(range, today);
   if (compare === "same_last_year") {
-    const from = localDatePlusMonthsClamped(range.from, -12);
-    if (from === null) return null;
     const through = range.to < today ? range.to : today;
-    const elapsedFrom = shiftedWindowEnd(from, range.from, through);
-    return elapsedFrom === null ? null : { kind: "range", from, to: elapsedFrom };
+    if (through < range.from) return null;
+    const from = localDatePlusMonthsClamped(range.from, -12);
+    const shifted = localDatePlusMonthsClamped(through, -12);
+    if (from === null || shifted === null) return null;
+    /* شهر كامل يقابله شهر كامل (شباط 28 ← شباط 29 في الكبيسة). */
+    const wholeMonth =
+      range.from.slice(8) === "01" && range.to < today && through === localDateMonthEnd(through.slice(0, 7));
+    const to = wholeMonth ? (localDateMonthEnd(shifted.slice(0, 7)) ?? shifted) : shifted;
+    return { kind: "range", from, to };
   }
   if (typeof compare === "string") badRequest(index, "unknown_compare", { compare });
   const specific = askRangeOf(compare, today, index);
   if (specific === null || specific.kind === "since_start") return null;
   return specific;
-}
-
-/** آخر يوم في نافذة تبدأ بـ`from` وطولها أيام نافذة (start..through) نفسها. */
-function shiftedWindowEnd(from: string, start: string, through: string): string | null {
-  const length = daysInclusive(start, through);
-  return length <= 0 ? null : localDatePlusDays(from, length - 1);
 }
 
 /** الفترة كما وصلت تعود في الجواب (تاريخاها بتوقيت عمّان). */

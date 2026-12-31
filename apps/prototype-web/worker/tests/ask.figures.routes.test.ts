@@ -285,6 +285,46 @@ describe("أ4 — المسارات الثلاثة لصاحب المشروع وح
     expect(collect!.dueSchedule).toBeNull();
   });
 
+  it("مراجعة draft-check: الدين والطلب يحرّكان المدفوع فقط، والبيع المكرر يُكتشف، والملغاة لا، والشكل الفاسد 400", async () => {
+    const draft = (over: Record<string, unknown>) => ({
+      amountFils: null,
+      paidFils: null,
+      personName: null,
+      itemName: null,
+      box: "cash",
+      effectiveOn: null,
+      ...over,
+    });
+    const response = await apiPost(worker, owner.cookie, DRAFTS, {
+      operations: [
+        draft({ type: "credit_purchase", amountFils: 10_000, paidFils: 4_000 }),
+        draft({ type: "order", amountFils: 40_000 }),
+        draft({ type: "order", amountFils: 40_000, paidFils: 10_000 }),
+        /* س1: رنا 5.000 في 5/12. */
+        draft({ type: "sale", amountFils: 5_000, personName: "رنا", effectiveOn: "2026-12-05" }),
+        /* بنزين 10.000 أُلغي: إعادة إدخاله ليست تكراراً؛ والغرض لا يمنع التطابق. */
+        draft({ type: "expense", amountFils: 10_000, effectiveOn: "2026-12-10" }),
+        draft({ type: "expense", amountFils: 3_000, itemName: "بنزين", effectiveOn: "2026-12-10" }),
+      ],
+    });
+    expect(response.status).toBe(200);
+    const { checks } = (await bodyOf(response)) as { checks: Array<Record<string, unknown>> };
+    /* كاش 107.500: −4.000 ← 103.500، والطلب بلا مقدم لا يحرّكه، ثم +10.000. */
+    expect(checks.slice(0, 3).map(c => c.boxAfterFils)).toEqual([103_500, 103_500, 113_500]);
+    expect(checks[3]!.duplicateOf).toMatchObject({ operationId: expect.any(String) });
+    expect(checks[4]!.duplicateOf).toBeNull();
+    expect(checks[5]!.duplicateOf).toMatchObject({ operationId: expect.any(String) });
+    for (const operations of [
+      [null],
+      [{ type: "حذف" }],
+      [draft({ type: "expense", amountFils: "5" })],
+      [draft({ type: "sale", personName: 7 })],
+      Array.from({ length: 21 }, () => draft({ type: "expense" })),
+    ]) {
+      expect((await apiPost(worker, owner.cookie, DRAFTS, { operations })).status).toBe(400);
+    }
+  });
+
   it("لا مشروع آخر في المسارات: مشروع ثانٍ يرى أرقامه وأسماءه وحدها، وسياق ليس له 404", async () => {
     const other = await freshUser("other");
     /* المشروع الثاني عبر مسار الإعداد: صندوق كاش 50.000 فقط. */

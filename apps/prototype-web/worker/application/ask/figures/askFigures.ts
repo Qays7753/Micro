@@ -19,14 +19,17 @@ import type {
   AskRow,
   AskValue,
 } from "../../../../../../src/domain/ask/index.js";
-import { periodRangeOf, type PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
+import {
+  daysInclusive,
+  periodRangeOf,
+  type PeriodRange,
+} from "../../../../../../src/domain/manage/figures/index.js";
 import { divFils } from "../../../../../../src/domain/manage/money/index.js";
-import { localDateDayNumber } from "../../../../../../src/domain/shared/index.js";
 import { percentCentiOf } from "../../manage/readModel.js";
 import { loadAskData } from "./askData.js";
 import { newAskCall, type AskCall } from "./askCall.js";
 import { commonGaps } from "./askGaps.js";
-import { measureOutcome, MEASURE_KIND } from "./askMeasures.js";
+import { measureOutcome, MEASURE_KIND, type MeasureKind } from "./askMeasures.js";
 import { askPeriodEcho, askRangeOf, badRequest, compareRangeOf } from "./askPeriods.js";
 import { answerReport } from "./askReports.js";
 import { averageByDay, keyOf, listRow, openOf, productRows, sortRows } from "./askRows.js";
@@ -39,10 +42,10 @@ function sumByOf(unit: AskValue["unit"]): SumBy {
   return unit === "count" ? "count" : unit === "milli" ? "milli" : "fils";
 }
 
-/** تصفية الاسم على وحدات المقياس — تقاييس الوضع والطلبات والمنتجات طبّقتها
- * داخلها (المطابقة idempotent). */
-function applyPersonFilter(outcome: Outcome, filter: AskFilter): Outcome {
-  if (filter.personName === undefined || outcome.unit === "centi") return outcome;
+/** تصفية الاسم على وحدات المقاييس المالية. الوضع والطلبات والمنتجات تُصفّي
+ * داخلها: وحدة المنتج بلا اسم، والمعدل ليس مجموع وحداته، فلا تُعاد هنا. */
+function applyPersonFilter(outcome: Outcome, filter: AskFilter, kind: MeasureKind): Outcome {
+  if (filter.personName === undefined || kind !== "money") return outcome;
   const by = sumByOf(outcome.unit);
   const units = outcome.units.filter(u => personMatches(filter, u.person));
   let amount: number | null = outcome.amount === null ? null : 0;
@@ -83,6 +86,29 @@ function emptyAnswer(
   };
 }
 
+/** الرقم السابق لكل صف («ما المصاريف التي ارتفعت؟»): التقسيم نفسه على فترة
+ * المقارنة. الدلاء الزمنية وقوائم المنتجات بلا سابق لكل صف. */
+function withPrevious(
+  call: AskCall,
+  rows: AskRow[],
+  groupBy: AskMeasureRequest["groupBy"],
+  before: Outcome,
+  by: SumBy,
+  perDay: (sum: number) => number,
+): AskRow[] {
+  if (groupBy !== "category" && groupBy !== "person" && groupBy !== "box") return rows;
+  const sums = new Map<string, number>();
+  for (const u of before.units) {
+    const key = keyOf(call, groupBy, u).key;
+    if (key === null) continue;
+    sums.set(key, (sums.get(key) ?? 0) + (by === "count" ? u.count : by === "milli" ? u.milli : u.fils));
+  }
+  return rows.map(row => ({
+    ...row,
+    previous: { unit: row.value.unit, amount: perDay(sums.get(row.key) ?? 0) },
+  }));
+}
+
 /** جواب طلب مقياس واحد (طلب متحقق). */
 export function answerMeasure(call: AskCall, index: number, request: AskMeasureRequest): AskFigureAnswer {
   const measure = request.measure;
@@ -92,7 +118,7 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
 
   const range = askRangeOf(request.period, call.today, index);
   const usedRange = range ?? (kind === "money" ? periodRangeOf("month", call.today) : null);
-  const outcome = applyPersonFilter(measureOutcome(measure, call, usedRange, filter), filter);
+  const outcome = applyPersonFilter(measureOutcome(measure, call, usedRange, filter), filter, kind);
   const gaps = commonGaps(call, usedRange, usedRange !== null);
 
   /* مدخلات ناقصة أو هدف غير موجود: لا رقم. */
@@ -148,17 +174,17 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
   const through = usedRange === null ? call.today : usedRange.to < call.today ? usedRange.to : call.today;
   const elapsedFrom =
     usedRange === null ? call.today : usedRange.kind === "since_start" ? call.d.s.firstDate : usedRange.from;
-  const elapsedDays = Math.max(
-    (localDateDayNumber(through) ?? 0) - (localDateDayNumber(elapsedFrom) ?? 0) + 1,
-    1,
-  );
+  const elapsedDays = Math.max(daysInclusive(elapsedFrom, through), 1);
 
-  /* «أكثر يوم» (3-CALCULATIONS §4 «24»): يلزم 28 يوماً مسجلاً على الأقل. */
-  if (groupBy === "weekday" && request.average === "day" && elapsedDays < 28) {
+  /* «أكثر يوم» (3-CALCULATIONS §4 «24»): يلزم 28 يوماً مسجلاً على الأقل — من
+   * أول يوم في بيانات المشروع لا من أول الفترة المطلوبة. */
+  const recordedFrom = elapsedFrom < call.d.s.firstDate ? call.d.s.firstDate : elapsedFrom;
+  const recordedDays = Math.max(daysInclusive(recordedFrom, through), 1);
+  if (groupBy === "weekday" && request.average === "day" && recordedDays < 28) {
     return emptyAnswer("unknown", {
       period: periodEcho(usedRange),
       itemsCount: outcome.itemsCount,
-      gaps: [...gaps, { kind: "too_few_days", days: elapsedDays }],
+      gaps: [...gaps, { kind: "too_few_days", days: recordedDays }],
     });
   }
   const average = request.average === "day" && outcome.unit !== "centi";
@@ -166,15 +192,26 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
     outcome.amount === null
       ? null
       : { unit: outcome.unit, amount: average ? divFils(outcome.amount, elapsedDays) : outcome.amount };
-  if (average) rows = averageByDay(rows, groupBy, outcome.unit, elapsedFrom, through);
+  if (average) {
+    rows = averageByDay(
+      rows,
+      groupBy,
+      outcome.unit,
+      groupBy === "weekday" ? recordedFrom : elapsedFrom,
+      through,
+    );
+  }
 
-  /* المقارنة: المقياس نفسه على فترة المقارنة بالتصفية نفسها. */
+  /* المقارنة: المقياس نفسه على فترة المقارنة بالتصفية نفسها. فترة تبدأ قبل
+   * أول بيانات المشروع: لا مقارنة — قاعدة الشاشة نفسها (periodComparison). */
   let compare: AskFigureAnswer["compare"] = null;
   if (request.compare !== undefined && usedRange !== null) {
     const compareRange = compareRangeOf(request.compare, usedRange, call.today, index);
-    if (compareRange !== null) {
-      const previous = applyPersonFilter(measureOutcome(measure, call, compareRange, filter), filter).amount;
-      const previousAmount = previous === null ? null : average ? divFils(previous, elapsedDays) : previous;
+    if (compareRange !== null && compareRange.from >= call.d.s.firstDate) {
+      const before = applyPersonFilter(measureOutcome(measure, call, compareRange, filter), filter, kind);
+      const compareDays = Math.max(daysInclusive(compareRange.from, compareRange.to), 1);
+      const perDay = (sum: number) => (average ? divFils(sum, compareDays) : sum);
+      const previousAmount = before.amount === null ? null : perDay(before.amount);
       /* رقم المقارنة مجهول: لا مقارنة (لا صفر). */
       if (previousAmount !== null) {
         compare = {
@@ -183,8 +220,9 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
           changeCenti:
             previousAmount <= 0 || outcome.amount === null
               ? null
-              : percentCentiOf(outcome.amount - previousAmount, previousAmount),
+              : percentCentiOf((value?.amount ?? 0) - previousAmount, previousAmount),
         };
+        rows = withPrevious(call, rows, groupBy, before, by, perDay);
       }
     }
   }

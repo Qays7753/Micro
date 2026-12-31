@@ -45,7 +45,12 @@ export const orderStatus: ReportFn = input => {
       ? call.d.s.sales.find(s => s.order_no !== null && Number(s.order_no) === p.orderNumber)
       : call.d.s.sales
           .filter(s => personMatches(p as AskReportParams, s.customer_name))
-          .sort((a, b) => b.registered_on.localeCompare(a.registered_on))[0];
+          /* الملغى آخراً: من له طلب قائم وطلب ملغى يُسأل عن القائم. */
+          .sort(
+            (a, b) =>
+              Number(a.cancelled_on !== null) - Number(b.cancelled_on !== null) ||
+              b.registered_on.localeCompare(a.registered_on),
+          )[0];
   if (sale === undefined) {
     return reportAnswer(input, {
       facts: {
@@ -75,10 +80,13 @@ export const orderStatus: ReportFn = input => {
       status: "not_found",
     });
   }
+  /* بلا سعر: المتبقي غير معروف (null) لا صفر؛ والملغى لا يبقى عليه شيء. */
   const leftFils =
-    row.deliveredOn === null
-      ? (row.fullAmountFils ?? 0)
-      : Math.max(row.netSaleRevenueFils - row.paid.paidFils, 0);
+    row.status === "cancelled"
+      ? 0
+      : row.deliveredOn === null
+        ? row.fullAmountFils
+        : Math.max(row.netSaleRevenueFils - row.paid.paidFils, 0);
   return reportAnswer(input, {
     facts: {
       orderNumber: row.orderNo,
@@ -94,7 +102,7 @@ export const orderStatus: ReportFn = input => {
       {
         key: row.id,
         label: row.titleText,
-        value: { unit: "fils" as const, amount: leftFils },
+        value: { unit: "fils" as const, amount: leftFils ?? 0 },
         on: row.deliveredOn ?? row.plannedDeliveryOn,
         open: { kind: "order" as const, id: row.id },
       },

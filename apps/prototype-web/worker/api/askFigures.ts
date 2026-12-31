@@ -19,12 +19,12 @@ import { authedRoute } from "../routes.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { listWorkspaceMemberships } from "../authorization.ts";
 import { requireProject } from "./manageV2Shared.ts";
-import type { AskFigureRequest, AskOperationDraft } from "../../../../src/domain/ask/index.js";
+import type { AskFigureRequest } from "../../../../src/domain/ask/index.js";
 import { answerAskRequests } from "../application/ask/figures/askFigures.js";
 import { newAskCall } from "../application/ask/figures/askCall.js";
 import { loadAskData } from "../application/ask/figures/askData.js";
 import { askNamesOf } from "../application/ask/figures/askNames.js";
-import { askDraftChecksOf } from "../application/ask/figures/askDraftCheck.js";
+import { askDraftChecksOf, validateDrafts } from "../application/ask/figures/askDraftCheck.js";
 
 const MAX_REQUESTS = 6;
 /** حد الدقيقة للمسارات الثلاثة معاً (كل نداء يصل إلى 6 طلبات). */
@@ -86,13 +86,10 @@ export async function askNamesRoute(ctx: RouteContext, auth: AuthenticatedContex
 export async function askDraftCheckRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = requireJsonBody(await readJsonBody(ctx.request));
   const { sql, projectId } = await ownerProject(ctx, auth, body.workspaceId);
-  const operations = body.operations;
-  if (!Array.isArray(operations)) {
-    throw new HttpError(400, "bad_request", { field: "operations" });
-  }
+  const operations = validateDrafts(body.operations);
   const today = ammanDateString(Date.now());
   const call = newAskCall(await loadAskData(sql, projectId, today));
-  return jsonResponse(askDraftChecksOf(call, today, operations as AskOperationDraft[], Date.now()));
+  return jsonResponse(askDraftChecksOf(call, today, operations, Date.now()));
 }
 
 /** تسجيل المسارات الثلاثة (من routes.manage.ts). */

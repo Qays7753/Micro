@@ -168,7 +168,7 @@ describe("أ1 — الفترات الأربع كما كانت (استدعاءا�
 });
 
 describe("أ1 — فترة بتاريخين بأرقام محسوبة يدوياً", () => {
-  it("«الشهر الماضي» (1–31/12/2026): مبيعات 41.000، مصاريف 3.000، ربح 38.000، والسابقة 31 يوماً قبلها (31/10–30/11) ربح 10.000", async () => {
+  it("«الشهر الماضي» (1–31/12/2026): مبيعات 41.000، مصاريف 3.000، ربح 38.000، والسابقة تشرين الثاني كاملاً (1–30/11) ربح 10.000", async () => {
     await withSql(async sql => {
       const projectId = await seedProject(sql);
       const range = rangeOf("2026-12-01", "2026-12-31");
@@ -189,10 +189,35 @@ describe("أ1 — فترة بتاريخين بأرقام محسوبة يدويا
         label: "01/12/2026 – 31/12/2026",
         labelText: "01/12/2026 – 31/12/2026",
       });
-      /* السابقة لفترة منتهية: 31 يوماً تنتهي قبل 1/12 — من 31/10 إلى 30/11
-       * (1/12 ناقص 31 يوماً = 31/10). فيها بيع 28/11 فقط = 10.000 وبلا
+      /* السابقة لشهر كامل منتهٍ: الشهر الذي قبله كاملاً، من 1/11 إلى 30/11
+       * (لا 31 يوماً من 31/10). فيها بيع 28/11 فقط = 10.000 وبلا
        * مصاريف ← ربح 10.000. التغير (38.000 − 10.000) ÷ 10.000 = 280% = 28000. */
-      expect(previousRangeOf(range, TODAY)).toEqual({ kind: "range", from: "2026-10-31", to: "2026-11-30" });
+      expect(previousRangeOf(range, TODAY)).toEqual({ kind: "range", from: "2026-11-01", to: "2026-11-30" });
+      /* الشهر والأسبوع والسنة بتاريخين وهي لم تنتهِ: سابقة الشاشة نفسها بالضبط. */
+      for (const kind of ["week", "month", "year"] as const) {
+        const unit = periodRangeOf(kind, TODAY);
+        const screen = previousRangeOf(unit, TODAY);
+        expect(previousRangeOf({ ...unit, kind: "range" }, TODAY), kind).toEqual({
+          ...screen,
+          kind: "range",
+        });
+      }
+      expect(previousRangeOf({ kind: "range", from: "2027-01-01", to: "2027-01-31" }, TODAY)).toEqual({
+        kind: "range",
+        from: "2026-12-01",
+        to: "2026-12-15",
+      });
+      /* أسبوع منتهٍ (3–9/1) ← الأسبوع قبله؛ وسنة منتهية ← السنة قبلها كاملة. */
+      expect(previousRangeOf({ kind: "range", from: "2027-01-03", to: "2027-01-09" }, TODAY)).toEqual({
+        kind: "range",
+        from: "2026-12-27",
+        to: "2027-01-02",
+      });
+      expect(previousRangeOf({ kind: "range", from: "2028-01-01", to: "2028-12-31" }, "2029-03-01")).toEqual({
+        kind: "range",
+        from: "2027-01-01",
+        to: "2027-12-31",
+      });
       expect(figures.periodComparison?.netProfit).toEqual({
         currentFils: 38_000,
         previousFils: 10_000,
