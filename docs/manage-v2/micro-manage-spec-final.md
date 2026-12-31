@@ -1111,6 +1111,37 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | w.summary_delivery      | موعد التسليم: {date}                                    |
 | w.summary_delivered     | تم التسليم: {date}                                      |
 
+> توسيع مؤرخ (31/12/2026 — أمر المالك 31/12/2026 «سبب تغيّر الربح، ونصوص المالية والحساب، وتنبيه حساب Google»، DOC-074): قسم «سبب تغيّر الربح» في قائمة الدخل (§8.3) — الجمل تُحسب وتُختار في الخادم (دالة نقية في `src/domain/manage/figures/`) وتصل إلى الواجهة بمفتاح كل جملة ومعاملاتها الجاهزة؛ النصوص من نص الأمر كما هي حرفيًا. `{amount}` و`{pre}` مبالغ بنص الخادم (تخفى مع إخفاء المبالغ)، `{category}` مفتاح تصنيف يُستوفى من §10.2، `{n}` عدد الأيام من الخادم.
+
+| Key                             | Arabic                                                       |
+| ------------------------------- | ------------------------------------------------------------ |
+| px.title                        | سبب تغيّر الربح                                              |
+| px.profit_up                    | ارتفع صافي الربح {amount} عن الفترة السابقة |
+| px.profit_down                  | انخفض صافي الربح {amount} عن الفترة السابقة |
+| px.unchanged                    | لم يتغيّر صافي الربح عن الفترة السابقة |
+| px.to_profit                    | صافي الربح {amount}، مقابل خسارة {pre} في الفترة السابقة |
+| px.to_loss                      | صافي الخسارة {amount}، مقابل ربح {pre} في الفترة السابقة |
+| px.loss_up                      | ارتفع صافي الخسارة {amount} عن الفترة السابقة |
+| px.loss_down                    | انخفض صافي الخسارة {amount} عن الفترة السابقة |
+| px.cause_sales_up               | السبب الأكبر: ارتفاع المبيعات {amount} |
+| px.cause_sales_down             | السبب الأكبر: انخفاض المبيعات {amount} |
+| px.cause_returns_up             | السبب الأكبر: ارتفاع المرتجعات والخصومات {amount} |
+| px.cause_returns_down           | السبب الأكبر: انخفاض المرتجعات والخصومات {amount} |
+| px.cause_expenses_up            | السبب الأكبر: ارتفاع المصاريف {amount} |
+| px.cause_expenses_down          | السبب الأكبر: انخفاض المصاريف {amount} |
+| px.cause_expenses_up_category   | السبب الأكبر: ارتفاع المصاريف {amount}، وأبرزها: {category} |
+| px.cause_expenses_down_category | السبب الأكبر: انخفاض المصاريف {amount}، وأبرزها: {category} |
+| px.despite_sales_up             | في المقابل، ارتفعت المبيعات {amount} |
+| px.despite_sales_down           | في المقابل، انخفضت المبيعات {amount} |
+| px.despite_returns_up           | في المقابل، ارتفعت المرتجعات والخصومات {amount} |
+| px.despite_returns_down         | في المقابل، انخفضت المرتجعات والخصومات {amount} |
+| px.despite_expenses_up          | في المقابل، ارتفعت المصاريف {amount} |
+| px.despite_expenses_down        | في المقابل، انخفضت المصاريف {amount} |
+| px.days_1                       | المقارنة بأول يوم من الفترة السابقة |
+| px.days_2                       | المقارنة بأول يومان من الفترة السابقة |
+| px.days_few                     | المقارنة بأول {n} أيام من الفترة السابقة |
+| px.days_many                    | المقارنة بأول {n} يوماً من الفترة السابقة |
+
 ## 11. Error messages (Arabic, use verbatim)
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.
