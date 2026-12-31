@@ -421,6 +421,11 @@ export const MANAGE_STRING_KEYS = [
   "E-SAVED-COMPONENT-NAME",
   "E-COST-REQUIRED",
   "E-SAVED-COMPONENT-CHANGED",
+  /* ت4 (تصحيحات مراجعة PR #501 — 31/12/2026): سؤال «احفظه في مكوناتي»
+   * حين يوجد المكوّن بالاسم نفسه بسعر مختلف. */
+  "d.saved_component_same_name",
+  "a.saved_component_use_existing",
+  "a.saved_component_keep_row",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

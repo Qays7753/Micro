@@ -140,6 +140,12 @@ export default function ProductEditorPage() {
    * إعادة محاولة، لا قائمة فارغة كاذبة؛ والعدّاد يعيد الطلب عند المحاولة. */
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [pickerAttempt, setPickerAttempt] = useState(0);
+  /* ت4 (تصحيحات مراجعة PR #501): «احفظه في مكوناتي» حين يوجد المكوّن بالاسم
+   * نفسه بسعر مختلف — سؤال قبل الربط بخيارين (فارغ = لا سؤال معلقاً). */
+  const [existingChoice, setExistingChoice] = useState<{
+    index: number;
+    savedComponent: SavedComponentItem;
+  } | null>(null);
   const [boundFigures, setBoundFigures] = useState<Record<string, BoundRowFigures>>({});
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
@@ -374,8 +380,28 @@ export default function ProductEditorPage() {
     });
   }
 
+  /** ت4: ربط صف حر بمكوّن محفوظ (اختيار حديث — يسعّره الخادم بسعره الحالي). */
+  function bindRowToSavedComponent(index: number, savedComponent: SavedComponentItem) {
+    setDraft(current => {
+      if (current === null) return current;
+      const components = [...current.components];
+      components[index] = {
+        name: savedComponent.name,
+        costText: jodInputText(savedComponent.costFils),
+        savedComponentId: savedComponent.savedComponentId,
+        quantityText: "1",
+        newlyChosen: true,
+      };
+      return { ...current, components };
+    });
+    setExistingChoice(null);
+  }
+
   /** م3: «احفظه في مكوناتي» على الصف الحر الكامل — ينشئ المكوّن المحفوظ
-   * ويربط الصف بعدد 1؛ وإن وُجد الاسم نفسه ربطه بالموجود ولا ينشئ ثانياً. */
+   * ويربط الصف بعدد 1؛ وإن وُجد الاسم نفسه ربطه بالموجود ولا ينشئ ثانياً.
+   * ت4 (تصحيحات مراجعة PR #501): إن كان سعر الموجود مختلفاً عن سعر الصف
+   * يُسأل قبل الربط — «استخدم المكوّن المحفوظ» أو «أبقِ الصف كما هو»؛
+   * وإن تساوى السعر يُربط مباشرة. الموجود لا يُكتب عليه شيء في الحالتين. */
   async function saveRowAsSavedComponent(index: number) {
     if (draft === null) return;
     const component = draft.components[index]!;
@@ -388,17 +414,12 @@ export default function ProductEditorPage() {
         costFils,
       });
       setSavedComponents(null); /* القائمة تُعاد عند الفتح التالي */
-      setDraft(current => {
-        if (current === null) return current;
-        const components = [...current.components];
-        components[index] = {
-          name: savedComponent.name,
-          costText: jodInputText(savedComponent.costFils),
-          savedComponentId: savedComponent.savedComponentId,
-          quantityText: "1",
-        };
-        return { ...current, components };
-      });
+      if (savedComponent.costFils !== costFils) {
+        /* سعر مختلف: السؤال قبل الربط — التكلفة من جواب الخادم نفسه. */
+        setExistingChoice({ index, savedComponent });
+        return;
+      }
+      bindRowToSavedComponent(index, savedComponent);
     } catch (error) {
       setFormError(manageErrorText(error));
     }
@@ -626,6 +647,30 @@ export default function ProductEditorPage() {
             {unitCostText === null ? t("l.unit_cost_unknown") : `${unitCostText} ${t("l.currency")}`}
           </p>
         </section>
+
+        {/* ت4: «احفظه في مكوناتي» والاسم موجود بسعر مختلف — سؤال قبل الربط
+         * بخيارين (بطاقة داخل الورقة — نمط P-24 غير المعلن الحواري). */}
+        {existingChoice !== null ? (
+          <section className="micro-manage-card">
+            <p className="micro-manage-card__line">
+              {t("d.saved_component_same_name").replace(
+                "{المبلغ}",
+                jodInputText(existingChoice.savedComponent.costFils),
+              )}
+            </p>
+            <div className="micro-manage-card__actions">
+              <Button
+                action="secondary"
+                onClick={() => bindRowToSavedComponent(existingChoice.index, existingChoice.savedComponent)}
+              >
+                {t("a.saved_component_use_existing")}
+              </Button>
+              <Button action="quiet" onClick={() => setExistingChoice(null)}>
+                {t("a.saved_component_keep_row")}
+              </Button>
+            </div>
+          </section>
+        ) : null}
 
         {/* P-24 تأكيد الأرشفة: بطاقة داخل الورقة (نافذة غير معلنة الحوارية). */}
         {confirmArchive && draft.productId !== null ? (

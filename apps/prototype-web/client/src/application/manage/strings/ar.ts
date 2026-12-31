@@ -443,4 +443,9 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-SAVED-COMPONENT-NAME": "هذا الاسم مستعمل في مكوّن فعّال بالفعل",
   "E-COST-REQUIRED": "أدخل التكلفة",
   "E-SAVED-COMPONENT-CHANGED": "تغيّر المكوّن من جهاز آخر. أُعيد تحميله، ولم يُحفظ شيء.",
+  /* ت4 (تصحيحات مراجعة PR #501 — 31/12/2026): «احفظه في مكوناتي» حين يوجد
+   * المكوّن بالاسم نفسه بسعر مختلف — سؤال قبل الربط بخيارين. */
+  "d.saved_component_same_name": "يوجد مكوّن محفوظ بالاسم نفسه، وتكلفته {المبلغ} د.",
+  "a.saved_component_use_existing": "استخدم المكوّن المحفوظ",
+  "a.saved_component_keep_row": "أبقِ الصف كما هو",
 };

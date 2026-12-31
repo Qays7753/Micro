@@ -532,3 +532,76 @@ describe("ت3 — فشل تحميل قائمة الاختيار (تصحيحات 
     await waitFor(() => expect(screen.getByText("علبة")).toBeTruthy());
   });
 });
+
+describe("ت4 — «احفظه في مكوناتي» والاسم موجود بسعر آخر (تصحيحات مراجعة PR #501)", () => {
+  const savedComponent = (
+    overrides: Partial<import("@/application/manage/api").SavedComponentItem> = {},
+  ) => ({
+    savedComponentId: "sc-box",
+    name: "علبة",
+    unitLabel: "كرتون",
+    costFils: 300,
+    archived: false,
+    usageCount: 0,
+    updatedAt: "2026-12-31T10:00:00.000Z",
+    ...overrides,
+  });
+
+  /** جملة السؤال بعد تعويض {المبلغ} بتكلفة الموجود (نص الصفحة المعروض). */
+  function sameNameMessage(costFils: number): string {
+    return MANAGE_STRINGS_AR["d.saved_component_same_name"].replace(
+      "{المبلغ}",
+      jodInputText(costFils),
+    );
+  }
+
+  /** صف حر كامل «علبة» بتكلفة 0.250 في محرر جديد. */
+  async function freeRowEditor() {
+    render(<ProductEditorPage />);
+    await waitFor(() => expect(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"])).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_component"]));
+    const nameInput = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"])[0] as HTMLInputElement;
+    const costInput = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_cost"])[0] as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "علبة" } });
+    fireEvent.change(costInput, { target: { value: "0.250" } });
+  }
+
+  it("سعر مختلف: سؤال قبل الربط بالزرين — «استخدم المكوّن المحفوظ» يربط الصف بالموجود", async () => {
+    await freeRowEditor();
+    findOrCreateApi.mockResolvedValue({ savedComponent: savedComponent({ costFils: 300 }) });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_to_saved_components"]));
+    await waitFor(() => expect(screen.getByText(sameNameMessage(300))).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_use_existing"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_keep_row"])).toBeTruthy();
+    /* الصف لم يُربط بعد (لا حقل عدد) — الربط بعد الجواب وحده. */
+    expect(screen.queryByTestId("manage-component-quantity")).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_use_existing"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-component-quantity") as HTMLInputElement).value).toBe("1"),
+    );
+    expect(screen.queryByText(MANAGE_STRINGS_AR["d.saved_component_same_name"])).toBeNull();
+  });
+
+  it("«أبقِ الصف كما هو»: الصف الحر يبقى حراً بقيمه بلا ربط", async () => {
+    await freeRowEditor();
+    findOrCreateApi.mockResolvedValue({ savedComponent: savedComponent({ costFils: 300 }) });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_to_saved_components"]));
+    await waitFor(() => expect(screen.getByText(sameNameMessage(300))).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.saved_component_keep_row"]));
+    await waitFor(() => expect(screen.queryByText(sameNameMessage(300))).toBeNull());
+    /* الصف باقٍ حراً: مدخل التكلفة بقيمته ولا حقل عدد. */
+    const costInput = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_cost"])[0] as HTMLInputElement;
+    expect(costInput.value).toBe("0.250");
+    expect(screen.queryByTestId("manage-component-quantity")).toBeNull();
+  });
+
+  it("تساوى السعر: الربط مباشر بلا سؤال", async () => {
+    await freeRowEditor();
+    findOrCreateApi.mockResolvedValue({ savedComponent: savedComponent({ costFils: 250 }) });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_to_saved_components"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-component-quantity") as HTMLInputElement).value).toBe("1"),
+    );
+    expect(screen.queryByText(sameNameMessage(250))).toBeNull();
+  });
+});
