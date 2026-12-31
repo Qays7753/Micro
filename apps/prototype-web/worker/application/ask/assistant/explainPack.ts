@@ -8,14 +8,13 @@
  * جدول الحزم (القسم 2 من 4-AI-INSTRUCTIONS.md) مبني على مقاييس العقد.
  */
 import type {
-  AskExplainBody,
   AskFigureAnswer,
   AskFigureRequest,
   AskPeriod,
   AskRow,
   AskValue,
 } from "../../../../../../src/domain/ask/contract.js";
-import type { AskTopic } from "../../../../../../src/domain/ask/conversation.js";
+import type { AskExplainBody, AskTopic } from "../../../../../../src/domain/ask/conversation.js";
 import { jodTextFromFils } from "../../../../../../src/domain/manage/money/fils.js";
 import { utcDatePlusDays } from "../../../clock.ts";
 import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
@@ -126,20 +125,32 @@ function directionOf(delta: number | null | undefined): PackFigure["direction"] 
   return delta > 0 ? "up" : "down";
 }
 
-const DIRECTION_TEXT: Record<NonNullable<PackFigure["direction"]>, string> = { up: "ارتفع", down: "انخفض", flat: "لم يتغير" };
+const DIRECTION_TEXT: Record<NonNullable<PackFigure["direction"]>, string> = {
+  up: "ارتفع",
+  down: "انخفض",
+  flat: "لم يتغير",
+};
 
-const measure = (name: MeasureName, extra: Partial<MeasureRequest> = {}): MeasureRequest => ({ type: "measure", measure: name, ...extra });
+const measure = (name: MeasureName, extra: Partial<MeasureRequest> = {}): MeasureRequest => ({
+  type: "measure",
+  measure: name,
+  ...extra,
+});
 
 /** طلبات الحزمة حسب الموضوع (جدول القسم 2 من المواصفة). */
 export function packRequestsOf(topic: AskTopic, body: AskExplainBody, today: string): AskFigureRequest[] {
-  const productFilter = body.params?.productId === undefined ? {} : { filter: { productId: body.params.productId } };
-  const personFilter = body.params?.personName === undefined ? {} : { filter: { personName: body.params.personName } };
+  const productFilter =
+    body.params?.productId === undefined ? {} : { filter: { productId: body.params.productId } };
+  const personFilter =
+    body.params?.personName === undefined ? {} : { filter: { personName: body.params.personName } };
   switch (topic) {
     case "number_change": {
       const shown = body.requests ?? [];
       return [
         ...shown,
-        ...shown.filter((request): request is MeasureRequest => request.type === "measure").map(request => ({ ...request, compare: "previous" as const })),
+        ...shown
+          .filter((request): request is MeasureRequest => request.type === "measure")
+          .map(request => ({ ...request, compare: "previous" as const })),
       ];
     }
     case "grow_profit":
@@ -164,7 +175,11 @@ export function packRequestsOf(topic: AskTopic, body: AskExplainBody, today: str
         measure("net_profit", { period: periodOf("last_90_days", today), groupBy: "month", limit: 3 }),
       ];
     case "bulk_or_price":
-      return [measure("unit_price", productFilter), measure("unit_cost", productFilter), measure("product_profit", productFilter)];
+      return [
+        measure("unit_price", productFilter),
+        measure("unit_cost", productFilter),
+        measure("product_profit", productFilter),
+      ];
     case "stop_product":
       return [
         measure("product_sales", { ...productFilter, period: periodOf("last_90_days", today) }),
@@ -173,7 +188,11 @@ export function packRequestsOf(topic: AskTopic, body: AskExplainBody, today: str
       ];
     case "give_credit":
     case "collect_debts":
-      return [measure("receivables", personFilter), measure("collected", personFilter), measure("balance", { groupBy: "box" })];
+      return [
+        measure("receivables", personFilter),
+        measure("collected", personFilter),
+        measure("balance", { groupBy: "box" }),
+      ];
     case "weak_sales":
       return [
         measure("sales", { period: periodOf("last_30_days", today), groupBy: "week" }),
@@ -231,47 +250,79 @@ export async function buildAskPack(
   const requests = packRequestsOf(topic, body, today);
   const answers = await source(requests);
   const names = createNameTokenizer(registeredNames);
-  const figures = new Map<string, PackFigure>();
-  const lines: string[] = [];
-  const gaps: string[] = [];
-  const notes = new Set<string>();
-  const addFigure = (label: string, value: AskValue, direction: PackFigure["direction"]): string => {
-    const token = `{{f${figures.size + 1}}}`;
-    figures.set(token, { token, label, value, direction });
-    lines.push(`${token} ${label}: ${formatAskValue(value)}${direction === null ? "" : ` (${DIRECTION_TEXT[direction]})`}`);
-    return token;
-  };
-  answers.forEach((answer, index) => {
-    const request = requests[index]!;
-    const label = figureLabelOf(request);
-    for (const gap of answer.gaps) gaps.push(gapText(gap));
-    for (const operation of answer.operations.slice(0, 10)) {
-      if (operation.title !== null && operation.title.trim().length > 0) {
-        notes.add(names.clean(stripPhones(operation.title)).slice(0, 200));
-      }
-    }
-    if (answer.status === "ok" && answer.value !== null) {
-      addFigure(label, answer.value, directionOf(answer.compare?.changeCenti ?? null));
-    }
-    if (answer.status === "needs_input" || answer.status === "unknown") gaps.push(`${label}: غير متاح`);
-    const limit = request.type === "measure" && request.groupBy !== undefined ? (request.limit ?? 8) : 5;
-    for (const row of answer.rows.slice(0, limit)) {
-      const rowLabel = row.label === null ? row.key : names.clean(row.label);
-      const previous = row.previous === undefined || row.previous === null ? null : row.previous.amount;
-      addFigure(`${label} — ${rowLabel}`, row.value, previous === null ? null : directionOf(row.value.amount - previous));
-    }
-  });
+  const pack: AskPack = { lines: [], figures: new Map(), names, notes: [], gaps: [] };
+  answers.forEach((answer, index) => appendAnswerToPack(pack, requests[index]!, answer, names));
   if (topic === "number_change") {
     const changes = answers
       .flatMap(answer => answer.rows)
-      .filter((row): row is AskRow & { previous: AskValue } => row.previous !== undefined && row.previous !== null)
-      .sort((a, b) => Math.abs(b.value.amount - b.previous.amount) - Math.abs(a.value.amount - a.previous.amount))
+      .filter(
+        (row): row is AskRow & { previous: AskValue } => row.previous !== undefined && row.previous !== null,
+      )
+      .sort(
+        (a, b) => Math.abs(b.value.amount - b.previous.amount) - Math.abs(a.value.amount - a.previous.amount),
+      )
       .slice(0, 5);
     for (const row of changes) {
-      addFigure(`أكبر تغيّر — ${row.label === null ? row.key : names.clean(row.label)}`, row.value, directionOf(row.value.amount - row.previous.amount));
+      addFigure(
+        pack,
+        `أكبر تغيّر — ${row.label === null ? row.key : names.clean(row.label)}`,
+        row.value,
+        directionOf(row.value.amount - row.previous.amount),
+      );
     }
   }
-  if (body.params?.amountFils !== undefined) lines.push(`المبلغ الذي ذكره المستخدم: ${jodTextFromFils(body.params.amountFils)} د`);
-  if (body.params?.newPriceFils !== undefined) lines.push(`السعر المعروض الذي ذكره المستخدم: ${jodTextFromFils(body.params.newPriceFils)} د`);
-  return { lines, figures, names, notes: [...notes], gaps: [...new Set(gaps)] };
+  if (body.params?.amountFils !== undefined)
+    pack.lines.push(`المبلغ الذي ذكره المستخدم: ${jodTextFromFils(body.params.amountFils)} د`);
+  if (body.params?.newPriceFils !== undefined) {
+    pack.lines.push(`السعر المعروض الذي ذكره المستخدم: ${jodTextFromFils(body.params.newPriceFils)} د`);
+  }
+  return pack;
+}
+
+/** رمز جديد في الحزمة: السطر كاملاً بالقيمة والاتجاه. */
+function addFigure(
+  pack: AskPack,
+  label: string,
+  value: AskValue,
+  direction: PackFigure["direction"],
+): string {
+  const token = `{{f${pack.figures.size + 1}}}`;
+  pack.figures.set(token, { token, label, value, direction });
+  pack.lines.push(
+    `${token} ${label}: ${formatAskValue(value)}${direction === null ? "" : ` (${DIRECTION_TEXT[direction]})`}`,
+  );
+  return token;
+}
+
+/** إضافة جواب رقم (قيمته وأسطره ونقصه وملاحظاته) إلى الحزمة — يُستعمل في جولات `need` أيضاً. */
+export function appendAnswerToPack(
+  pack: AskPack,
+  request: AskFigureRequest,
+  answer: AskFigureAnswer,
+  names: NameTokenizer,
+): void {
+  const label = figureLabelOf(request);
+  for (const gap of answer.gaps) pack.gaps.push(gapText(gap));
+  for (const operation of answer.operations.slice(0, 10)) {
+    if (operation.title !== null && operation.title.trim().length > 0) {
+      pack.notes.push(names.clean(stripPhones(operation.title)).slice(0, 200));
+    }
+  }
+  if (answer.status === "ok" && answer.value !== null) {
+    addFigure(pack, label, answer.value, directionOf(answer.compare?.changeCenti ?? null));
+  }
+  if (answer.status === "needs_input" || answer.status === "unknown") pack.gaps.push(`${label}: غير متاح`);
+  const limit = request.type === "measure" && request.groupBy !== undefined ? (request.limit ?? 8) : 5;
+  for (const row of answer.rows.slice(0, limit)) {
+    const rowLabel = row.label === null ? row.key : names.clean(row.label);
+    const previous = row.previous === undefined || row.previous === null ? null : row.previous.amount;
+    addFigure(
+      pack,
+      `${label} — ${rowLabel}`,
+      row.value,
+      previous === null ? null : directionOf(row.value.amount - previous),
+    );
+  }
+  pack.gaps = [...new Set(pack.gaps)];
+  pack.notes = [...new Set(pack.notes)];
 }

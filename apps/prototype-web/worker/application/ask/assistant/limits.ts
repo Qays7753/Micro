@@ -180,6 +180,7 @@ export async function reserveAskUserCount(
   column: AskUserCounter,
   limit: number,
 ): Promise<boolean> {
+  if (!Number.isInteger(limit) || limit <= 0) return false;
   const result = await db
     .prepare(
       `INSERT INTO ask_daily_usage (identity_id, window_start, ${column}) VALUES (?, ?, 1) ` +

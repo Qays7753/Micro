@@ -181,6 +181,10 @@ export interface AskExplainBody {
   requests?: AskFigureRequest[];
   /** بصمة آخر جواب للسؤال نفسه على هذا الهاتف. */
   previousPackHash?: string;
+  /** كم سؤالاً سأل المساعد المستخدم في هذه الاستشارة حتى الآن (الحد سؤالان).
+   * حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026): المحادثة على
+   * الهاتف، فلا يعرف الخادم العدد إلا منه. */
+  asksUsed?: number;
 }
 
 export type AskExplainResponse =
