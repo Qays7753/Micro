@@ -500,3 +500,35 @@ describe("ت1 — تكلفة المسودة تطابق المحفوظ (تصحي�
     expect(rowMeta.textContent).not.toContain("0.750");
   });
 });
+
+describe("ت3 — فشل تحميل قائمة الاختيار (تصحيحات مراجعة PR #501)", () => {
+  it("فشل تحميل «اختر من مكوناتي»: رسالة خطأ مع زر إعادة المحاولة — لا قائمة فارغة كاذبة، والمحاولة تنجح", async () => {
+    savedListApi.mockRejectedValueOnce(new TypeError("network"));
+    render(<ProductEditorPage />);
+    await waitFor(() => expect(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"])).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.choose_from_saved_components"]));
+    /* الخطأ ظاهر برسالة الانقطاع وزر إعادة المحاولة — لا «لا مكوّنات محفوظة بعد». */
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain(MANAGE_STRINGS_AR["E-OFFLINE"]);
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.retry"])).toBeTruthy();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["l.saved_components_empty_short"])).toBeNull();
+    /* إعادة المحاولة تنجح: القائمة تظهر. */
+    savedListApi.mockResolvedValueOnce({
+      active: [
+        {
+          savedComponentId: "sc-box",
+          name: "علبة",
+          unitLabel: "كرتون",
+          costFils: 250,
+          archived: false,
+          usageCount: 0,
+          updatedAt: "2026-12-31T10:00:00.000Z",
+        },
+      ],
+      archived: [],
+    });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.retry"]));
+    await waitFor(() => expect(screen.getByTestId("saved-components-picker")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("علبة")).toBeTruthy());
+  });
+});

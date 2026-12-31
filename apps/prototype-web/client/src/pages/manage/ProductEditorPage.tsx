@@ -136,6 +136,10 @@ export default function ProductEditorPage() {
    * من قراءة الخادم. */
   const [showPicker, setShowPicker] = useState(false);
   const [savedComponents, setSavedComponents] = useState<SavedComponentItem[] | null>(null);
+  /* ت3 (تصحيحات مراجعة PR #501): فشل تحميل قائمة الاختيار — رسالة مع زر
+   * إعادة محاولة، لا قائمة فارغة كاذبة؛ والعدّاد يعيد الطلب عند المحاولة. */
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [pickerAttempt, setPickerAttempt] = useState(0);
   const [boundFigures, setBoundFigures] = useState<Record<string, BoundRowFigures>>({});
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
@@ -185,13 +189,25 @@ export default function ProductEditorPage() {
     void load();
   }, [load]);
 
-  /* م3: فتح «اختر من مكوناتي» يحمل الفعّالة مرة واحدة (كل فتح). */
+  /* م3: فتح «اختر من مكوناتي» يحمل الفعّالة مرة واحدة (كل فتح)؛ وت3: الفشل
+   * رسالة مع إعادة محاولة (العدّاد يعيد الطلب) — لا «لا مكوّنات» كاذبة. */
   useEffect(() => {
     if (!showPicker || savedComponents !== null) return;
+    let cancelled = false;
     fetchSavedComponents()
-      .then(listing => setSavedComponents(listing.active))
-      .catch(() => setSavedComponents([]));
-  }, [showPicker, savedComponents]);
+      .then(listing => {
+        if (cancelled) return;
+        setSavedComponents(listing.active);
+        setPickerError(null);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setPickerError(manageErrorText(cause));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPicker, savedComponents, pickerAttempt]);
 
   /* R-23 (تدقيق ما بعد التنفيذ V1): كل تغيير بالمكوّنات يطلب Σ الخادم
    * (قراءة بجسم) بعد مهلة قصيرة — نمط sale-draft نفسه؛ فشل القراءة يعني
@@ -568,7 +584,17 @@ export default function ProductEditorPage() {
            * مربوطاً (أو تزيد العدد للموجود)، وتبقى مفتوحة لاختيار آخر. */}
           {showPicker ? (
             <div className="micro-manage-rows" data-testid="saved-components-picker">
-              {savedComponents === null ? (
+              {pickerError !== null ? (
+                /* ت3: فشل التحميل — رسالة مع إعادة محاولة، لا فراغاً كاذباً. */
+                <div className="micro-manage-card__line">
+                  <Notice tone="error" role="alert">
+                    {pickerError}
+                  </Notice>
+                  <Button action="secondary" onClick={() => setPickerAttempt(attempt => attempt + 1)}>
+                    {t("a.retry")}
+                  </Button>
+                </div>
+              ) : savedComponents === null ? (
                 <span className="micro-manage-page__loading" />
               ) : savedComponents.length === 0 ? (
                 <p className="micro-manage-card__line micro-manage-card__line--secondary">
