@@ -1,7 +1,7 @@
 {
  "id": "WS-270",
  "title": "أمر المالك 30/12/2026 — «تذكير الدين وملخص الطلب على واتساب» (و1 إلى و3) على feat/whatsapp-share",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "items": [
   "DOC-072"
  ],
@@ -40,8 +40,8 @@
  "agent": "ZAI — whatsapp-share agent (sole implementer under the owner's order 30/12/2026)",
  "pr": 500,
  "started_at": "2026-12-30",
- "updated_at": "2026-12-30",
- "next_action": "مراجعة المالك للـPR #500 ثم الدمج؛ VERIFIED بعد اخضرار main فقط.",
+ "updated_at": "2026-12-31",
+ "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main عند d699b5a1.",
  "notes": [
   "الفرع feat/whatsapp-share وفيه ملف الأمر؛ دُمج فيه آخر origin/main (200842fb) بmerge قبل البدء.",
   "الأرقام DOC-071 وWS-269 محجوزة لفروع أخرى (نص الأمر).",
@@ -66,14 +66,27 @@
    "changed_at": "2026-12-30",
    "actor": "zai-agent",
    "reason": "البنود و1–و3 منفّذة والإغلاق كامل وPR #500 مفتوح إلى main — لا دمج من الوكيل؛ VERIFIED بعد الدمج واخضرار main فقط."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2026-12-31",
+   "actor": "zai-agent",
+   "reason": "PR #500 دُمج في main عند d699b5a1 (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إليها (قام بها وكيل أمر «تصحيحات لوحة الإدارة» DOC-075 — نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2026-12-31",
+   "actor": "verify:main-ci",
+   "reason": "CI أخضر على main عند d699b5a1 (checks success — يحتوي دمج PR 500) — الانتقال القانوني إلى VERIFIED بعد الدمج (نص أمر التصحيحات 31/12/2026، الإغلاق 3)."
   }
  ],
  "migration_baseline": false,
- "merge_sha": "",
- "verified_on_main_sha": "",
+ "merge_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
+ "verified_on_main_sha": "d699b5a1f2263e756eb8cd7aacca722ca76ae9b1",
  "evidence": [
   "docs/system/orders/whatsapp-share-2026-12-30.md",
   "PR #500 (feat/whatsapp-share ← main) مفتوح 30/12/2026 — و1 db6f934a وو2 06d9e31e وو3 023b9840 والإغلاق d7153731 و8454b6ce.",
-  "التقرير docs/system/reports/whatsapp-share.md — لكل بند ما تغيّر واسم اختباره ونص الرسالتين وحلوله الموثقة وفحوص الإغلاق."
+  "التقرير docs/system/reports/whatsapp-share.md — لكل بند ما تغيّر واسم اختباره ونص الرسالتين وحلوله الموثقة وفحوص الإغلاق.",
+  "https://github.com/Qays7753/Micro/commit/d699b5a1f2263e756eb8cd7aacca722ca76ae9b1"
  ]
 }
