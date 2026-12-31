@@ -233,9 +233,8 @@ export function planDraftWrites(
   if (draft.missing.length > 0) return { blocked: "missing" };
   switch (draft.type) {
     case "expense": {
-      // مصروف مدفوع كاملاً يلزمه مصدره: صندوق أو المال الخاص.
-      if (boxOf(draft.box) === null && draft.box !== "personal" && (draft.paidFils ?? 0) <= 0)
-        return { blocked: "box" };
+      // مصروف ليس بالدين يلزمه مصدره: صندوق أو المال الخاص، مدفوعاً كان أو لا.
+      if (boxOf(draft.box) === null && draft.box !== "personal") return { blocked: "box" };
       return {
         writes: [{ kind: "expense", requestId: `${key}-0`, input: () => expenseInput(draft, false) }],
       };
