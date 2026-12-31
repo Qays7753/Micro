@@ -28,3 +28,26 @@ export {
   type AskPlan,
   type UnderstandInput,
 } from "./understanding/index.js";
+
+/* تركيب الجواب من النصوص المعتمدة — البند ف6. */
+export {
+  askForField,
+  composeAnswer,
+  composeFailure,
+  composeGeneral,
+  composeGapNotes,
+  composeRecording,
+  composeSpecial,
+  composeTerm,
+  howToUse,
+  periodLabel,
+  type ComposedAnswer,
+  type ComposedLine,
+  type ComposeOptions,
+  type FailureKey,
+  type GeneralKey,
+  type HowToKey,
+  type RecordingKey,
+  type SpecialKey,
+  type TermKey,
+} from "./answers/index.js";
