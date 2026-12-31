@@ -23,6 +23,8 @@ export interface AskOperationRow {
   balance_line_id: string | null;
   category: string | null;
   status: string;
+  /** مبلغ العملية بالفلس كما خُزن (null لبلا مبلغ). */
+  amount_minor: string | number | null;
   payload: unknown;
   /** وقت التسجيل بالملّي ثانية منذ الحقبة (دقة مايكروثانية القاعدة). */
   created_ms: string | number;
@@ -59,8 +61,10 @@ export interface AskData {
   products: AskProductRow[];
   /** آخر مطابقة (يومها) أو null قبل أي مطابقة. */
   lastReconciliationOn: string | null;
-  /** لحظة آخر مطابقة (timestamptz نصاً) أو لحظة إنشاء المشروع — مرساة R-8. */
-  anchorAt: string;
+  /** صناديق آخر مطابقة: نوعها والمسجَّل والمعدود بالفلس — فارغة قبل أي مطابقة. */
+  lastReconciliationBoxes: Array<{ kind: "cash" | "account"; recordedFils: number; countedFils: number }>;
+  /** لحظة آخر مطابقة أو لحظة إنشاء المشروع (ملّي ثانية منذ الحقبة) — مرساة R-8. */
+  anchorMs: number;
   /** يوم إنشاء المشروع — مرساة R-8 قبل أول مطابقة. */
   projectCreatedOn: string;
 }
@@ -76,7 +80,7 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
   const operations = (await sql`
     SELECT o.id::text AS id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.sale_id::text AS sale_id, o.balance_line_id::text AS balance_line_id, o.category, o.status,
-           o.payload, (EXTRACT(EPOCH FROM o.created_at) * 1000)::bigint AS created_ms
+           o.amount_minor, o.payload, (EXTRACT(EPOCH FROM o.created_at) * 1000)::bigint AS created_ms
     FROM operation o WHERE o.project_id = ${projectId}
     ORDER BY o.created_at, o.id`) as unknown as AskOperationRow[];
   const opById = new Map(operations.map(o => [String(o.id), o]));
@@ -131,17 +135,30 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
     };
   });
   const anchored = (await sql`
-    SELECT r.performed_on::text AS performed_on, r.created_at::text AS created_at
+    SELECT r.performed_on::text AS performed_on, (EXTRACT(EPOCH FROM r.created_at) * 1000)::bigint AS created_ms
     FROM reconciliation r WHERE r.project_id = ${projectId}
     ORDER BY r.performed_on DESC, r.created_at DESC LIMIT 1`) as Array<{
     performed_on: string;
-    created_at: string;
+    created_ms: string | number;
+  }>;
+  const lastBoxes = (await sql`
+    SELECT b.recorded_minor, b.counted_minor, k.kind
+    FROM reconciliation_box b
+    JOIN box k ON k.id = b.box_id AND k.project_id = b.project_id
+    WHERE b.project_id = ${projectId} AND b.reconciliation_id = (
+      SELECT r.id FROM reconciliation r WHERE r.project_id = ${projectId}
+      ORDER BY r.performed_on DESC, r.created_at DESC LIMIT 1)`) as Array<{
+    recorded_minor: string | number;
+    counted_minor: string | number;
+    kind: string;
   }>;
   const project =
     (await sql`SELECT created_at::text AS created_at FROM project WHERE id = ${projectId}`) as Array<{
       created_at: string;
     }>;
   const projectCreatedAt = project[0] === undefined ? "" : String(project[0].created_at);
+  /* لحظة الإنشاء كرقم: نص القاعدة قد لا يُقرأ فتُهمل (0). */
+  const projectCreatedMs = projectCreatedAt === "" ? 0 : Date.parse(projectCreatedAt) || 0;
   return {
     projectId,
     today,
@@ -151,7 +168,12 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
     paymentDates,
     products,
     lastReconciliationOn: anchored[0] === undefined ? null : String(anchored[0].performed_on),
-    anchorAt: anchored[0] === undefined ? projectCreatedAt : String(anchored[0].created_at),
+    lastReconciliationBoxes: lastBoxes.map(b => ({
+      kind: b.kind === "account" ? "account" : "cash",
+      recordedFils: Number(b.recorded_minor),
+      countedFils: Number(b.counted_minor),
+    })),
+    anchorMs: anchored[0] === undefined ? projectCreatedMs : Number(anchored[0].created_ms),
     projectCreatedOn: projectCreatedAt.slice(0, 10),
   };
 }
