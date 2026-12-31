@@ -264,12 +264,17 @@ function parse(source: string, ctx: SourceContext): Parsed {
   return { ctx, index, answer: ctx.answers[index], head, rest };
 }
 
+/** معالج المصدر من جداوله الثلاثة؛ undefined إن كان اسماً مجهولاً. */
+function handlerOf(name: string): Handler | undefined {
+  return ROW_HANDLERS[name] ?? VALUE_HANDLERS[name] ?? ARG_HANDLERS[name];
+}
+
 /** يحلّ مصدراً واحداً إلى قيمة خامة؛ الوحدة `text` بقيمة null تعني «غير موجود». */
 export function resolve(source: string, ctx: SourceContext): Raw {
   const parsed = parse(source, ctx);
   if (parsed.head === "add" || parsed.head === "diff" || parsed.head === "max") {
     return arithmetic(parsed.head, parsed.rest, ctx) ?? TEXT;
   }
-  const handler = ROW_HANDLERS[parsed.head] ?? VALUE_HANDLERS[parsed.head] ?? ARG_HANDLERS[parsed.head];
+  const handler = handlerOf(parsed.head);
   return handler && parsed.answer ? handler(parsed) : TEXT;
 }

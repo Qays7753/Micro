@@ -78,6 +78,20 @@
       "value": ["AskHistoryService"],
       "type": ["AskHistoryEntry"]
     },
+    "ask/recording": {
+      "value": ["planDraftWrites", "saleLine", "saveDraftWrites", "sentencePattern"],
+      "type": [
+        "DraftBlock",
+        "DraftCatalog",
+        "DraftPlan",
+        "DraftWrite",
+        "DraftWriteKind",
+        "DoneWrite",
+        "SaveDraftResult",
+        "WriteOutcome",
+        "WriteRunner"
+      ]
+    },
     "delivery": {
       "value": [
         "DELIVERY_GOVERNORATES",
@@ -783,8 +797,5 @@
       "wildcards": []
     }
   },
-  "rootFiles": [
-    "resultCodes.ts",
-    "searchText.ts"
-  ]
+  "rootFiles": ["resultCodes.ts", "searchText.ts"]
 }
