@@ -120,7 +120,8 @@ const WORDS: Record<string, number> = {
 };
 
 /** بادئة لاصقة واحدة قبل كلمة عدد قصيرة: «ونص»، «بنص»، «وسبعين». */
-const SHORT_CLITICS = ["وال", "بال", "لل", "و", "ب", "ل", "ك", "ف"];
+// بلا «ل»: «لميت» (حصّلت) فعل لا عدد.
+const SHORT_CLITICS = ["وال", "بال", "لل", "و", "ب", "ك", "ف"];
 
 /** قيمة كلمة عدد، أو null. «الاحد» و«وحده» ليستا عدداً. */
 export function numberWordValue(word: string): number | null {

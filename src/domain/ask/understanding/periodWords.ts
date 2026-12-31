@@ -22,7 +22,7 @@ export const PASSED_WORDS = cleaned(["فات", "فاتت", "فاتت"]);
 /** «قبل»: «الشهر الي قبل». */
 export const BEFORE_WORDS = cleaned(["قبل"]);
 
-export const WEEK_WORDS = cleaned(["الاسبوع", "اسبوع", "هالاسبوع"]);
+export const WEEK_WORDS = cleaned(["الاسبوع", "اسبوع", "هالاسبوع", "عالاسبوع", "للاسبوع"]);
 export const MONTH_WORDS = cleaned(["الشهر", "شهر", "هالشهر", "شهور", "الشهور", "شهورات"]);
 export const YEAR_WORDS = cleaned(["السنه", "سنه", "هالسنه"]);
 

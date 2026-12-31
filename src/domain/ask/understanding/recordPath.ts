@@ -23,7 +23,9 @@ const PAID_TO = cleanedGroup("دفعت|دفع");
 /** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
 const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
 const ON_ACCOUNT = cleanedGroup("الحساب");
-const NO_VERB_NOUNS = cleanedGroup("مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل");
+const NO_VERB_NOUNS = cleanedGroup(
+  "مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل|المدفوع|المدفوعات|المقبوض|المقبوضات|المسدد|المسددات|الداخل|الداخله|الخارج|الخارجه|المصروف|المصروفات|الحصيله|الحصيلات",
+);
 const EXPENSE_VERBS = cleanedGroup("اعطيت|عملت|اعطي");
 const RECORD_IMPERATIVE = cleanedGroup("سجل|سجلي|سجلو|سجلوها|سجلها");
 const RECORD_VERBS = [

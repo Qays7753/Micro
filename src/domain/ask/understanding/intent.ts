@@ -28,6 +28,8 @@ function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<
 export function dangerCase(words: readonly string[], question: boolean): SpecialCase | null {
   const returned = anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"));
   if (returned) return question ? null : "return";
+  // «كم طلب ألغيته؟»: سؤال أرقام عن الملغى لا أمر إلغاء.
+  if (question && anyIn(Q.howMuch, words)) return null;
   const first = words.findIndex(
     word =>
       inGroup(DANGER.cancel, word) ||

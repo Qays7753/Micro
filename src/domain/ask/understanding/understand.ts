@@ -229,8 +229,9 @@ function advicePath(message: Message, parts: Parts, hits: readonly QuestionHit[]
 /** سؤال أم تسجيل: صيغة سؤال ← سؤال؛ فعل ومبلغ بلا صيغة سؤال ← تسجيل. */
 function isRecordSentence(message: Message): boolean {
   const { words, question } = message;
-  if (!looksLikeRecord(words) || question || !hasAmountToRecord(message.text, message.names, words))
-    return false;
+  // «قسط الايجار» و«كل الي عليها» مبلغ بلا رقم بشرط فعل عملية («دفعت»، «سددت»)، لا اسم («المدفوعات»).
+  const due = hasAmountToRecord(message.text, message.names, words) && recordVerbIn(words);
+  if (!looksLikeRecord(words) || question || !due) return false;
   const pastVerb = words.some(word => isRecordVerb(word));
   // «أكبر خمس مبالغ صرفتها»: صيغة سؤال أرقام ولو فيها فعل ماضٍ.
   if (has(words, Q.moreLess)) return false;
@@ -255,7 +256,6 @@ function questionOrUnknown(message: Message, parts: Parts, hits: readonly Questi
   const { words } = message;
   const understood = questionPath(words, parts, hits);
   if (understood.questionIds.length > 0 || message.question) return understood;
-  if (words.every(word => !isKnownWord(word))) return emptyUnderstanding("outside");
   return { ...emptyUnderstanding("unknown"), confident: false, unread: unreadWords(words, parts.known, []) };
 }
 

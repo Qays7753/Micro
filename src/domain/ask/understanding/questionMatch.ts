@@ -5,7 +5,7 @@
  * أو مكوّن، أو نسبة، أو رقم بعد «بـ».
  */
 import type { QuestionRule } from "./questionRules.js";
-import { inGroup } from "./lexicon.js";
+import { inGroup, Q } from "./lexicon.js";
 
 export interface TextFacts {
   words: readonly string[];
@@ -23,6 +23,20 @@ export interface TextFacts {
   onWhatIndex: number | null;
   /** «كم علي ولمين»: «علي» بمعنى ما عليّ. */
   iOweIndex: number | null;
+  /** «علي لزبون»: مستحق الرد لزبون. */
+  oweCustomerIndex: number | null;
+  /** «من عليه مستحق»: «من» بداية سؤال عن الشخص. */
+  fromWhoIndex: number | null;
+  /** «رنا عليها كم»: «علي» ملاصقة لاسم شخص. */
+  personOwedIndex: number | null;
+  /** «ما انباع»: نفي قبل البيع. */
+  notSoldIndex: number | null;
+  /** «ما بتربح»: نفي قبل الربح. */
+  notProfitIndex: number | null;
+  /** «لسا ما جه»: نفي قبل المجيء. */
+  notYetIndex: number | null;
+  /** «ما بطلع منه ربح»: نفي قبل فعل الاتجاه. */
+  notOutIndex: number | null;
   orderNumberIndex: number | null;
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
@@ -54,6 +68,14 @@ const MARKERS = [
   "__last_days__",
   "__range__",
   "__two_periods__",
+  "__owe_customer__",
+  "__from_who__",
+  "__person_owed__",
+  "__not_sold__",
+  "__not_profit__",
+  "__not_yet__",
+  "__not_out__",
+  "__two_more_less__",
   "__order_number__",
   "__not_paid__",
   "__not_delivered__",
@@ -83,6 +105,17 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
   ["__not_delivered__", facts => one(facts.notDeliveredIndex)],
   ["__on_what__", facts => one(facts.onWhatIndex)],
   ["__i_owe__", facts => one(facts.iOweIndex)],
+  ["__owe_customer__", facts => one(facts.oweCustomerIndex)],
+  ["__from_who__", facts => one(facts.fromWhoIndex)],
+  ["__person_owed__", facts => one(facts.personOwedIndex)],
+  ["__not_sold__", facts => one(facts.notSoldIndex)],
+  ["__not_profit__", facts => one(facts.notProfitIndex)],
+  ["__not_yet__", facts => one(facts.notYetIndex)],
+  ["__not_out__", facts => one(facts.notOutIndex)],
+  [
+    "__two_more_less__",
+    facts => (facts.words.filter(word => inGroup(Q.moreLess, word)).length >= 2 ? [-1] : []),
+  ],
   ["__order_number__", facts => one(facts.orderNumberIndex)],
 ];
 
@@ -107,8 +140,10 @@ function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
   const indexes: number[] = MARKERS.filter(candidate => group.has(candidate)).flatMap(marker =>
     markerIndexes(marker, facts),
   );
+  // أسماء الأشخاص والمنتجات كيانات لا مفردات: «سلمى» ليست «سلّم».
+  const entities = new Set([...facts.persons, ...facts.products, ...facts.components]);
   facts.words.forEach((word, index) => {
-    if (inGroup(group, word)) indexes.push(index);
+    if (!entities.has(index) && inGroup(group, word)) indexes.push(index);
   });
   return indexes;
 }
