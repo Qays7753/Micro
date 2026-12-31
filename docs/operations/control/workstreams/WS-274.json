@@ -1,0 +1,65 @@
+{
+ "id": "WS-274",
+ "title": "جولة «اسأل مايكرو» الأولى — أمر أرقام الوكيل 1 (أ1 إلى أ6) على feat/ask-figures",
+ "status": "CLAIMED",
+ "items": [
+  "DOC-076"
+ ],
+ "branch": "feat/ask-figures",
+ "base_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
+ "areas": [
+  "apps/prototype-web/worker/application/ask/figures/",
+  "apps/prototype-web/worker/api/askFigures.ts",
+  "apps/prototype-web/worker/routes.manage.ts",
+  "apps/prototype-web/worker/application/manage/readModel.ts",
+  "apps/prototype-web/worker/application/manage/activityLog.ts",
+  "apps/prototype-web/worker/application/manage/saleRows.ts",
+  "apps/prototype-web/worker/application/manage/paymentDatesRead.ts",
+  "apps/prototype-web/worker/application/manage/ordersCalendar.ts",
+  "apps/prototype-web/worker/application/manage/products.ts",
+  "apps/prototype-web/worker/application/manage/reconciliationLog.ts",
+  "src/domain/manage/figures/",
+  "apps/prototype-web/vitest.config.ts",
+  "apps/prototype-web/worker/tests/ask.figures.seed.ts",
+  "apps/prototype-web/worker/tests/ask.figures.period.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.measures.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.reports.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.routes.test.ts",
+  "apps/prototype-web/worker/tests/ask.figures.questions.test.ts",
+  "docs/manage-v2/micro-manage-spec-final.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/system/reports/ask-figures-2026-12-31.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/operations/control/items/DOC-076.json",
+  "docs/operations/control/workstreams/WS-274.json",
+  "docs/operations/control/generated/",
+  "scripts/file-size-ratchet-reanchors.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/system/orders/ask-figures-2026-12-31.md",
+  "docs/ask/spec-2026-12-31/3-CALCULATIONS.md",
+  "src/domain/ask/contract.ts"
+ ],
+ "agent": "ZAI Agent 1 — ask-figures (sole implementer under the owner's order 31/12/2026)",
+ "pr": null,
+ "started_at": "2027-01-01",
+ "updated_at": "2027-01-01",
+ "next_action": "أ1 (أي فترة): الحساب الأساسي يقبل فترة بتاريخين، والأربع الحالية استدعاءات له بلا تغيير في نتائجها.",
+ "notes": [
+  "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
+  "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
+  "لا محرك مالي ثانٍ؛ كل رقم له شاشة يساويها بالفلس؛ المال بالفلس الصحيح؛ بلا ترحيل وبلا حذف وبلا git add -A وبلا force-push."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أمر المالك 31/12/2026 (أرقام «اسأل مايكرو»): مطالبة WS-274 وبند المتابعة DOC-076 كما نص الأمر."
+  }
+ ],
+ "migration_baseline": false
+}

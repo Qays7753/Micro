@@ -21,7 +21,7 @@
  * طلب منفصل لكل صف. الصف المجمّع يطابق إن طابق أي جزء منه.
  */
 import type postgres from "postgres";
-import { periodRangeOf } from "../../../../../src/domain/manage/figures/index.js";
+import { periodRangeOf, rangeOf } from "../../../../../src/domain/manage/figures/index.js";
 import { matchesSearchText } from "../../domain/marketText.js";
 import { computeManageFigures } from "./readModel.js";
 import {
@@ -97,6 +97,10 @@ export interface ActivityLogFilters {
   search?: string;
   type?: ActivityTypeFilter;
   period?: "week" | "month" | "year" | "since_start";
+  /** أ1 (أمر «اسأل مايكرو» 31/12/2026): فترة بتاريخين — تُقيّد السجل بمن
+   * وإلى شاملة الطرفين، وتغلب `period` إن أُرسلت. */
+  from?: string;
+  to?: string;
 }
 
 /** السجل الكامل بعد التجميع والفلاتر — الأحدث أولًا. */
@@ -138,10 +142,17 @@ export async function readActivityLog(
   function matchesSearch(row: ActivityLogRow): boolean {
     return matchesSearchText(filters.search ?? "", searchTextsOf(row));
   }
-  const range = filters.period === undefined ? null : periodRangeOf(filters.period, today);
+  /* أ1: التاريخان أولاً وإلا فترة القائمة الأربع؛ تاريخان غير صالحين (29
+   * شباط في سنة غير كبيسة، أو «من» بعد «إلى») يُغلقان السجل (لا صفوف) لا
+   * يعرضانه كاملاً. null = بلا قيد فترة. */
+  const twoDates =
+    filters.from !== undefined && filters.to !== undefined ? rangeOf(filters.from, filters.to) : null;
+  const invalidTwoDates = filters.from !== undefined && filters.to !== undefined && twoDates === null;
+  const range = twoDates ?? (filters.period === undefined ? null : periodRangeOf(filters.period, today));
 
   /* الفلاتر (المجمّع يطابق فلتر أي جزء من أجزائه — R-28). */
   const filtered = list.filter(row => {
+    if (invalidTwoDates) return false;
     if (!matchesSearch(row)) return false;
     if (filters.type !== undefined && filters.type !== "all") {
       const groups = row.compound
