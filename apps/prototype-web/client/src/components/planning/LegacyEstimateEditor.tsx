@@ -137,7 +137,7 @@ export function LegacyEstimateEditor({
       setMessage({ text: result.message, tone: "error" });
       return false;
     }
-    setMessage({ text: "حُفظ تعديل الحساب السابق كما هو — بلا أي حركة مالية أو مخزون.", tone: "success" });
+    setMessage({ text: "حُفظت التعديلات.", tone: "success" });
     setSavedToken(token => token + 1);
     onSaved();
     return true;

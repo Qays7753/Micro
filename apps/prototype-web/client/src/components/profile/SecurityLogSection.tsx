@@ -68,7 +68,7 @@ export function SecurityLogSection() {
           </Button>
         </>
       ) : state.events.length === 0 ? (
-        <p>لا أحداث أمان بعد.</p>
+        <p>لا توجد أحداث أمان بعد.</p>
       ) : (
         <ul className="micro-security-log-list">
           {state.events.map((event, index) => (

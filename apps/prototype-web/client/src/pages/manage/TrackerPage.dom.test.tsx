@@ -305,16 +305,16 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في ال�
 
   it("خطأ 500: رسالة خطأ بلا انتقال", async () => {
     rowsApi.mockRejectedValueOnce(
-      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع. حاول مرة أخرى." }),
     );
     render(<TrackerPage />);
-    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(await screen.findByText("حدث خطأ غير متوقع. حاول مرة أخرى.")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 
   it("401: استدعاء refresh (شاشة الدخول الموجودة) — لا انتقال إلى البداية", async () => {
     rowsApi.mockRejectedValueOnce(
-      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+      new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." }),
     );
     render(<TrackerPage />);
     await waitFor(() => expect(refreshSession).toHaveBeenCalled());

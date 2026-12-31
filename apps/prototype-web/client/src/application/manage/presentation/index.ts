@@ -17,6 +17,7 @@ export {
   formatDateR21,
   formatMonthR21,
   ageTextR19,
+  profitComparisonDaysText,
   nextLocalDate,
   weekStartAnchor,
   shiftLocalDate,

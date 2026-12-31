@@ -126,7 +126,7 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
     expect(document.activeElement?.id).toBe("manage-start-name");
   });
 
-  it("«نقد + حساب» يظهر سطر الحساق و«لا أعرف الآن» لكل صندوق", () => {
+  it("«نقد + حساب» يظهر سطر الحساق و«غير معروف حالياً» لكل صندوق", () => {
     render(<StartPage />);
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["t.cash_account"] }));
     expect(screen.getByTestId("manage-start-account")).toBeTruthy();
@@ -134,7 +134,7 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
     expect(unknownChecks).toHaveLength(2);
   });
 
-  it("«لا أعرف الآن» يعطّل حقل المبلغ ويعرض التلميح — والزر يتفعل به (G-08)", () => {
+  it("«غير معروف حالياً» يعطّل حقل المبلغ ويعرض التلميح — والزر يتفعل به (G-08)", () => {
     render(<StartPage />);
     const start = screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.start"] }) as HTMLButtonElement;
     /* الحقل الفارغ يبقي الزر معطلاً (G-08). */

@@ -135,7 +135,7 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
     expect(blocked.status).toBe(503);
     const body = (await blocked.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe("module_globally_disabled");
-    expect(body.error.message).toContain("موقوفة مؤقتًا");
+    expect(body.error.message).toContain("هذا القسم متوقف مؤقتاً من الإدارة. حاول لاحقاً.");
     // Entry points / public reads stay available (EX-D19: the product is
     // never hidden — only the business action fails closed).
     expect((await apiGet(worker, null, "/api/market/v2/listings")).status).toBe(200);

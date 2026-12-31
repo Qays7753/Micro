@@ -157,7 +157,7 @@ describe("§10.1-3: deletion is export-first and explicitly confirmed", () => {
       error: { details: { reason: string; message?: string } };
     };
     expect(noExportBody.error.details.reason).toBe("export_required");
-    expect(noExportBody.error.details.message).toContain("صدّر بيانات مشروعك أولًا");
+    expect(noExportBody.error.details.message).toBe("نزّل نسخة من بيانات مشروعك أولاً، ثم أكّد الحذف.");
     // With an export but WITHOUT the confirmation token: an honest 400.
     const exported = await apiGet(worker, owner.cookieHeader, `/api/account/projects/${workspaceId}/export`);
     const exportBody = (await exported.json()) as { export: { id: string } };
@@ -191,7 +191,9 @@ describe("§10.1-3: deletion is export-first and explicitly confirmed", () => {
     expect(blocked.status).toBe(409);
     const blockedBody = (await blocked.json()) as { error: { details: { reason: string; message: string } } };
     expect(blockedBody.error.details.reason).toBe("ongoing_booking_blocks_deletion");
-    expect(blockedBody.error.details.message).toContain("الحذف لا يلغي حجزًا تلقائيًا أبدًا");
+    expect(blockedBody.error.details.message).toBe(
+      "لا يمكن حذف المشروع الآن، لأن لديك حجزاً جارياً. أكمله أو ألغِه أولاً.",
+    );
     // The booking and the workspace are untouched.
     const db = await rawDb(worker);
     const workspace = await db

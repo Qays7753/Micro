@@ -38,10 +38,10 @@ const SUPPLIER_STATUS_LABELS: Record<string, string> = {
   draft: "مسودة — لم تكتمل بعد",
   active: "مفعّل",
   submitted: "قيد المراجعة",
-  changes_requested: "طلبت مراجعة تعديلات",
+  changes_requested: "مطلوب تعديل",
   rejected: "مرفوض",
-  suspended: "موقوف بقرار إشرافي",
-  removed: "مُزال بطلبك",
+  suspended: "موقوف من الإدارة",
+  removed: "أُزيل بطلبك",
 };
 
 const DRIVER_STATUS_LABELS: Record<string, string> = {
@@ -49,10 +49,10 @@ const DRIVER_STATUS_LABELS: Record<string, string> = {
   submitted: "قيد المراجعة",
   under_review: "قيد المراجعة",
   approved: "معتمد",
-  changes_requested: "طلبت مراجعة تعديلات",
+  changes_requested: "مطلوب تعديل",
   rejected: "مرفوض",
-  suspended_new: "موقوف عن الجديد",
-  removed: "مُزال بطلبك",
+  suspended_new: "موقوف عن استقبال طلبات جديدة",
+  removed: "أُزيل بطلبك",
 };
 
 function supplierStatusLabel(status: string): string {
@@ -123,10 +123,10 @@ export function RolesSection({
         </div>
       </div>
       <p className="micro-roles-note">
-        كل دور وضع مستقل — أضفه من هنا أو من سطحه في أي وقت. الإزالة بطلبك ولا تحذف سجلاتك أبدًا؛ وإعادة دور
-        أُزال تعني طلبًا جديدًا يبدأ من البداية (سوابقك تبقى مؤرشفة ولا يُستعاد شيء تلقائيًا).
+        كل دور مستقل عن الآخر، ويمكنك إضافته أو إزالته متى شئت. لا تُحذف سجلاتك عند إزالة الدور. وإن أردت
+        استعادته لاحقاً، قدّم طلباً جديداً.
       </p>
-      {noRoles ? <p role="status">لا أدوار بعد على حسابك — أضف الدور الذي تحتاجه من هنا.</p> : null}
+      {noRoles ? <p role="status">لا توجد أدوار في حسابك بعد. أضف الدور الذي تريده.</p> : null}
       {/* Q5 + الملحق §10.1-1: مداخل الإضافة من «حسابي» — لكل حساب بلا الدور
        * مدخل واحد صريح، وللدور المُزال مدخل إعادة تقديم بنسخة صادقة. */}
       <div className="micro-roles-add" data-testid="roles-add-entry-points">
@@ -180,9 +180,7 @@ export function RolesSection({
                 مفعّل — مشروع واحد
                 {/* الإزالة هنا تصدير أولًا ثم حذف بيانات المشروع، وحدود الحذف
                  * غير معرّفة بعد؛ لا زر حذف بيانات مالية من هذا الإصدار. */}
-                <small className="micro-role-note">
-                  الإزالة تحتاج تعريف حدود حذف بيانات المشروع — خطوة عند المالك
-                </small>
+                <small className="micro-role-note">لا يمكن إزالة هذا الدور حالياً</small>
               </dd>
             </div>
           ) : null}
@@ -211,7 +209,7 @@ export function RolesSection({
                 ) : null}
                 {supplierRemoved ? (
                   <small className="micro-role-note">
-                    إعلاناتك السابقة مخفية ومؤرشفة محفوظة — إعادة الدور طلب جديد يبدأ من البداية ولا تستعيد
+                    إعلاناتك السابقة محفوظة في الأرشيف وغير ظاهرة. لاستعادة الدور قدّم طلباً جديداً، ولن تعود
                     الإعلانات المؤرشفة.
                     <Button action="secondary" onClick={() => navigate("/market/vendor")}>
                       قدّم طلب مورد جديد
@@ -246,8 +244,8 @@ export function RolesSection({
                 ) : null}
                 {driverRemoved ? (
                   <small className="micro-role-note">
-                    صفحتك العامة السابقة مخفية وسجلاتك محفوظة — إعادة الدور طلب جديد يخضع لاعتماد المشرف من
-                    البداية ولا تستعيد سجلات الطلب السابق.
+                    صفحتك العامة مخفية وسجلاتك محفوظة. لاستعادة الدور قدّم طلباً جديداً تراجعه الإدارة، ولن
+                    تعود بيانات الطلب السابق.
                     <Button action="secondary" onClick={() => navigate("/v2/driver/apply")}>
                       قدّم طلب سائق جديد
                     </Button>
@@ -260,7 +258,7 @@ export function RolesSection({
       ) : null}
       {confirming === "supplier-draft" ? (
         <div className="micro-confirm-box" role="alertdialog" aria-label="تأكيد إلغاء مسودة المورد">
-          <p>إلغاء مسودة المورد فوري — تُحذف بيانات المسودة فقط (لم تُنشر يومًا).</p>
+          <p>تُلغى مسودة المورد فوراً، وتُحذف بياناتها.</p>
           <div className="micro-form-actions">
             <Button action="quiet" disabled={busy} onClick={() => setConfirming(null)}>
               تراجع
@@ -277,7 +275,7 @@ export function RolesSection({
       ) : null}
       {confirming === "driver-draft" ? (
         <div className="micro-confirm-box" role="alertdialog" aria-label="تأكيد إلغاء مسودة السائق">
-          <p>إلغاء مسودة السائق فوري — تُحذف بيانات المسودة ووثائقها (لم تُعتمد يومًا).</p>
+          <p>تُلغى مسودة السائق فوراً، وتُحذف بياناتها ووثائقها.</p>
           <div className="micro-form-actions">
             <Button action="quiet" disabled={busy} onClick={() => setConfirming(null)}>
               تراجع
@@ -295,8 +293,8 @@ export function RolesSection({
       {confirming === "supplier-remove" ? (
         <div className="micro-confirm-box" role="alertdialog" aria-label="تأكيد إزالة دور المورد">
           <p>
-            إزالة دور المورد تخفي إعلاناتك فورًا وتؤرشفها — لا يُحذف أي سجل. سجلات الطرف الآخر تبقى باسم
-            «مستخدم سابق». إعادة الدور بعد الإزالة خطوة لاحقة عند المالك.
+            عند إزالة دور المورد، تُخفى إعلاناتك فوراً وتُنقل إلى الأرشيف دون حذف أي سجل. تبقى سجلات الطرف
+            الآخر باسم «مستخدم سابق». ويمكنك لاحقاً تقديم طلب جديد.
           </p>
           <div className="micro-form-actions">
             <Button action="quiet" disabled={busy} onClick={() => setConfirming(null)}>

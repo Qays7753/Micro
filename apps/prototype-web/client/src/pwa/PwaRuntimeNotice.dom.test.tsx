@@ -51,7 +51,7 @@ describe("PwaRuntimeNotice — dirty-safe manual update card", () => {
     render(<PwaRuntimeNotice />);
     fireEvent.click(screen.getByRole("button", { name: "حدّث الآن" }));
     expect(applyPwaUpdate).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("مدخلات غير محفوظة");
+    expect(screen.getByRole("alert").textContent).toContain("لديك بيانات غير محفوظة");
   });
 
   it("manual dismissal hides the card — the user decides, not the runtime", () => {

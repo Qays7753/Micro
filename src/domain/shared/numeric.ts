@@ -143,7 +143,7 @@ const FIELD_LABELS_AR: Readonly<Record<string, string>> = {
   reason: "السبب",
   source: "المصدر",
   supplierName: "اسم المورد",
-  customerName: "اسم العميل",
+  customerName: "اسم الزبون",
   itemName: "اسم العمل",
   idempotencyKey: "مفتاح العملية",
   operationKey: "مفتاح العملية",
@@ -195,12 +195,12 @@ export function assertId(value: string, field: string): void {
 
 export function assertPositiveMinor(value: number, field: string): void {
   if (!Number.isSafeInteger(value) || value <= 0)
-    throw new Error(`أدخل ${fieldLabelAr(field)} رقمًا صحيحًا موجبًا ضمن الدقة الآمنة.`);
+    throw new Error(`أدخل ${fieldLabelAr(field)} رقماً صحيحاً أكبر من صفر.`);
 }
 
 export function assertNonNegativeInteger(value: number, field: string): void {
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`أدخل ${fieldLabelAr(field)} رقمًا صحيحًا غير سالب بالدينار الأردني ضمن الدقة الآمنة.`);
+    throw new Error(`أدخل ${fieldLabelAr(field)} مبلغاً صحيحاً لا يقل عن صفر.`);
   }
 }
 

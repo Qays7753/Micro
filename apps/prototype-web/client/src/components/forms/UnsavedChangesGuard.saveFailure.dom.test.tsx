@@ -55,7 +55,7 @@ describe("UnsavedChangesGuard — in-dialog save failure is announced, never sil
     await waitFor(() => {
       const failureNote = screen.getByTestId("guard-save-failure");
       expect(failureNote.getAttribute("role")).toBe("alert");
-      expect(failureNote.textContent).toContain("تعذر الحفظ");
+      expect(failureNote.textContent).toContain("تعذّر الحفظ");
     });
     /* الحوار لم يُغلق والتنقل لم يحدث — العمل غير المحفوظ محمي. */
     expect(screen.getByRole("dialog")).toBeTruthy();

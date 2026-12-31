@@ -127,7 +127,7 @@ export function PlanningGroupEditor({
             onNumericChange={value => onChange({ ...group, sellingPriceMinor: value })}
             aria-label={`سعر بيع الوحدة للمجموعة ${index + 1}`}
           />
-          <small>السعر حر بلا حد أدنى — اتركه فارغًا إن لم تحدد بعد.</small>
+          <small>اتركه فارغاً إن لم تحدد السعر بعد.</small>
         </label>
       </div>
       <label className="micro-field">
@@ -153,7 +153,7 @@ export function PlanningGroupEditor({
             onNumericChange={value => onChange({ ...group, totalCostMinor: value })}
             aria-label={`تكلفة الكمية الكاملة للمجموعة ${index + 1}`}
           />
-          <small>يبقى هذا الإجمالي هو الأصل الدقيق — نصيب الوحدة عرض مشتق لا يعاد ضربه في الكمية.</small>
+          <small>يُعتمد هذا الإجمالي في الحساب، وتكلفة الوحدة للعرض فقط.</small>
         </label>
       ) : (
         <>

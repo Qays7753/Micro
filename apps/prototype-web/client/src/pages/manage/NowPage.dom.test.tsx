@@ -559,7 +559,7 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
 });
 
 describe("د5/د6 (أمر «مواعيد الدفع» 30/12/2026) — المداخل وربح الشهر", () => {
-  it("زرّا البطاقة تحت الرصيد: «راجع فلوسك» و«مواعيد الدفع» — والبطاقة نفسها تفتح الصناديق", async () => {
+  it("زرّا البطاقة تحت الرصيد: «مطابقة الرصيد» و«مواعيد الدفع» — والبطاقة نفسها تفتح الصناديق", async () => {
     await renderReady();
     const buttons = screen.getByTestId("now-money-buttons");
     expect(buttons.querySelectorAll("button")[0]?.textContent).toBe(MANAGE_STRINGS_AR["s.money_review"]);

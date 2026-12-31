@@ -78,9 +78,7 @@ export async function refreshManageOnlineMode(): Promise<ManageOnlineModeState> 
 /** الرفض الصادق عند تفعيل وضع القطع: لا كتابة مالية محلية في الوضع المتصل. */
 export class ManageOnlineOnlyError extends Error {
   constructor() {
-    super(
-      "الكتابة المالية متصلة فقط في وضع القطع — لا كتابة محلية دون اتصال ولا طابور تزامن؛ التصدير المحلي متاح دائمًا للاسترداد.",
-    );
+    super("يتطلب تسجيل العمليات المالية اتصالاً بالإنترنت.");
     this.name = "ManageOnlineOnlyError";
   }
 }

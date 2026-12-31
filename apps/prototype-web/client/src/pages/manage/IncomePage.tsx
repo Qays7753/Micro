@@ -7,13 +7,20 @@
  *
  * الفترة المختارة تصل بالوصل ?period= (معجم المعاملات الموثق) من P-30 —
  * لتغييرها يرجع إليه (عقد P-31).
+ *
+ * ش2 (أمر المالك 31/12/2026 — سبب تغيّر الربح): قسم «سبب تغيّر الربح» بعد
+ * سطر صافي الربح — الجمل بمفاتيحها ومعاملاتها الجاهزة من الخادم (ش1)،
+ * هنا عرض بالترتيب فقط: لا جمع ولا طرح ولا مقارنة مبلغ. null: لا قسم ولا
+ * عنوان ولا مكان. المبالغ المخفية «•••» مكان المبلغ والجملة تبقى (fill
+ * يمرر معامِلات المال من visibleMoneyText)، والتصنيف يُستوفى من الكتالوج
+ * كما في صفوف المصاريف. استجابة أقدم بلا الحقل: الصفحة كما كانت.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, manageErrorText } from "@/application/manage/presentation";
+import { fill, manageErrorText, profitComparisonDaysText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
@@ -42,12 +49,19 @@ export default function IncomePage() {
   const { refresh: refreshSession } = useNetworkSession();
   const search = useSearch();
   const [state, setState] = useState<IncomeState>({ phase: "loading" });
+  /* ش2: رقم الطلب المتزايد — استجابة فترة قديمة تصل متأخرة (بعد تبديل الفترة)
+   * لا تُعرض: شرح الفترة السابقة لا يبقى أثناء تحميل الجديدة ولا بعده. */
+  const requestSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures(periodOf(search)) });
+      const figures = await fetchManageFigures(periodOf(search));
+      if (seq !== requestSeq.current) return;
+      setState({ phase: "ready", figures });
     } catch (error) {
+      if (seq !== requestSeq.current) return;
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {
         /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
@@ -149,6 +163,36 @@ export default function IncomePage() {
           ) : null}
         </section>
       )}
+
+      {/* ش2: القسم بعد سطر صافي الربح — عنوان حقيقي (h2) يوسم القسم للقارئ
+          الصوتي، والمعنى في النص لا في لون. null أو حقل غائب (استجابة
+          أقدم): لا قسم ولا عنوان ولا مكان. */}
+      {figures.profitExplanation ? (
+        <section
+          className="micro-manage-card"
+          aria-labelledby="micro-income-profit-explanation-title"
+          data-profit-explanation=""
+        >
+          <h2 className="micro-manage-card__title" id="micro-income-profit-explanation-title">
+            {t("px.title")}
+          </h2>
+          {figures.profitExplanation.map((sentence, index) => (
+            <p key={`${sentence.key}-${index}`} className="micro-manage-card__line">
+              {fill(sentence.key, {
+                ...sentence.params,
+                ...(sentence.params.category
+                  ? { category: t(sentence.params.category as ManageStringKey) }
+                  : {}),
+              })}
+            </p>
+          ))}
+          {figures.profitExplanationDays !== null && figures.profitExplanationDays !== undefined ? (
+            <p className="micro-manage-card__line micro-manage-card__line--secondary">
+              {profitComparisonDaysText(figures.profitExplanationDays)}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <Button action="secondary" onClick={() => navigate("/manage/finance")}>
         {t("a.back")}

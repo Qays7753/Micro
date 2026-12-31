@@ -78,11 +78,11 @@ describe("6.3 — جرس إشعارات المالك في الترويسة (ش4:
     expect(ownerMocks.fetchCounts).toHaveBeenCalledTimes(1);
   });
 
-  it("شارة العدد من مسار counts وحده ومنفصلة عن شارة «يتطلب إجراءك» — كلتاهما لا تظهران عند الصفر", async () => {
+  it("شارة العدد من مسار counts وحده ومنفصلة عن شارة «يتطلب إجراءً» — كلتاهما لا تظهران عند الصفر", async () => {
     ownerMocks.fetchCounts.mockResolvedValue({ unreadCount: 4, needsActionCount: 2 });
     renderHeader(true);
     await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("4"));
-    expect(screen.getByTestId("owner-notifications-action").textContent).toBe("يتطلب إجراءك");
+    expect(screen.getByTestId("owner-notifications-action").textContent).toBe("يتطلب إجراءً");
     /* الشارتان عنصران منفصلان — الإجراء ليس رقم العدد. */
     expect(screen.getByTestId("owner-notifications-action")).not.toBe(
       screen.getByTestId("owner-notifications-count"),

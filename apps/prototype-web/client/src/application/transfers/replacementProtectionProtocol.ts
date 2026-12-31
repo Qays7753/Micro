@@ -124,7 +124,7 @@ export async function resolvePendingReplacementIntent(
       return {
         status: "error",
         code: "outcome_unknown",
-        message: "تعذر تسجيل حسم مآل استبدال سابق — لن تبدأ عملية جديدة حتى الحسم؛ أعد فتح الصفحة للتحقق.",
+        message: "لم تكتمل عملية استعادة سابقة. أعد فتح الصفحة قبل بدء عملية جديدة.",
       };
     return { status: "committed", intent, promotedRollback: state.pendingRollback };
   }
@@ -136,7 +136,7 @@ export async function resolvePendingReplacementIntent(
       return {
         status: "error",
         code: "outcome_unknown",
-        message: "تعذر تسجيل حسم مآل استبدال سابق — لن تبدأ عملية جديدة حتى الحسم؛ أعد فتح الصفحة للتحقق.",
+        message: "لم تكتمل عملية استعادة سابقة. أعد فتح الصفحة قبل بدء عملية جديدة.",
       };
     return { status: "aborted" };
   }
@@ -146,7 +146,7 @@ export async function resolvePendingReplacementIntent(
   return {
     status: "unresolved",
     message:
-      "نتحقق من حالة استبدال سابق ولم نستطع حسم مآله بأمان — لن يبدأ أي استبدال جديد حتى الحسم. بياناتك معروضة كاملة كما هي؛ نزّل نسخة يدويًا من «حفظ نسخة احتياطية» لضمانها، وتبقى نسخة ما قبل الاستبدال متاحة للتنزيل أدناه.",
+      "تعذّر التأكد من نتيجة استعادة سابقة، لذلك لا يمكن بدء استعادة جديدة. احفظ نسخة احتياطية من بياناتك الآن. والنسخة السابقة متاحة للتنزيل أدناه.",
   };
 }
 
@@ -189,15 +189,14 @@ export async function runProtectedReplacement(
           return {
             status: "blocked",
             code: "idempotency_conflict",
-            message:
-              "هذا الأمر يحمل حمولة مختلفة عن نتيجة مسجلة قبله بنفس المفتاح — لم يُكتب شيء؛ راجع النسخة مجددًا.",
+            message: "تغيّرت بيانات العملية، ولم يُحفظ شيء. راجع النسخة مرة أخرى.",
           };
         const backup = resolution.promotedRollback?.file ?? null;
         if (backup === null)
           return {
             status: "blocked",
             code: "validation_error",
-            message: "تعذر إيجاد نسخة ما قبل الاستبدال المرتبطة بنتيجة الأمر — لم يُكتب شيء.",
+            message: "تعذّر العثور على النسخة السابقة، ولم يُحفظ شيء.",
           };
         return { status: "replayed", summaryJson: resolution.intent.summaryJson, backup };
       }
@@ -210,7 +209,7 @@ export async function runProtectedReplacement(
       return {
         status: "blocked",
         code: "stale_context",
-        message: "عملية استبدال أخرى قيد الحسم — لن تبدأ عملية ثانية فوقها.",
+        message: "توجد عملية استعادة أخرى جارية. انتظر اكتمالها.",
       };
   }
 
@@ -235,15 +234,14 @@ export async function runProtectedReplacement(
       return {
         status: "blocked",
         code: "idempotency_conflict",
-        message:
-          "هذا الأمر يحمل حمولة مختلفة عن نتيجة مسجلة قبله بنفس المفتاح — لم يُكتب شيء؛ راجع النسخة مجددًا.",
+        message: "تغيّرت بيانات العملية، ولم يُحفظ شيء. راجع النسخة مرة أخرى.",
       };
     const backup = protection.value.activeRollback?.file ?? null;
     if (backup === null)
       return {
         status: "blocked",
         code: "validation_error",
-        message: "تعذر إيجاد نسخة ما قبل الاستبدال المرتبطة بنتيجة الأمر — لم يُكتب شيء.",
+        message: "تعذّر العثور على النسخة السابقة، ولم يُحفظ شيء.",
       };
     return { status: "replayed", summaryJson: receipt.summaryJson, backup };
   }
@@ -258,7 +256,7 @@ export async function runProtectedReplacement(
       return {
         status: "blocked",
         code: "stale_context",
-        message: "تغيّرت بياناتك منذ المراجعة — لم يُكتب شيء؛ راجع النسخة مجددًا ثم أكّد.",
+        message: "تغيّرت بياناتك بعد المراجعة، ولم يُحفظ شيء. راجع النسخة مرة أخرى ثم أكّد.",
       };
   }
 
@@ -269,8 +267,7 @@ export async function runProtectedReplacement(
     return {
       status: "blocked",
       code: verifiedBackup.code,
-      message:
-        "تعذر إنشاء نسخة احتياطية قابلة للاسترجاع قبل الاستبدال — لم يُمس أي شيء. أعد المحاولة، فإن تكرر فافتح فحص السلامة من الأدوات.",
+      message: "تعذّر حفظ نسخة من بياناتك الحالية، فلم تبدأ الاستعادة. حاول مرة أخرى.",
     };
   const drafts = await store.listFormDrafts();
   if (!drafts.ok) return { status: "blocked", code: "storage_error", message: drafts.message };
@@ -302,8 +299,7 @@ export async function runProtectedReplacement(
       return {
         status: "blocked",
         code: "stale_context",
-        message:
-          "عملية استبدال أخرى قيد الحسم من نافذة أخرى — لم يُكتب شيء؛ أغلق النوافذ الأخرى وأعد المحاولة.",
+        message: "توجد عملية استعادة جارية في نافذة أخرى. أغلق النوافذ الأخرى وحاول مرة أخرى.",
       };
     return { status: "blocked", code: "storage_error", message: began.message };
   }
@@ -323,13 +319,12 @@ export async function runProtectedReplacement(
         return {
           status: "blocked",
           code: "outcome_unknown",
-          message:
-            "تعذّر الاستبدال وتعذر تسجيل مآله — لم يُعلن أي نجاح؛ أعد فتح الصفحة للتحقق قبل أي محاولة جديدة.",
+          message: "تعذّر التأكد من نتيجة الاستعادة. أعد فتح الصفحة قبل المحاولة من جديد.",
         };
       return {
         status: "blocked",
         code: "stale_context",
-        message: "تغيّرت بيانات هذا الجهاز من مسار آخر بعد مراجعتك — لم يُكتب شيء؛ راجع النسخة مجددًا.",
+        message: "تغيّرت بيانات هذا الجهاز بعد المراجعة، ولم يُحفظ شيء. راجع النسخة مرة أخرى.",
       };
     }
     const aborted = await store.abortReplacementIntent();
@@ -337,13 +332,12 @@ export async function runProtectedReplacement(
       return {
         status: "blocked",
         code: "outcome_unknown",
-        message:
-          "تعذّر الاستبدال وتعذر تسجيل مآله — لم يُعلن أي نجاح؛ أعد فتح الصفحة للتحقق قبل أي محاولة جديدة.",
+        message: "تعذّر التأكد من نتيجة الاستعادة. أعد فتح الصفحة قبل المحاولة من جديد.",
       };
     return {
       status: "blocked",
       code: "storage_error",
-      message: "تعذّر استبدال البيانات المحلية؛ بقيت بياناتك السابقة كاملة دون تغيير.",
+      message: "تعذّرت الاستعادة، ولم تتغير بياناتك السابقة.",
     };
   }
   const committedReceipt: ReplacementReceiptRecord = {
@@ -360,8 +354,7 @@ export async function runProtectedReplacement(
     return {
       status: "blocked",
       code: "outcome_unknown",
-      message:
-        "تم الاستبدال لكن تعذر تسجيل نتيجته نهائيًا — أعد فتح الصفحة؛ سيتحقق التطبيق من حالتها تلقائيًا عند أول محاولة تالية ولن يتكرر أي أثر.",
+      message: "اكتملت الاستعادة، لكن تعذّر تسجيل نتيجتها. أعد فتح الصفحة للتحقق.",
     };
   return { status: "committed", backup: pendingRollback.file, generation: intent.toGeneration };
 }

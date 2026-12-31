@@ -158,7 +158,7 @@ export class LocalTransferService {
      * ترحيل بيانات؛ الرسالة من بوابة المظروف. */
     if (!isCurrentPair(candidate)) return fail(UNSUPPORTED_EXPORT_VERSION_MESSAGE);
     if (!isDate(candidate.exportedAt) || !isRecord(candidate.data))
-      return fail("الملف ناقص أو لا يطابق بنية Micro المطلوبة. بقيت بيانات هذا الجهاز دون تغيير.");
+      return fail("الملف ناقص أو غير صالح. لم تتغير بيانات هذا الجهاز.");
     /* MNG-LOCAL-06 (Post-Group 6 Wave 5 / DOC-041): حدود العمق والعدد بعد
      * التحليل وقبل الترحيل/التحقق — تعشيش عميق يُنهك المكدس العودي، وعائلة
      * منتفخة تُنهك الذاكرة؛ الرفض قبل أي كتابة. */
@@ -183,15 +183,14 @@ export class LocalTransferService {
       const rawStructureError = verifyTransferArrayFamilies(candidate.data);
       if (rawStructureError !== null) return fail(rawStructureError);
       migrated = migrateTransferSnapshot(candidate.data);
-      if (!validateSnapshot(migrated))
-        return fail("الملف ناقص أو لا يطابق بنية Micro المطلوبة. بقيت بيانات هذا الجهاز دون تغيير.");
+      if (!validateSnapshot(migrated)) return fail("الملف ناقص أو غير صالح. لم تتغير بيانات هذا الجهاز.");
       const countsError = verifyTransferCounts(candidate, migrated);
       if (countsError !== null) return fail(countsError);
     } catch {
       /* MNG-LOCAL-05 (Post-Group 6 Wave 5 / DOC-041): نص الاستثناء الخام لا
        * يُعرض للمستخدم أبدًا — رسالة ثابتة آمنة بلا أي تفاصيل داخلية؛ قرار
        * القبول/الرفض نفسه لم يتغير (الرفض قبل أي كتابة في الحالتين). */
-      return fail("الملف لا يطابق بنية Micro المطلوبة فتعذر التحقق منه. بقيت بيانات هذا الجهاز دون تغيير.");
+      return fail("الملف غير صالح للاستعادة في Micro. لم تتغير بيانات هذا الجهاز.");
     }
     /* R11 W2b / OD-KEYS — W2-2 (تفعيل 2026-10-16 بالحمولة المعتمدة حرفيًا):
      * رفض مفاتيح data العلوية المجهولة — الموضع بعد بوابة العدادات حصرًا هو
@@ -256,7 +255,7 @@ export class LocalTransferService {
         return {
           ok: false,
           code: "storage_error",
-          message: "تعذر قراءة نتيجة الأمر الأصلية من سجل الحماية — لم يُكتب شيء؛ أعد المحاولة.",
+          message: "تعذّر إكمال العملية، ولم يُحفظ شيء. حاول مرة أخرى.",
         };
       }
       return { ok: true, value: { ...originalSummary, backup: outcome.backup } };
@@ -296,7 +295,7 @@ export class LocalTransferService {
       return {
         ok: false,
         code: "validation_error",
-        message: "لا توجد نسخة سابقة محفوظة على هذا الجهاز بعد — لا ما يُسترجع.",
+        message: "لا توجد نسخة سابقة لاستعادتها.",
       };
     const prepared = this.prepareImport(JSON.stringify(rollback.file));
     if (!prepared.ok) return prepared;
@@ -369,8 +368,7 @@ export class LocalTransferService {
       return {
         ok: false,
         code: VALIDATION_ERROR,
-        message:
-          "أنشئ الملف لكن التحقق منه فشل؛ لا تعتمد عليه نسخة احتياطية. أنشئ نسخة جديدة قبل أي خطوة مدمّرة.",
+        message: "أُنشئ الملف، لكنه غير صالح كنسخة احتياطية. أنشئ نسخة جديدة.",
       };
     return { ok: true, value: { file: roundTrip.value.file, summary: roundTrip.value.summary } };
   }

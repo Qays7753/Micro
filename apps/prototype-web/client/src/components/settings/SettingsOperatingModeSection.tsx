@@ -69,7 +69,7 @@ export function SettingsOperatingModeSection({
         <div className="micro-section-heading">
           <div>
             <span className="micro-overline">تفضيل اختياري</span>
-            <h2 id="operating-mode-title">كيف تنجز عملك غالبًا؟</h2>
+            <h2 id="operating-mode-title">ما العامل الأهم في عملك؟</h2>
           </div>
           <Hammer aria-hidden="true" />
         </div>
@@ -114,8 +114,7 @@ export function SettingsOperatingModeSection({
                 onChange={event => setTrackingEnabled(event.target.checked)}
               />
               <span>
-                <b>تفعيل تتبع الوقت المحلي</b> يتيح تسجيل وقت فعلي للطلب لاحقًا عند الحاجة، ولا يشغّل مؤقتًا
-                في الخلفية.
+                <b>تفعيل تتبّع الوقت</b> يتيح تسجيل الوقت الفعلي لكل طلب، ولا يعمل مؤقّت في الخلفية.
               </span>
             </label>
             <p className="micro-cost-disclaimer">

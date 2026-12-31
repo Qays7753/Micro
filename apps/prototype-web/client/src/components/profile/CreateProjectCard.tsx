@@ -44,8 +44,7 @@ export function CreateProjectCard({ onCreated }: { onCreated: () => void }) {
   return (
     <div className="micro-create-project" data-testid="create-project-card">
       <p>
-        <b>مشروعك غير منشأ بعد.</b> أنشئ مشروعك الواحد بضغطة صريحة — لا يُنشأ شيء تلقائيًا، ولكل حساب مشروع
-        واحد بصاحب واحد.
+        <b>لم تُنشئ مشروعك بعد.</b> يتيح كل حساب إنشاء مشروع واحد.
       </p>
       <label className="micro-field">
         <span>اسم المشروع</span>

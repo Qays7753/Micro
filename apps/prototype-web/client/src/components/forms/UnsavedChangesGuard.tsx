@@ -169,7 +169,7 @@ export function UnsavedChangesProvider({
     setIsSaving(false);
     if (!saved) {
       setSaveFailure({
-        text: "تعذر الحفظ — راجع رسالة الخطأ في الصفحة ثم قرر: ابقَ وحاول بعد معالجتها، أو اخرج دون حفظ.",
+        text: "تعذّر الحفظ. راجع رسالة الخطأ في الصفحة وحاول مرة أخرى، أو اخرج دون حفظ.",
       });
       return;
     }
@@ -282,7 +282,7 @@ function UnsavedChangesDialog({
         onClick={event => event.stopPropagation()}
       >
         <h2 id="unsaved-changes-title">تعديلات غير محفوظة</h2>
-        <p>لن يُحفظ شيء تلقائيًا، وإذا أغلقت الصفحة أو التطبيق قبل الحفظ يفقد ما لم تحفظه.</p>
+        <p>ستفقد التعديلات غير المحفوظة إذا خرجت قبل حفظها.</p>
         {saveFailure ? (
           <p className="micro-warning-copy" role="alert" data-testid="guard-save-failure">
             {saveFailure}

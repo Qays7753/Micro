@@ -113,6 +113,16 @@ export function nextLocalDate(today: string): string {
   return localDatePlusDays(today, 1) ?? today;
 }
 
+/** ش2 (أمر المالك 31/12/2026 — سبب تغيّر الربح): سطر «المقارنة بأول N …»
+ *  باسم المعدود الصحيح من الكتالوج وحده — العدد الفعلي لأيام الفترة
+ *  السابقة يصل من الخادم (ليس رقمًا ماليًا ولا حسابًا هنا): يوم، يومان،
+ *  3–10 أيام، 11 فأكثر يوماً. */
+export function profitComparisonDaysText(days: number): string {
+  if (days === 1) return t("px.days_1");
+  if (days === 2) return t("px.days_2");
+  return fill(days <= 10 ? "px.days_few" : "px.days_many", { n: String(days) });
+}
+
 /** M5.3 (UX P-20 «متتبّع الطلبات» R-5): مرساة بداية الأسبوع (الأحد) ليوم
  *  مفتاح — نواة التاريخ المشتركة عبر بوابة العرض (STR-106: أسطح الواجهة
  *  لا تستورد قيم المجال مباشرة؛ فهرس اليوم 0 = الأحد). */

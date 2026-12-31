@@ -77,7 +77,7 @@ describe("R2 regression — prepareImport structured rejection (M-03, 2026-10-08
     expect(prepared.ok).toBe(false);
     if (!prepared.ok) {
       expect(prepared.code).toBe("validation_error");
-      expect(prepared.message).toContain("بقيت بيانات هذا الجهاز دون تغيير");
+      expect(prepared.message).toContain("لم تتغير بيانات هذا الجهاز");
     }
   });
 
@@ -137,7 +137,7 @@ describe("R2 regression — prepareImport structured rejection (M-03, 2026-10-08
     expect(prepared.ok).toBe(false);
     if (!prepared.ok) {
       expect(prepared.code).toBe("validation_error");
-      expect(prepared.message).toContain("بصمة");
+      expect(prepared.message).toContain("تغيّر الملف بعد إنشائه، ولا يمكن استعادته");
     }
   });
 });

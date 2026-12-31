@@ -61,7 +61,7 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
       </ErrorBoundary>,
     );
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText("لم يتم تغيير بياناتك")).toBeTruthy();
+    expect(screen.getByText("لم تتغير بياناتك")).toBeTruthy();
     expect(screen.getByRole("button", { name: "إعادة الفتح" })).toBeTruthy();
     /* الخصوصية: لا أثر للرسالة الداخلية ولا أي Stack Trace في السطح. */
     const body = document.body.textContent ?? "";
@@ -70,7 +70,7 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
     expect(body.includes("42.000")).toBe(false);
     /* التركيز ينتقل إلى العنوان القابل للتوجيه — تحديد الهوية لا الاحتواء:
      * احتواء نص body يمر حتى لو بقي التركيز على body (نصه يشمل البديل). */
-    expect(document.activeElement).toBe(screen.getByText("لم يتم تغيير بياناتك"));
+    expect(document.activeElement).toBe(screen.getByText("لم تتغير بياناتك"));
     consoleError.mockRestore();
   });
 
@@ -123,9 +123,9 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
     /* إطلاق السقوط بعد التركيب — إعادة رسم الابن ترمي داخل حدود الحارس. */
     fireEvent.click(screen.getByRole("button", { name: "أطلق السقوط" }));
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText("لم يتم تغيير بياناتك")).toBeTruthy();
+    expect(screen.getByText("لم تتغير بياناتك")).toBeTruthy();
     /* هوية العنصر المركز: العنوان نفسه — لا body الذي يحوي نص البديل أصلًا. */
-    expect(document.activeElement).toBe(screen.getByText("لم يتم تغيير بياناتك"));
+    expect(document.activeElement).toBe(screen.getByText("لم تتغير بياناتك"));
     consoleError.mockRestore();
   });
 
@@ -182,7 +182,7 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
       </ErrorBoundary>,
     );
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText("لم يتم تغيير بياناتك")).toBeTruthy();
+    expect(screen.getByText("لم تتغير بياناتك")).toBeTruthy();
     expect(screen.queryByText(/^MIC-/)).toBeNull();
     expect(screen.getByRole("button", { name: "إعادة الفتح" })).toBeTruthy();
     expect(recordSpy).toHaveBeenCalledTimes(1);

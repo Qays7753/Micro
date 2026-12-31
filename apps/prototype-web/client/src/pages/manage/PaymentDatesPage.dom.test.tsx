@@ -99,7 +99,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("د2 — رأس الشاشة", () => {
-  it("«رصيدك» و«عليك حتى {التاريخ}» ثم «يبقى بعدها» بالأكبر — نصوص الخادم كما هي", async () => {
+  it("«رصيدك» و«المستحق حتى {التاريخ}» ثم «المتبقي بعدها» بالأكبر — نصوص الخادم كما هي", async () => {
     datesApi.mockResolvedValue(datesWith());
     render(<PaymentDatesPage />);
     expect(
@@ -113,7 +113,7 @@ describe("د2 — رأس الشاشة", () => {
     );
   });
 
-  it("سالب: «ينقصك {المبلغ}»", async () => {
+  it("سالب: «ينقص {المبلغ}»", async () => {
     datesApi.mockResolvedValue(
       datesWith({
         header: headerWith({ remainsAfterFils: -45_000, remainsAfterText: "-45.000 د", negative: true }),
@@ -125,7 +125,7 @@ describe("د2 — رأس الشاشة", () => {
     ).toBeTruthy();
   });
 
-  it("L10: صندوق غير معروف — «عليك حتى» وحده، لا رصيد ولا «يبقى بعدها»", async () => {
+  it("L10: صندوق غير معروف — «عليك حتى» وحده، لا رصيد ولا «المتبقي بعدها»", async () => {
     datesApi.mockResolvedValue(
       datesWith({
         header: headerWith({
@@ -147,7 +147,7 @@ describe("د2 — رأس الشاشة", () => {
 });
 
 describe("د2 — المجموعات والصفوف", () => {
-  it("كل مجموعة تظهر بصفوفها والفارغة لا تظهر؛ الصف: الاسم والتاريخ و«كل شهر» والمبلغ وزر «دفعت»", async () => {
+  it("كل مجموعة تظهر بصفوفها والفارغة لا تظهر؛ الصف: الاسم والتاريخ و«كل شهر» والمبلغ وزر «تم الدفع»", async () => {
     datesApi.mockResolvedValue(
       datesWith({
         rows: [
@@ -217,7 +217,7 @@ describe("د2 — الحالات", () => {
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.add_schedule"] })).toBeTruthy();
   });
 
-  it("«دفعت كل مواعيد هذا الشهر.» — مواعيد موجودة ولا شيء يستحق حتى آخر الشهر", async () => {
+  it("«تم الدفع كل مواعيد هذا الشهر.» — مواعيد موجودة ولا شيء يستحق حتى آخر الشهر", async () => {
     datesApi.mockResolvedValue(
       datesWith({
         header: headerWith({
@@ -407,7 +407,7 @@ describe("د3 — تفاصيل الموعد وصف الدين", () => {
     await screen.findByTestId("payment-dates-details");
   }
 
-  it("ضغط صف الموعد يفتح تفاصيله: «عدّل»، و«لن أدفعه هذه المرة»، و«أوقف الموعد»", async () => {
+  it("ضغط صف الموعد يفتح تفاصيله: «عدّل»، و«تخطّي هذه الدفعة»، و«أوقف الموعد»", async () => {
     await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
     expect(screen.getByTestId("payment-dates-details-edit").textContent).toBe(
       MANAGE_STRINGS_AR["a.edit_schedule"],
@@ -420,7 +420,7 @@ describe("د3 — تفاصيل الموعد وصف الدين", () => {
     );
   });
 
-  it("«لن أدفعه هذه المرة» يزيل هذه الدفعة وحدها: نداء التخطي بتاريخها ثم إعادة التحميل", async () => {
+  it("«تخطّي هذه الدفعة» يزيل هذه الدفعة وحدها: نداء التخطي بتاريخها ثم إعادة التحميل", async () => {
     await openDetailsOf("payment-dates-row-s:schM:2026-12-05");
     skipApi.mockResolvedValueOnce({ occurrence: { occurrenceId: "o1", status: "skipped" } });
     fireEvent.click(screen.getByTestId("payment-dates-details-skip"));
@@ -599,7 +599,7 @@ describe("ص3 (تصحيحات 30/12/2026) — ورقة التعديل ترسل �
 /* ص4 (تصحيحات 30/12/2026): «دفعت» من هذه الشاشة يعود إليها بعد الحفظ —
  * from هو الشاشة نفسها (/manage/payment-dates) لا originPath الذي كان يرجع
  * إلى الرئيسية. الاختبارات الثلاثة أدناه ثبتت القديم وعُدِّلت لهذا السبب. */
-describe("د4 — «دفعت» من الشاشة", () => {
+describe("د4 — «تم الدفع» من الشاشة", () => {
   it("موعد: يفتح نموذج المصروف بمعاملات الدفعة المفردة كما في شاشة المراجعة، وfrom هذه الشاشة", async () => {
     datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
     render(<PaymentDatesPage />);
@@ -641,7 +641,7 @@ describe("د4 — «دفعت» من الشاشة", () => {
     );
   });
 
-  it("«دفعت» يعود إلى شاشة المواعيد ولو فُتحت من مصدر آخر: from الشاشة لا مصدرها (زر الرجوع وحده يتبع المصدر)", async () => {
+  it("«تم الدفع» يعود إلى شاشة المواعيد ولو فُتحت من مصدر آخر: from الشاشة لا مصدرها (زر الرجوع وحده يتبع المصدر)", async () => {
     searchValue = "?from=%2Fmanage%2Fboxes";
     datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
     render(<PaymentDatesPage />);

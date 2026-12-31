@@ -76,7 +76,7 @@ const cancelOpApi = vi.mocked(api.cancelOperation);
 function debtNameRejection(): ApiError {
   return new ApiError(400, {
     code: "e-name-required-for-debt",
-    message: "أدخل اسم العميل، لأن جزءاً من المبلغ لم يُحصَّل",
+    message: "أدخل اسم الزبون، لأن جزءاً من المبلغ لم يُحصَّل",
     details: { code: "E-NAME-REQUIRED-FOR-DEBT", field: "customerName" },
   });
 }

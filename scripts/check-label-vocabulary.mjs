@@ -138,7 +138,7 @@ export const PINNED_LABEL_LITERALS = {
   "application/manage/strings/ar.ts": {
     الكمية:
       "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.quantity)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
-    "اسم العميل":
+    "اسم الزبون":
       "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.customer)؛ تطابق بايت عرضي مع تسمية المجال customerName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
     المبلغ:
       "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.amount)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (M1.8/M1.9a)",

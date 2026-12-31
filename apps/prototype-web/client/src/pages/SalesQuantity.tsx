@@ -34,12 +34,12 @@ export default function SalesQuantity() {
       return;
     }
     if (priceMinor === null || unitCostMinor === null || fixedMinor === null) {
-      setError("أكمل السعر وتكلفة الوحدة ومصاريف الفترة — الحقل الفارغ غير معروف ولا يُحسب صفرًا.");
+      setError("أكمل السعر وتكلفة الوحدة ومصاريف الفترة.");
       setResult(null);
       return;
     }
     if (targetEnabled && targetMinor === null) {
-      setError("أدخل الربح الإضافي المستهدف أو أطفئ الخيار.");
+      setError("أدخل الربح الإضافي المستهدف، أو ألغِ هذا الخيار.");
       setResult(null);
       return;
     }
@@ -67,13 +67,13 @@ export default function SalesQuantity() {
       <div className="micro-page-heading">
         <span className="micro-overline">أداة تخطيط مستقلة</span>
         <h1>كم أحتاج أن أبيع؟</h1>
-        <p>كم وحدة تغطي مصاريف فترتك — وكم تحقق هدفًا إضافيًا إن أردت.</p>
+        <p>عدد الوحدات اللازم لتغطية مصاريف الفترة، أو لتحقيق ربح إضافي.</p>
       </div>
 
       <section className="micro-decision-card" aria-label="قاعدة الأداة">
         <span>قاعدة هذه الأداة</span>
-        <strong>هذا عدد تقديري لتغطية مدخلاتك — ليس وعدًا بطلب السوق.</strong>
-        <p>العدد يغطي ما أدخلته فقط؛ لا يضمن بيعًا ولا توفر نقد ولا يُسجل أي شيء.</p>
+        <strong>هذا عدد تقديري وفق ما أدخلته.</strong>
+        <p>لا يضمن هذا العدد حجم الطلب أو توفر النقد، ولا يُسجَّل في مشروعك.</p>
       </section>
 
       <section className="micro-form-card" aria-label="مدخلات كمية البيع">
@@ -149,7 +149,7 @@ export default function SalesQuantity() {
               onNumericChange={setTargetMinor}
               aria-label="الربح الإضافي المستهدف"
             />
-            <small>بعد التكاليف المدرجة؛ لا يعاد فيه حساب مقابل عمل محسوب سابقًا.</small>
+            <small>بعد جميع التكاليف المدخلة، بما فيها مقابل عملك إن احتسبته.</small>
           </label>
         ) : null}
         <details className="micro-decision-layer">
@@ -192,18 +192,18 @@ export default function SalesQuantity() {
                 مدخلاتك فقط.
               </p>
               {result.coverageRoundedUp || result.targetRoundedUp ? (
-                <p className="micro-cost-disclaimer">قُرّبت الكمية لأعلى للوحدة غير القابلة للتجزئة.</p>
+                <p className="micro-cost-disclaimer">قُرّبت الكمية إلى الأعلى، لأن الوحدة لا تُجزّأ.</p>
               ) : null}
-              <p className="micro-cost-disclaimer">العدد لا يضمن طلب السوق ولا توفر النقد ولا يسجل أي بيع.</p>
+              <p className="micro-cost-disclaimer">لا يضمن هذا العدد حجم الطلب أو توفر النقد.</p>
             </section>
           ) : (
             <p className="micro-field-error" role="alert">
-              بهذا السعر، كل بيع لا يساهم في تغطية مصاريف الفترة. عدّل السعر أو التكلفة — لا عدد مضللًا هنا.
+              لا يغطي هذا السعر تكلفة الوحدة، لذلك لا يمكن تغطية مصاريف الفترة. عدّل السعر أو التكلفة.
             </p>
           )
         ) : null}
       </section>
-      <p className="micro-local-truth">أدوات التخطيط لا تكتب أي سجل — حسابك يبقى على هذا الجهاز.</p>
+      <p className="micro-local-truth">لا يؤثر هذا الحساب على سجلات مشروعك.</p>
     </section>
   );
 }

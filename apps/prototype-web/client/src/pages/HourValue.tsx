@@ -26,7 +26,7 @@ export default function HourValue() {
   function calculate() {
     /* الفراغ يظل مجهولًا: لا تحويل للفارغ إلى صفر قبل الحساب (U030-AC04). */
     if (compensationMinor === null || days === null || hoursPerDay === null) {
-      setError("أكمل الحقول الثلاثة أولًا — الحقل الفارغ غير معروف ولا يُحسب صفرًا.");
+      setError("أكمل الحقول الثلاثة أولاً.");
       setResult(null);
       return;
     }
@@ -52,13 +52,13 @@ export default function HourValue() {
       <div className="micro-page-heading">
         <span className="micro-overline">أداة تخطيط مستقلة</span>
         <h1>قيمة ساعة عملك</h1>
-        <p>كم تساوي ساعة عملك المنتجة تقديريًا — مقابل وقتك فقط، بلا أي تسجيل.</p>
+        <p>تقدير لقيمة ساعة عملك المنتجة.</p>
       </div>
 
       <section className="micro-decision-card" aria-label="قاعدة الأداة">
         <span>قاعدة هذه الأداة</span>
         <strong>هذا حساب تقديري لوقتك. لا يُدفع منه أجر ولا يُسجل مصروف.</strong>
-        <p>النتيجة تساعدك في التسعير؛ سجل أي مصروف فعلي من مساره عند صاحبه.</p>
+        <p>تساعدك النتيجة في التسعير. سجّل أي مصروف فعلي من «المالية».</p>
       </section>
 
       <section className="micro-form-card" aria-label="مدخلات قيمة الساعة">
@@ -113,9 +113,8 @@ export default function HourValue() {
             <strong>افتح المساعدة</strong>
           </summary>
           <p className="micro-home-quiet">
-            الساعات المنتجة هي ما تستطيع بيعه أو الإنتاج فيه فعلًا؛ وقت التسويق والإدارة والمواصلات لا يدخل
-            هنا — لكنه ما زال يحتاج تغطية في سعر البيع النهائي، فلا تجعل قيمة الساعة آخر كلمة في التسعير. لا
-            نفترض نسبة وقت منتج؛ أنت تحددها بأرقامك.
+            الساعات المنتجة هي الساعات التي تنتج فيها أو تقدّم خدمة مدفوعة. لا تشمل وقت التسويق والإدارة
+            والمواصلات، لكن احرص على تغطية هذا الوقت في سعر البيع النهائي.
           </p>
         </details>
         {error ? (
@@ -137,9 +136,7 @@ export default function HourValue() {
               <bdi dir="ltr">{result.monthlyHours}</bdi>
             </p>
             {result.hourValueMinor === 0 ? (
-              <p className="micro-cost-disclaimer">
-                المقابل صفر — قيمة الساعة صفر بمعنى صفر مقصود، لا مجهول.
-              </p>
+              <p className="micro-cost-disclaimer">قيمة الساعة صفر، لأن المقابل الذي أدخلته صفر.</p>
             ) : null}
             <p className="micro-cost-disclaimer">
               هذا حساب تقديري. لا يُسجل منه أجر ولا مصروف ولا يغيّر أي إعداد.
@@ -147,7 +144,7 @@ export default function HourValue() {
           </section>
         ) : null}
       </section>
-      <p className="micro-local-truth">أدوات التخطيط لا تكتب أي سجل — حسابك يبقى على هذا الجهاز.</p>
+      <p className="micro-local-truth">لا يؤثر هذا الحساب على سجلات مشروعك.</p>
     </section>
   );
 }

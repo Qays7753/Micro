@@ -48,7 +48,7 @@ describe("S10 Tools destination — five tools only (SDF-059)", () => {
     expect(screen.getByTestId("tool-entry-t01").textContent).toContain("احسب التكلفة وحدد السعر");
     expect(screen.getByTestId("tool-entry-t02").textContent).toContain("قيمة ساعة عملك");
     expect(screen.getByTestId("tool-entry-t03").textContent).toContain("كم أحتاج أن أبيع");
-    expect(screen.getByTestId("tool-entry-t04").textContent).toContain("نصيب المشروع من فاتورة");
+    expect(screen.getByTestId("tool-entry-t04").textContent).toContain("حصة المشروع من فاتورة");
     expect(screen.getByTestId("tool-entry-t05").textContent).toContain("راجع فكرتك");
     /* لا مدخل سادس بأي اسم ولا قسم «تقديراتي المحفوظة» مستقل (032 داخل الحاسبة). */
     expect(screen.queryByText(/تقديراتي المحفوظة/)).toBeNull();
@@ -79,7 +79,7 @@ describe("S10 T02 — قيمة ساعة العمل", () => {
     await typeInto("أيام العمل في الشهر", "20");
     fireEvent.click(screen.getByRole("button", { name: "احسب قيمة الساعة" }));
     const error = await screen.findByRole("alert");
-    expect(error.textContent).toContain("الحقل الفارغ غير معروف");
+    expect(error.textContent).toContain("أكمل الحقول الثلاثة أولاً");
   });
 });
 
@@ -114,7 +114,7 @@ describe("S10 T03 — كمية البيع المطلوبة", () => {
     await typeInto("مصاريف الفترة الثابتة", "200");
     fireEvent.click(screen.getByRole("button", { name: "احسب الكمية المطلوبة" }));
     const error = await screen.findByRole("alert");
-    expect(error.textContent).toContain("لا يساهم في تغطية");
+    expect(error.textContent).toContain("لا يمكن تغطية مصاريف الفترة");
   });
 });
 
@@ -125,21 +125,21 @@ describe("S10 T04 — نصيب المشروع من فاتورة مشتركة", (
     render(<InvoiceShare />);
     await typeInto("قيمة الفاتورة", "80");
     await typeInto("نسبة المشروع من الفاتورة", "25");
-    fireEvent.click(screen.getByRole("button", { name: "احسب نصيب المشروع" }));
-    await screen.findAllByText(/نصيب المشروع التقديري/);
+    fireEvent.click(screen.getByRole("button", { name: "احسب حصة المشروع" }));
+    await screen.findAllByText(/الحصة التقديرية للمشروع/);
     expect(screen.getByText("20.000")).toBeTruthy();
     expect(screen.getByText(/الأساس:/).textContent).toContain("25٪ من فاتورة");
     expect(screen.getByText(/المتبقي/).textContent).toContain("60.000");
-    expect(screen.getByText(/لا يُسجل منه أي مصروف/)).toBeTruthy();
+    expect(screen.getByText(/هذه حصة تقديرية للتخطيط، ولا تُسجَّل مصروفاً/)).toBeTruthy();
   });
 
   it("أساس الاستخدام: جزء 2 من إجمالي 8 لفاتورة 80 ⇒ 20 (U030-AC11)", async () => {
     render(<InvoiceShare />);
     await typeInto("قيمة الفاتورة", "80");
-    fireEvent.change(screen.getByLabelText("كيف تريد تقدير نصيب المشروع؟"), { target: { value: "usage" } });
+    fireEvent.change(screen.getByLabelText("طريقة تقدير حصة المشروع"), { target: { value: "usage" } });
     await typeInto("استخدام المشروع", "2");
     await typeInto("إجمالي الاستخدام", "8");
-    fireEvent.click(screen.getByRole("button", { name: "احسب نصيب المشروع" }));
+    fireEvent.click(screen.getByRole("button", { name: "احسب حصة المشروع" }));
     expect(await screen.findByText("20.000")).toBeTruthy();
     expect(screen.getByText(/الأساس:/).textContent).toContain("2");
   });
@@ -151,12 +151,12 @@ describe("S10 T05 — فحص الفكرة الأولي", () => {
   it("إجابات ناقصة ⇒ ثلاثة أقسام وخطوة تحقق — بلا درجة (U030-AC14)", async () => {
     render(<IdeaReview />);
     await typeInto(/ماذا ستبيع أو تقدم/, "صناديق هدايا مخصصة");
-    await typeInto(/كيف ستصل لأول عميل/, "إنستغرام");
+    await typeInto(/كيف ستصل إلى أول زبون/, "إنستغرام");
     fireEvent.click(screen.getByRole("button", { name: "راجع الإجابات" }));
     expect(await screen.findByText("ما حددته")).toBeTruthy();
-    expect(screen.getByText("ما يحتاج توضيحًا")).toBeTruthy();
+    expect(screen.getByText("ما يتطلب توضيحاً")).toBeTruthy();
     expect(screen.getByText("خطوتك التالية")).toBeTruthy();
-    expect(screen.getByText(/اسأل عميلًا محتملًا/)).toBeTruthy();
+    expect(screen.getByText(/اسأل زبوناً محتملاً/)).toBeTruthy();
     /* الناقص معروض بأسماء أسئلته لا بأرقام مخترعة — داخل قسم النتيجة نفسه. */
     const resultSection = screen.getByText("خطوتك التالية").closest("section");
     expect(resultSection?.textContent).toContain("من سيشتري؟");

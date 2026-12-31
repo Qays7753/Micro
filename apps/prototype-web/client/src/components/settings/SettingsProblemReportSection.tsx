@@ -20,7 +20,7 @@ export function SettingsProblemReportSection({ previousScreen }: { previousScree
     <section className="micro-settings-problem" data-testid="settings-problem-report-section">
       <div className="micro-page-heading">
         <h2>أبلغ عن مشكلة</h2>
-        <p>ما لا يُسقط الشاشة لا يصل الإدارة وحده — قله هنا بأسلوبك.</p>
+        <p>صف المشكلة التي واجهتها لتراجعها الإدارة.</p>
       </div>
       <ProblemReportForm screen={screen} />
     </section>

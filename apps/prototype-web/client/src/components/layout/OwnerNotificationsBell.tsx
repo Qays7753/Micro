@@ -63,7 +63,7 @@ export function OwnerNotificationsBell({ onOpen }: { onOpen: () => void }) {
       ) : null}
       {counts !== null && counts.needsActionCount > 0 ? (
         <span className="micro-owner-bell__action" data-testid="owner-notifications-action">
-          يتطلب إجراءك
+          يتطلب إجراءً
         </span>
       ) : null}
     </button>

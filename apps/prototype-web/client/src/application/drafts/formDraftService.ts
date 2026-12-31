@@ -99,8 +99,7 @@ export class FormDraftService {
       return {
         ok: false,
         code: "too_large",
-        message:
-          "مسودة النموذج أكبر من الحد المحلي المسموح — بقيت قيمك أمامك كما هي؛ اختصر الحقل الأطول ثم أعد المحاولة.",
+        message: "تعذّر حفظ المسودة لأن النص طويل. اختصره ثم حاول مرة أخرى.",
       };
     }
     const id = formDraftId(formKind, scopeId);
@@ -119,7 +118,7 @@ export class FormDraftService {
       return {
         ok: false,
         code: CONFLICT,
-        message: "هذه المسودة حُفظت من نافذة أخرى أحدث — احتفظ بقيمك وراجعها قبل الكتابة فوقها.",
+        message: "توجد نسخة أحدث من هذه المسودة في نافذة أخرى. راجعها قبل الحفظ.",
       };
     }
     const timestamp = this.now();

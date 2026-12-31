@@ -111,7 +111,7 @@ function OwnerNotificationRow({
         <span className="micro-notification-title">{rowTitle(row)}</span>
         {row.needsAction ? (
           <span className="micro-notification-action" data-testid="owner-notification-action">
-            يتطلب إجراءك
+            يتطلب إجراءً
           </span>
         ) : null}
         {unread ? <span className="micro-dot-unread" aria-label="غير مقروء" /> : null}

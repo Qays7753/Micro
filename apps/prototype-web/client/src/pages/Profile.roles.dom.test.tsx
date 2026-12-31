@@ -209,7 +209,7 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     renderProfile();
     const section = await screen.findByTestId("account-roles");
     expect(section).toBeDefined();
-    expect(section.textContent).toContain("لا أدوار بعد على حسابك");
+    expect(section.textContent).toContain("لا توجد أدوار في حسابك بعد");
   });
 
   it("an ACTIVE supplier removal asks for explicit confirmation, then calls the command and refreshes", async () => {
@@ -219,8 +219,8 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     const removeButton = await screen.findByRole("button", { name: "إزالة دور المورد" });
     fireEvent.click(removeButton);
     const confirmBox = await screen.findByRole("alertdialog", { name: "تأكيد إزالة دور المورد" });
-    expect(confirmBox.textContent).toContain("تخفي إعلاناتك فورًا وتؤرشفها");
-    expect(confirmBox.textContent).toContain("لا يُحذف أي سجل");
+    expect(confirmBox.textContent).toContain("عند إزالة دور المورد، تُخفى إعلاناتك فوراً وتُنقل إلى الأرشيف");
+    expect(confirmBox.textContent).toContain("دون حذف أي سجل");
     /* لا استدعاء قبل التأكيد الصريح */
     expect(serviceMocks.removeSupplierRole).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "أزل الدور" }));
@@ -261,10 +261,12 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     sessionMocks.session.driver = { status: "removed" };
     renderProfile();
     const section = await screen.findByTestId("account-roles");
-    expect(section.textContent).toContain("مُزال بطلبك");
+    expect(section.textContent).toContain("أُزيل بطلبك");
     /* الملحق §10.1-1: إعادة الدور طلب جديد يبدأ من البداية ولا يستعيد شيئًا. */
-    expect(section.textContent).toContain("طلب جديد يبدأ من البداية");
-    expect(section.textContent).toContain("ولا يُستعاد شيء تلقائيًا");
+    expect(section.textContent).toContain(
+      "لا تُحذف سجلاتك عند إزالة الدور. وإن أردت استعادته لاحقاً، قدّم طلباً جديداً",
+    );
+    expect(section.textContent).not.toContain("ولا يُستعاد شيء تلقائيًا");
     expect(screen.queryByRole("button", { name: "إزالة دور المورد" })).toBeNull();
     expect(screen.queryByRole("button", { name: "إزالة دور السائق" })).toBeNull();
     /* مداخل إعادة التقديم الصريحة موجودة وتنقل إلى سطحي التقديم. */
@@ -314,7 +316,7 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     renderProfile();
     const section = await screen.findByTestId("account-roles");
     expect(section.textContent).toContain("صاحب المشروع");
-    expect(section.textContent).toContain("تعريف حدود حذف بيانات المشروع");
+    expect(section.textContent).toContain("لا يمكن إزالة هذا الدور حالياً");
     const buttons = section.querySelectorAll("button");
     for (const button of buttons) {
       expect(button.textContent).not.toContain("حذف");
@@ -374,7 +376,7 @@ describe("M-03: تعذّرت قراءة الدور خادمياً — «غير �
     expect(section.textContent).toContain("غير متاح الآن");
     /* التوكيد على الصفحة كاملة — كان معطلاً (screen.textContent ليس خاصية
      * في testing-library فكان يمر فارغاً دائماً)؛ الصحيح document.body. */
-    expect(document.body.textContent ?? "").not.toContain("لا أدوار بعد على حسابك");
+    expect(document.body.textContent ?? "").not.toContain("لا توجد أدوار في حسابك بعد");
     expect(screen.queryByRole("button", { name: "أنشئ مشروعك (دور صاحب المشروع)" })).toBeNull();
   });
 });

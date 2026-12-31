@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "b8ed4280de86da31317dd51f252ad640623c8881",
+  "head": "ca60ceca772d2c032e3c628749ee39ab892a7842",
   "pages": {
     "total": 134,
     "map": {
@@ -58,6 +58,7 @@
       "pages/Privacy.tsx": {
         "kind": "direct",
         "evidence": [
+          "Settings.googleAccountWarning.dom.test.tsx",
           "pages/Privacy.dom.test.tsx"
         ]
       },
@@ -82,6 +83,7 @@
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
           "Settings.entries.dom.test.tsx",
+          "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
@@ -485,6 +487,7 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/FinancePages.dom.test.tsx",
+          "pages/manage/IncomePage.dom.test.tsx",
           "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },

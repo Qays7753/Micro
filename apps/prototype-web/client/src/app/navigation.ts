@@ -177,6 +177,6 @@ export function storageTruthNoteFor(pathname: string): string {
   const manageSurface =
     pathname.startsWith("/manage") || pathname === "/finance" || pathname === "/orders" || pathname === "/";
   return manageSurface
-    ? "بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة تبقى على هذا الجهاز."
-    : "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.";
+    ? "بيانات مشروعك المالية محفوظة في حسابك. وتبقى حسابات الأدوات على هذا الجهاز."
+    : "بيانات حسابك ومشروعك والسوق والتوصيل محفوظة في حسابك على خادم Micro.";
 }

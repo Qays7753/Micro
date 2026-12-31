@@ -162,7 +162,7 @@ describe("نق12 (أمر المالك 28/12/2026 — manage-batch-a) — رقم 
 });
 
 describe("M5.3 — P-21 تفاصيل الطلب: القراءة", () => {
-  it("مجدول: الرأس والدفع «المدفوع X من Y» والربح المتوقع والتواريخ والبنود والسعر النهائي", async () => {
+  it("قادم: الرأس والدفع «المدفوع X من Y» والربح المتوقع والتواريخ والبنود والسعر النهائي", async () => {
     detailsApi.mockResolvedValue(details());
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
@@ -282,7 +282,7 @@ describe("M5.3 — P-21 تفاصيل الطلب: القراءة", () => {
 });
 
 describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتتبّع", () => {
-  it("مجدول: «تم التسليم» أساسي والباقي بقائمة ⋯", async () => {
+  it("قادم: «تم التسليم» أساسي والباقي بقائمة ⋯", async () => {
     detailsApi.mockResolvedValue(details());
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
@@ -408,16 +408,16 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في صف�
 
   it("خطأ 500: رسالة خطأ بلا انتقال", async () => {
     detailsApi.mockRejectedValueOnce(
-      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع. حاول مرة أخرى." }),
     );
     render(<SaleDetailPage />);
-    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(await screen.findByText("حدث خطأ غير متوقع. حاول مرة أخرى.")).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 
   it("401: استدعاء refresh (شاشة الدخول الموجودة) — لا انتقال إلى البداية", async () => {
     detailsApi.mockRejectedValueOnce(
-      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+      new ApiError(401, { code: "unauthorized", message: "يتطلب هذا القسم تسجيل الدخول." }),
     );
     render(<SaleDetailPage />);
     await waitFor(() => expect(refreshSession).toHaveBeenCalled());
@@ -487,7 +487,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
         "- مقلوبة: 2.000 صينية",
         "السعر: 36.000 د",
         "المدفوع: 10.000 د",
-        "الباقي: 26.000 د",
+        "المتبقي: 26.000 د",
         "موعد التسليم: 29/11/2026، 14:30",
       ].join("\n"),
     );
@@ -520,7 +520,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
     });
     expect(text).toContain("تم التسليم: 28/11/2026");
     expect(text).not.toContain("موعد التسليم");
-    expect(text).toContain("الباقي: 16.000 د");
+    expect(text).toContain("المتبقي: 16.000 د");
     expect(text).toContain("المدفوع: 20.000 د");
   });
 
@@ -532,7 +532,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
       paidOfFils: null,
     });
     expect(text).not.toContain("السعر:");
-    expect(text).not.toContain("الباقي:");
+    expect(text).not.toContain("المتبقي:");
     expect(text).not.toContain("المدفوع:");
     expect(text).not.toContain("0.000");
   });
