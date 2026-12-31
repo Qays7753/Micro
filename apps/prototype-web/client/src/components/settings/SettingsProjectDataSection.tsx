@@ -79,14 +79,14 @@ export function SettingsProjectDataSection({
       <summary className="micro-decision-layer-summary">
         <span>
           <b>بيانات المشروع</b>
-          <small>اسم مشروعك وهويته الثابتة — تعديل الاسم لا يمس السجلات ولا الأرقام.</small>
+          <small>اسم مشروعك. لا يؤثر تعديله على السجلات أو الأرقام.</small>
         </span>
         <strong>افتح القسم</strong>
       </summary>
       <section className="micro-form-card" aria-labelledby="project-data-title">
         <div className="micro-section-heading">
           <div>
-            <span className="micro-overline">هوية محلية واحدة</span>
+            <span className="micro-overline">بيانات المشروع</span>
             <h2 id="project-data-title">اسم المشروع</h2>
           </div>
           <Landmark aria-hidden="true" />
@@ -136,7 +136,7 @@ export function SettingsProjectDataSection({
                 </div>
                 <div>
                   <dt>ثبات الهوية</dt>
-                  <dd>المعرّف لا يتغير مع تعديل الاسم — السجلات والمراجع كما هي.</dd>
+                  <dd>لا يتغير المعرّف عند تعديل الاسم.</dd>
                 </div>
               </dl>
             ) : (
@@ -156,9 +156,7 @@ export function SettingsProjectDataSection({
                     aria-invalid={nameError}
                     aria-describedby={nameError ? "project-name-error" : "project-name-help"}
                   />
-                  <small id="project-name-help">
-                    الاسم الذي يظهر في «الرئيسية» وفي السجلات؛ هوية مشروعك ومراجعه لا تتغير.
-                  </small>
+                  <small id="project-name-help">يظهر هذا الاسم في الرئيسية وفي السجلات.</small>
                 </label>
                 {nameError ? (
                   <p id="project-name-error" className="micro-field-error" role="alert">

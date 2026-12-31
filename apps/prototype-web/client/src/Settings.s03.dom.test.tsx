@@ -85,7 +85,7 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     fireEvent.click(await screen.findByTestId("settings-group-project"));
     expect(await screen.findByText("ورشة أم جهاد")).toBeTruthy();
     /* الهوية الثابتة معروضة — المعرّف لا يتغير مع الاسم. */
-    expect(screen.getByText(/المعرّف لا يتغير مع تعديل الاسم/)).toBeTruthy();
+    expect(screen.getByText(/لا يتغير المعرّف عند تعديل الاسم/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "عدّل اسم المشروع" }));
     const input = screen.getByTestId("project-name-input") as HTMLInputElement;
     expect(input.value).toBe("ورشة أم جهاد");
@@ -338,7 +338,7 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     expect(radios.find(r => r.checked)!.value).toBe("");
     fireEvent.click(editor.querySelector('input[type=radio][value="services"]')!);
     fireEvent.click(screen.getByRole("button", { name: "احفظ تفضيل ما يقدّمه مشروعك" }));
-    await waitFor(() => expect(screen.getByText(/تم حفظ تفضيل ما يقدّمه مشروعك/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/حُفظ التفضيل على هذا الجهاز/)).toBeTruthy());
     const record = await store.getPreferences();
     if (!record.ok || !record.value) throw new Error("preferences should exist");
     expect(record.value.offeringPreference).toBe("services");
@@ -378,7 +378,7 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     expect((editor.querySelector('input[type=radio][value="both"]') as HTMLInputElement).checked).toBe(true);
     /* زوال السبب ثم إعادة المحاولة تنجح من المصدر نفسه. */
     fireEvent.click(screen.getByRole("button", { name: "احفظ تفضيل ما يقدّمه مشروعك" }));
-    await waitFor(() => expect(screen.getByText(/تم حفظ تفضيل ما يقدّمه مشروعك/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/حُفظ التفضيل على هذا الجهاز/)).toBeTruthy());
     const record = await store.getPreferences();
     expect(record).toMatchObject({ ok: true, value: { offeringPreference: "both" } });
   });

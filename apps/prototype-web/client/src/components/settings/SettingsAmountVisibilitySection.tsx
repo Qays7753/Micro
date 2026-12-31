@@ -20,7 +20,7 @@ export function SettingsAmountVisibilitySection() {
       <summary className="micro-decision-layer-summary">
         <span>
           <b>إخفاء المبالغ</b>
-          <small>لعينك فقط — يظهر «•••» بدل كل مبلغ في شاشات المشروع.</small>
+          <small>عرض «•••» بدلاً من المبالغ في شاشات المشروع.</small>
         </span>
         <strong>افتح الإخفاء</strong>
       </summary>
