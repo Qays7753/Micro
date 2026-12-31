@@ -303,6 +303,69 @@ describe("M2.12 — the deletion", () => {
 
 /* ── 3. The lifecycle route's MANAGE branch (end-to-end) ──────────────── */
 
+/** دور بصلاحيات الإنتاج نفسها: قراءة وكتابة فقط، ولا يملك أي جدول. قاعدة
+ * الاختبار تعمل بدور المالك، فلا تكشف وحدها ما يحتاج ملكية الجدول. */
+async function withAppRole<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
+  const role = `app_role_${suffix()}`;
+  const admin = scopedClient(dbUrl);
+  await admin.unsafe(`CREATE ROLE ${role} LOGIN PASSWORD '${role}'`);
+  await admin.unsafe(`GRANT USAGE ON SCHEMA public TO ${role}`);
+  await admin.unsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${role}`);
+  const url = new URL(dbUrl);
+  url.username = role;
+  url.password = role;
+  const sql = scopedClient(url.toString());
+  try {
+    return await run(sql);
+  } finally {
+    await sql.end();
+    await admin.unsafe(`DROP OWNED BY ${role}`);
+    await admin.unsafe(`DROP ROLE ${role}`);
+    await admin.end();
+  }
+}
+
+describe("الترحيل 0061 — المسح بدور لا يملك الجداول (صلاحيات الإنتاج)", () => {
+  it("المسح والحذف ينجحان، ولا يمسّان مشروعاً آخر", async () => {
+    const wiped = await populatedProject();
+    const other = await populatedProject();
+    const otherBefore = await withSql(sql => manageRowCounts(sql, other.projectId));
+    await withAppRole(async sql => {
+      const wipe = await deleteManageProject(sql, wiped.projectId, { keepProjectRow: true });
+      expect(wipe.deleted.ledger_entry).toBeGreaterThan(0);
+      expect(wipe.deleted.ledger_posting).toBeGreaterThan(0);
+      expect((await manageRowCounts(sql, wiped.projectId)).project).toBe(1);
+      const removed = await deleteManageProject(sql, wiped.projectId);
+      expect(removed.deleted.project).toBe(1);
+    });
+    const after = await withSql(sql => manageRowCounts(sql, wiped.projectId));
+    expect(after).toEqual(Object.fromEntries(MANAGE_TABLES.map(t => [t, 0])));
+    expect(await withSql(sql => manageRowCounts(sql, other.projectId))).toEqual(otherBefore);
+  });
+
+  it("الحذف والتعديل المباشران مرفوضان، حتى لو ضبط الدور متغير المسح بنفسه", async () => {
+    const { projectId } = await populatedProject();
+    const entryId = await withSql(sql => anyEntryId(sql, projectId));
+    const attempt = (sql: postgres.Sql, statement: string) =>
+      sql.begin(async tx => {
+        await tx`SELECT set_config('micro.ledger_purge', ${projectId}, true)`;
+        await tx.unsafe(statement, [entryId]);
+      });
+    await withAppRole(async sql => {
+      for (const statement of [
+        "DELETE FROM ledger_entry WHERE id = $1",
+        "DELETE FROM ledger_posting WHERE entry_id = $1",
+        "UPDATE ledger_entry SET created_at = created_at WHERE id = $1",
+        "UPDATE ledger_posting SET delta_minor = delta_minor WHERE entry_id = $1",
+      ]) {
+        await expect(attempt(sql, statement)).rejects.toThrow(/append-only/);
+      }
+    });
+    // المالك بلا الدالة مرفوض كذلك.
+    expect(await withSql(sql => manualLedgerDeleteRejected(sql, entryId))).toBe(true);
+  });
+});
+
 describe("M2.12 — the lifecycle route's manage branch", () => {
   it("exports and deletes a Manage project end-to-end; export-first is enforced; R-24 and 401", async () => {
     const sub = `m212-route-${suffix()}`;
