@@ -1333,6 +1333,16 @@ export const DL_STRING_KEYS = [
   "a09.decision_uphold",
   "a09.decision_cancel",
   "a09.decision_save",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ1): كل رقم في مال الحجز باسمه ───
+  "a09.money_required",
+  "a09.money_received",
+  "a09.money_received_missing",
+  "a09.money_fare_agreed",
+  "a09.money_fare_offered",
+  "a09.money_fare_owner_pays",
+  "a09.money_fare_driver_deducts",
+  "a09.money_handed_at",
+  "a09.money_confirmed_at",
   // ─── الجزء 4أ (§10 A-10): قرار اعتراض التقييم ───
   "a10.rating_title",
   "a10.stars_line",

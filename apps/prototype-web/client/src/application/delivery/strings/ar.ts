@@ -1375,6 +1375,18 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "a09.decision_uphold": "ثبّت «لم يحضر»",
   "a09.decision_cancel": "ألغِ «لم يحضر»",
   "a09.decision_save": "احفظ القرار",
+  // ─── أمر «تصحيحات لوحة الإدارة» 31/12/2026 (إ1): كل رقم في مال الحجز باسمه —
+  // «المطلوب من الزبون» هو المطلوب (cod_amount_minor) و«المستلم من الزبون» هو
+  // المسجَّل فعلاً (cod_received_minor)؛ غير المسجَّل يظهر كذلك لا صفراً. ───
+  "a09.money_required": "المطلوب من الزبون",
+  "a09.money_received": "المستلم من الزبون",
+  "a09.money_received_missing": "غير مسجَّل",
+  "a09.money_fare_agreed": "الأجرة المتفق عليها",
+  "a09.money_fare_offered": "الأجرة المعروضة",
+  "a09.money_fare_owner_pays": "يدفعها المشروع للسائق",
+  "a09.money_fare_driver_deducts": "يخصمها السائق من المبلغ",
+  "a09.money_handed_at": "سُلّم المبلغ: {الوقت}",
+  "a09.money_confirmed_at": "أُكد الاستلام: {الوقت}",
   // ─── الجزء 4أ (§10 A-10): قرار اعتراض التقييم ───
   "a10.rating_title": "اعتراض على تقييم، الحجز {رقم}",
   "a10.stars_line": "التقييم: {النجوم} من 5.",

@@ -110,6 +110,8 @@ export interface AdminBookingViewResponse {
     offeredFareMinor: string | null;
     codAmountMinor: string | null;
     codReceivedMinor: string | null;
+    /** أمر تصحيحات الإدارة 31/12/2026 (إ1): من يدفع الأجرة — null بلا تحصيل. */
+    codFareMode: "owner_pays" | "driver_deducts" | null;
     codHandedAt: number | null;
     codConfirmedAt: number | null;
     netMinor: string | null;

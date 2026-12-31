@@ -10,7 +10,7 @@ import { useParams } from "wouter";
 import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
-import { deliveryMoneyText } from "@/components/delivery/Money";
+import { AdminBookingMoney } from "@/components/delivery/AdminBookingMoney";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import {
   adminCloseBooking,
@@ -165,18 +165,9 @@ export function AdminCaseDetailPage({
           {tf("a09.flags_line", { إشارات: String(driver.flags30d), حجوزات: String(driver.bookings30d) })}
         </p>
       </section>
-      {booking.codAmountMinor !== null ? (
-        <section className="micro-dl-money" data-testid="a09-money">
-          <p className="micro-dl-body">
-            {t("mk.cod")}: {deliveryMoneyText(booking.codAmountMinor, "detailed")}
-            {booking.netMinor !== null
-              ? ` · ${t("m15.net")}: ${deliveryMoneyText(booking.netMinor, "detailed")}`
-              : ""}
-            {booking.codHandedAt !== null ? ` · ${t("a09.cod_handed")}` : ""}
-            {booking.codConfirmedAt !== null ? ` · ${t("a09.cod_confirmed")}` : ""}
-          </p>
-        </section>
-      ) : null}
+      {/* أمر تصحيحات الإدارة 31/12/2026 (إ1): كل رقم باسمه — الكتلة نفسها
+       * في عرض الحجز (components/delivery/AdminBookingMoney). */}
+      <AdminBookingMoney booking={booking} testId="a09-money" />
       {booking.adminNote !== null ? (
         <p className="micro-dl-body" data-testid="a09-admin-note">
           {tf("c15.reason_admin", { الملاحظة: booking.adminNote })}

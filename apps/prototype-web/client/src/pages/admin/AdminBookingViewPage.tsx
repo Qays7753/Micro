@@ -20,7 +20,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { ApiError } from "@/application/network";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { Button, EmptyState, Notice } from "@/components/primitives";
-import { deliveryMoneyText } from "@/components/delivery/Money";
+import { AdminBookingMoney } from "@/components/delivery/AdminBookingMoney";
 import {
   cancelAdminBooking,
   fetchAdminBookingView,
@@ -240,22 +240,10 @@ export default function AdminBookingViewPage() {
           </p>
         </section>
       ) : null}
-      {booking.codAmountMinor !== null ? (
-        <section className="micro-dl-money" data-testid="admin-booking-view-money">
-          <p className="micro-dl-body">
-            المبلغ المحصل: {deliveryMoneyText(booking.codAmountMinor, "detailed")}
-            {booking.netMinor !== null ? ` · الصافي: ${deliveryMoneyText(booking.netMinor, "detailed")}` : ""}
-            {booking.codHandedAt !== null ? " · سُلّم المبلغ" : ""}
-            {booking.codConfirmedAt !== null ? " · أُكد الاستلام" : ""}
-          </p>
-        </section>
-      ) : booking.agreedFareMinor !== null || booking.offeredFareMinor !== null ? (
-        <section className="micro-dl-money" data-testid="admin-booking-view-money">
-          <p className="micro-dl-body">
-            الأجرة: {deliveryMoneyText(booking.agreedFareMinor ?? booking.offeredFareMinor, "detailed")}
-          </p>
-        </section>
-      ) : null}
+      {/* أمر تصحيحات الإدارة 31/12/2026 (إ1): كل رقم باسمه — المطلوب من
+       * الزبون والمستلم منه والأجرة ومن يدفعها والصافي وتوقيتا التسليم
+       * والتأكيد — الكتلة نفسها في شاشة A-09 (components/delivery/AdminBookingMoney). */}
+      <AdminBookingMoney booking={booking} testId="admin-booking-view-money" />
       {booking.adminNote !== null ? (
         <p className="micro-dl-body" data-testid="admin-booking-view-admin-note">
           ملاحظة الإدارة: {booking.adminNote}

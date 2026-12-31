@@ -547,6 +547,9 @@ export async function adminBookingView(ctx: RouteContext, auth: AuthenticatedCon
       offeredFareMinor: booking.offeredFareMinor,
       codAmountMinor: booking.codAmountMinor,
       codReceivedMinor: booking.codReceivedMinor,
+      /* أمر تصحيحات الإدارة 31/12/2026 (إ1): من يدفع الأجرة — حقل قراءة من
+       * الصف نفسه ليقرأه المدير بجانب المبالغ (بلا معادلة). */
+      codFareMode: booking.codFareMode,
       codHandedAt: booking.codHandedAt,
       codConfirmedAt: booking.codConfirmedAt,
       netMinor,
