@@ -167,6 +167,8 @@
   "docs/system/orders/app-texts-finance-account-2026-12-31.md",
   "docs/system/orders/number-explanations-2026-12-31.md",
   "docs/system/reports/number-explanations.md",
+  "package.json",
+  "pnpm-lock.yaml",
   "scripts/application-door-surfaces-baseline.json",
   "scripts/check-diagnostics-storage.test.mjs",
   "scripts/check-label-vocabulary.mjs",

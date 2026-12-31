@@ -149,6 +149,8 @@
   "docs/system/orders/app-texts-finance-account-2026-12-31.md",
   "docs/system/orders/number-explanations-2026-12-31.md",
   "docs/system/reports/number-explanations.md",
+  "package.json",
+  "pnpm-lock.yaml",
   "scripts/application-door-surfaces-baseline.json",
   "scripts/check-diagnostics-storage.test.mjs",
   "scripts/check-label-vocabulary.mjs",
@@ -170,14 +172,15 @@
  "pr": 503,
  "started_at": "2026-12-31",
  "updated_at": "2026-12-31",
- "next_action": "بانتظار مراجعة المالك وCI أخضر على آخر commit في PR #503؛ لا دمج من وكيل التنفيذ؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بSHA على main.",
+ "next_action": "بانتظار مراجعة المالك وCI أخضر على آخر commit في PR #503؛ لا دمج من وكيل التنفيذ؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بSHA على main. وcommit إصلاح الاعتماديات (glob/ws) مضاف للفحص الأخير.",
  "notes": [
   "الفرع feat/number-explanations موجود وفيه الأمر، وHEAD عند ff65a3ba (على main d699b5a1).",
   "بند المتابعة DOC-074/WS-272؛ الأرقام قبلهما وبعدها محجوزة لفروع أخرى (نص الأمر).",
   "وكيل آخر يعمل الآن على نصوص السوق والتوصيل ولوحة الإدارة — هذا الأمر لا يمسها؛ وفي OwnerNotifications.tsx وnavigation.ts وMicroRouter.tsx وprofile/strings تُعدَّل صفوف هذا الأمر وحدها.",
   "المساحات: الملفات المؤكدة الآن؛ تُوسَّع بتاريخ عند الإغلاق بالملفات التي تُلمس فعلاً (ش3 نصوص 426).",
   "لا ترحيل ولا دمج ولا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر.",
-  "توسيع مؤرخ 31/12/2026 (الإغلاق): المساحات صارت كل الملفات التي لمسها الأمر فعلاً — ش1/ش2 (figures وreadModel وIncomePage والكتالوج وshapes وdisplay)، وش3 (426 نصاً في client وworker وsrc/domain وscripts/check-label-vocabulary واختباراتها)، وش4 (profile/strings وlib/settingsAnchors.ts وSettings* وDeviceSessionsSection وPrivacy) — مع الوثائق والحراس المرساة (المواصفة §8.3/§10 وTRACKERs والتقرير وAGENTS.md وcurrent-state والسجل وذاكرة ratchet والأبواب وأسطح الحزمة وtest-map وذهبية text-density)."
+  "توسيع مؤرخ 31/12/2026 (الإغلاق): المساحات صارت كل الملفات التي لمسها الأمر فعلاً — ش1/ش2 (figures وreadModel وIncomePage والكتالوج وshapes وdisplay)، وش3 (426 نصاً في client وworker وsrc/domain وscripts/check-label-vocabulary واختباراتها)، وش4 (profile/strings وlib/settingsAnchors.ts وSettings* وDeviceSessionsSection وPrivacy) — مع الوثائق والحراس المرساة (المواصفة §8.3/§10 وTRACKERs والتقرير وAGENTS.md وcurrent-state والسجل وذاكرة ratchet والأبواب وأسطح الحزمة وtest-map وذهبية text-density).",
+  "توسيع مؤرخ 31/12/2026 (CI): package.json وpnpm-lock.yaml — تحديث تجاوزات glob 15.0.20 وws 8.23.4 لتنبيهات أمان نُشرت 31/12/2026 أوقفت فحص الاعتماديات (أدوات بناء واختبار فقط)."
  ],
  "status_history": [
   {
