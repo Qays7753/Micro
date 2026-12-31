@@ -1081,7 +1081,7 @@
 | أ4 — المسارات | `DONE` — `237de7d0`: `POST /api/ask/figures` (1–6 طلبات) و`GET /api/ask/names` و`POST /api/ask/draft-check` في `api/askFigures.ts` (مسجَّلة في `routes.manage.ts`) لصاحب المشروع كما في قراءات مانج (مشروع آخر 404)، حد 30/دقيقة بالطريقة الموجودة؛ المواصفة §8.5. `ask.figures.routes.test.ts` (7) | — |
 | أ5 — الأسئلة الـ92 | `DONE` — `1efba149`: 92 × 4 مشاريع (رابح، خاسر، ناقص بيانات، فارغ) بلا 500 ولا bad_request؛ 6 طلبات على مشروع 5,001 عملية في 244 ms تحت حمل المجموعة الكاملة. `ask.figures.questions.test.ts` (3) | — |
 | أ6 — ثبات الاختبارات | `DONE` — `b56d9c57`: `testTimeout`/`hookTimeout` 120 ثانية في `vitest.config.ts` مكان 88 مهلة لكل ملف (vitest 4 كان يهملها) بلا تغيير أي توكيد | — |
-| الإغلاق | `DONE` — التقرير والتراكرات ودمج `origin/main` (`62ec8c48`) وإرساء نمو `readModel.ts` (842←1388، DOC-076) والفحوص وPR واحد إلى main بلا دمج | — |
+| الإغلاق | `DONE` — التقرير والتراكرات ودمج `origin/main` (`62ec8c48`) وإرساء نمو `readModel.ts` (842←1388، DOC-076) والفحوص وPR #507 إلى main بلا دمج، وCI أخضر على `2dd02310` من أول مرة | — |
 
 
 ---

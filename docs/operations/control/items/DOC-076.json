@@ -143,5 +143,5 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "مراجعة المالك للـPR وCI أخضر على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main."
+ "next_action": "PR #507 مفتوح وCI أخضر على 2dd02310 (أول مرة)؛ مراجعة المالك وCI على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main."
 }

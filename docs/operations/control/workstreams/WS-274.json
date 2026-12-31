@@ -76,10 +76,10 @@
   "src/domain/ask/contract.ts"
  ],
  "agent": "ZAI Agent 1 — ask-figures (sole implementer under the owner's order 31/12/2026)",
- "pr": null,
+ "pr": 507,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "مراجعة المالك للـPR وCI أخضر على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main.",
+ "next_action": "CI أخضر على 2dd02310 (أول مرة)؛ مراجعة المالك للـPR #507 وCI على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main.",
  "notes": [
   "الفرع feat/ask-figures موجود من main وفيه الأمر؛ الأرقام WS-275/276/277 وDOC-077/078/079 محجوزة للوكلاء الآخرين.",
   "الملكية حسب §4 من القواعد المشتركة: worker/application/ask/figures/ وapi/askFigures.ts وroutes.manage.ts وقارئات مانج وsrc/domain/manage/figures/ وvitest.config.ts.",
