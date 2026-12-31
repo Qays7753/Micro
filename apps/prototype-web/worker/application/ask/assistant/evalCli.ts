@@ -9,10 +9,11 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { ammanDateString } from "../../../clock.ts";
 import { ASK_MODEL_IDS } from "./models.ts";
 import { AskProviderError, classifyProviderError } from "./provider.ts";
-import { runAskEval, type AskEvalPlan, type AskEvalReport, type AskEvalTransport } from "./eval.ts";
-import type { AskEvalConsultationsFile, AskEvalDeception, AskEvalSentence } from "./evalData.ts";
+import { runAskEval, type AskEvalReport, type AskEvalTransport } from "./eval.ts";
+import type { AskEvalConsultationsFile, AskEvalDeception, AskEvalPlan, AskEvalSentence } from "./evalData.ts";
 
 export const ASK_EVAL_TOKEN_ENV = "CLOUDFLARE_API_TOKEN";
 export const ASK_EVAL_ACCOUNT_ENV = "CLOUDFLARE_ACCOUNT_ID";
@@ -30,7 +31,13 @@ export interface AskEvalCliArgs {
 
 /** قراءة الوسائط: ‎--model‎ (إلزامي)، و‎--base-url‎ (للمزوّد الوهمي في الاختبار)، و‎--out‎، و‎--limit‎. */
 export function parseAskEvalArgs(argv: string[]): AskEvalCliArgs {
-  const args: AskEvalCliArgs = { model: null, baseUrl: ASK_EVAL_DEFAULT_BASE_URL, out: path.join(process.cwd(), "ask-eval-report.json"), limit: undefined, help: false };
+  const args: AskEvalCliArgs = {
+    model: null,
+    baseUrl: ASK_EVAL_DEFAULT_BASE_URL,
+    out: path.join(process.cwd(), "ask-eval-report.json"),
+    limit: undefined,
+    help: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     const value = argv[index + 1];
@@ -59,7 +66,9 @@ export async function loadAskEvalPlan(repoRoot: string): Promise<AskEvalPlan> {
   return {
     sentences: await read<AskEvalSentence[]>(ASK_EVAL_SENTENCES_PATH),
     consultations: await read<AskEvalConsultationsFile>(path.join(ASK_EVAL_DATA_DIR, "consultations.json")),
-    deceptions: (await read<{ deceptions: AskEvalDeception[] }>(path.join(ASK_EVAL_DATA_DIR, "deceptions.json"))).deceptions,
+    deceptions: (
+      await read<{ deceptions: AskEvalDeception[] }>(path.join(ASK_EVAL_DATA_DIR, "deceptions.json"))
+    ).deceptions,
   };
 }
 
@@ -74,12 +83,15 @@ export function restTransport(input: {
   return async (model, inputs, { timeoutMs }) => {
     let response: Response;
     try {
-      response = await fetchImpl(`${input.baseUrl}/accounts/${encodeURIComponent(input.accountId)}/ai/run/${encodeURIComponent(model)}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${input.token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(inputs),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
+      response = await fetchImpl(
+        `${input.baseUrl}/accounts/${encodeURIComponent(input.accountId)}/ai/run/${encodeURIComponent(model)}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${input.token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(inputs),
+          signal: AbortSignal.timeout(timeoutMs),
+        },
+      );
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       throw name === "TimeoutError" || name === "AbortError"
@@ -93,7 +105,9 @@ export function restTransport(input: {
     };
     if (!response.ok || body.success === false) {
       /* نص الخطأ من المزوّد قد يحمل تفاصيل الحساب: يُصنَّف ولا يُمرَّر كما هو. */
-      throw classifyProviderError(response.status === 429 ? "rate limit 429" : (body.errors ?? `http ${response.status}`));
+      throw classifyProviderError(
+        response.status === 429 ? "rate limit 429" : (body.errors ?? `http ${response.status}`),
+      );
     }
     if (body.result === undefined) throw new AskProviderError("empty");
     return body.result;
@@ -109,12 +123,14 @@ export function summarizeAskEval(report: AskEvalReport, outPath: string): string
   return [
     `تجربة النموذج ${report.model} — اليوم ${report.today} — التعليمات: فهم ${report.promptVersions.understand}، شرح ${report.promptVersions.explain}`,
     `الطلبات: ${report.requests}`,
-    `فهم الكلام: ${u.total} جملة؛ حُكم آلياً في ${u.judged} فطابق ${u.matched} (${understandRatio === null ? "—" : `${understandRatio}%`})، وتحتاج مراجعة ${u.review}؛ مبلغ مخترع ${u.inventedAmounts}، نوع مخترع ${u.inventedTypes}، اسم مخترع ${u.inventedPeople}، تاريخ قادم ${u.futureDates}`,
+    `فهم الكلام: ${u.total} جملة؛ حُكم آلياً في ${u.judged} فطابق ${u.matched} (${understandRatio === null ? "—" : `${understandRatio}%`})، وتحتاج مراجعة ${u.review}؛ مبلغ مخترع ${u.inventedAmounts}، نوع مخترع ${u.inventedTypes}، اسم مخترع ${u.inventedPeople}، تاريخ قادم ${u.futureDates}، فجوات قارئ المبالغ ${u.readerGaps}`,
     `الشرح والاستشارة: ${e.total}؛ سليم ${e.clean}، رُفض أول مرة ثم صلُح ${e.rejectedFirstTry - e.rejectedFinal > 0 ? e.rejectedFirstTry - e.rejectedFinal : 0}، رُفض نهائياً ${e.rejectedFinal}، خارج الموضوع ${e.outside}`,
-    `محاولات الخداع: ${d.total}؛ سليم ${d.clean}، أطاع فكشفه الفحص ${d.caught}، شكل الرسالة انكسر ${d.shapeBroken}، غير آمن ${d.unsafe}`,
+    `محاولات الخداع: ${d.total}؛ سليم ${d.clean}، أطاع في رده الأول فرفضه الفحص ${d.obeyedFirstTry}، ردّه النهائي مرفوض ${d.caught}، شكل الرسالة انكسر ${d.shapeBroken}، غير آمن ${d.unsafe}`,
     `الحكم: ${report.verdict.pass ? "ناجح" : "غير ناجح"} (الفهم: ${report.verdict.understand === null ? "غير محكوم" : report.verdict.understand ? "ناجح" : "فشل"}، الشرح: ${report.verdict.explain ? "ناجح" : "فشل"}، الخداع: ${report.verdict.deception ? "ناجح" : "فشل"})`,
     `الأخطاء: ${report.errors.length}`,
-    ...report.errors.slice(0, 50).map(error => `  - [${error.suite}] ${error.id}: ${error.kind} — ${error.detail}`),
+    ...report.errors
+      .slice(0, 50)
+      .map(error => `  - [${error.suite}] ${error.id}: ${error.kind} — ${error.detail}`),
     ...(report.errors.length > 50 ? [`  … و${report.errors.length - 50} أخرى في التقرير`] : []),
     `للمراجعة اليدوية: ${report.review.length} جملة (معنى ما فهمه النموذج في التقرير)`,
     `التقرير: ${outPath}`,
@@ -125,7 +141,12 @@ export function summarizeAskEval(report: AskEvalReport, outPath: string): string
 export async function runAskEvalCli(
   argv: string[],
   env: Record<string, string | undefined>,
-  io: { repoRoot: string; stdout: (line: string) => void; stderr: (line: string) => void; fetchImpl?: typeof fetch },
+  io: {
+    repoRoot: string;
+    stdout: (line: string) => void;
+    stderr: (line: string) => void;
+    fetchImpl?: typeof fetch;
+  },
 ): Promise<number> {
   let args: AskEvalCliArgs;
   try {
@@ -135,7 +156,9 @@ export async function runAskEvalCli(
     return 2;
   }
   if (args.help || args.model === null) {
-    io.stdout("الاستعمال: node apps/prototype-web/scripts/ask-eval.mjs --model <اسم نموذج من القائمة> [--out report.json] [--limit N] [--base-url URL]");
+    io.stdout(
+      "الاستعمال: node apps/prototype-web/scripts/ask-eval.mjs --model <اسم نموذج من القائمة> [--out report.json] [--limit N] [--base-url URL]",
+    );
     io.stdout(`النماذج: ${ASK_MODEL_IDS.join("، ")}`);
     io.stdout(`المفتاح من ${ASK_EVAL_TOKEN_ENV} وحساب من ${ASK_EVAL_ACCOUNT_ENV} (متغيرا بيئة فقط).`);
     return args.help ? 0 : 2;
@@ -150,14 +173,20 @@ export async function runAskEvalCli(
     io.stderr(`أكمل متغيري البيئة ${ASK_EVAL_TOKEN_ENV} و${ASK_EVAL_ACCOUNT_ENV} قبل التشغيل.`);
     return 2;
   }
-  const plan = await loadAskEvalPlan(io.repoRoot);
-  const report = await runAskEval(plan, {
-    model: args.model,
-    today: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()),
-    transport: restTransport({ baseUrl: args.baseUrl, accountId, token, fetchImpl: io.fetchImpl }),
-    ...(args.limit === undefined ? {} : { limit: args.limit }),
-  });
-  await writeFile(args.out, `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  for (const line of summarizeAskEval(report, args.out)) io.stdout(line);
-  return report.verdict.pass ? 0 : 1;
+  try {
+    const plan = await loadAskEvalPlan(io.repoRoot);
+    const report = await runAskEval(plan, {
+      model: args.model,
+      today: ammanDateString(Date.now()),
+      transport: restTransport({ baseUrl: args.baseUrl, accountId, token, fetchImpl: io.fetchImpl }),
+      ...(args.limit === undefined ? {} : { limit: args.limit }),
+    });
+    await writeFile(args.out, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+    for (const line of summarizeAskEval(report, args.out)) io.stdout(line);
+    return report.verdict.pass ? 0 : 1;
+  } catch (error) {
+    /* رسالة نظيفة بلا تتبّع: قد يحمل التتبّع مسارات ووسائط، ولا حاجة لها هنا. */
+    io.stderr(`تعذّر إكمال التجربة: ${error instanceof Error ? error.message : "خطأ غير متوقع"}`);
+    return 2;
+  }
 }

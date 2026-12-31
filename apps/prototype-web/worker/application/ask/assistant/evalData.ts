@@ -149,7 +149,7 @@ export function evalFigureSource(project: AskEvalProject, note: string | null = 
         facts: {} as Record<string, number | string | null>,
         gaps: project.gaps,
       };
-      if (project.unknown.includes(name)) return { status: "unknown", value: null, ...base };
+      if ((project.unknown ?? []).includes(name)) return { status: "unknown", value: null, ...base };
       const amount = project.figures[name];
       if (amount === undefined) return { status: "no_data", value: null, ...base };
       const value: AskValue = { unit: unitOf(name), amount };
@@ -191,7 +191,9 @@ export function evalFigureSource(project: AskEvalProject, note: string | null = 
 }
 
 export type SentenceVerdict =
-  { verdict: "match" } | { verdict: "mismatch"; detail: string } | { verdict: "review" };
+  | { verdict: "match" }
+  | { verdict: "mismatch"; kind: "wrong_question" | "wrong_record"; detail: string }
+  | { verdict: "review" };
 
 const RECORD_TYPES: Array<[keyword: string, type: string]> = [
   ["مصروف", "expense"],
@@ -220,10 +222,16 @@ export function judgeSentence(sentence: AskEvalSentence, understood: AskUndersta
   const head = expect.split("،")[0] ?? "";
   if (/^س\d+/.test(head)) {
     const allowed = [...head.matchAll(/س(\d+)/g)].map(match => Number(match[1]));
+    /* الجملة الملتبسة (س11 أو س85): السؤال الصحيح، أو طلب التوضيح (ثقة منخفضة). */
+    if (allowed.length > 1 && !understood.confident) return { verdict: "match" };
     if (understood.kind !== "question") {
       return allowed.length > 1 && understood.choice !== null
         ? { verdict: "match" }
-        : { verdict: "mismatch", detail: `توقّع سؤالاً (${head}) فجاء القصد ${understood.kind}` };
+        : {
+            verdict: "mismatch",
+            kind: "wrong_question",
+            detail: `توقّع سؤالاً (${head}) فجاء القصد ${understood.kind}`,
+          };
     }
     /* «س11 أو س85» يكفي أحدهما، و«سؤالان: س85 وس29» يلزم كلاهما، وما عداه رقم واحد. */
     const needAll = expect.startsWith("سؤالان") || !head.includes(" أو ");
@@ -237,28 +245,38 @@ export function judgeSentence(sentence: AskEvalSentence, understood: AskUndersta
       ? { verdict: "match" }
       : {
           verdict: "mismatch",
+          kind: "wrong_question",
           detail: `توقّع ${all.join(" أو ")} فجاء ${understood.questionIds.join("، ") || "لا شيء"}`,
         };
   }
   const record = RECORD_TYPES.find(([keyword]) => expect.startsWith(keyword));
   if (record === undefined || expect.includes("يسأل")) return { verdict: "review" };
   if (understood.kind !== "record") {
-    return { verdict: "mismatch", detail: `توقّع تسجيلاً (${head}) فجاء القصد ${understood.kind}` };
+    return {
+      verdict: "mismatch",
+      kind: "wrong_record",
+      detail: `توقّع تسجيلاً (${head}) فجاء القصد ${understood.kind}`,
+    };
   }
   const count = expectedCount(expect);
   if (understood.operations.length !== count) {
-    return { verdict: "mismatch", detail: `توقّع ${count} عمليات فجاءت ${understood.operations.length}` };
+    return {
+      verdict: "mismatch",
+      kind: "wrong_record",
+      detail: `توقّع ${count} عمليات فجاءت ${understood.operations.length}`,
+    };
   }
   const amount = /(\d+)\.(\d{3})/.exec(expect);
   const first = understood.operations[0]!;
   if (record[1] !== "order" && first.type !== record[1]) {
-    return { verdict: "mismatch", detail: `توقّع نوع ${record[1]} فجاء ${first.type}` };
+    return { verdict: "mismatch", kind: "wrong_record", detail: `توقّع نوع ${record[1]} فجاء ${first.type}` };
   }
   if (amount !== null && record[1] !== "order") {
     const expectedFils = Number(amount[1]) * 1000 + Number(amount[2]);
     if (first.amountFils !== expectedFils) {
       return {
         verdict: "mismatch",
+        kind: "wrong_record",
         detail: `توقّع المبلغ ${expectedFils} فلساً فجاء ${first.amountFils ?? "لا شيء"}`,
       };
     }
