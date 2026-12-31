@@ -35,6 +35,9 @@ const AdminErrorsPage = lazy(() => import("@/pages/admin/AdminErrorsPage"));
 /* أمر «أبلغ عن مشكلة» (30/12/2026): صفحة «بلاغات المستخدمين» — قارئ/
  * معلّم إداري داخل الإطار الإداري كنمط «الأعطال». */
 const AdminProblemReportsPage = lazy(() => import("@/pages/admin/AdminProblemReportsPage"));
+/* أمر خادم المساعد الذكي (31/12/2026) — ذ8: صفحة إدارة «المساعد الذكي» —
+ * إعدادات وحالة واستهلاك داخل الإطار الإداري كنمط «الإعدادات». */
+const AdminAskPage = lazy(() => import("@/pages/admin/AdminAskPage"));
 /* الخطوة 5 (أ.6): صفحة الشخص وعرض الحجز للقراءة. */
 const AdminPersonPage = lazy(() => import("@/pages/admin/AdminPersonPage"));
 const AdminBookingViewPage = lazy(() => import("@/pages/admin/AdminBookingViewPage"));
@@ -102,6 +105,8 @@ export function AdminRouter() {
           <Route path="/admin/errors" component={AdminErrorsPage} />
           {/* أمر «أبلغ عن مشكلة» (30/12/2026): بلاغات المستخدمين. */}
           <Route path="/admin/problem-reports" component={AdminProblemReportsPage} />
+          {/* أمر «اسأل مايكرو» (31/12/2026): إدارة المساعد الذكي. */}
+          <Route path="/admin/ask" component={AdminAskPage} />
           {/* الخطوة 5 (أ.6): صفحة الشخص — من البحث وكل رابط اسم شخص. */}
           <Route path="/admin/people/:identityId">
             <SessionedAdminPersonPage />
