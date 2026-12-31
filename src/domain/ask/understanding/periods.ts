@@ -1,0 +1,223 @@
+/**
+ * قارئ الفترات والتواريخ — المواصفة docs/ask/spec-2026-12-31/2-UNDERSTANDING.md §2.
+ *
+ * كل الفترات المفهومة: اليوم، أمس، هذا الأسبوع، الأسبوع الماضي، هذا الشهر،
+ * الشهر الماضي، اسم شهر، رقم شهر، هذه السنة، السنة الماضية، آخر 7 أو 30 يوماً،
+ * من تاريخ إلى تاريخ، منذ البداية؛ وبالعامية: هالشهر، الشهر الجاي، بكرا، مبارح.
+ * اليوم بلا تاريخ: أقرب ماضٍ في التسجيل، وأقرب قادم في الطلب (`dayMode`).
+ * «رمضان» فترة تقريبية تُعلن تاريخيها؛ والسنة غير معروفة إن لم تُذكر.
+ *
+ * الكود نقي: `today` مدخل، والحساب من `src/domain/shared` وحده.
+ */
+import { localDatePlusDays } from "../../shared/index.js";
+import type { AskPeriod } from "../contract.js";
+import { normalizeArabic, tokenizeArabic, type Token } from "./normalize.js";
+import {
+  dayPeriod,
+  lastDays,
+  monthOf,
+  monthShifted,
+  restOfMonth,
+  sinceStart,
+  weekOf,
+  yearPeriod,
+} from "./calendar.js";
+import { matchDate } from "./periodDates.js";
+import {
+  DAY_COUNT_WORDS,
+  EACH_MONTH_WORDS,
+  FIRST_WORDS,
+  FROM_WORDS,
+  LAST_WORDS,
+  MONTH_COUNT_WORDS,
+  MONTH_WORDS,
+  OPENED_WORDS,
+  REST_WORDS,
+  START_WORDS,
+  THIS_WORDS,
+  TODAY_WORDS,
+  TOMORROW_WORDS,
+  WEEK_COUNT_WORDS,
+  WEEK_WORDS,
+  YEAR_COUNT_WORDS,
+  YEAR_WORDS,
+  YESTERDAY_WORDS,
+} from "./periodWords.js";
+import {
+  at,
+  directionAt,
+  match,
+  numberAt,
+  word,
+  type Direction,
+  type Match,
+  type Scanner,
+} from "./periodScan.js";
+
+export interface PeriodReading {
+  period: AskPeriod;
+  /** الفترة كما كتبها المستخدم. */
+  raw: string;
+  /** الموضع في النص الأصلي `[start, end)`. */
+  start: number;
+  end: number;
+  /** الفترة تقريبية (رمضان): تُعرض مع «تأكّد منه». */
+  approximate: boolean;
+  /** السنة لم تُذكر ولم يحددها اتجاه: `confident = false`. */
+  yearKnown: boolean;
+}
+
+export interface ReadPeriodsOptions {
+  /** يوم بلا تاريخ: أقرب ماضٍ في التسجيل، وأقرب قادم في الطلب. */
+  dayMode?: "past" | "future";
+}
+
+/* ---------- كلمات بسيطة وعبارات ثابتة ---------- */
+
+/** «اليوم»، و«أمس»/«مبارح»، و«بكرا»/«غداً». */
+function matchSimple(s: Scanner, i: number): Match | null {
+  if (at(s, i, TODAY_WORDS)) return match(i, i + 1, dayPeriod(s.today));
+  if (at(s, i, YESTERDAY_WORDS)) return match(i, i + 1, dayPeriod(shiftDays(s.today, -1)));
+  if (at(s, i, TOMORROW_WORDS)) return match(i, i + 1, dayPeriod(shiftDays(s.today, 1)));
+  return null;
+}
+
+function shiftDays(date: string, days: number): string {
+  return localDatePlusDays(date, days) ?? date;
+}
+
+/** «منذ البداية»، و«من يوم ما فتحت»، و«من أول يوم». */
+function matchSince(s: Scanner, i: number): Match | null {
+  const fromOrSince = word(s, i) === "منذ" || at(s, i, FROM_WORDS);
+  if (fromOrSince && at(s, i + 1, START_WORDS)) return match(i, i + 2, sinceStart(s.today));
+  if (!at(s, i, FROM_WORDS)) return null;
+  // «من يوم ما فتحت» و«من أول يوم».
+  const fromDay = at(s, i + 1, DAY_COUNT_WORDS) && word(s, i + 2) === "ما" && at(s, i + 3, OPENED_WORDS);
+  const fromFirst = at(s, i + 1, FIRST_WORDS) && at(s, i + 2, DAY_COUNT_WORDS);
+  if (fromDay) return match(i, i + 4, sinceStart(s.today));
+  if (fromFirst) return match(i, i + 3, sinceStart(s.today));
+  return null;
+}
+
+/* ---------- هذا الشهر، الشهر الماضي، الشهر الجاي ---------- */
+
+function unitPeriod(s: Scanner, unit: ReadonlySet<string>, direction: Direction | null): AskPeriod | null {
+  const today = s.today;
+  if (unit === WEEK_WORDS) {
+    return weekOf(
+      direction === "past" ? shiftDays(today, -7) : direction === "future" ? shiftDays(today, 7) : today,
+    );
+  }
+  if (unit === MONTH_WORDS)
+    return monthShifted(today, direction === "past" ? -1 : direction === "future" ? 1 : 0);
+  if (unit === YEAR_WORDS)
+    return yearPeriod(partsYear(today) + (direction === "past" ? -1 : direction === "future" ? 1 : 0));
+  return null;
+}
+
+function partsYear(date: string): number {
+  return Number(date.slice(0, 4));
+}
+
+/** «هذا الشهر» و«الشهر هاد» و«هالشهر» و«الشهر الماضي» و«الشهر اللي فات» و«الشهر الجاي». */
+function matchUnit(s: Scanner, i: number): Match | null {
+  const thisFirst = at(s, i, THIS_WORDS);
+  const first = thisFirst ? i + 1 : i;
+  const unit = [WEEK_WORDS, MONTH_WORDS, YEAR_WORDS].find(words => at(s, first, words));
+  // «شهر 9» شهر برقمه، لا «هذا الشهر».
+  if (!unit || (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null)) return null;
+  const dir = directionAt(s, first + 1);
+  const thisAfter = dir.direction === null && at(s, first + 1, THIS_WORDS);
+  const next = thisAfter ? first + 2 : dir.next;
+  const period = unitPeriod(s, unit, dir.direction);
+  return period ? match(i, next, period) : null;
+}
+
+/** «من أول الشهر» = هذا الشهر، و«من أول السنة» = هذه السنة. */
+function matchFromFirst(s: Scanner, i: number): Match | null {
+  if (!at(s, i, FROM_WORDS) || !at(s, i + 1, FIRST_WORDS)) return null;
+  const unit = [MONTH_WORDS, YEAR_WORDS].find(words => at(s, i + 2, words));
+  if (!unit) return null;
+  return match(i, i + 3, unitPeriod(s, unit, null) ?? monthOf(s.today));
+}
+
+/** «بقية الشهر»: من اليوم إلى آخر الشهر. */
+function matchRest(s: Scanner, i: number): Match | null {
+  if (!at(s, i, REST_WORDS) || !at(s, i + 1, MONTH_WORDS)) return null;
+  return match(i, i + 2, restOfMonth(s.today));
+}
+
+/* ---------- آخر N يوم أو شهر ---------- */
+
+/** «آخر 3 شهور» ثلاثون يوماً لكل شهر؛ و«كل شهر لحاله» يجعلها شهوراً منفصلة. */
+function matchLastMonths(s: Scanner, unitIndex: number, months: number): Match {
+  const each = s.tokens.slice(unitIndex + 1, unitIndex + 5).some(token => EACH_MONTH_WORDS.has(token.text));
+  // «كل شهر لحاله»: ثلاث كلمات تُستهلك مع المدى.
+  return {
+    next: unitIndex + 1 + (each ? 3 : 0),
+    spans: each ? monthSpans(s, months) : [{ period: lastDays(s.today, 30 * months) }],
+  };
+}
+
+/** «آخر 3 شهور كل شهر لحاله»: ثلاثة أشهر، كل واحد فترة. */
+function monthSpans(s: Scanner, count: number): Match["spans"] {
+  return Array.from({ length: count }, (_, offset) => ({
+    period: monthShifted(s.today, offset - count),
+  }));
+}
+
+function matchLast(s: Scanner, i: number): Match | null {
+  if (!at(s, i, LAST_WORDS)) return null;
+  const count = numberAt(s, i + 1);
+  const unitIndex = count === null ? i + 1 : i + 2;
+  if (count !== null && at(s, unitIndex, DAY_COUNT_WORDS))
+    return match(i, unitIndex + 1, lastDays(s.today, count));
+  if (at(s, unitIndex, MONTH_COUNT_WORDS)) return matchLastMonths(s, unitIndex, count ?? 1);
+  if (at(s, unitIndex, WEEK_COUNT_WORDS)) return match(i, unitIndex + 1, lastDays(s.today, 7 * (count ?? 1)));
+  if (at(s, unitIndex, YEAR_COUNT_WORDS))
+    return match(i, unitIndex + 1, lastDays(s.today, 365 * (count ?? 1)));
+  return null;
+}
+
+/* ---------- المسح ---------- */
+
+const MATCHERS = [matchSince, matchFromFirst, matchRest, matchUnit, matchLast, matchSimple];
+
+function matchAt(s: Scanner, i: number): Match | null {
+  for (const matcher of MATCHERS) {
+    const found = matcher(s, i);
+    if (found) return found;
+  }
+  return matchDate(s, i);
+}
+
+/** كل فترة في النص بتاريخيها من `today`، بترتيب ظهورها. */
+export function readPeriods(text: string, today: string, options: ReadPeriodsOptions = {}): PeriodReading[] {
+  const { text: cleaned, origins } = normalizeArabic(text);
+  const s: Scanner = { tokens: tokenizeArabic(cleaned), today, dayMode: options.dayMode ?? "past" };
+  const readings: PeriodReading[] = [];
+  let i = 0;
+  while (i < s.tokens.length) {
+    const found = matchAt(s, i);
+    const token = s.tokens[i];
+    if (!found || !token) {
+      i += 1;
+      continue;
+    }
+    const last = s.tokens[found.next - 1];
+    const start = origins[token.start] ?? 0;
+    const end = last ? (origins[last.end - 1] ?? 0) + 1 : start;
+    for (const span of found.spans) {
+      readings.push({
+        period: span.period,
+        raw: text.slice(start, end),
+        start,
+        end,
+        approximate: span.approximate === true,
+        yearKnown: span.yearKnown !== false,
+      });
+    }
+    i = found.next;
+  }
+  return readings;
+}
