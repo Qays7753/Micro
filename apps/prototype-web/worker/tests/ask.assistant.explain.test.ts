@@ -7,6 +7,7 @@
  * مشروع آخر.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type postgres from "postgres";
 import { apiPost, rawDb, signInAs, startWorker, type AskAiMock, type WorkerInstance } from "./harness.ts";
 import { aiEnv, identityIdOf, setAskSettings, setupManageProject } from "./askAssistant.helpers.ts";
 import type {
@@ -16,6 +17,9 @@ import type {
   AskValue,
 } from "../../../../src/domain/ask/contract.js";
 import { ASK_CONSENT_VERSION } from "../../../../src/domain/ask/conversation.js";
+import { jodTextFromFils } from "../../../../src/domain/manage/money/fils.js";
+import { fileSqlUrl, scopedClient } from "./manage.v2.helpers.ts";
+import { seedAskProject } from "./ask.figures.seed.ts";
 import {
   buildAskPack,
   packRequestsOf,
@@ -402,10 +406,21 @@ describe("ذ6: الحزمة وطلباتها", () => {
 
 let worker: WorkerInstance;
 let aiMock: AskAiMock;
+let dbUrl: string;
+
+async function withSql<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
+  const sql = scopedClient(dbUrl);
+  try {
+    return await run(sql);
+  } finally {
+    await sql.end();
+  }
+}
 
 beforeEach(async () => {
   aiMock = { nextResult: null, calls: [] };
   worker = await startWorker({ ai: aiMock });
+  dbUrl = await fileSqlUrl(worker);
 });
 
 afterEach(async () => {
@@ -513,6 +528,48 @@ describe("ذ6: مسار الشرح", () => {
       .bind(identityId)
       .first<{ question_count: number }>();
     expect(Number(usage?.question_count)).toBe(1);
+  });
+
+  it("مصدر الأرقام الحقيقي (عمل الوكيل الأول): حزمة الشرح تحمل أرقام مشروع الطالب نفسها التي يعيدها /api/ask/figures", async () => {
+    // مشروع بالبذور نفسها التي تختبر بها دالة الأرقام (أرقام معروفة غير صفرية).
+    const owner = await signInAs(worker, { sub: "ask-e-source", email: "ask-e-source@example.test" });
+    const cookie = owner.cookieHeader;
+    const identityId = await identityIdOf(worker, "ask-e-source@example.test");
+    const seed = await withSql(sql => seedAskProject(sql, { owner: identityId }));
+    const projectId = seed.projectId;
+    await setAskSettings(await rawDb(worker), { assistantEnabled: true });
+    expect((await apiPost(worker, cookie, "/api/ask/consent", { version: ASK_CONSENT_VERSION })).status).toBe(
+      201,
+    );
+    // المرجع: دالة الأرقام الواحدة من مسارها، لنفس الطلب الأول في حزمة الوضع العام.
+    const reference = await apiPost(worker, cookie, "/api/ask/figures", {
+      requests: [{ type: "measure", measure: "balance", groupBy: "box" }],
+    });
+    expect(reference.status).toBe(200);
+    const answers = ((await reference.json()) as { answers: Array<{ value: { amount: number } | null }> })
+      .answers;
+    expect(answers[0]!.value).not.toBeNull();
+    const expected = `${jodTextFromFils(answers[0]!.value!.amount)} د`;
+    // المشروع المبذور فيه نقص بيانات (رصيد افتتاحي غير معروف)، فالجواب السليم
+    // يذكر النقص في أول جملة.
+    aiMock.nextResult = sound("نقص البيانات: بعض الأرقام غير مكتملة. رصيدك {{f1}}. راجع التحصيل أولاً.");
+    const response = await apiPost(worker, cookie, "/api/ask/explain", {
+      workspaceId: projectId,
+      mode: "consult",
+      text: "شو الوضع العام؟",
+      recent: [],
+      topic: "general",
+    });
+    const result = (await response.json()) as { status: string; answer?: string };
+    expect(response.status).toBe(200);
+    expect(result.status).toBe("ok");
+    expect(answers[0]!.value!.amount).toBeGreaterThan(0);
+    // الرمز الأول في الحزمة = الرصيد من دالة الأرقام؛ ووُضع في الجواب كما هو.
+    expect(result.answer).toBe(`نقص البيانات: بعض الأرقام غير مكتملة. رصيدك ${expected}. راجع التحصيل أولاً.`);
+    const variable = (aiMock.calls.at(-1)!.inputs as { messages: Array<{ content: string }> }).messages.at(
+      -1,
+    )!.content;
+    expect(variable).toContain(`{{f1}} الرصيد حسب الصندوق: ${expected}`);
   });
 
   it("فشل الفحص مرتين: محاولة ثانية يُذكر فيها سبب الرفض، ثم failed، والعدّاد يُحرَّر", async () => {
