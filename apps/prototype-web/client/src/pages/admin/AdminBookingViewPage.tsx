@@ -34,11 +34,11 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
   awaiting_price_approval: "بانتظار قبول السعر",
   confirmed: "مؤكد",
   with_driver: "مع السائق",
-  delivery_failed: "فشل التوصيل",
+  delivery_failed: "تعذّر التسليم",
   delivered: "تم التوصيل",
   with_admin: "لدى الإدارة",
   completed: "منجز",
-  not_completed: "غير منجز",
+  not_completed: "لم يكتمل",
   cancelled: "ملغى",
   driver_declined: "رفضه السائق",
   expired: "منتهي",
@@ -258,7 +258,7 @@ export default function AdminBookingViewPage() {
       />
       {decided ? (
         <Notice tone="success" data-testid="admin-booking-view-decided">
-          ُنفذ الإلغاء وسُجّل بفاعله وسببه في السجل.
+          أُلغي الحجز، وسُجّل القرار وسببه.
         </Notice>
       ) : null}
       {/* ثغورة الخطوة 5 (أ.6 — Q129): «إلغي الحجز» للحجوز الجاري — ورقة
@@ -270,7 +270,7 @@ export default function AdminBookingViewPage() {
             data-testid="admin-booking-cancel-open"
             onClick={() => setCancelSheetOpen(true)}
           >
-            إلغي الحجز
+            إلغاء الحجز
           </Button>
         </div>
       ) : null}
@@ -281,7 +281,7 @@ export default function AdminBookingViewPage() {
           aria-label="إلغاء الحجز"
           data-testid="admin-booking-cancel-sheet"
         >
-          <h2>إلغي الحجز</h2>
+          <h2>إلغاء الحجز</h2>
           <p className="micro-dl-caption">يُلغى الحجز الجاري بقرار إداري، ويبلّغ الطرفان بالسبب.</p>
           <label className="micro-field">
             <span className="micro-field-label">السبب (إلزامي)</span>
@@ -303,7 +303,7 @@ export default function AdminBookingViewPage() {
               data-testid="admin-booking-cancel-confirm"
               onClick={() => void runCancel()}
             >
-              إلغي الحجز
+              إلغاء الحجز
             </Button>
             <Button
               action="secondary"
@@ -324,8 +324,8 @@ export default function AdminBookingViewPage() {
       </p>
       <p className="micro-admin-note">
         {ongoing
-          ? "الإلغاء قرار إداري يُسجّل بفاعله وسببه في السجل — ويبلّغ الطرفين."
-          : "عرض للقراءة — هذا الحجز ليس لديك في أي طابور قرار."}
+          ? "يُسجَّل الإلغاء مع سببه، ويصل الطرفين إشعار به."
+          : "للاطلاع فقط. لا ينتظر هذا الحجز قراراً من الإدارة."}
       </p>
     </section>
   );

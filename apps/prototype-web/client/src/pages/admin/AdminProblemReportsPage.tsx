@@ -189,7 +189,7 @@ export default function AdminProblemReportsPage() {
         </p>
       ) : null}
       {phase === "ready" && rows.length === 0 ? (
-        <EmptyState data-testid="admin-problem-reports-empty" title="لا بلاغات." />
+        <EmptyState data-testid="admin-problem-reports-empty" title="لا توجد بلاغات." />
       ) : null}
       {phase === "ready" && rows.length > 0 ? (
         <div className="admin-problem-report-list" data-testid="admin-problem-report-list">

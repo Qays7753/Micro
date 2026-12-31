@@ -69,7 +69,7 @@ describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
     });
     fireEvent.click(screen.getByTestId("admin-testers-save"));
     expect(screen.getByTestId("admin-settings-sheet")).toBeTruthy();
-    expect(screen.getByText("غيّر مختبِرو ديليفري v2؟")).toBeTruthy();
+    expect(screen.getByText("غيّر مختبرو التوصيل الجديد؟")).toBeTruthy();
     /* القيمة قبل وبعد ظاهرتان في الورقة. */
     expect(screen.getByTestId("admin-settings-before-after").textContent).toContain("tester@example.test");
     expect(screen.getByTestId("admin-settings-before-after").textContent).toContain("second@example.test");

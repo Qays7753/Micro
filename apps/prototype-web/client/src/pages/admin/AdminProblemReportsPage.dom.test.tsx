@@ -130,7 +130,7 @@ describe("ب3: صفحة «بلاغات المستخدمين»", () => {
     networkMocks.fetch.mockResolvedValueOnce({ rows: [], nextOffset: null, computedAt: NOW });
     render(<AdminProblemReportsPage />);
     await waitFor(() => expect(screen.getByTestId("admin-problem-reports-empty")).toBeTruthy());
-    expect(screen.getByText("لا بلاغات.")).toBeTruthy();
+    expect(screen.getByText("لا توجد بلاغات.")).toBeTruthy();
     cleanup();
 
     /* مرفوض: 403 من الخادم. */

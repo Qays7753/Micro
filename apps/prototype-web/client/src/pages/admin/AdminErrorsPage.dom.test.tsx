@@ -93,7 +93,7 @@ describe("ح3: صفحة «الأعطال» /admin/errors", () => {
     /* الأحدث أولاً: سطر chunk_load_failed (آخر مرة أحدث) قبل render_crash. */
     const rows = screen.getAllByTestId("admin-crash-row");
     expect(rows[0]!.textContent).toContain("/admin");
-    expect(rows[0]!.textContent).toContain("فشل تحميل شظية");
+    expect(rows[0]!.textContent).toContain("تعذّر تحميل جزء من التطبيق");
     expect(rows[1]!.textContent).toContain("/market");
     expect(rows[1]!.textContent).toContain("TypeError");
     /* عدد مرات التكرار يظهر. */
@@ -114,7 +114,7 @@ describe("ح3: صفحة «الأعطال» /admin/errors", () => {
     await waitFor(() => {
       expect(screen.getByTestId("admin-errors-empty")).toBeTruthy();
     });
-    expect(screen.getByText("لا أعطال مسجلة.")).toBeTruthy();
+    expect(screen.getByText("لا توجد أعطال مسجّلة.")).toBeTruthy();
   });
 
   it("غير الإدارة يرى الرفض الصادق — لا قائمة ولا نداء", () => {

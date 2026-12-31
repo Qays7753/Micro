@@ -184,11 +184,11 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     await waitFor(() => expect(screen.getByText("لا شيء ينتظرك في السوق.")).toBeTruthy());
   });
 
-  it("الفشل الجزئي: الباقي يُعرض مع «لم نتمكن من تحميل طوابير السوق.» وزر المحاولة", async () => {
+  it("الفشل الجزئي: الباقي يُعرض مع «تعذّر تحميل قائمة السوق.» وزر المحاولة", async () => {
     mockAwaiting([awaitingRow({ id: "delivery.case:ac-7", targetId: "ac-7" })], ["market_reports"]);
     render(<AdminAwaitingPage />);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-partial-failure")).toBeTruthy());
-    expect(screen.getByText("لم نتمكن من تحميل طوابير السوق.")).toBeTruthy();
+    expect(screen.getByText("تعذّر تحميل قائمة السوق.")).toBeTruthy();
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1);
     fireEvent.click(screen.getByText("حاول مرة أخرى"));

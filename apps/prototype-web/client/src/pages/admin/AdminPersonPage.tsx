@@ -374,7 +374,7 @@ export default function AdminPersonPage() {
               ))}
             </ul>
           ) : (
-            <p className="admin-person-empty">لا إعلانات له.</p>
+            <p className="admin-person-empty">لا توجد له إعلانات.</p>
           )}
         </section>
       ) : null}
@@ -416,7 +416,7 @@ export default function AdminPersonPage() {
           </div>
         </section>
       ) : null}
-      <p className="micro-admin-note">كل قرار هنا يسجل سطره في السجل بفاعله وسببه.</p>
+      <p className="micro-admin-note">يُسجَّل كل قرار مع سببه ومن اتخذه.</p>
     </section>
   );
 }

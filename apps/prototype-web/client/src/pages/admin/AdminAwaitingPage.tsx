@@ -338,7 +338,7 @@ export default function AdminAwaitingPage() {
                     className="admin-awaiting-failed"
                     data-testid="admin-awaiting-partial-failure"
                   >
-                    <p>لم نتمكن من تحميل طوابير {AWAITING_SECTION_LABELS[section]}.</p>
+                    <p>تعذّر تحميل قائمة {AWAITING_SECTION_LABELS[section]}.</p>
                     <Button action="secondary" onClick={() => void load()}>
                       حاول مرة أخرى
                     </Button>
