@@ -381,7 +381,7 @@ export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: 
  * الصفر لا نحو سالب ما لا نهاية، فصيغة (2س+ع)/2ع تكسر عند السوالب —
  * نجعلها floor صريحة فيبقى «نصف أعلى» معناه واحد للطرفين
  * (‎-3000/10000 = ‎-3000 بالضبط، و‎-29995/100000 = ‎-2999.5 → ‎-2999 لا ‎-3000). */
-function percentCentiOf(numerator: number, denominator: number): number | null {
+export function percentCentiOf(numerator: number, denominator: number): number | null {
   if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator <= 0) {
     return null;
   }
@@ -689,7 +689,7 @@ export interface FilsRatio {
   ratioPercentCenti: number | null;
 }
 
-interface TopSellerEntry {
+export interface TopSellerEntry {
   productId: string;
   name: string;
   valueFils: number;
@@ -712,11 +712,18 @@ interface TopSellerEntry {
  * الكامل يصافره فلا يظهر). سطر بلا سعر: إن كان وحده يأخذ كل الإيراد، وإلا
  * يبقى صفراً ولا يدخل في «الأعلى ربحاً». التكلفة تبقى كاملة (لا تُنسب بنسبة
  * الخصم). لا تغيير في أي رصيد ولا في صافي الربح — هذا تجميع قراءة وحده. */
-function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
+export function topProductEntries(
+  s: Snapshot,
+  range: PeriodRange,
+  saleFilter?: (sale: SaleRow) => boolean,
+): TopSellerEntry[] {
   const byProduct = new Map<string, TopSellerEntry>();
   for (const sale of s.sales) {
     const delivered = deliveredOn(s, sale.id);
     if (delivered === null || delivered < range.from || delivered > range.to) continue;
+    /* أ2: تقسيم أرقام «اسأل مايكرو» بمنتج داخل تصفية (عميل واحد) — التوزيع
+     * نفسه بلا صيغة ثانية. */
+    if (saleFilter !== undefined && !saleFilter(sale)) continue;
     /* صافي الإيراد بعد التصحيح والمرتجع — صفر أو أقل لا يدخل. */
     const netRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
     if (netRevenue <= 0) continue;
