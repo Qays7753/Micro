@@ -14,6 +14,8 @@
     "apps/prototype-web/client/src/application/ask/recording/",
     "apps/prototype-web/client/src/application/manage/api/writes.ts",
     "docs/ask/README.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
     "docs/system/reports/ask-understanding-2026-12-31.md",
     "docs/operations/control/items/DOC-077.json",
     "docs/operations/control/workstreams/WS-275.json"
@@ -35,7 +37,7 @@
     "WS-274 (الوكيل 1) وWS-276 (الوكيل 3) محجوزان لفرع أخرى؛ ملفاتها لا تُلمس.",
     "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
     "01/01/2027: ف1 إلى ف7 منتهية كلها بسجل في docs/system/reports/ask-understanding-2026-12-31.md (الفهم: 200/200 جملة واثقة صحيحة، و920/920 صيغة سؤال؛ الجواب: 184 حالة؛ التسجيل: 9 اختبارات). حدود مفتوحة للمالك مجموعة في القسم 6 من التقرير.",
-    "01/01/2027 (بعد دمج origin/main): أُزيل مسارا TRACKER.md (system وmanage-v2) من areas لأن هذا الوكيل لم يعدّلهما ولن يعدّلهما، ولأن مطالبة WS-274 (الوكيل 1، IN_REVIEW) تعلنهما أيضاً فيتداخل النشطان؛ بلا أي تعديل على مطالبة الوكيل 1."
+    "01/01/2027 (بعد دمج origin/main): مطالبة WS-274 (الوكيل 1) كانت IN_REVIEW وPR صاحبها #507 مدموجاً على main، فنُقلت إلى MERGED_UNVERIFIED ثم VERIFIED بـSHA الدمج f61e5ee6 وCI أخضر عليه، وفق جدول تعارض الإغلاق في قواعد الجولة §7؛ فزال تداخل مساحتي TRACKER.md."
   ],
   "status_history": [
     {

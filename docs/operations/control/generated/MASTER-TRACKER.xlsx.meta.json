@@ -1,6 +1,6 @@
 {
   "schema": "micro-operations-control-excel-provenance-v1",
-  "source_digest": "eb1cf7ca429558e4f6e42583608445a83de347bb04d3e87eed8206f0538d789f",
+  "source_digest": "82819442d34c472115c4f81fd5a63f3fbe15abba0cf59c529fe436a7ee988ebf",
   "source_files": [
     "docs/operations/control/items/ADMIN-001.json",
     "docs/operations/control/items/ARCH-001.json",
