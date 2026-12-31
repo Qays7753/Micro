@@ -263,6 +263,10 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
       blocked: "amount",
     });
     expect(planDraftWrites(draft({ box: null }), "k", CATALOG)).toEqual({ blocked: "box" });
+    // مدفوع جزئياً بلا مصدر معروف: المال المدفوع جاء من حيث لا يُعرف، فلا يُحفظ.
+    expect(planDraftWrites(draft({ box: null, paidFils: 4000 }), "k", CATALOG)).toEqual({
+      blocked: "box",
+    });
   });
 });
 

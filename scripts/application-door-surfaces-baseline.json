@@ -79,7 +79,7 @@
       "type": ["AskHistoryEntry"]
     },
     "ask/recording": {
-      "value": ["planDraftWrites", "saleLine", "saveDraftWrites", "sentencePattern"],
+      "value": ["planDraftWrites", "saveDraftWrites", "sentencePattern"],
       "type": [
         "DraftBlock",
         "DraftCatalog",

@@ -27,7 +27,7 @@ beforeAll(async () => {
   refs = { worker, adminCookie: admin.cookieHeader };
   const owner = await signInAs(worker, { sub: "adm-money-owner", email: "adm-money-owner@example.test" });
   ownerCookie = owner.cookieHeader;
-}, 60_000);
+});
 
 afterAll(async () => {
   await worker.close();

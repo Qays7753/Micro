@@ -9,7 +9,6 @@
 export {
   planDraftWrites,
   saveDraftWrites,
-  saleLine,
   type DraftBlock,
   type DraftCatalog,
   type DraftPlan,

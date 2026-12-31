@@ -183,7 +183,7 @@ describe("أمر ما قبل الإطلاق 4.1 + M-31 — حذف الحساب �
       headers: { cookie: secondDevice.cookieHeader },
     });
     expect(((await secondDeviceAfter.json()) as { authenticated: boolean }).authenticated).toBe(false);
-  }, 120_000);
+  });
 
   it("الهوية المحذوفة موقوفة بين الحذف والدخول التالي — جلسة مسرّبة لا تفتح طلبًا", async () => {
     const sub = "prelaunch-41-leak";

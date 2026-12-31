@@ -17,4 +17,5 @@
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-275 | IN_PROGRESS | `feat/ask-understanding` | — | DOC-077 | ف1: تنظيف النص وقارئ المبالغ — اختبار قبول يفشل ثم ينجح، ثم commit وpush. |
+| WS-274 | IN_REVIEW | `feat/ask-figures` | 507 | DOC-076 | CI أخضر على 2dd02310 (أول مرة)؛ مراجعة المالك للـPR #507 وCI على آخر commit؛ بعده الدمج ثم MERGED_UNVERIFIED ثم VERIFIED بعد اختبار على main. |
+| WS-275 | IN_PROGRESS | `feat/ask-understanding` | — | DOC-077 | ف1 إلى ف7 منتهية ومدفوعة على الفرع (آخر التزام 70909f9e). الإغلاق: دمج origin/main بmerge، والفحوص كاملة، ومراجعة الـdiff، ثم PR واحد وCI أخضر على آخر commit، وبعدها IN_REVIEW. |
