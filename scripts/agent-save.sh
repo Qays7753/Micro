@@ -1,8 +1,8 @@
 #!/bin/bash
 # حفظ احتياطي لعمل وكيل لم يُرفع بعد، على فرع save/ask-N.
 # لا يلمس فرع العمل ولا الـindex، ويُبنى كل حفظ فوق السابق بلا force-push.
-# الاستعمال من جذر المستودع: bash scripts/agent-save.sh <1|2|3>
-case "$1" in [1-3]) B="save/ask-$1" ;; *) echo "لم يُحفظ: اكتب رقم الوكيل"; exit 1 ;; esac
+# الاستعمال من جذر المستودع: bash scripts/agent-save.sh <1|2|3|4>
+case "$1" in [1-4]) B="save/ask-$1" ;; *) echo "لم يُحفظ: اكتب رقم الوكيل"; exit 1 ;; esac
 fail() { echo "لم يُحفظ: $1"; exit 1; }
 export GIT_TERMINAL_PROMPT=0
 IDX=$(mktemp -u) || fail "ملف مؤقت"

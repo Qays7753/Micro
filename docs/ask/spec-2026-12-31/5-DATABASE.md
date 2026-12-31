@@ -79,9 +79,11 @@ CREATE TABLE IF NOT EXISTS ask_settings (
   model_understand TEXT NOT NULL DEFAULT '@cf/ibm-granite/granite-4.0-h-micro',
   model_explain TEXT NOT NULL DEFAULT '@cf/ibm-granite/granite-4.0-h-micro',
   model_fallback TEXT NOT NULL DEFAULT '@cf/zai-org/glm-4.7-flash',
+  model_voice TEXT NOT NULL DEFAULT '@cf/openai/whisper-large-v3-turbo',
   daily_neurons_cap INTEGER NOT NULL DEFAULT 9000,
   user_daily_advice INTEGER NOT NULL DEFAULT 20,
   user_daily_understand INTEGER NOT NULL DEFAULT 200,
+  user_daily_voice INTEGER NOT NULL DEFAULT 60,
   updated_at BIGINT NOT NULL DEFAULT 0,
   updated_by TEXT,
   CONSTRAINT ask_settings_single_row_check CHECK (id = 1),
@@ -89,6 +91,7 @@ CREATE TABLE IF NOT EXISTS ask_settings (
     daily_neurons_cap BETWEEN 0 AND 10000000
     AND user_daily_advice BETWEEN 0 AND 1000
     AND user_daily_understand BETWEEN 0 AND 10000
+    AND user_daily_voice BETWEEN 0 AND 1000
   )
 );
 INSERT INTO ask_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
