@@ -146,7 +146,7 @@ write(
     + ts(terms)
     + ";\n",
 )
-imports = "".join(f'import {{ APPROVED_{i} }} from "./approvedQuestions{i}.js";\n' for i in range(1, len(PARTS) + 1))
+imports = 'import type { ApprovedQuestion } from "./approvedTypes.js";\n' + "".join(f'import {{ APPROVED_{i} }} from "./approvedQuestions{i}.js";\n' for i in range(1, len(PARTS) + 1))
 write(
     "approvedTexts.ts",
     imports

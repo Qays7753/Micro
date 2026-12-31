@@ -6,6 +6,7 @@
  * «{اسم}» موضع يضعه مايكرو؛ والأزرار بين [ ] مفصولة عن النص في `buttons`.
  */
 
+import type { ApprovedQuestion } from "./approvedTypes.js";
 import { APPROVED_1 } from "./approvedQuestions1.js";
 import { APPROVED_2 } from "./approvedQuestions2.js";
 import { APPROVED_3 } from "./approvedQuestions3.js";
