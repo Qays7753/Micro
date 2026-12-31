@@ -17,7 +17,7 @@ export type NavigationItem = { href: string; label: string; icon: LucideIcon };
  * البادئة العامة بلا «dl.» — نمط تسميات المقاعد الخمسة نفسه. */
 export const driverNavigation: readonly NavigationItem[] = [
   { href: "/v2/driver/requests", label: "الطلبات", icon: ClipboardList },
-  { href: "/v2/driver/work", label: "عملي", icon: Truck },
+  { href: "/v2/driver/work", label: "مهامي", icon: Truck },
   { href: "/v2/driver/log", label: "سجلّي", icon: History },
   { href: "/v2/driver/profile", label: "ملفي", icon: CircleUserRound },
 ];

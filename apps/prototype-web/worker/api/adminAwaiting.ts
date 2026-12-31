@@ -99,9 +99,9 @@ export type AdminAwaitingSourceCode =
 const FRAUD_REPORT_REASONS: readonly string[] = ["fraud"];
 
 const CASE_KIND_LABELS: Record<string, string> = {
-  problem: "هناك مشكلة",
+  problem: "توجد مشكلة",
   not_arrived: "الغرض لم يصل",
-  stuck: "عالقة",
+  stuck: "متوقفة منذ مدة",
   no_show_objection: "اعتراض لم يحضر",
   rating_objection: "اعتراض تقييم",
   report: "بلاغ",

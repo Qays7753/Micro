@@ -120,7 +120,7 @@ describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع 
     resolvePage!({ items: [], counts: { unreadCount: 0, needsActionCount: 0 }, nextCursor: null });
     await waitFor(() => expect(screen.getByTestId("owner-notifications-empty")).toBeTruthy());
     /* الفارغ بنصه الحرفي وبلا زر تعليم — حالات المركز القديم بعد النقل. */
-    expect(screen.getByTestId("owner-notifications-empty").textContent).toContain("لا إشعارات بعد.");
+    expect(screen.getByTestId("owner-notifications-empty").textContent).toContain("لا توجد إشعارات.");
     expect(screen.queryByTestId("owner-notifications-mark-all")).toBeNull();
 
     cleanup();
@@ -254,7 +254,7 @@ describe("ش4 — التعليم والوجهات", () => {
     centerMocks.markRead.mockRejectedValueOnce(new Error("network"));
     fireEvent.click(markAll);
     expect(centerMocks.markRead).toHaveBeenCalledWith({ upTo: NOW - 60_000 });
-    await waitFor(() => expect(screen.getByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("تعذّر تحديد الكل كمقروء. حاول مرة أخرى.")).toBeTruthy());
     const unreadRows = screen
       .getAllByTestId("owner-notification-row")
       .filter(row => row.getAttribute("data-unread") === "true");
@@ -269,7 +269,7 @@ describe("ش4 — التعليم والوجهات", () => {
           .every(row => row.getAttribute("data-unread") === "false"),
       ).toBe(true);
     });
-    expect(screen.queryByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeNull();
+    expect(screen.queryByText("تعذّر تحديد الكل كمقروء. حاول مرة أخرى.")).toBeNull();
     /* «علّم الكل مقروءاً» يختفي بعد التعليم — حالة المركز القديم بعد النقل. */
     expect(screen.queryByText("تحديد الكل كمقروء")).toBeNull();
   });

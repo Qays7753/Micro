@@ -117,7 +117,7 @@ describe("A-11 الإشارات المتكررة", () => {
   it("الفراغ الصادق: لا أحد بلغ العتبة", async () => {
     vi.spyOn(door, "fetchAdminFlags").mockResolvedValue([]);
     render(<AdminFlagsPage />);
-    await waitFor(() => expect(screen.getByText("لا شيء بانتظارك.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا توجد مهام بانتظارك.")).toBeTruthy());
   });
 });
 
@@ -135,7 +135,7 @@ describe("A-12 الوثائق", () => {
   it("الفراغ الصادق", async () => {
     vi.spyOn(door, "fetchAdminDocuments").mockResolvedValue([]);
     render(<AdminDocumentsPage />);
-    await waitFor(() => expect(screen.getByText("لا وثائق منتهية ولا تنتهي قريباً.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا توجد وثائق منتهية أو قاربت على الانتهاء.")).toBeTruthy());
   });
 });
 
@@ -155,6 +155,6 @@ describe("A-13 طلبات سائق لطريق", () => {
   it("الفراغ الصادق", async () => {
     vi.spyOn(door, "fetchAdminRouteRequests").mockResolvedValue([]);
     render(<AdminRouteRequestsPage />);
-    await waitFor(() => expect(screen.getByText("لا شيء بانتظارك.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا توجد مهام بانتظارك.")).toBeTruthy());
   });
 });

@@ -80,7 +80,7 @@ describe("D-16 عدّل معلوماتي", () => {
     render(<DriverEditInfoPage />);
     await waitFor(() => expect(screen.getByText("عدّل معلوماتي")).toBeTruthy());
     expect(screen.getByText("حتى توافق الإدارة، يبقى ملفك بالمعلومات الحالية.")).toBeTruthy();
-    expect(screen.getByText("يصير الرقم الجديد رقم حسابك بعد القبول.")).toBeTruthy();
+    expect(screen.getByText("يصبح الرقم الجديد رقم حسابك بعد القبول.")).toBeTruthy();
     expect(screen.getByTestId("d16-send")).toHaveProperty("disabled", true);
   });
 

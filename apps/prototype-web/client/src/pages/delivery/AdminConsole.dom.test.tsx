@@ -233,7 +233,7 @@ describe("A-07 إيقاف سائق", () => {
     });
     render(<AdminSuspendDriverPage />);
     await waitFor(() => expect(screen.getByText("إيقاف أحمد الخطيب")).toBeTruthy());
-    expect(screen.getByText("هذه تستمر، ويصل أصحابها إشعار ليتأكدوا من أغراضهم.")).toBeTruthy();
+    expect(screen.getByText("تستمر هذه الحجوزات، ويصل أصحابها إشعار لمتابعة أغراضهم.")).toBeTruthy();
     expect(
       screen.getByText("يصل أصحابها إشعار ومعه «احجز الطلب نفسه». الإلغاء لا يُحتسب على أحد."),
     ).toBeTruthy();

@@ -121,7 +121,7 @@ describe("O-15 المبالغ لدى السائقين (ديليفري v2 — 3ج
     vi.spyOn(door, "fetchOwnerBalances").mockRejectedValueOnce(new Error("network"));
     render(<OwnerMoneyPage />);
     expect(screen.getByTestId("o15-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("o15-error")).toBeTruthy());
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     fireEvent.click(screen.getByText("حاول مرة أخرى"));

@@ -83,7 +83,7 @@ function awaitingRow(overrides: Partial<AdminAwaitingRow> = {}): AdminAwaitingRo
     createdAt: Date.now() - 60 * 60 * 1000,
     deadlineAt: null,
     subject: "الحجز 20931 · نقل أثاث",
-    line: "هناك مشكلة",
+    line: "توجد مشكلة",
     count: null,
     href: "/admin/delivery/cases/ac-1",
     targetId: "ac-1",
@@ -143,7 +143,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     /* الصف: النوع والموضوع والسطر والعمر. */
     expect(screen.getByText("حجز لدى الإدارة")).toBeTruthy();
     expect(screen.getByText("الحجز 20931 · نقل أثاث")).toBeTruthy();
-    expect(screen.getByText("هناك مشكلة")).toBeTruthy();
+    expect(screen.getByText("توجد مشكلة")).toBeTruthy();
     expect(screen.getAllByText("منذ 1 ساعة")).toHaveLength(2);
     expect(screen.getByText("مورد جديد · 6 صور")).toBeTruthy();
   });
@@ -179,7 +179,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     mockAwaiting([]);
     render(<AdminAwaitingPage />);
     await waitFor(() => expect(screen.getByTestId("admin-awaiting-empty")).toBeTruthy());
-    expect(screen.getByText("لا شيء ينتظرك.")).toBeTruthy();
+    expect(screen.getByText("لا توجد مهام بانتظارك.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("admin-awaiting-filter-market"));
     await waitFor(() => expect(screen.getByText("لا شيء ينتظرك في السوق.")).toBeTruthy());
   });

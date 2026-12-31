@@ -228,7 +228,7 @@ describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
     fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
     fireEvent.change(screen.getByTestId("o01-filter-to"), { target: { value: "الزرقاء" } });
     await waitFor(() =>
-      expect(screen.getByTestId("o01-route-request-open").textContent).toBe("أريد سائقاً لهذا الطريق"),
+      expect(screen.getByTestId("o01-route-request-open").textContent).toBe("طلب سائق لهذا الطريق"),
     );
     fireEvent.click(screen.getByTestId("o01-route-request-open"));
     await waitFor(() => expect(screen.getByTestId("o03-sheet")).toBeTruthy());
@@ -275,7 +275,9 @@ describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
       }),
     );
     await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
-    expect(screen.getByTestId("o03-sent").textContent).toContain("سبق أن طلبت هذا الطريق، والإدارة على علم.");
+    expect(screen.getByTestId("o03-sent").textContent).toContain(
+      "سبق أن أرسلت طلباً لهذا الطريق، وهو لدى الإدارة.",
+    );
   });
 });
 

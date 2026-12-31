@@ -151,7 +151,7 @@ describe("O-10 تفاصيل الحجز", () => {
     expect(screen.getByTestId("o10-fare").textContent).toBe("4.000 د");
     expect(screen.getByTestId("o10-route").textContent).toContain("عمان ← الزرقاء");
     expect(screen.getByTestId("o10-log").textContent).toContain("أُرسل الطلب");
-    expect(screen.getByTestId("o10-log").textContent).toContain("وافق أحمد الخطيب بـ 4.500 د");
+    expect(screen.getByTestId("o10-log").textContent).toContain("وافق أحمد الخطيب مقابل 4.500 د");
     expect(screen.getByTestId("o10-detail").textContent).toContain("غرض حساس");
   });
 
@@ -182,7 +182,7 @@ describe("O-10 تفاصيل الحجز", () => {
     serviceMocks.cancel.mockResolvedValue(undefined);
     render(<BookingDetailPage bookingId="b1" />);
     await waitFor(() =>
-      expect(screen.getByTestId("o10-card-awaiting").textContent).toContain("طلبك لدى أحمد الخطيب"),
+      expect(screen.getByTestId("o10-card-awaiting").textContent).toContain("أُرسل طلبك إلى أحمد الخطيب"),
     );
     expect(screen.getByTestId("o10-card-awaiting").textContent).toContain("ينتهي الطلب");
     expect(screen.getByTestId("o10-modify").textContent).toBe("عدّل الطلب");
@@ -338,11 +338,11 @@ describe("O-10 إصلاح مراجعة الكود 3 (الوكيل الثاني 2
     serviceMocks.booking.mockReturnValueOnce(first).mockResolvedValueOnce({ booking: booking() });
     render(<BookingDetailPage bookingId="b1" />);
     expect(screen.getByTestId("o10-loading")).toBeTruthy();
-    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    expect(screen.queryByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeNull();
     /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
     rejectFirst(new Error("network"));
     await waitFor(() => expect(screen.getByTestId("o10-error")).toBeTruthy());
-    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy();
     expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
     /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
     fireEvent.click(screen.getByText("حاول مرة أخرى"));

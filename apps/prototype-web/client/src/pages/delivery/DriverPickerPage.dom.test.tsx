@@ -69,11 +69,11 @@ describe("O-14 من يوصّل الطلب؟", () => {
     vi.spyOn(door, "fetchDriverPickList").mockResolvedValue(pickList as never);
     render(<DriverPickerPage />);
     await waitFor(() => expect(screen.getAllByTestId("o14-row")).toHaveLength(2));
-    expect(screen.getByText(/من يوصّل الطلب؟/)).toBeTruthy();
+    expect(screen.getByText(/اختيار السائق/)).toBeTruthy();
     expect(screen.getByTestId("o14-caption").textContent).toContain("محمد");
     expect(screen.getByTestId("o14-caption").textContent).toContain("مركب عبدون");
     expect(screen.getByTestId("o14-favorites").textContent).toContain("المفضلون");
-    expect(screen.getByTestId("o14-recent").textContent).toContain("استعملتهم مؤخراً");
+    expect(screen.getByTestId("o14-recent").textContent).toContain("سائقون تعاملت معهم مؤخراً");
     fireEvent.click(screen.getAllByTestId("o14-row")[0]!);
     /* أمر ما قبل الإطلاق 3.2 (SYS-10): الاختبار القديم أثبت عمداً رابط
      * الحجز بلا project — وهو عين ما أفقر O-05 إلى المشروع فسقطت المراجعة.

@@ -347,7 +347,9 @@ export default function AdminAwaitingPage() {
               : null}
             {state.phase === "ready" && filtered.length === 0 ? (
               <p className="admin-awaiting-empty" data-testid="admin-awaiting-empty">
-                {filter === "all" ? "لا شيء ينتظرك." : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
+                {filter === "all"
+                  ? "لا توجد مهام بانتظارك."
+                  : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
               </p>
             ) : null}
             {AWAITING_CATEGORY_TITLES.map(({ category, title }) => {

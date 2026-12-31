@@ -78,7 +78,9 @@ describe("أمر ما قبل الإطلاق 6.6 — التحميل وإعادة 
         <span data-testid="inside">الابن</span>
       </DeliveryV2Gate>,
     );
-    await waitFor(() => expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText("استغرق التحميل وقتاً طويلاً. تحقّق من الاتصال بالإنترنت.")).toBeTruthy(),
+    );
     /* التعافي: النداء الثاني ينجح. */
     serviceMocks.fetchState.mockResolvedValueOnce(OPEN);
     fireEvent.click(screen.getByText("حاول مرة أخرى"));

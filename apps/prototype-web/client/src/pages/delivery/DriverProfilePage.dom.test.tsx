@@ -181,7 +181,7 @@ describe("D-13 ملفي", () => {
     render(<DriverProfilePage />);
     fireEvent.click(await screen.findByTestId("d13-area-edit"));
     const sheet = screen.getByTestId("d13-area-sheet");
-    expect(sheet.textContent).toContain("محافظات الخدمة");
+    expect(sheet.textContent).toContain("المحافظات التي توصّل إليها");
     /* اختيار صريح: تعطيل عمان وإضافة إربد ثم الحفظ يرسل الجملة كما اختيرت. */
     fireEvent.click(screen.getByTestId("d13-serving-عمان"));
     fireEvent.click(screen.getByTestId("d13-serving-إربد"));
