@@ -69,12 +69,6 @@ export const MANAGE_DATA_TABLES_V3 = MANAGE_DATA_TABLES.filter(
   table => table !== "saved_component",
 ) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "saved_component">[];
 
-/** The two append-only guards by name (M2.1's migration). */
-const APPEND_ONLY_TRIGGERS = [
-  { table: "ledger_entry", trigger: "manage_ledger_entry_append_only" },
-  { table: "ledger_posting", trigger: "manage_ledger_posting_append_only" },
-] as const;
-
 /** The deletion order — FK-SAFE, every child before the row it references
  * (0018's FK graph: reconciliation_box → reconciliation + box;
  * ledger_posting → ledger_entry → operation; balance_line → operation;
@@ -387,18 +381,23 @@ export async function deleteManageProjectInTransaction(
       );
     }
   }
-  // The one internal path allowed past the append-only guards (§14.6 +
-  // the M2.1-documented forward path) — disarmed inside this transaction
-  // only, re-armed before the commit.
-  for (const guard of APPEND_ONLY_TRIGGERS) {
-    await tx.unsafe(`ALTER TABLE ${guard.table} DISABLE TRIGGER ${guard.trigger}`);
-  }
   const deleted: Record<string, number> = {};
   // Children first (the FK-safe order above); the project row last.
   for (const table of MANAGE_DELETE_ORDER) {
     /* س1 (قرار المالك: المشروع واسمه يبقيان): مسح البيانات يتخطى صف
      * المشروع — لا مسار حذف ثانٍ، نفس الجسم بخيار. */
     if (table === "project" && options.keepProjectRow === true) continue;
+    /* الترحيل 0061: قيود المشروع تُحذف بدالة القاعدة manage_purge_ledger
+     * وحدها. دور التطبيق في الإنتاج لا يملك الجداول، فلا يستطيع تعطيل حارسي
+     * الإلحاق بنفسه. الدالة تحذف القيود وحركاتها معاً، والحارسان يبقيان
+     * فعّالين على كل ما عداها. */
+    if (table === "ledger_entry") continue;
+    if (table === "ledger_posting") {
+      const [purged] = await tx`SELECT postings::int, entries::int FROM manage_purge_ledger(${projectId})`;
+      deleted.ledger_posting = Number(purged!.postings);
+      deleted.ledger_entry = Number(purged!.entries);
+      continue;
+    }
     const result =
       table === "project"
         ? await tx`DELETE FROM project WHERE id = ${projectId}`
@@ -412,20 +411,17 @@ export async function deleteManageProjectInTransaction(
   if (options.keepProjectRow === true) {
     await tx`UPDATE project SET next_order_no = 1001 WHERE id = ${projectId}`;
   }
-  for (const guard of APPEND_ONLY_TRIGGERS) {
-    await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);
-  }
   return { deleted };
 }
 
 /**
  * Delete ALL data of one Manage project (§14.6) — the only path allowed to
  * delete ledger rows. ONE transaction: lock the project row FOR UPDATE
- * (a concurrent deletion loses and gets project_already_deleted), disable
- * the two append-only guards, delete every Manage table in FK order
- * (children first, entries and postings included, the project row last),
- * re-arm the guards, commit. Any failure rolls back everything — the DDL
- * included — so the guards stay armed and nothing is half-deleted.
+ * (a concurrent deletion loses and gets project_already_deleted), delete
+ * every Manage table in FK order (children first, the project row last), with
+ * the ledger rows going through manage_purge_ledger (0061), commit. Any
+ * failure rolls back everything, so nothing is half-deleted. The append-only
+ * guards are never disabled.
  */
 export async function deleteManageProject(
   sql: postgres.Sql,
