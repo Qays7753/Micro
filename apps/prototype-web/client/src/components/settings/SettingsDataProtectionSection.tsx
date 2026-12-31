@@ -7,6 +7,12 @@
  * الصفحة تبقى الموزّع (تملك الحالة والمعالجات وبوابة الرمز) وتمرّر كل شيء خصائصِ أدناه.
  * لا خدمة ولا نص ولا مسار تغير — إعادة تنظيم سطح فقط؛ حراس PIN والمعاينة
  * ونسخة ما قبل الاستعادة (EXE-014) كما هم حرفيًا.
+ *
+ * تصحيح ت4 (أمر التصحيحات 31/12/2026 على «البحث داخل الصفحات» DOC-071 —
+ * تصحيح لما دخل مع دمج أمر «دفعة السيرفر» — PR 498): حين لا يوجد مشروع على السيرفر يصبح المسح
+ * محصوراً في هذا الهاتف، فلا اسم مشروع يتحقق منه الخادم — التأكيد في هذه
+ * الحالة وحدها عبارة ثابتة (PHONE_WIPE_CONFIRM_PHRASE) لا يعمل الزر قبل
+ * كتابتها حرفياً. ومع مشروع خادمي يبقى التأكيد باسم المشروع كما هو.
  */
 import { type Dispatch, type SetStateAction } from "react";
 import { type ChangeEvent } from "react";
@@ -28,6 +34,12 @@ import type { BoundRestoreIntent, TransferSummary } from "@/application/transfer
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
+/**
+ * تصحيح ت4: عبارة التأكيد الثابتة لمسح الهاتف حين لا يوجد مشروع على
+ * الخادم — لا يقبل الزر غيرها في هذه الحالة وحدها.
+ */
+export const PHONE_WIPE_CONFIRM_PHRASE = "امسح بيانات الهاتف";
+
 export type SettingsDataProtectionSectionProps = {
   /* حالة القسم الموحد (مفتوح افتراضيًا؛ الإشعار يفتحه). */
   dataSectionOpen: boolean;
@@ -56,6 +68,9 @@ export type SettingsDataProtectionSectionProps = {
   retryPhoneCleanup: () => Promise<void>;
   resetNameConfirmation: string;
   setResetNameConfirmation: Dispatch<SetStateAction<string>>;
+  /* تصحيح ت4: لا مشروع على السيرفر — المسح محصور في هذا الهاتف والتأكيد
+   * عبارة ثابتة بدل اسم المشروع (الذي يتحقق منه الخادم في الحالة الأخرى). */
+  phoneOnlyReset: boolean;
   diagnosticCopyResult: { kind: FeedbackKind; message: string } | null;
   /* S02-A/SH-03: النسخة السابقة الدائمة من قاعدة الحماية — تصمد بعد إعادة
    * التحميل (لا حالة واجهة)، ولها استرجاع كامل بنفس خدمة الاستعادة
@@ -96,6 +111,7 @@ export function SettingsDataProtectionSection({
   retryPhoneCleanup,
   resetNameConfirmation,
   setResetNameConfirmation,
+  phoneOnlyReset,
   diagnosticCopyResult,
   rollbackStatus,
   downloadRestoreBackup,
@@ -438,25 +454,46 @@ export function SettingsDataProtectionSection({
               <RotateCcw aria-hidden="true" /> بوابة البدء من جديد
             </span>
             <h2>النسخة الاحتياطية جاهزة ومُتحقق منها</h2>
-            <p>
-              حُمّل الملف إلى جهازك (micro-local-
-              {businessDateFromTimestamp(lastExport) ?? ""}.json). لتأكيد مسح بيانات المشروع اكتب اسم مشروعك
-              في الحقل أدناه — يتأكد الخادم من الاسم نفسه قبل أي مسح.
-            </p>
+            {phoneOnlyReset ? (
+              /* تصحيح ت4: لا مشروع على السيرفر — المسح محصور في هذا الهاتف،
+               * فالتأكيد عبارة ثابتة لا يعمل الزر قبل كتابتها حرفياً. */
+              <p>
+                حُمّل الملف إلى جهازك (micro-local-
+                {businessDateFromTimestamp(lastExport) ?? ""}.json). لا يوجد مشروع لك على الخادم، والمسح يشمل
+                هذا الهاتف وحده. لتأكيد المسح اكتب العبارة «{PHONE_WIPE_CONFIRM_PHRASE}» في الحقل أدناه — لا
+                يعمل الزر قبل كتابتها.
+              </p>
+            ) : (
+              <p>
+                حُمّل الملف إلى جهازك (micro-local-
+                {businessDateFromTimestamp(lastExport) ?? ""}.json). لتأكيد مسح بيانات المشروع اكتب اسم مشروعك
+                في الحقل أدناه — يتأكد الخادم من الاسم نفسه قبل أي مسح.
+              </p>
+            )}
             <label className="micro-field">
-              <span>اكتب اسم المشروع للتأكيد</span>
+              <span>
+                {phoneOnlyReset ? `اكتب «${PHONE_WIPE_CONFIRM_PHRASE}» للتأكيد` : "اكتب اسم المشروع للتأكيد"}
+              </span>
               <input
                 value={resetNameConfirmation}
                 onChange={event => setResetNameConfirmation(event.target.value)}
-                placeholder="اسم المشروع"
+                placeholder={phoneOnlyReset ? PHONE_WIPE_CONFIRM_PHRASE : "اسم المشروع"}
               />
             </label>
-            <p className="micro-field-error">
-              تُمسح بيانات هذا المشروع على الخادم وعلى هذا الجهاز: الطلبات والأحداث المالية والمحافظ والمخزون
-              والتقديرات، مع مسودات النماذج غير المُسلّمة. المشروع واسمه يبقيان، ولا يشمل المسح السوق ولا
-              التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها. الملفان المحمّلان (الجهاز والخادم) نسختك
-              الوحيدة.
-            </p>
+            {phoneOnlyReset ? (
+              <p className="micro-field-error">
+                سيُمسح كل شيء من هذا الهاتف: ملف النشاط وهوية المالك والتفضيلات وحسابات التكلفة ومسودات
+                النماذج غير المُسلّمة. لا يوجد مشروع على الخادم فلا يُمس منه شيء، ولا يمكن استعادة البيانات
+                داخل مايكرو بعدها. الملف المحمّل إلى جهازك نسختك الوحيدة.
+              </p>
+            ) : (
+              <p className="micro-field-error">
+                تُمسح بيانات هذا المشروع على الخادم وعلى هذا الجهاز: الطلبات والأحداث المالية والمحافظ
+                والمخزون والتقديرات، مع مسودات النماذج غير المُسلّمة. المشروع واسمه يبقيان، ولا يشمل المسح
+                السوق ولا التوصيل، ولا يمكن استعادة البيانات داخل مايكرو بعدها. الملفان المحمّلان (الجهاز
+                والخادم) نسختك الوحيدة.
+              </p>
+            )}
             <div className="micro-form-actions">
               <Button
                 action="secondary"
@@ -469,7 +506,12 @@ export function SettingsDataProtectionSection({
               <Button
                 action="destructive"
 
-                disabled={isWorking || resetNameConfirmation.trim().length === 0}
+                disabled={
+                  isWorking ||
+                  (phoneOnlyReset
+                    ? resetNameConfirmation.trim() !== PHONE_WIPE_CONFIRM_PHRASE
+                    : resetNameConfirmation.trim().length === 0)
+                }
                 onClick={() => void confirmReset()}
               >
                 {isWorking ? "جارٍ المسح…" : "امسح بيانات المشروع"}

@@ -253,6 +253,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "manage/strings/ar.ts",
   "manage/strings/index.ts",
   "manage/strings/keys.ts",
+  /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072، نفس-الـPR):
+   * دالتا بناء نصي رسالة واتساب نقيتان (buildDebtReminder وbuildSaleSummary)
+   * من كتالوج النصوص ونصوص الخادم الجاهزة — قراءة صرفة نصياً (لا فعل
+   * save/commit/delete/replace/clear ولا كتابة تخزين ولا حالة)؛ صنّف في
+   * نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "manage/whatsappMessage.ts",
   /* M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR
    * 2026-11-28): بيتا عميل مانج الجديدان — api (نداءات HTTP رفيعة عبر باب
    * الشبكة المعتمد: قراءات §8 وكتابات §5 بمفاتيح تكرار، لا كتابة تخزين
@@ -442,6 +448,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "profile/strings/index.ts",
   "profile/strings/keys.ts",
   "resultCodes.ts",
+  /* أمر «البحث داخل الصفحات» ش1 (30/12/2026 — DOC-071/WS-269): ملف جذر
+   * التطبيق المشترك لتطبيع النص العربي وقاعدة المطابقة الواحدة (نُقل إليه
+   * تعريف العميل من market/marketText.ts لأن حارس R6/R9 يمنع صفحات مانج من
+   * استيراد ملف بيت السوق) — دوال نقيّة بلا I/O ولا حالة ولا أي كتابة
+   * تخزين، ولا يُحفظ نص البحث على الجهاز. صنّف في نفس الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "searchText.ts",
   "security/index.ts",
   "time/clock.ts",
   "time/index.ts",

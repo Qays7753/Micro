@@ -70,6 +70,8 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     paidTextDashboard: "10 د",
     ofTextDashboard: "36 د",
     fullAmountFils: 26_000,
+    orderNo: null,
+    lineDescriptions: [],
     ...overrides,
   };
 }
@@ -329,5 +331,149 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في ال�
     );
     render(<TrackerPage />);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
+  });
+});
+
+describe("أمر «البحث داخل الصفحات» ش2 — بحث «طلباتي»", () => {
+  const SEARCH = "manage-tracker-search";
+
+  function typeSearch(text: string): void {
+    fireEvent.change(screen.getByTestId(SEARCH), { target: { value: text } });
+  }
+
+  it("طلب بعد أسبوعين يظهر بالبحث وأنت على اليوم: قائمة واحدة بصف OrderRow نفسه وزره وتاريخه، مكان التقويم", async () => {
+    /* الوضع تقويماً صراحةً: آخر اختيار متغير على مستوى الوحدة يذكره اختبار سابق. */
+    search = "?mode=calendar";
+    rowsApi.mockResolvedValue({
+      sales: [
+        saleRow(),
+        saleRow({ id: "s2", customerName: "سلمى", titleText: "كرسي", plannedDeliveryOn: "2026-12-13" }),
+      ],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(document.querySelector(".micro-manage-week")).not.toBeNull();
+    typeSearch("سلمى");
+    /* التقويم مكانه النتائج، والطلب البعيد ظاهر بتاريخه. */
+    expect(document.querySelector(".micro-manage-week")).toBeNull();
+    expect(screen.getByText("سلمى")).toBeTruthy();
+    expect(screen.getByText("13/12/2026")).toBeTruthy();
+    expect(screen.queryByText("أبو أحمد")).toBeNull();
+    /* صف C-09 نفسه: زرّه السياقي («تم التسليم» للمجدول) وزر حجز التوصيل. */
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.deliver"])).toBeTruthy();
+    expect(screen.getByTestId("tracker-book-delivery")).toBeTruthy();
+  });
+
+  it("المسح يعيد التقويم على اليوم المختار نفسه", async () => {
+    search = "?day=2026-12-02&mode=calendar";
+    rowsApi.mockResolvedValue({
+      sales: [saleRow(), saleRow({ id: "s2", customerName: "سلمى", plannedDeliveryOn: "2026-12-13" })],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    /* اليوم المختار 02/12 بلا طلبات فيه: نص الفراغ الحرفي كما كان. */
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeTruthy();
+    typeSearch("سلمى");
+    expect(document.querySelector(".micro-manage-week")).toBeNull();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeNull();
+    typeSearch("");
+    await waitFor(() => expect(document.querySelector(".micro-manage-week")).not.toBeNull());
+    /* اليوم المختار 02/12 كما كان، والعرض كما كان. */
+    expect(document.querySelector(".micro-manage-week__day--selected")?.textContent).toBe("02");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeTruthy();
+  });
+
+  it("طلب مخفي من المتتبّع لا يظهر في البحث؛ ولا نتائج ← «لا توجد نتائج»", async () => {
+    rowsApi.mockResolvedValue({
+      sales: [
+        saleRow(),
+        saleRow({ id: "s-hidden", hiddenFromTracker: true, customerName: "مخفي عميل" }),
+        saleRow({ id: "s-untracked", tracked: false, customerName: "خارج المتتبع" }),
+      ],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    typeSearch("مخفي");
+    expect(screen.queryByText("مخفي عميل")).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    typeSearch("خارج");
+    expect(screen.queryByText("خارج المتتبع")).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+  });
+
+  it("يبحث اسم الزبون وبنود الطلب ورقم الطلب؛ وكلمتان بأي ترتيب", async () => {
+    rowsApi.mockResolvedValue({
+      sales: [
+        saleRow({ id: "s1", customerName: "أحمد فاطمة", lineDescriptions: ["طاولة خشب"], orderNo: 1012 }),
+        saleRow({ id: "s2", customerName: "سامي", lineDescriptions: ["كرسي"], orderNo: 1013 }),
+      ],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByText("أحمد فاطمة")).toBeTruthy());
+    /* تطبيع العربية في الاسم. */
+    typeSearch("فاطمه");
+    expect(screen.queryByText("سامي")).toBeNull();
+    expect(screen.getByText("أحمد فاطمة")).toBeTruthy();
+    /* بند الطلب. */
+    typeSearch("خشب");
+    expect(screen.getByText("أحمد فاطمة")).toBeTruthy();
+    expect(screen.queryByText("سامي")).toBeNull();
+    /* رقم الطلب بالأرقام العربية (١٠١٣ يحوي ١٣). */
+    typeSearch("١٠١٣");
+    expect(screen.getByText("سامي")).toBeTruthy();
+    expect(screen.queryByText("أحمد فاطمة")).toBeNull();
+    /* كلمتان بترتيب معكوس: البند ثم الاسم. */
+    typeSearch("خشب احمد");
+    expect(screen.getByText("أحمد فاطمة")).toBeTruthy();
+    expect(screen.queryByText("سامي")).toBeNull();
+    /* نص من مسافات: كل الطلبات الظاهرة كما بلا بحث. */
+    typeSearch("   ");
+    expect(screen.getByText("أحمد فاطمة")).toBeTruthy();
+    expect(screen.getByText("سامي")).toBeTruthy();
+  });
+
+  it("الحقل مخفي حين لا يوجد أي طلب ظاهر، ونص البحث في ذاكرة الصفحة وحدها (لا في الرابط)", async () => {
+    search = "?mode=calendar";
+    rowsApi.mockResolvedValue({ sales: [] });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeTruthy());
+    expect(screen.queryByTestId(SEARCH)).toBeNull();
+
+    cleanup();
+    search = "?mode=calendar";
+    rowsApi.mockResolvedValue({ sales: [saleRow(), saleRow({ id: "s2", customerName: "سلمى" })] });
+    const navigationsBefore = navigate.mock.calls.length;
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("سلمى");
+    await new Promise(resolve => setTimeout(resolve, 350));
+    /* لا تنقل ولا وصل: نص البحث قد يكون اسم زبون فلا يُكتب في الرابط. */
+    expect(navigate.mock.calls.length).toBe(navigationsBefore);
+    expect(screen.getByText("سلمى")).toBeTruthy();
+  });
+});
+
+describe("أمر «البحث داخل الصفحات» ش4 — سلوك الحقل المشترك في «طلباتي»", () => {
+  it("زر «امسح البحث» يعيد التقويم، وrole=status يعلن عدد النتائج، ومفتاح البحث لا يرسل نموذجاً", async () => {
+    search = "?mode=calendar";
+    rowsApi.mockResolvedValue({
+      sales: [saleRow(), saleRow({ id: "s2", customerName: "سلمى", plannedDeliveryOn: "2026-12-13" })],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-tracker-search")).toBeTruthy());
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.change(screen.getByTestId("manage-tracker-search"), { target: { value: "سلمى" } });
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1");
+    /* مفتاح البحث: الحدث ممنوع الافتراضي (لا إرسال نموذج) ويُفقد التركيز. */
+    const input = screen.getByTestId("manage-tracker-search") as HTMLInputElement;
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13 })).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+    /* زر المسح: النتائج تختفي والتقويم يعيد بطبعه واليوم المختار. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId("manage-tracker-search") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector(".micro-manage-week")).not.toBeNull();
+    expect(screen.getByText("أبو أحمد")).toBeTruthy();
   });
 });

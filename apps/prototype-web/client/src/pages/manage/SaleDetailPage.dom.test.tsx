@@ -48,10 +48,14 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchSaleDetails: vi.fn(),
     hideSaleFromTracker: vi.fn().mockResolvedValue({}),
     addSaleToTracker: vi.fn().mockResolvedValue({}),
+    /* و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الصفحة تقرأ
+     * اسم المشروع لسطر «ملخص طلبك من …». */
+    fetchManageProject: vi.fn(),
   };
 });
 
 const detailsApi = vi.mocked(api.fetchSaleDetails);
+const projectApi = vi.mocked(api.fetchManageProject);
 const hideApi = vi.mocked(api.hideSaleFromTracker);
 const addApi = vi.mocked(api.addSaleToTracker);
 
@@ -88,6 +92,9 @@ function details(
       lastEditOn: null,
       prepaymentFullFils: null,
       prepaymentFullText: null,
+      /* و3: الباقي من الخادم — null في الأصل (لا باقٍ). */
+      remainingFils: null,
+      remainingText: null,
       ...saleOverrides,
     },
     boxesCount: 1,
@@ -133,6 +140,7 @@ beforeEach(() => {
   searchValue = "";
   routeId = "s1";
   vi.clearAllMocks();
+  projectApi.mockResolvedValue({ projectId: "p1", name: "مطبخ أم ليث", openAbsence: null });
 });
 afterEach(() => cleanup());
 
@@ -426,5 +434,125 @@ describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في صف�
     );
     render(<SaleDetailPage />);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
+  });
+});
+
+/* ── و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): «شارك الملخص» ── */
+
+describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
+  async function openSummarySheet(
+    sale: Partial<SaleDetailsResponse["sale"]>,
+    response: Partial<SaleDetailsResponse> = {},
+  ) {
+    detailsApi.mockResolvedValue(details(sale, response));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("⋯"));
+    const item = await screen.findByRole("button", { name: MANAGE_STRINGS_AR["w.share_summary"] });
+    item.focus();
+    fireEvent.click(item);
+    await screen.findByTestId("manage-message-sheet");
+    return (screen.getByTestId("manage-message-text") as HTMLTextAreaElement).value;
+  }
+
+  it("لكل طلب غير ملغى: القائمة تظهر حتى لو كان «شارك الملخص» الإجراء الوحيد، والورقة تفتح بملخص من الحقول المسموحة وحدها", async () => {
+    /* قيم مميزة للمحظورات: ربح 12.000 وملاحظة وتكلفة توصيل 2.000 وصندوق وسجل وتكلفة وحدة. */
+    const text = await openSummarySheet(
+      {
+        expectedProfitFils: 12_000,
+        note: "ملاحظة سرية 777",
+        plannedTimeMinutes: 14 * 60 + 30,
+        remainingFils: 26_000,
+        remainingText: "26.000 د",
+      },
+      {
+        lines: [
+          {
+            id: "l1",
+            productId: "p1",
+            description: "مقلوبة",
+            quantityMilli: 2000,
+            unitPriceFils: 18_000,
+            unitLabel: "صينية",
+            unitCostFils: 9_000,
+            components: [{ name: "مكون سري 555", costFils: 5_000 }],
+          },
+        ],
+      },
+    );
+    expect(text).toBe(
+      [
+        "ملخص طلبك من مطبخ أم ليث",
+        "رقم الطلب: 1001",
+        "- مقلوبة: 2.000 صينية",
+        "السعر: 36.000 د",
+        "المدفوع: 10.000 د",
+        "الباقي: 26.000 د",
+        "موعد التسليم: 29/11/2026، 14:30",
+      ].join("\n"),
+    );
+    for (const forbidden of [
+      "12.000",
+      "سرية",
+      "555",
+      "9.000",
+      "2.000 د",
+      "cash",
+      "OP-",
+      "o-dc",
+      "s1",
+      "p1",
+      "l1",
+      "http",
+      "فاتورة",
+    ]) {
+      expect(text).not.toContain(forbidden);
+    }
+  });
+
+  it("الباقي نص الخادم: طلب مُسلَّم بدين — «تم التسليم» بدل الموعد والباقي من الخادم", async () => {
+    const text = await openSummarySheet({
+      status: "delivered_unpaid",
+      deliveredOn: "2026-11-28",
+      paidFils: 20_000,
+      remainingFils: 16_000,
+      remainingText: "16.000 د",
+    });
+    expect(text).toContain("تم التسليم: 28/11/2026");
+    expect(text).not.toContain("موعد التسليم");
+    expect(text).toContain("الباقي: 16.000 د");
+    expect(text).toContain("المدفوع: 20.000 د");
+  });
+
+  it("طلب بلا سعر: لا سطر «السعر» ولا «الباقي» ولا «0»؛ والمدفوع صفر يُحذف سطره", async () => {
+    const text = await openSummarySheet({
+      finalPriceFils: null,
+      finalPriceText: null,
+      paidFils: 0,
+      paidOfFils: null,
+    });
+    expect(text).not.toContain("السعر:");
+    expect(text).not.toContain("الباقي:");
+    expect(text).not.toContain("المدفوع:");
+    expect(text).not.toContain("0.000");
+  });
+
+  it("طلب ملغى: لا إجراء «شارك الملخص»", async () => {
+    detailsApi.mockResolvedValue(details({ status: "cancelled" }));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.cancelled"])).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("⋯"));
+    expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["w.share_summary"] })).toBeNull();
+  });
+
+  it("الورقة: Escape يغلقها ويعود التركيز إلى «شارك الملخص» في القائمة", async () => {
+    await openSummarySheet({});
+    const sheet = screen.getByTestId("manage-message-sheet");
+    expect(document.activeElement).toBe(sheet);
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.share_summary"] }),
+    );
   });
 });

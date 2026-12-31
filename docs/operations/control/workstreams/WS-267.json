@@ -51,8 +51,8 @@
   "agent": "ZAI — report-problem agent (sole implementer under the owner's order 30/12/2026)",
   "pr": 497,
   "started_at": "2026-12-30",
-  "updated_at": "2026-12-30",
-  "next_action": "مكتملة: PR #497 دُمج في main عند 200842fb (31/12/2026) وchecks أخضر على SHA الدمج نفسه (كل الوظائف الست success) — سوّيت بالانتقال القانوني MERGED_UNVERIFIED ثم VERIFIED عند فتح أمر «المكونات المحفوظة» 31/12/2026.",
+  "updated_at": "2026-12-31",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #497).",
   "notes": [
     "الفرع feat/report-problem مبني على رأس feat/notifications-center عند e2dcd95a (PR #493) وفيه ملف الأمر نفسه.",
     "الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى (نص الأمر).",
@@ -83,19 +83,20 @@
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
-      "reason": "PR #497 دُمج في main عند 200842fb (دمج المالك بعد تطبيق الترحيل 0058 على الإنتاج بيده في 30/12/2026) والحالة بقيت IN_REVIEW — تسوية موثقة بالانتقال القانوني عند فتح أمر «المكونات المحفوظة» 31/12/2026 (تسوية فحص التداخل مع مطالبة WS-271 الجديدة)."
+      "reason": "PR #497 دُمج في main عند 200842fb (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — نص أمر التصحيحات 31/12/2026)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-31",
-      "actor": "zai-agent",
-      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 200842fb (كل الوظائف الست success: checks وCloudflare Pages وstatic وapp-tests-1..3 — تحقق مباشر عبر API بتاريخ 31/12/2026) — التحقق على main موثق بمرجع الدمج والفحص."
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 200842fb (checks success) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf (نص أمر التصحيحات 31/12/2026)."
     }
   ],
   "migration_baseline": false,
   "merge_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
   "verified_on_main_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
   "evidence": [
-    "docs/system/reports/report-problem.md"
+    "https://github.com/Qays7753/Micro/pull/497",
+    "https://github.com/Qays7753/Micro/commit/200842fbd1d7312ed68785e7ad48ea28847562e6"
   ]
 }

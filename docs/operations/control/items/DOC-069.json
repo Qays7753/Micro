@@ -66,8 +66,8 @@
     "docs/system/orders/report-problem-2026-12-30.md"
   ],
   "evidence": [
-    "docs/system/orders/report-problem-2026-12-30.md",
-    "docs/system/reports/report-problem.md"
+    "https://github.com/Qays7753/Micro/pull/497",
+    "https://github.com/Qays7753/Micro/commit/200842fbd1d7312ed68785e7ad48ea28847562e6"
   ],
   "dependencies": [],
   "related_items": [
@@ -100,13 +100,13 @@
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-31",
       "actor": "zai-agent",
-      "reason": "PR #497 دُمج في main عند 200842fb — تسوية موثقة بالانتقال القانوني (كان IN_REVIEW عند الدمج) عند فتح أمر «المكونات المحفوظة» 31/12/2026."
+      "reason": "PR #497 دُمج في main عند 200842fb (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — نص أمر التصحيحات 31/12/2026)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-31",
-      "actor": "zai-agent",
-      "reason": "checks أخضر على SHA الدمج 200842fb نفسه على main (كل الوظائف الست success — تحقق مباشر عبر API) — التحقق على main موثق."
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 200842fb (checks success) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf (نص أمر التصحيحات 31/12/2026)."
     }
   ],
   "tests_required": [
@@ -123,5 +123,5 @@
     "client"
   ],
   "migration_baseline": false,
-  "next_action": "مكتمل: PR #497 دُمج في main عند 200842fb وchecks أخضر على SHA الدمج نفسه — سوّي بالانتقال القانوني MERGED_UNVERIFIED ثم VERIFIED بتاريخ 31/12/2026."
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #497)."
 }

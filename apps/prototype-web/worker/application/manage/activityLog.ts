@@ -12,9 +12,17 @@
  * ق4 (أمر المرحلة 3 المالية 27/12/2026): التجميع والاتجاه وamountFils
  * صاروا في activityGrouping — المصدر المشترك مع recent-activity (كان
  * التجميع هنا وحده فيبدو البيع الواحد مبلغين في آخر الحركات).
+ *
+ * ش1 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): المطابقة بقاعدة واحدة
+ * بعد normalizeArabicText للطرفين (كل كلمة يجب أن توجد بأي ترتيب؛ النص
+ * الفارغ يعيد كل الصفوف)، وتشمل الاسم والملاحظة وأسماء بنود الطلب ورقم
+ * الطلب — بحسب ما يصل القراءة نفسها: رقم الطلب من موديول القراءة الواحد
+ * (salesList)، وأسماء البنود بقراءة واحدة مجمّعة عند وجود نص بحث فقط، بلا
+ * طلب منفصل لكل صف. الصف المجمّع يطابق إن طابق أي جزء منه.
  */
 import type postgres from "postgres";
 import { periodRangeOf } from "../../../../../src/domain/manage/figures/index.js";
+import { matchesSearchText } from "../../domain/marketText.js";
 import { computeManageFigures } from "./readModel.js";
 import {
   buildActivityLogList,
@@ -26,6 +34,25 @@ import {
 
 /* إعادة تصدير الأنواع المشتركة — مستوردو activityLog كما كانوا. */
 export type { ActivityCompoundRow, ActivityLogRow, ActivityDirection } from "./activityGrouping.js";
+
+/** ش1: أوصاف بنود كل طلب — قراءة واحدة مجمّعة لكل المشروع (لا طلب لكل صف). */
+async function fetchSaleLineDescriptions(
+  sql: postgres.Sql,
+  projectId: string,
+): Promise<Map<string, string[]>> {
+  const lines = (await sql`
+    SELECT sale_id, description FROM sale_line
+    WHERE project_id = ${projectId}
+    ORDER BY sale_id, position`) as Array<{ sale_id: string; description: string }>;
+  const bySale = new Map<string, string[]>();
+  for (const line of lines) {
+    const key = String(line.sale_id);
+    const descriptions = bySale.get(key) ?? [];
+    descriptions.push(String(line.description));
+    bySale.set(key, descriptions);
+  }
+  return bySale;
+}
 
 /** فلتر النوع: «الكل» أو مجموعة جدول ج-١ (مفاتيح الكتالوج). */
 export type ActivityTypeFilter =
@@ -65,7 +92,7 @@ const KIND_GROUPS: Readonly<Record<string, ActivityTypeFilter>> = {
   "OP-RECONCILE": "op.reconcile",
 };
 
-/** الفلاتر: بحث بالاسم + النوع + الفترة (C-06). */
+/** الفلاتر: البحث (الاسم والملاحظة وأسماء البنود ورقم الطلب — ش1) + النوع + الفترة (C-06). */
 export interface ActivityLogFilters {
   search?: string;
   type?: ActivityTypeFilter;
@@ -84,16 +111,32 @@ export async function readActivityLog(
   const saleStatus = new Map(figures.salesList.map(sale => [sale.id, sale.status]));
   const salePrice = new Map(figures.salesList.map(sale => [sale.id, sale.finalPriceFils]));
 
-  const [rows, marked] = await Promise.all([
+  /* ش1: أسماء البنود تُقرأ فقط عند وجود نص بحث فعلي (قراءة واحدة مجمّعة). */
+  const hasSearch = (filters.search ?? "").trim().length > 0;
+  const [rows, marked, saleLines] = await Promise.all([
     fetchActivityOperations(sql, projectId),
     fetchWentNegativeMarks(sql, projectId),
+    hasSearch ? fetchSaleLineDescriptions(sql, projectId) : Promise.resolve(new Map<string, string[]>()),
   ]);
   const list = buildActivityLogList(rows, { saleStatus, salePrice, marked });
 
+  /* ش1: نصوص البحث لكل صف — الاسم، وملاحظة كل جزء منه، ورقم طلبه وأسماء
+   * بنوده إن كان لطلبه (المجمّع: أجزاؤه كلها — يطابق إن طابق أي جزء). */
+  const notesByOperation = new Map(rows.map(operation => [String(operation.id), operation.note]));
+  const orderNoBySale = new Map(figures.salesList.map(sale => [sale.id, sale.orderNo] as const));
+  function searchTextsOf(row: ActivityLogRow): Array<string | null | undefined> {
+    const operationIds = row.compound ? row.members.map(member => member.operationId) : [row.operationId];
+    const texts: Array<string | null | undefined> = [row.name];
+    for (const operationId of operationIds) texts.push(notesByOperation.get(operationId));
+    if (row.saleId !== null) {
+      const orderNo = orderNoBySale.get(row.saleId);
+      texts.push(orderNo === undefined || orderNo === null ? null : String(orderNo));
+      texts.push(...(saleLines.get(row.saleId) ?? []));
+    }
+    return texts;
+  }
   function matchesSearch(row: ActivityLogRow): boolean {
-    const search = filters.search?.trim();
-    if (search === undefined || search.length === 0) return true;
-    return (row.name ?? "").includes(search);
+    return matchesSearchText(filters.search ?? "", searchTextsOf(row));
   }
   const range = filters.period === undefined ? null : periodRangeOf(filters.period, today);
 

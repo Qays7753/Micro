@@ -36,6 +36,8 @@ import { localDatePlusDays } from "../../../../src/domain/shared/numeric.js";
 import { ammanDateString } from "../clock.ts";
 import { updateSaleFields } from "../application/manage/saleEdits.js";
 import { readSaleDetails } from "../application/manage/saleDetails.js";
+import { readBalanceLineDetails } from "../application/manage/operationDetails.js";
+import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 
 let worker: WorkerInstance;
@@ -367,5 +369,210 @@ describe("M5.3 — the sale-details route", () => {
       "/api/manage-v2/sale/00000000-0000-0000-0000-000000000000",
     );
     expect(foreign.status).toBe(404);
+  });
+});
+
+/* ── و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الباقي من الخادم ── */
+
+describe("و3 — الباقي في استجابة تفاصيل الطلب (حقل قراءة واحد: بالفلس وبالنص)", () => {
+  async function deliverWithPartialCollection(
+    sql: postgres.Sql,
+    ctx: Ctx,
+    saleId: string,
+    priceFils: number,
+    collectFils: number,
+  ) {
+    await runPlan(sql, () =>
+      planDeliver({
+        projectId: ctx.projectId,
+        createdByAccountId: ctx.owner,
+        requestId: `m53-${crypto.randomUUID()}`,
+        today: AMMAN_TODAY,
+        saleId,
+        collection: { amountFils: collectFils, box: "cash" },
+      }),
+    );
+    return priceFils - collectFils;
+  }
+
+  async function remainderLineId(sql: postgres.Sql, projectId: string, saleId: string): Promise<string> {
+    const rows = (await sql`
+      SELECT id FROM balance_line
+      WHERE project_id = ${projectId} AND sale_id = ${saleId} AND direction = 'to_me'`) as Array<{
+      id: string;
+    }>;
+    return String(rows[0]!.id);
+  }
+
+  it("طلب بلا سعر: الباقي فارغ", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const op = await createSale(sql, ctx, {
+        lines: [{ description: "كيكة" }],
+        plannedDeliveryOn: "2026-11-29",
+      });
+      const saleId = await saleIdOf(sql, ctx.projectId, op);
+      const details = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(details.sale.finalPriceFils).toBeNull();
+      expect(details.sale.remainingFils).toBeNull();
+      expect(details.sale.remainingText).toBeNull();
+    });
+  });
+
+  it("طلب بدفعة مقدمة: الباقي = السعر ناقص الدفعات المقدمة (نصاً وبالفلس)؛ ودفعة تغطي السعر كله: فارغ", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const op = await createSale(sql, ctx, {
+        lines: [{ description: "ورق عنب", quantityMilli: 2000, unitPriceFils: 12_000 }],
+        plannedDeliveryOn: "2026-11-29",
+        customerName: "سلمى",
+        finalPriceFils: 29_000,
+      });
+      const saleId = await saleIdOf(sql, ctx.projectId, op);
+      await runPlan(sql, () =>
+        planPrepayment({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          saleId,
+          amountFils: 10_000,
+          box: "cash",
+        }),
+      );
+      const details = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(details.sale.status).toBe("scheduled");
+      expect(details.sale.remainingFils).toBe(19_000);
+      expect(details.sale.remainingText).toBe("19.000 د");
+
+      /* دفعة مقدمة تغطي السعر كله: لا باقي — الحقل فارغ لا صفر. */
+      await runPlan(sql, () =>
+        planPrepayment({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          saleId,
+          amountFils: 19_000,
+          box: "cash",
+        }),
+      );
+      const covered = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(covered.sale.remainingFils).toBeNull();
+      expect(covered.sale.remainingText).toBeNull();
+      const invariant = await ledgerState(sql, ctx.projectId);
+      assertLedgerCoreInvariants(invariant);
+    });
+  });
+
+  it("طلب مُسلَّم بدين: الباقي = المتبقي في خط دينه المفتوح، ويطابق صفحة الدين حرفياً", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const op = await createSale(sql, ctx, {
+        lines: [{ description: "طلب بو", unitPriceFils: 36_000 }],
+        plannedDeliveryOn: AMMAN_TODAY,
+        customerName: "بو أحمد",
+        finalPriceFils: 36_000,
+      });
+      const saleId = await saleIdOf(sql, ctx.projectId, op);
+      await deliverWithPartialCollection(sql, ctx, saleId, 36_000, 20_000);
+      const details = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(details.sale.status).toBe("delivered_unpaid");
+      expect(details.sale.remainingFils).toBe(16_000);
+      expect(details.sale.remainingText).toBe("16.000 د");
+      const line = await readBalanceLineDetails(
+        sql,
+        ctx.projectId,
+        await remainderLineId(sql, ctx.projectId, saleId),
+        AMMAN_TODAY,
+      );
+      expect(line.line.outstandingFils).toBe(details.sale.remainingFils);
+      expect(line.line.outstandingText).toBe(details.sale.remainingText);
+    });
+  });
+
+  it("طلب شُطب جزء من دينه: الباقي يطابق المتبقي في صفحة الدين بعد الشطب", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const op = await createSale(sql, ctx, {
+        lines: [{ description: "طلب بو", unitPriceFils: 36_000 }],
+        plannedDeliveryOn: AMMAN_TODAY,
+        customerName: "بو أحمد",
+        finalPriceFils: 36_000,
+      });
+      const saleId = await saleIdOf(sql, ctx.projectId, op);
+      await deliverWithPartialCollection(sql, ctx, saleId, 36_000, 20_000);
+      const lineId = await remainderLineId(sql, ctx.projectId, saleId);
+      await runPlan(sql, () =>
+        planWriteOff({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          balanceLineId: lineId,
+          amountFils: 6_000,
+        }),
+      );
+      const details = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(details.sale.remainingFils).toBe(10_000);
+      const line = await readBalanceLineDetails(sql, ctx.projectId, lineId, AMMAN_TODAY);
+      expect(line.line.outstandingFils).toBe(10_000);
+      expect(line.line.outstandingText).toBe(details.sale.remainingText);
+      /* مكتمل بلا دين: الباقي فارغ. */
+      await runPlan(sql, () =>
+        planWriteOff({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          balanceLineId: lineId,
+        }),
+      );
+      const settled = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(settled.sale.remainingFils).toBeNull();
+      expect(settled.sale.remainingText).toBeNull();
+      const invariant = await ledgerState(sql, ctx.projectId);
+      assertLedgerCoreInvariants(invariant);
+    });
+  });
+
+  it("مبلغ راجع للزبون: الباقي فارغ ولو كان للّبيع بقي", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const op = await createSale(sql, ctx, {
+        lines: [{ description: "طلب بو", unitPriceFils: 36_000 }],
+        plannedDeliveryOn: AMMAN_TODAY,
+        customerName: "بو أحمد",
+        finalPriceFils: 36_000,
+      });
+      const saleId = await saleIdOf(sql, ctx.projectId, op);
+      await runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          saleId,
+          collection: { amountFils: 36_000, box: "cash" },
+        }),
+      );
+      /* مرتجع مع رد لاحق بعد تحصيل كامل: خط «رد لعميل» مفتوح — لا باقي
+       * على الزبون يُذكر في الملخص. */
+      await runPlan(sql, () =>
+        planReturn({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m53-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          saleId,
+          amountFils: 4_000,
+          refund: { mode: "later" },
+        }),
+      );
+      const details = await readSaleDetails(sql, ctx.projectId, saleId, AMMAN_TODAY);
+      expect(details.sale.customerRefundDueFils).not.toBeNull();
+      expect(details.sale.remainingFils).toBeNull();
+      expect(details.sale.remainingText).toBeNull();
+    });
   });
 });

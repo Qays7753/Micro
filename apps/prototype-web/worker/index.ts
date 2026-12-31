@@ -20,7 +20,7 @@ import { sweepDeadSessions } from "./application/account/sessionCleanup.ts";
 import { purgeStaleClientCrashes } from "./application/clientCrashes.ts";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): استبقاء البلاغات المعالجة (90 يوماً). */
 import { purgeStaleProblemReports } from "./application/problemReports.ts";
-import { sweepMarketLogs } from "./application/market/marketLogSweep.ts";
+import { sweepMarketLogsWithSettings } from "./application/market/marketLogSweep.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -134,8 +134,10 @@ export default {
        * وغاب الجدول (لم يُطبَّق ترحيل 0058 بعد) فلا أثر. */
       await purgeStaleProblemReports(db, Date.now());
       /* أمر دفعة السيرفر 30/12/2026 (س6 — SYS-65): سجلات السوق بعد 90
-       * يوماً تغادر — دفعة محدودة كل نبضة، وكل جدول بمعزل عن فشل غيره. */
-      await sweepMarketLogs(db, Date.now());
+       * يوماً تغادر — دفعة محدودة كل نبضة، وكل جدول بمعزل عن فشل غيره.
+       * تصحيح ت3 (31/12/2026): نافذة عدّ المشاهدات من قارئ إعدادات السوق —
+       * وإن فشلت القراءة حُفظ جدولا المشاهدات هذه الدورة ونُظّف الباقي. */
+      await sweepMarketLogsWithSettings(db, Date.now());
     } finally {
       await endDb(db);
     }

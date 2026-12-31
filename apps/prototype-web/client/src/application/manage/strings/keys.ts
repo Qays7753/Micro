@@ -305,6 +305,11 @@ export const MANAGE_STRING_KEYS = [
   "a.saved",
   "a.undone",
   "l.total",
+  /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): زر التبويب الآخر. */
+  "a.search_other_tab",
+  /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): زر المسح وإعلان العدد. */
+  "a.clear_search",
+  "l.search_count",
   /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة — من
    * الأمر والمرجع MICRO-FINANCE-UI-1.1 §3 كما هي. */
   "s.payment_dates",
@@ -369,6 +374,33 @@ export const MANAGE_STRING_KEYS = [
   "E-UNDO-ANSWER-EXPIRED",
   "E-UNDO-ANSWER-BLOCKED",
   "E-UNDO-ANSWER-INVALID",
+  /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072): ورقة الرسالة المشتركة. */
+  "w.message_text",
+  "w.open_whatsapp",
+  "w.share_other",
+  "w.copy_text",
+  "w.copied",
+  "w.copy_failed",
+  "w.share_failed",
+  "w.amounts_hidden_notice",
+  "w.show_message",
+  "w.close",
+  /* نفس الأمر (و2): زر «ذكّره» وقالب تذكير الدين. */
+  "w.remind",
+  "w.remind_named",
+  "w.remind_hello",
+  "w.remind_with_sale",
+  "w.remind_no_sale",
+  /* نفس الأمر (و3): إجراء «شارك الملخص» وقالب ملخص الطلب سطراً سطراً. */
+  "w.share_summary",
+  "w.summary_title",
+  "w.summary_order_no",
+  "w.summary_price",
+  "w.summary_paid",
+  "w.summary_remaining",
+  "w.summary_delivery_time",
+  "w.summary_delivery",
+  "w.summary_delivered",
   /* أمر «المكونات المحفوظة» 31/12/2026 (DOC-073): نصوص م2/م3/م4 — شاشة
    * «مكوناتي» واختيار المكوّن داخل المنتج وسؤال تحديث المنتجات (§10.9)،
    * ورموز أخطائها الثلاثة (§11). */

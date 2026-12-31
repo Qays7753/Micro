@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "bd13fbdf107da3ad9d049029fdc8de77b427b7fc",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (DOC-069) بعد دمج origin/main (4f6af2f5 — PR #498 «دفعة السيرفر») عند رأس الدمج bd13fbdf (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 178949→181899 خاماً و52995→54019 gzip (نمو نموذج البلاغ فوق شجرة main المدموجة)؛ lazy 1343630→1349351 خاماً و407435→409348 gzipNorm؛ precache 2469008→2477890 محلياً و2469098→2477980 ببيئتي الهوية؛ swRuntime 34382→34385؛ والأعداد 180/2/116/236/3 (جذران ديناميكيان جديدان 114→116 من شاشات البلاغ الثلاث)؛ لا سقف ولا تسامح رُفع."
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483159→2491606؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1349351,
-        "lazyGzipNormTotal": 409348,
-        "precacheBytesTotal": 2477890,
-        "swRuntimeRawTotal": 34385
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491606,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "bd13fbdf107da3ad9d049029fdc8de77b427b7fc",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (DOC-069) بعد دمج origin/main (4f6af2f5 — PR #498 «دفعة السيرفر») عند رأس الدمج bd13fbdf (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 178949→181899 خاماً و52995→54019 gzip (نمو نموذج البلاغ فوق شجرة main المدموجة)؛ lazy 1343630→1349351 خاماً و407435→409348 gzipNorm؛ precache 2469008→2477890 محلياً و2469098→2477980 ببيئتي الهوية؛ swRuntime 34382→34385؛ والأعداد 180/2/116/236/3 (جذران ديناميكيان جديدان 114→116 من شاشات البلاغ الثلاث)؛ لا سقف ولا تسامح رُفع."
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1349351,
-        "lazyGzipNormTotal": 409348,
-        "precacheBytesTotal": 2477980,
-        "swRuntimeRawTotal": 34385
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491696,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "bd13fbdf107da3ad9d049029fdc8de77b427b7fc",
-        "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي لأمر «أبلغ عن مشكلة» (DOC-069) بعد دمج origin/main (4f6af2f5 — PR #498 «دفعة السيرفر») عند رأس الدمج bd13fbdf (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم الشجرة المدموجة النهائية — entry 178949→181899 خاماً و52995→54019 gzip (نمو نموذج البلاغ فوق شجرة main المدموجة)؛ lazy 1343630→1349351 خاماً و407435→409348 gzipNorm؛ precache 2469008→2477890 محلياً و2469098→2477980 ببيئتي الهوية؛ swRuntime 34382→34385؛ والأعداد 180/2/116/236/3 (جذران ديناميكيان جديدان 114→116 من شاشات البلاغ الثلاث)؛ لا سقف ولا تسامح رُفع."
+        "head": "4ea707279e92779e563efd2db611b07bce447040",
+        "date": "2026-12-31",
+        "method": "إرساء ثلاثي من الشجرة المدموجة: origin/main (4ea70727 — PR #499 «البحث داخل الصفحات») فوق feat/whatsapp-share (7b5d8d29، DOC-072/WS-270)، بناء محلي identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI على Node 24.24.0. النمو كله من ورقة رسالة واتساب ودالتي بناء النص (شظيتان كسولتان جديدتان): lazy 1353973→1360376 خاماً و411042→413344 gzipNorm، وprecache 2483249→2491696؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1349351,
-        "lazyGzipNormTotal": 409348,
-        "precacheBytesTotal": 2477980,
-        "swRuntimeRawTotal": 34385
+        "lazyRawTotal": 1360376,
+        "lazyGzipNormTotal": 413344,
+        "precacheBytesTotal": 2491696,
+        "swRuntimeRawTotal": 34549
       },
       "counts": {
-        "lazyJsCount": 180,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 116,
-        "precacheEntryCount": 236,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {

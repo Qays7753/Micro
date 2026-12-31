@@ -359,6 +359,10 @@ export interface SaleRow {
   title: string | null;
   titleText: string;
   firstLineDescription: string;
+  /** ش2 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): رقم الطلب القصير
+   *  (نق12) وأوصاف كل بنوده بترتيبها — للبحث المحلي في «طلباتي» بلا طلب. */
+  orderNo: number | null;
+  lineDescriptions: string[];
   plannedDeliveryOn: string;
   deliveredOn: string | null;
   tracked: boolean;
@@ -597,6 +601,12 @@ export interface SaleDetailsResponse {
     /** M5.8 (P-68 «المبلغ كاملاً»): السعر − الدفعات المقدمة (server-side). */
     prepaymentFullFils: number | null;
     prepaymentFullText: string | null;
+    /** و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الباقي على
+     *  الزبون من الخادم — قبل التسليم السعر ناقص الدفعات المقدمة، وبعده
+     *  المتبقي في خط دين الطلب المفتوح؛ null بلا سعر أو بلا باقي أو مع مبلغ
+     *  راجع للزبون أو لطلب ملغى. */
+    remainingFils: number | null;
+    remainingText: string | null;
   };
   /** P-21 «الحالات»: صفوف السجل تعرض الصندوق مع صندوقين فقط (C-10). */
   boxesCount: number;

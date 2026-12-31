@@ -12,7 +12,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BalanceLinePage from "@/pages/manage/BalanceLinePage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
-import type { BalanceLineDetails, ManageFiguresResponse } from "@/application/manage/api";
+import type {
+  BalanceLineDetails,
+  ManageFiguresResponse,
+  SaleDetailsResponse,
+} from "@/application/manage/api";
 
 const navigate = vi.fn();
 vi.mock("wouter", () => ({
@@ -27,12 +31,18 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchBalanceLine: vi.fn(),
     fetchManageFigures: vi.fn(),
     setBalanceLineDueOn: vi.fn(),
+    /* و2 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الصفحة تقرأ
+     * اسم المشروع (توقيع الرسالة) وعنوان الطلب (titleText) لنص التذكير. */
+    fetchManageProject: vi.fn(),
+    fetchSaleDetails: vi.fn(),
   };
 });
 
 const lineApi = vi.mocked(api.fetchBalanceLine);
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const dueApi = vi.mocked(api.setBalanceLineDueOn);
+const projectApi = vi.mocked(api.fetchManageProject);
+const saleApi = vi.mocked(api.fetchSaleDetails);
 
 function figures(): ManageFiguresResponse {
   return {
@@ -136,6 +146,9 @@ beforeEach(() => {
   lineApi.mockReset();
   figuresApi.mockReset();
   dueApi.mockReset();
+  projectApi.mockReset();
+  saleApi.mockReset();
+  projectApi.mockResolvedValue({ projectId: "p1", name: "مطبخ أم ليث", openAbsence: null });
 });
 
 afterEach(cleanup);
@@ -197,5 +210,116 @@ describe("د5 — «تاريخ الدفع» في تفاصيل خط «عليك»"
     render(<BalanceLinePage />);
     await screen.findByText("مطبعة النور");
     expect(screen.queryByTestId("balance-line-due")).toBeNull();
+  });
+});
+
+/* ── و2 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): «ذكّره» ────── */
+
+function saleDetails(titleText: string): SaleDetailsResponse {
+  return { sale: { titleText } } as unknown as SaleDetailsResponse;
+}
+
+describe("و2 — «ذكّره» على الدين", () => {
+  function readyFor(line: Partial<BalanceLineDetails["line"]>) {
+    lineApi.mockResolvedValue(details(line));
+    figuresApi.mockResolvedValue(figures());
+  }
+
+  it("دين «لك» والمتبقي أكبر من صفر: «ذكّره» بين «تحصيل» و«لن يُحصَّل»، ويفتح ورقة الرسالة بنص التذكير", async () => {
+    readyFor({
+      direction: "to_me",
+      kind: "sale_remainder",
+      counterpartyName: "أبو أحمد",
+      outstandingFils: 30_000,
+      outstandingText: "30.000 د",
+      saleId: "s1",
+    });
+    saleApi.mockResolvedValue(saleDetails("2 × مقلوبة"));
+    render(<BalanceLinePage />);
+    await screen.findByText("أبو أحمد");
+    const remind = screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] });
+    const labels = Array.from(remind.parentElement?.querySelectorAll("button") ?? []).map(
+      button => button.textContent,
+    );
+    expect(labels).toEqual([
+      MANAGE_STRINGS_AR["a.collect_now"],
+      MANAGE_STRINGS_AR["w.remind"],
+      MANAGE_STRINGS_AR["f.short_writeoff"],
+    ]);
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
+    fireEvent.click(remind);
+    await screen.findByTestId("manage-message-sheet");
+    expect(screen.getByTestId("manage-message-sheet").getAttribute("role")).toBe("dialog");
+    /* نص الأمر حرفياً: التحية والتذكير سطراً واسم المشروع سطراً. */
+    expect((screen.getByTestId("manage-message-text") as HTMLTextAreaElement).value).toBe(
+      "مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث",
+    );
+    expect(saleApi).toHaveBeenCalledWith("s1");
+  });
+
+  it("دين 50 حُصّل منه 20: الرسالة فيها 30 — نص المتبقي من الخادم بعملة واحدة", async () => {
+    readyFor({
+      direction: "to_me",
+      kind: "sale_remainder",
+      counterpartyName: "سامي",
+      saleId: null,
+      outstandingFils: 30_000,
+      outstandingText: "30.000 د",
+    });
+    render(<BalanceLinePage />);
+    await screen.findByText("سامي");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
+    const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
+    expect(text).toContain("تذكير بالمبلغ الباقي: 30.000 د.");
+    expect(text).not.toContain("50.000");
+    expect(text.match(/د/g)).toHaveLength(1);
+  });
+
+  it("دين «عليك» أو مسدد: لا زر «ذكّره»", async () => {
+    readyFor({ direction: "by_me", kind: "supplier", saleId: null });
+    render(<BalanceLinePage />);
+    await screen.findByText("مطبعة النور");
+    expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] })).toBeNull();
+    expect(projectApi).not.toHaveBeenCalled();
+    cleanup();
+    readyFor({ direction: "to_me", kind: "sale_remainder", outstandingFils: 0, outstandingText: "0.000 د" });
+    render(<BalanceLinePage />);
+    await screen.findByText("مطبعة النور");
+    expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] })).toBeNull();
+  });
+
+  it("بلا اسم: «مرحباً، …» ولا «بدون اسم»؛ ودين بلا طلب: بلا «من طلب» ولا قراءة طلب", async () => {
+    readyFor({
+      direction: "to_me",
+      kind: "prior_receivable",
+      counterpartyName: null,
+      saleId: null,
+      outstandingFils: 30_000,
+      outstandingText: "30.000 د",
+    });
+    render(<BalanceLinePage />);
+    await screen.findByText(MANAGE_STRINGS_AR["l.no_name"]);
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
+    const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
+    expect(text).toBe("مرحباً، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
+    expect(text).not.toContain("بدون اسم");
+    expect(saleApi).not.toHaveBeenCalled();
+  });
+
+  it("عنوان الطلب فارغ: يُحذف «من طلب»", async () => {
+    readyFor({
+      direction: "to_me",
+      kind: "sale_remainder",
+      counterpartyName: "أبو أحمد",
+      saleId: "s1",
+      outstandingFils: 30_000,
+      outstandingText: "30.000 د",
+    });
+    saleApi.mockResolvedValue(saleDetails(""));
+    render(<BalanceLinePage />);
+    await screen.findByText("أبو أحمد");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.remind"] }));
+    const text = ((await screen.findByTestId("manage-message-text")) as HTMLTextAreaElement).value;
+    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
   });
 });

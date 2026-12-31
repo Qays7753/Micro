@@ -538,6 +538,217 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
   });
 });
 
+describe("أمر «البحث داخل الصفحات» ش3 — بحث «لمين عليك»", () => {
+  const SEARCH = "manage-balances-search";
+
+  function typeSearch(text: string): void {
+    fireEvent.change(screen.getByTestId(SEARCH), { target: { value: text } });
+  }
+
+  const lines = {
+    balanceLines: [
+      {
+        id: "line-1",
+        direction: "to_me",
+        kind: "sale_remainder",
+        saleId: null,
+        counterpartyName: "أم خالد",
+        originOn: "2026-11-14",
+        outstandingFils: 18_000,
+        overdue: true,
+        text: "18.000 د",
+      },
+      {
+        id: "line-2",
+        direction: "to_me",
+        kind: "sale_remainder",
+        saleId: null,
+        counterpartyName: "خالد العدس",
+        originOn: "2026-11-15",
+        outstandingFils: 5_000,
+        overdue: false,
+        text: "5.000 د",
+      },
+      {
+        id: "line-3",
+        direction: "to_me",
+        kind: "prior_receivable",
+        saleId: null,
+        counterpartyName: null,
+        originOn: "2026-11-16",
+        outstandingFils: 7_000,
+        overdue: false,
+        text: "7.000 د",
+      },
+      {
+        id: "line-4",
+        direction: "by_me",
+        kind: "supplier",
+        saleId: null,
+        counterpartyName: "مؤسسة التوريد",
+        originOn: "2026-11-16",
+        outstandingFils: 30_000,
+        overdue: false,
+        text: "30.000 د",
+      },
+    ],
+  };
+
+  it("البحث باسم الشخص في التبويب المفتوح ويشمل قسم الدفعات المقدمة؛ والمجاميع لا تتغير؛ و«بدون اسم» لا يُطابق", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    const summaryBefore = document.querySelector(".micro-manage-card__line")?.textContent;
+    expect(summaryBefore).toBeTruthy();
+    /* «خالد»: خطّا «أم خالد» و«خالد العدس» فقط — وصف «بدون اسم» لا يطابق. */
+    typeSearch("خالد");
+    expect(screen.getByText(/أم خالد ·/)).toBeTruthy();
+    expect(screen.getByText(/خالد العدس ·/)).toBeTruthy();
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    /* المجموع (الجملة) كما هو لا يتغير مع البحث. */
+    expect(document.querySelector(".micro-manage-card__line")?.textContent).toBe(summaryBefore);
+    view.unmount();
+  });
+
+  it("«بدون اسم» لا يُطابق نص بحث؛ وبلا نتائج «لا توجد نتائج» بلا زر تبويب آخر حين لا تطابق هناك أيضًا", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("بدون");
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    /* لا تطابق في «عليك» لكلمة «بدون»: لا زر للتبويب الآخر (زر التبويب
+     * «عليك» نفسه قائم كالعادة — المنع على زر النتائج وحده). */
+    expect(screen.queryByRole("button", { name: /عدد النتائج/ })).toBeNull();
+    typeSearch("اسم");
+    expect(screen.queryByText(/بدون اسم ·/)).toBeNull();
+    view.unmount();
+  });
+
+  it("إن لم يوجد شيء هنا ووُجد في التبويب الآخر: زر باسمه وعدد نتائجه تحت «لا توجد نتائج»، والنص يبقى بعد الانتقال", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("توريد");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    const other = screen.getByRole("button", { name: `عليك — عدد النتائج: 1` });
+    fireEvent.click(other);
+    expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=by_me");
+    /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
+    currentPath = "/manage/balances?tab=by_me";
+    view.rerender(<BalancesPage />);
+    await waitFor(() => expect(screen.getByText(/مؤسسة التوريد ·/)).toBeTruthy());
+    /* النص بقي بعد الانتقال. */
+    expect((screen.getByTestId(SEARCH) as HTMLInputElement).value).toBe("توريد");
+    view.unmount();
+  });
+
+  it("«عليك»: البحث يشمل قسم الدفعات المقدمة (اسم الزبون)", async () => {
+    currentPath = "/manage/balances?tab=by_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("محمد");
+    /* صف الدفعة المقدمة لطلب محمد ظاهر، وخط «مؤسسة التوريد» لا (لا يطابق). */
+    expect(screen.getByText("محمد")).toBeTruthy();
+    expect(screen.queryByText(/مؤسسة التوريد ·/)).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["t.prepayments_group"])).toBeTruthy();
+    typeSearch("توريد");
+    expect(screen.getByText(/مؤسسة التوريد ·/)).toBeTruthy();
+    expect(screen.queryByText("محمد")).toBeNull();
+    view.unmount();
+  });
+
+  it("الحقل مخفي حين لا يوجد أي صف في الصفحة (لا خطوط مفتوحة ولا دفعات مقدمة)", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(
+      baseFigures({ balanceLines: [], salesList: [{ ...baseFigures().salesList[0]!, prepaymentFils: 0 }] }),
+    );
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_receivables"])).toBeTruthy());
+    expect(screen.queryByTestId(SEARCH)).toBeNull();
+    view.unmount();
+  });
+
+  it("تصحيح ت1 (31/12/2026): خط مسدد بالكامل في التبويب الآخر لا يُظهر زر التبويب الآخر؛ والمفتوح يُظهره", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    /* في «عليك»: خط لـ«مؤسسة التوريد» مسدد بالكامل (outstandingFils=0) وخط
+     * مفتوح لـ«مورد الكراسي». البحث عن «توريد» في «لك» لا يجد شيئاً هنا —
+     * والمسدد لا يظهر في «عليك» فلا يصح عرض زر بعدد نتائج لصفوف لن تُعرض. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-1",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "أم خالد",
+            originOn: "2026-11-14",
+            outstandingFils: 18_000,
+            overdue: true,
+            text: "18.000 د",
+            saleId: null,
+          },
+          {
+            id: "line-settled",
+            direction: "by_me",
+            kind: "supplier",
+            counterpartyName: "مؤسسة التوريد",
+            originOn: "2026-11-15",
+            outstandingFils: 0,
+            overdue: false,
+            text: "0.000 د",
+            saleId: null,
+          },
+          {
+            id: "line-open",
+            direction: "by_me",
+            kind: "supplier",
+            counterpartyName: "مورد الكراسي",
+            originOn: "2026-11-16",
+            outstandingFils: 30_000,
+            overdue: false,
+            text: "30.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    typeSearch("توريد");
+    expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy();
+    /* المسدد لا يُعدّ: لا زر للتبويب الآخر. */
+    expect(screen.queryByRole("button", { name: /عدد النتائج/ })).toBeNull();
+    typeSearch("كراسي");
+    /* الخط المفتوح وحده يُعدّ: الزر يظهر بعدد نتائج 1. */
+    const other = screen.getByRole("button", { name: `عليك — عدد النتائج: 1` });
+    expect(other).toBeTruthy();
+    view.unmount();
+  });
+
+  it("ش4: role=status يعلن عدد نتائج التبويب المفتوح، وزر «امسح البحث» يمسح ويعيد كل الصفوف", async () => {
+    currentPath = "/manage/balances?tab=to_me";
+    figuresApi.mockResolvedValue(baseFigures(lines));
+    const view = render(<BalancesPage />);
+    await waitFor(() => expect(screen.getByTestId(SEARCH)).toBeTruthy());
+    expect(screen.queryByRole("status")).toBeNull();
+    typeSearch("خالد");
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 2");
+    typeSearch("توريد");
+    expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 0");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId(SEARCH) as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(/مؤسسة التوريد ·/)).toBeNull(); /* تبويب «لك» كما كان */
+    expect(screen.getByText(/أم خالد ·/)).toBeTruthy();
+    view.unmount();
+  });
+});
+
 /* ── P-45 تفاصيل الخط ────────────────────────────────────────────────── */
 
 describe("M5.6 — P-45 تفاصيل المستحق", () => {
@@ -667,7 +878,10 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
 describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع كل حرف", () => {
   it("خمسة أحرف متتالية: الحقل باقٍ بتركيزه وطلب واحد بعد التوقف وreplace لا push", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    /* صف واحد في الرد الأول: أمر «البحث داخل الصفحات» ش4 يخفي حقل البحث
+     * في صفحة بلا أي صف — وهذه الاختبارات موضوعها الحقل نفسه (التركيز
+     * والتأخير والوصل) لا الفراغ، فصار الرد الأول بصف واحد. */
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -695,7 +909,7 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
 
   it("ملاحظة المراجعة 2: فلتر أثناء مؤقّت البحث — المؤقّت يُلغى ونص البحث يدخل وصل الفلتر نفسه (لا يسقطه بعده)", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -728,7 +942,7 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
 
   it("رد قديم يصل متأخراً لا يغيّر النتائج", async () => {
     currentPath = "/manage/activity";
-    logApi.mockResolvedValue({ rows: [] });
+    logApi.mockResolvedValue({ rows: [singleRow()] });
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
     const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
@@ -854,5 +1068,107 @@ describe("#18 (المرحلة 2-ج) — لا أسماء تقنية بتفاصي�
       expect(document.body.textContent?.includes("OP-")).toBe(false);
       view.unmount();
     }
+  });
+});
+
+describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «الحركات»", () => {
+  it("نص الحقل «بحث» بدل «بحث بالاسم»، ونص البحث يُرسل كما كُتب (التطبيع في الخادم)", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [singleRow()] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    expect(input.placeholder).toBe("بحث");
+    expect(MANAGE_STRINGS_AR["t.search"]).toBe("بحث");
+    fireEvent.change(input, { target: { value: "١٢" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(logApi.mock.calls.some(call => call[0]?.search === "١٢")).toBe(true));
+    view.unmount();
+  });
+
+  it("تصحيح ت2 (31/12/2026): مسح بحثٍ بلا نتائج والرد متأخر — الحقل نفسه باقٍ بتركيزه، وكتابة نص جديد قبله لا تضيع", async () => {
+    currentPath = "/manage/activity";
+    /* الفتح الأول: صف واحد فيظهر الحقل. */
+    logApi.mockResolvedValueOnce({ rows: [singleRow()] });
+    const view = render(<ActivityPage />);
+    const input = (await screen.findByTestId("manage-activity-search")) as HTMLInputElement;
+    /* بحث بلا نتائج: «لا توجد نتائج» والحقل باقٍ (فيه نص). */
+    logApi.mockResolvedValueOnce({ rows: [] });
+    fireEvent.change(input, { target: { value: "لا شيء البتة" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy());
+    /* المسح والرد المتأخر: طلب ما بعد المسح لا يُحل بعد. */
+    let resolveAfterClear!: (value: { rows: unknown[] }) => void;
+    logApi.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveAfterClear = resolve as typeof resolveAfterClear;
+        }),
+    );
+    const fieldElement = input; /* العنصر نفسه — لا يُفكك إثناء انتظار الرد. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(resolveAfterClear).toBeTruthy());
+    /* الحقل نفسه باقٍ في DOM وعليه التركيز (لوحة المفاتيح لا تسقط). */
+    expect(fieldElement.isConnected).toBe(true);
+    expect(document.activeElement).toBe(fieldElement);
+    expect((fieldElement as HTMLInputElement).value).toBe("");
+    /* كتابة نص جديد قبل وصول الرد: الحقل يحمله ولا يُفكك ولا يضيع. */
+    fireEvent.change(fieldElement, { target: { value: "غاز" } });
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("غاز");
+    expect(screen.getByTestId("manage-activity-search")).toBe(fieldElement);
+    /* وصل الرد: صفوف موجودة فالحقل باقٍ بقيمته. */
+    resolveAfterClear({ rows: [singleRow()] });
+    await waitFor(() =>
+      expect(
+        screen.getAllByText((_, element) => (element?.textContent ?? "").includes("غاز")).length,
+      ).toBeGreaterThan(0),
+    );
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("غاز");
+    view.unmount();
+  });
+
+  it("تصحيح ت2 (31/12/2026): الحقل يظهر مع فلتر النوع أو الفترة حتى لو كانت النتائج فارغة، ويختفي فقط بإثبات السجل فارغاً بلا بحث ولا فلتر", async () => {
+    currentPath = "/manage/activity?type=op.expense";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    /* فلتر النوع مفعّل من الوصل: الحقل ظاهر رغم الفراغ. */
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    /* رابط بلا فلتر ولا بحث ونتائج فارغة: الحقل مخفي. */
+    currentPath = "/manage/activity";
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.queryByTestId("manage-activity-search")).toBeNull());
+    /* فلتر الفترة (غير الافتراضي «منذ البداية») كذلك يبقي الحقل. */
+    currentPath = "/manage/activity?period=week";
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    view.unmount();
+  });
+
+  it("ش4: زر «امسح البحث» يمسح الحقل ويخرج البحث من الوصل، وrole=status يعلن عدد نتائج الخادم، والحقل type=search", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [singleRow()] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    expect(input.type).toBe("search");
+    /* لا زر مسح ولا إعلان قبل النص. */
+    expect(screen.queryByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.change(input, { target: { value: "غاز" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("عدد النتائج: 1"));
+    /* المسح: الحقل يفرغ، والوصل يعود بلا بحث، والتركيز باقٍ في الحقل. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.clear_search"] }));
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("");
+    expect(document.activeElement).toBe(screen.getByTestId("manage-activity-search"));
+    await new Promise(resolve => setTimeout(resolve, 450));
+    expect(navigate).toHaveBeenLastCalledWith("/manage/activity", { replace: true });
+    expect(screen.queryByRole("status")).toBeNull();
+    view.unmount();
   });
 });

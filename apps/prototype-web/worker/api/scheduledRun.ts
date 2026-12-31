@@ -38,7 +38,7 @@ import { attemptWebPush } from "../webPush.ts";
 import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
-import { sweepMarketLogs } from "../application/market/marketLogSweep.js";
+import { sweepMarketLogsWithSettings } from "../application/market/marketLogSweep.js";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -189,7 +189,11 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   /* أمر دفعة السيرفر 30/12/2026 (س6 — SYS-65): سجلات السوق بعد 90 يوماً
    * تغادر — دفعة محدودة كل نبضة، وفشلها لا يوقف غيرها (runScheduledTask
    * يعزلها كسائر المهام). */
-  const marketLogs = await runScheduledTask("market-log-sweep", () => sweepMarketLogs(ctx.env.DB, nowMs()));
+  /* تصحيح ت3 (31/12/2026): نافذة عدّ المشاهدات تُقرأ من قارئ إعدادات السوق
+   * نفسه — وإن فشلت القراءة حُفظ جدولا المشاهدات هذه الدورة ونُظّف الباقي. */
+  const marketLogs = await runScheduledTask("market-log-sweep", () =>
+    sweepMarketLogsWithSettings(ctx.env.DB, nowMs()),
+  );
   taskStatus["market-log-sweep"] = marketLogs.ok ? "ok" : "error";
   const marketLogSweepSummary = marketLogs.ok ? marketLogs.value : { error: marketLogs.error };
   return jsonResponse({

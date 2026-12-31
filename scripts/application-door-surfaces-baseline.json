@@ -771,6 +771,8 @@
         "SAVE_NOTICE_MS",
         "announceSave",
         "beginSaveNoticeUndo",
+        "buildDebtReminder",
+        "buildSaleSummary",
         "clearSaveNotice",
         "readSaveNotice",
         "resolveSaveNoticeUndo",
@@ -780,5 +782,8 @@
       "wildcards": []
     }
   },
-  "rootFiles": ["resultCodes.ts"]
+  "rootFiles": [
+    "resultCodes.ts",
+    "searchText.ts"
+  ]
 }

@@ -13,12 +13,21 @@
  *
  * كل تاريخ عبر نواة التاريخ المشتركة (فهرس اليوم، الإزاحات) — لا حساب
  * مالي؛ الأرقام نصوص الخادم (paidOfText بقيم §8.2 الخام).
+ *
+ * ش2 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): حقل بحث تحت الرأس
+ * يبحث الطلبات الظاهرة (visible) في اسم الزبون وبنود الطلب ورقمه، محلياً
+ * بلا طلب جديد. أثناء النص تظهر النتائج قائمة واحدة من كل الأيام بصفوف
+ * OrderRow نفسها وأزرارها وتاريخ كل طلب، مكان التقويم أو القائمة؛ ومسح
+ * النص يعيد العرض واليوم المختار كما كانا (حالة العرض لا تُمس أثناء
+ * البحث). نص البحث في ذاكرة الصفحة وحدها لا في الرابط (قد يكون اسم زبون).
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
+/* ش4: حقل البحث المشترك (type=search وزر «امسح البحث» ومفتاح البحث وإعلان العدد). */
+import { SearchField } from "@/components/manage/SearchField";
 import { t } from "@/application/manage/strings";
 /* ديليفري v2 — الجزء 4أ/O-14: زر «احجز توصيلاً» على طلب في صفحة طلبات مانج
  * يفتح منتقي السائق؛ نصه من كتالوج ديليفري (الوظيفة توصيل والنص حرفي من
@@ -34,6 +43,9 @@ import {
 } from "@/application/manage/presentation";
 import { classifyManageLoadFailure, fetchManageSaleRows, type SaleRow } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
+/* ش2 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): قاعدة المطابقة الواحدة
+ * المشتركة (تطبيع العربية للطرفين) — البحث محلي فوق الطلبات الظاهرة فقط. */
+import { matchesSearchText } from "@/application/searchText";
 
 /** آخر وضع محفوظ بين الزيارات (الافتراضي تقويم). */
 let lastTrackerMode: "calendar" | "list" = "calendar";
@@ -66,6 +78,8 @@ export default function TrackerPage() {
   const [rows, setRows] = useState<SaleRow[] | null>(null);
   /* #26/#27: فشل التحميل ليس «لا يوجد» — رسالة الخطأ مع إعادة المحاولة. */
   const [error, setError] = useState<string | null>(null);
+  /* ش2: نص البحث في ذاكرة الصفحة وحدها (لا وصل ولا تخزين). */
+  const [searchText, setSearchText] = useState("");
   const todaySection = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
@@ -95,6 +109,22 @@ export default function TrackerPage() {
 
   /* من يظهر: المتتبّع غير المخفي بأي حالة (§11 — الملغى يبقى بمخطط تسليمه). */
   const visible = useMemo(() => (rows ?? []).filter(row => row.tracked && !row.hiddenFromTracker), [rows]);
+  /* ش2: نتائج البحث من الطلبات الظاهرة وحدها — الاسم وبنود الطلب ورقمه
+   * (بعد تطبيع العربية)؛ النص الفارغ لا يبحث. */
+  const searching = searchText.trim().length > 0;
+  const searchResults = useMemo(
+    () =>
+      searching
+        ? visible.filter(row =>
+            matchesSearchText(searchText, [
+              row.customerName,
+              ...(Array.isArray(row.lineDescriptions) ? row.lineDescriptions : []),
+              row.orderNo === null ? null : String(row.orderNo),
+            ]),
+          )
+        : visible,
+    [visible, searchText, searching],
+  );
   const byDay = useMemo(() => {
     const map = new Map<string, SaleRow[]>();
     for (const row of visible) {
@@ -193,6 +223,17 @@ export default function TrackerPage() {
         </Button>
       </header>
 
+      {/* ش2: حقل البحث تحت الرأس — يظهر حين يوجد أي طلب ظاهر فقط. */}
+      {rows !== null && visible.length > 0 ? (
+        <SearchField
+          value={searchText}
+          onChange={setSearchText}
+          label={t("t.search")}
+          testId="manage-tracker-search"
+          resultCount={searching ? searchResults.length : undefined}
+        />
+      ) : null}
+
       <ChoiceRow>
         <ChoiceButton
           selected={mode === "calendar"}
@@ -216,6 +257,39 @@ export default function TrackerPage() {
 
       {rows === null ? (
         <span className="micro-manage-page__loading" />
+      ) : searching ? (
+        /* ش2: النتائج قائمة واحدة من كل الأيام بصفوف C-09 نفسها وأزرارها
+         * وتاريخ كل طلب — مكان التقويم أو القائمة. */
+        <>
+          {searchResults.length === 0 ? (
+            <EmptyState title={t("e.empty_search")} />
+          ) : (
+            <div className="micro-manage-rows">
+              {searchResults.map(row => (
+                <Fragment key={row.id}>
+                  <OrderRow
+                    saleId={row.id}
+                    customerName={row.customerName}
+                    titleText={row.titleText}
+                    firstLineDescription={row.firstLineDescription}
+                    status={row.status}
+                    paidText={paidOfText(row, "report")}
+                    plannedText={formatDateR21(row.deliveredOn ?? row.plannedDeliveryOn)}
+                    action={rowAction(row)}
+                  />
+                  <button
+                    type="button"
+                    className="micro-manage-link"
+                    data-testid="tracker-book-delivery"
+                    onClick={() => bookDeliveryOf(row)}
+                  >
+                    {tDelivery("o14.entry")}
+                  </button>
+                </Fragment>
+              ))}
+            </div>
+          )}
+        </>
       ) : mode === "calendar" ? (
         <>
           <div className="micro-manage-week">

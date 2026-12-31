@@ -222,7 +222,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "t.settings": "الإعدادات",
   "t.archived_section": "المنتجات المؤرشفة",
   "t.description": "وصف نصي",
-  "t.search": "بحث بالاسم",
+  "t.search": "بحث",
   "t.filter_type": "النوع",
   "t.filter_period": "الفترة",
   "t.prepayments_group": "الدفعات المقدمة لطلبات قادمة",
@@ -317,6 +317,14 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.saved": "تم الحفظ",
   "a.undone": "تم التراجع",
   "l.total": "المجموع",
+  /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): نص «بحث» بدل «بحث بالاسم»
+   * عدّل أعلاه (t.search)؛ وهذا زر التبويب الآخر في «لمين عليك» — صيغة
+   * تجتنب صيغ الجمع (نص الأمر: زر باسم التبويب الآخر وعدد نتائجه). */
+  "a.search_other_tab": "{tab} — عدد النتائج: {n}",
+  /* ش4: زر المسح بإسمه من نص الأمر، وإعلان العدد لقارئ الشاشة بصيغة تجتنب
+   * صيغ الجمع. */
+  "a.clear_search": "امسح البحث",
+  "l.search_count": "عدد النتائج: {n}",
   /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة. */
   "s.payment_dates": "مواعيد الدفع",
   "f.due_until": "عليك حتى {date}",
@@ -386,6 +394,36 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-UNDO-ANSWER-EXPIRED": "مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع",
   "E-UNDO-ANSWER-BLOCKED": "حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع",
   "E-UNDO-ANSWER-INVALID": "لا يمكن التراجع عن هذه الحركات",
+  /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072): ورقة الرسالة المشتركة. */
+  "w.message_text": "نص الرسالة",
+  "w.open_whatsapp": "افتح واتساب",
+  "w.share_other": "مشاركة أخرى",
+  "w.copy_text": "انسخ النص",
+  "w.copied": "تم النسخ",
+  "w.copy_failed": "تعذّر النسخ. حدّد النص وانسخه يدوياً.",
+  "w.share_failed": "لم تتم المشاركة. يمكنك نسخ النص بدلاً منها.",
+  "w.amounts_hidden_notice": "المبالغ مخفية، والرسالة فيها مبالغ.",
+  "w.show_message": "اعرض الرسالة",
+  "w.close": "إغلاق",
+  /* نفس الأمر (و2): زر «ذكّره» وقالب تذكير الدين — التحية والتذكير سطراً
+   * واسم المشروع سطراً بعدهما (يُبنى في buildDebtReminder). */
+  "w.remind": "ذكّره",
+  "w.remind_named": "مرحباً {name}،",
+  "w.remind_hello": "مرحباً،",
+  "w.remind_with_sale": "تذكير بالمبلغ الباقي: {due} من طلب «{title}». شكراً لك.",
+  "w.remind_no_sale": "تذكير بالمبلغ الباقي: {due}. شكراً لك.",
+  /* نفس الأمر (و3): إجراء «شارك الملخص» وسطور القالب — سطر البند
+   * «- {البند}: {الكمية} {الوحدة}» يُبنى بلا نص عربي في buildSaleSummary،
+   * والسطر بلا قيمة يُحذف كاملاً. */
+  "w.share_summary": "شارك الملخص",
+  "w.summary_title": "ملخص طلبك من {project}",
+  "w.summary_order_no": "رقم الطلب: {no}",
+  "w.summary_price": "السعر: {price}",
+  "w.summary_paid": "المدفوع: {paid}",
+  "w.summary_remaining": "الباقي: {remaining}",
+  "w.summary_delivery_time": "موعد التسليم: {date}، {time}",
+  "w.summary_delivery": "موعد التسليم: {date}",
+  "w.summary_delivered": "تم التسليم: {date}",
   /* أمر «المكونات المحفوظة» 31/12/2026 (DOC-073): §10.9 و§11 — كما في
    * المواصفة حرفياً. */
   "s.saved_components": "مكوناتي",

@@ -42,9 +42,21 @@ beforeAll(() => {
   }
 });
 
-afterEach(() => {
+/* سباق كامن أصلحه أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (PR #500):
+ * PrototypeServicesProvider يطلق عند تركيبه ثلاثة استيرادات كسولة لا تُنتظر
+ * (security وlocalTransferService وplanningCalculationLifecycle — بروتوكول
+ * الميزانية)؛ وكان الملف ينتهي قبل اكتمالها في رُفضت بعد تفكيك البيئة
+ * (EnvironmentTeardownError كرفض غير معالج يُسقط التشغيل) — ظهر بتوزيع
+ * الشرائح الجديد في CI مرتين متتاليتين. ننتظر اكتمال الاستيرادات نفسها بعد
+ * كل اختبار فتكتمل قبل التفكيك حتماً؛ التوكيدات كما هي حرفياً لم تُمس. */
+afterEach(async () => {
   cleanup();
   setAmountsHidden(false);
+  await Promise.all([
+    import("@/application/security"),
+    import("@/application/transfers/localTransferService"),
+    import("@/application/estimates/planningCalculationLifecycle"),
+  ]);
 });
 
 describe("د6 — المزوّد: لا ومضة عند الفتح، والتفضيل يبقى", () => {

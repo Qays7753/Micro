@@ -94,6 +94,14 @@ export interface SaleDetailsResponse {
      *  في سعر نهائي والقيمة > 0 — رقم الخادم الجاهز (لا طرح في الواجهة). */
     prepaymentFullFils: number | null;
     prepaymentFullText: string | null;
+    /** و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الباقي على
+     *  الزبون — حقل قراءة واحد بالفلس وبالنص من وحدة القراءة المالية
+     *  القائمة بلا معادلة جديدة: طلب لم يُسلَّم = السعر النهائي ناقص الدفعات
+     *  المقدمة (prepaymentFullFils)، وطلب مُسلَّم = المتبقي في خط دينه
+     *  المفتوح (balanceLines — الرقم نفسه الذي تعرضه صفحة الدين). فارغ حين
+     *  لا سعر، أو لا باقي، أو يوجد مبلغ راجع للزبون، أو الطلب ملغى. */
+    remainingFils: number | null;
+    remainingText: string | null;
     /** M5.9 (P-70): تاريخ التسليم الفعلي الافتراضي بقاعدة OP-DELIVER
      *  (اليوم؛ والمتأخر أحدث المخطط وآخر دفعة T49/T57) — تعبئة الحقل. */
     deliverDefaultOn: string;
@@ -337,6 +345,24 @@ export async function readSaleDetails(
       ? null
       : saleFigure.finalPriceFils - saleFigure.prepaymentFils;
 
+  /* و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الباقي من
+   * وحدة القراءة المالية القائمة بلا معادلة جديدة — قبل التسليم هو السعر
+   * ناقص الدفعات المقدمة (prepaymentFullFils فوق)، وبعده المتبقي في خط دين
+   * الطلب المفتوح من figures.balanceLines (مصدر صفحة الدين نفسه). فارغ بلا
+   * سعر نهائي أو بلا باقي أو مع مبلغ راجع للزبون أو لطلب ملغى. */
+  const delivered = saleFigure.status === "delivered_unpaid" || saleFigure.status === "completed";
+  const remainderLine = figures.balanceLines.find(
+    line => line.saleId === saleId && line.direction === "to_me",
+  );
+  const remainingFils =
+    saleFigure.finalPriceFils === null || openRefund !== undefined || saleFigure.status === "cancelled"
+      ? null
+      : delivered
+        ? remainderLine !== undefined && remainderLine.outstandingFils > 0
+          ? remainderLine.outstandingFils
+          : null
+        : prepaymentFullFils;
+
   // M5.3 (P-21 «الحالات»): عدد الصناديق النشطة — الصندوق بصفوف السجل مع
   // صندوقين فقط (C-10: «الصندوق (مع صندوقين بس)»). قراءة عدّ خالصة.
   const boxRows = (await sql`
@@ -385,6 +411,9 @@ export async function readSaleDetails(
       /* P-68: السعر − الدفعات المقدمة (server-side؛ > 0 فقط). */
       prepaymentFullFils,
       prepaymentFullText: prepaymentFullFils === null ? null : money(prepaymentFullFils),
+      /* و3: الباقي — رقم الخادم ونصه (لا طرح في الواجهة). */
+      remainingFils,
+      remainingText: remainingFils === null ? null : money(remainingFils),
       /* P-70/P-73: القواعد الخادمية لتعبئة حقلي النافذتين. */
       deliverDefaultOn: defaultActualOn,
       prepaymentsText: money(saleFigure.prepaymentFils),

@@ -170,6 +170,14 @@
       "nbLoc": 519,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts": {
+      "nbLoc": 426,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts": {
+      "nbLoc": 406,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/market/marketFilters.ts": {
       "nbLoc": 421,
       "band": "WATCH"
@@ -602,6 +610,10 @@
       "nbLoc": 402,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx": {
+      "nbLoc": 451,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {
       "nbLoc": 482,
       "band": "WATCH"
@@ -729,6 +741,10 @@
     "apps/prototype-web/client/src/styles/brand-launch-splash.css": {
       "nbLoc": 169,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/styles/manage.css": {
+      "nbLoc": 405,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/styles/market.css": {
       "nbLoc": 936,
@@ -913,6 +929,10 @@
     "apps/prototype-web/worker/application/manage/readModel.ts": {
       "nbLoc": 842,
       "band": "SPLIT_CANDIDATE"
+    },
+    "apps/prototype-web/worker/application/manage/saleDetails.ts": {
+      "nbLoc": 410,
+      "band": "WATCH"
     },
     "apps/prototype-web/worker/authorization.ts": {
       "nbLoc": 391,
