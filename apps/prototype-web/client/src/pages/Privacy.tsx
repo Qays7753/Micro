@@ -8,7 +8,13 @@
  * Hyperdrive) وCloudflare Pages، صور السوق وأدلة السائقين في مخزن خاص R2،
  * أدوات محلية تعمل على جهاز المستخدم بلا إرسال للخادم، ولا تتبع ولا بيع
  * بيانات. إيميل التواصل بأمر المالك: qays.khalid.1992@gmail.com.
+ *
+ * ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه «من يفقد حساب Google يفقد
+ * بياناته» نص من كتالوج pf.* في قسم «الدخول بحساب Google»، مع تقديم تاريخ
+ * آخر تحديث إلى 31 ديسمبر 2026. لا وعد باستعادة.
  */
+import { t } from "@/application/profile/strings";
+
 export default function Privacy() {
   return (
     <section className="micro-page micro-privacy-page" data-testid="privacy-page">
@@ -25,6 +31,8 @@ export default function Privacy() {
           تسجّل الدخول بحسابك في Google، ونطلب منه بريدك الإلكتروني واسم العرض فقط. لا نطلب كلمة المرور، ولا
           ننشر شيئاً باسمك. يُستخدم الدخول للتعرّف على حسابك فقط.
         </p>
+        {/* ش4: نص التنبيه الواحد من الكتالوج (نفسه في الإعدادات وجلسات الأجهزة). */}
+        <p>{t("pf.google_account_warning")}</p>
       </div>
 
       <div className="micro-privacy-section">
@@ -92,7 +100,7 @@ export default function Privacy() {
         </p>
       </div>
 
-      <p className="micro-privacy-updated">آخر تحديث: 30 ديسمبر 2026.</p>
+      <p className="micro-privacy-updated">آخر تحديث: 31 ديسمبر 2026.</p>
     </section>
   );
 }

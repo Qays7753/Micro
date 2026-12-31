@@ -39,4 +39,12 @@ describe("كتالوج pf.* — الخريطة المثبتة", () => {
     expect(t("pf.security.kind.new_device")).toBe("جهاز جديد");
     expect(t("pf.security.kind.deleted")).toBe("حذف الحساب");
   });
+
+  it("نص تنبيه حساب Google حرفيًا كما في أمر المالك (ش4 — 31/12/2026)، بلا وعد بالاستعادة", () => {
+    expect(t("pf.google_account_warning")).toBe(
+      "مايكرو مرتبط بحساب Google الذي دخلت به. إن فقدت هذا الحساب فلن تستطيع فتح بياناتك. نزّل نسخة من بيانات مشروعك من وقت إلى آخر، واحفظها خارج هذا الهاتف.",
+    );
+    expect(t("pf.google_account_download_link")).toBe("نزّل نسخة من بيانات مشروعك");
+    expect(/يُرجع|استعادة|استعاد/.test(t("pf.google_account_warning"))).toBe(false);
+  });
 });

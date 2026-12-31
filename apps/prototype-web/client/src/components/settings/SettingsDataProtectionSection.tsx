@@ -34,6 +34,8 @@ import type { BoundRestoreIntent, TransferSummary } from "@/application/transfer
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
+import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
 /**
  * تصحيح ت4: عبارة التأكيد الثابتة لمسح الهاتف حين لا يوجد مشروع على
  * الخادم — لا يقبل الزر غيرها في هذه الحالة وحدها.
@@ -200,17 +202,24 @@ export function SettingsDataProtectionSection({
          * بيانات مشروعك» — تصدير الخادم الموجود بلا مسح وبلا خطوة بعده؛
          * يظهر فقط لمن له مشروع مانج على الخادم، والجملة تحته صادقة:
          * للاحتفاظ فقط لا استعادة داخل Micro في هذا الإصدار. */}
-        {hasServerManageProject ? (
-          <StorageRow
-            icon={CloudDownload}
-            title="نزّل نسخة من بيانات مشروعك"
-            text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
-            actionLabel="نزّل نسخة"
-            label="نزّل نسخة من بيانات مشروعك"
-            disabled={isWorking}
-            onClick={downloadManageServerCopy}
-          />
-        ) : null}
+        <div id={SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR} data-download-project-copy="">
+          {hasServerManageProject ? (
+            <StorageRow
+              icon={CloudDownload}
+              title="نزّل نسخة من بيانات مشروعك"
+              text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
+              actionLabel="نزّل نسخة"
+              label="نزّل نسخة من بيانات مشروعك"
+              disabled={isWorking}
+              onClick={downloadManageServerCopy}
+            />
+          ) : null}
+          {/* ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه «من يفقد حساب Google
+           * يفقد بياناته» — نص عادي من كتالوج pf.* تحت الزر مباشرة، بلا نافذة
+           * ولا إشعار وبلا وعد باستعادة. المرساة تبقى موجودة بلا زر (من لا
+           * مشروع مانج له على الخادم) حتى يصل رابط صفحة الحساب إلى المكان. */}
+          <p className="micro-muted-copy">{t("pf.google_account_warning")}</p>
+        </div>
         {/* S18 (DOC-027 / SDF-068 — عقد ٠٤٤ B1-5): مساعدة مسماة قابلة للتركيز
             «عن النسخ الاحتياطي» — native details/summary (اسم ظاهر + تركيز
             بلوحة المفاتيح)؛ الأثر المهم (الاستبدال وحماية الموجود) يبقى ظاهرًا

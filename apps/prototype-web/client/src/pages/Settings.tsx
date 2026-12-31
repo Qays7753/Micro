@@ -36,6 +36,9 @@ import { exportAccountMange, resetAccountMange } from "@/application/network";
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
 import { fetchManageProject } from "@/application/manage/api";
+/* ش4 (أمر المالك 31/12/2026 — DOC-074): مرساة مكان زر «نزّل نسخة من
+ * بيانات مشروعك» — رابط صفحة الحساب يفتح مجموعة البيانات ويصل إليها. */
+import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
 
 import {
   PHONE_WIPE_CONFIRM_PHRASE,
@@ -149,11 +152,24 @@ export default function SettingsPage() {
    * للفهرس؛ تجمع الوظائف القائمة فقط بلا فئة فارغة ولا إعداد مالي جديد.
    * «الدقة والإعدادات المالية» لا مجموعة لها عمدًا: لا وظيفة قائمة تسكنها،
    * والقائمة تمنع الفئة الفارغة (عقد SET). */
-  const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(null);
+  /* ش4 (أمر المالك 31/12/2026 — DOC-074): فتح الإعدادات بمرساة زر «نزّل
+   * نسخة من بيانات مشروعك» (من رابط جلسات الأجهزة) يفتح مجموعة البيانات
+   * مباشرة بلا ضغط على الفهرس. */
+  const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(() =>
+    window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}` ? "data" : null,
+  );
   /* Wave 4.2 — P-4.2-3 (T2): القسم الموحد «البيانات والنسخ الاحتياطي» —
    * الطبقتان القديمتان دُمجتا في قسم واحد مفتوح افتراضيًا؛ إشعارات التخزين
    * تفتحه ليُرى أثرها (السلوك القائم محفوظ). القيمة المجهولة تُهمل. */
   const [dataSectionOpen, setDataSectionOpen] = useState(true);
+  /* ش4: المرساة نفسها — حين تكون مجموعة البيانات مفتوحة والرابط يحمل
+   * المرساة يُومض التمرير إلى مكان الزر (بلا قفزة إن لم يوجد العنصر بعد). */
+  useEffect(() => {
+    if (activeGroup !== "data" || window.location.hash !== `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`) {
+      return;
+    }
+    document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR)?.scrollIntoView?.({ block: "start" });
+  }, [activeGroup]);
   const [persistence, setPersistence] = useState<BrowserPersistenceReading | null>(null);
   /* ٥.٧: حالة النسخة المُتحققة وبوابة «ابدأ من جديد». */
   const [lastExport, setLastExport] = useState<string | null>(null);

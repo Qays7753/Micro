@@ -39,6 +39,9 @@ export const PF_STRING_KEYS = [
   "pf.notification_prefs.note", // إشعارات الأمان تصل دائماً وصندوق التطبيق يسجّل كل شيء
   "pf.notification_prefs.market_off", // «أطفئ إشعارات السوق» — زر الإطفاء
   "pf.notification_prefs.market_on", // «فعّل إشعارات السوق» — زر التفعيل
+  // ─── تنبيه حساب Google (ش4 — أمر المالك 31/12/2026، DOC-074) ───
+  "pf.google_account_warning", // نص التنبيه الواحد في الأماكن الثلاثة (الإعدادات، جلسات الأجهزة، الخصوصية)
+  "pf.google_account_download_link", // «نزّل نسخة من بيانات مشروعك» — رابط جلسات الأجهزة إلى مكان الزر
 ] as const;
 
 export type ProfileStringKey = (typeof PF_STRING_KEYS)[number];

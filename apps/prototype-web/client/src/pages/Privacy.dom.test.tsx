@@ -47,8 +47,9 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
       ),
     ).toBeTruthy();
     /* أمر «أبلغ عن مشكلة» (30/12/2026): أُضيفت جملة ما يُحفظ من البلاغ ومتى
-     * يُحذف، فتقدّم تاريخ آخر تحديث إلى 30 ديسمبر 2026. */
-    expect(screen.getByText("آخر تحديث: 30 ديسمبر 2026.")).toBeTruthy();
+     * يُحذف، فتقدّم تاريخ آخر تحديث إلى 30 ديسمبر 2026؛ ثم ش4 (31/12/2026 —
+     * تنبيه حساب Google في قسم الدخول) فتقدّم إلى 31 ديسمبر 2026. */
+    expect(screen.getByText("آخر تحديث: 31 ديسمبر 2026.")).toBeTruthy();
     /* إيميل التواصل بأمر المالك — رابط بريد باتجاه LTR. */
     const mail = screen.getByRole("link", { name: "qays.khalid.1992@gmail.com" });
     expect(mail.getAttribute("href")).toBe("mailto:qays.khalid.1992@gmail.com");
