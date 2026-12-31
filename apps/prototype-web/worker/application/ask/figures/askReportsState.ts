@@ -28,10 +28,22 @@ import {
 import { divFils, mulFilsByQuantityMilli } from "../../../../../../src/domain/manage/money/index.js";
 import { measureOutcome } from "./askMeasures.js";
 import type { AskCall } from "./askCall.js";
-import { echoOf, monthRangeOf, reportAnswer, type Facts, type ReportFn, type ReportInput } from "./askReportHelpers.js";
+import {
+  echoOf,
+  monthRangeOf,
+  reportAnswer,
+  type Facts,
+  type ReportFn,
+  type ReportInput,
+} from "./askReportHelpers.js";
 import { titleOfOperation } from "./askUnits.js";
 
-function measureOf(input: ReportInput, measure: string, range: PeriodRange | null, filter: AskReportParams & Record<string, unknown> = {}): number | null {
+function measureOf(
+  input: ReportInput,
+  measure: string,
+  range: PeriodRange | null,
+  filter: AskReportParams & Record<string, unknown> = {},
+): number | null {
   return measureOutcome(measure as never, input.call, range, filter).amount;
 }
 
@@ -87,7 +99,8 @@ export const lastReconciliation: ReportFn = input => {
   const due = reconciliationDueIn(call);
   const lastOn = call.d.lastReconciliationOn;
   const boxes = call.d.lastReconciliationBoxes;
-  const differenceFils = lastOn === null ? null : boxes.reduce((sum, b) => sum + b.recordedFils - b.countedFils, 0);
+  const differenceFils =
+    lastOn === null ? null : boxes.reduce((sum, b) => sum + b.recordedFils - b.countedFils, 0);
   const extraGaps: AskGap[] = due ? [{ kind: "reconciliation_due", lastOn }] : [];
   return reportAnswer(input, {
     facts: { reconciledOn: lastOn, differenceFils },
@@ -129,8 +142,8 @@ export const negativeBalanceMoves: ReportFn = input => {
 
 export const largePurchases: ReportFn = input => {
   const range = input.range ?? monthRangeOf(input.call);
-  const units = ["materials_packaging", "equipment"].flatMap(category =>
-    measureOutcome("expenses", input.call, range, { category }).units,
+  const units = ["materials_packaging", "equipment"].flatMap(
+    category => measureOutcome("expenses", input.call, range, { category }).units,
   );
   const materialsFils = measureOf(input, "expenses", range, { category: "materials_packaging" }) ?? 0;
   const equipmentFils = measureOf(input, "expenses", range, { category: "equipment" }) ?? 0;
@@ -139,11 +152,21 @@ export const largePurchases: ReportFn = input => {
     facts: { materialsFils, equipmentFils, netSalesFils: measureOf(input, "net_sales", range) },
     value: materialsFils + equipmentFils,
     itemsCount: units.length,
-    rows: sorted.slice(0, 5).flatMap(u =>
-      u.operationId === null
-        ? []
-        : [{ key: u.operationId, label: u.title, value: { unit: "fils" as const, amount: u.fils }, on: u.on, open: { kind: "operation" as const, id: u.operationId } }],
-    ),
+    rows: sorted
+      .slice(0, 5)
+      .flatMap(u =>
+        u.operationId === null
+          ? []
+          : [
+              {
+                key: u.operationId,
+                label: u.title,
+                value: { unit: "fils" as const, amount: u.fils },
+                on: u.on,
+                open: { kind: "operation" as const, id: u.operationId },
+              },
+            ],
+      ),
     rowsTotal: units.length,
     period: input.echo ?? echoOf(range),
   });
@@ -152,10 +175,19 @@ export const largePurchases: ReportFn = input => {
 export const breakEven: ReportFn = input => {
   const call = input.call;
   const names = input.factNames;
-  const window: PeriodRange = { kind: "range", from: localDatePlusDays(call.today, -89) ?? call.today, to: call.today };
+  const window: PeriodRange = {
+    kind: "range",
+    from: localDatePlusDays(call.today, -89) ?? call.today,
+    to: call.today,
+  };
   const recordedFrom = call.d.s.firstDate > window.from ? call.d.s.firstDate : window.from;
   const fixedFils = call.d.paymentDates.schedules
-    .filter(s => s.repeat === "monthly" && (s.stopped_on === null || s.stopped_on > call.today) && s.category !== "materials_packaging")
+    .filter(
+      s =>
+        s.repeat === "monthly" &&
+        (s.stopped_on === null || s.stopped_on > call.today) &&
+        s.category !== "materials_packaging",
+    )
     .reduce((sum, s) => sum + Number(s.amount_minor), 0);
   const salesSoFarFils = measureOf(input, "net_sales", input.range ?? monthRangeOf(call));
   const base = { fixedCostsFils: fixedFils, salesSoFarFils };
@@ -167,16 +199,21 @@ export const breakEven: ReportFn = input => {
   for (const row of call.figuresFor(window).salesList) {
     if (row.status === "cancelled" || row.deliveredOn === null || row.deliveredOn < window.from) continue;
     const lines = call.d.s.indexes.saleLinesBySale.get(row.id) ?? [];
-    const priceOf = (l: (typeof lines)[number]) => (l.unit_price_minor === null ? 0 : mulFilsByQuantityMilli(l.unit_price_minor, l.quantity_milli));
+    const priceOf = (l: (typeof lines)[number]) =>
+      l.unit_price_minor === null ? 0 : mulFilsByQuantityMilli(l.unit_price_minor, l.quantity_milli);
     const priced = lines.map(priceOf).reduce((sum, p) => sum + p, 0);
     pricedTotal += priced;
-    const costed = lines.length > 0 && lines.every(l => l.unit_price_minor !== null && l.unit_cost_minor !== null);
+    const costed =
+      lines.length > 0 && lines.every(l => l.unit_price_minor !== null && l.unit_cost_minor !== null);
     if (!costed) {
       uncostedOrders += 1;
       continue;
     }
     costedPrice += priced;
-    costTotal += lines.reduce((sum, l) => sum + mulFilsByQuantityMilli(l.unit_cost_minor ?? 0, l.quantity_milli), 0);
+    costTotal += lines.reduce(
+      (sum, l) => sum + mulFilsByQuantityMilli(l.unit_cost_minor ?? 0, l.quantity_milli),
+      0,
+    );
   }
   const marginCenti = percentCentiOf(costedPrice - costTotal, costedPrice);
   const unknownWith = (gap: AskGap): ReturnType<ReportFn> =>
@@ -234,13 +271,26 @@ export const adsAndSales: ReportFn = input => {
 export const lastOperation: ReportFn = input => {
   const call = input.call;
   const last = call.d.operations.at(-1);
-  if (last === undefined) return reportAnswer(input, { facts: { effectiveOn: null, recordedAt: null, amountFils: null }, value: null, status: "no_data" });
+  if (last === undefined)
+    return reportAnswer(input, {
+      facts: { effectiveOn: null, recordedAt: null, amountFils: null },
+      value: null,
+      status: "no_data",
+    });
   const amountFils = last.amount_minor === null ? null : Number(last.amount_minor);
   return reportAnswer(input, {
     facts: { effectiveOn: last.effective_on, recordedAt: iso(Number(last.created_ms)), amountFils },
     value: amountFils,
     itemsCount: 1,
-    rows: [{ key: last.id, label: titleOfOperation(call, last), value: { unit: "fils" as const, amount: amountFils ?? 0 }, on: last.effective_on, open: { kind: "operation" as const, id: last.id } }],
+    rows: [
+      {
+        key: last.id,
+        label: titleOfOperation(call, last),
+        value: { unit: "fils" as const, amount: amountFils ?? 0 },
+        on: last.effective_on,
+        open: { kind: "operation" as const, id: last.id },
+      },
+    ],
   });
 };
 

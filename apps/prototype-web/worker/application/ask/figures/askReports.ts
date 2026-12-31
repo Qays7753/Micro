@@ -5,12 +5,23 @@
  * الوضع التي لا فترة لها، و«كرّر الشراء» آخر 12 شهراً. شرط ناقص يعيد
  * «غير معروف» مع سببه في gaps، لا رقماً تقريبياً.
  */
-import type { AskFigureAnswer, AskPeriod, AskReportName, AskReportRequest } from "../../../../../../src/domain/ask/index.js";
+import type {
+  AskFigureAnswer,
+  AskPeriod,
+  AskReportName,
+  AskReportRequest,
+} from "../../../../../../src/domain/ask/index.js";
 import { ASK_REPORT_FACTS } from "../../../../../../src/domain/ask/index.js";
 import type { PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
 import { commonGaps } from "./askGaps.js";
 import { askPeriodEcho, askRangeOf, badRequest } from "./askPeriods.js";
-import { lastTwelveMonths, monthRangeOf, validateParams, type ReportFn, type ReportInput } from "./askReportHelpers.js";
+import {
+  lastTwelveMonths,
+  monthRangeOf,
+  validateParams,
+  type ReportFn,
+  type ReportInput,
+} from "./askReportHelpers.js";
 import type { AskCall } from "./askCall.js";
 import {
   keptOfTen,
@@ -32,17 +43,15 @@ import {
   negativeBalanceMoves,
   nextMonthRecorded,
 } from "./askReportsState.js";
+import { orderStatus, popularLowProfit, unsoldProducts } from "./askReportsOrders.js";
 import {
   bulkSale,
   componentUsage,
-  orderStatus,
-  popularLowProfit,
   productsWithoutCost,
   suggestedPrice,
-  unsoldProducts,
   whatIfComponent,
   whatIfPrice,
-} from "./askReportsOrders.js";
+} from "./askReportsProducts.js";
 import {
   dataGaps,
   dayAgenda,
@@ -104,13 +113,18 @@ export function reportNamesMatchContract(): boolean {
 /** جواب طلب تقرير واحد (طلب متحقق الشكل). */
 export function answerReport(call: AskCall, index: number, request: AskReportRequest): AskFigureAnswer {
   const name = request.report;
-  if (typeof name !== "string" || !(name in ASK_REPORT_FACTS)) badRequest(index, "unknown_report", { report: name });
+  if (typeof name !== "string" || !(name in ASK_REPORT_FACTS))
+    badRequest(index, "unknown_report", { report: name });
   const spec = REPORTS[name as AskReportName];
   const params = validateParams(request.params, index);
   const given = askRangeOf(request.period, call.today, index);
   const hasPeriod = spec.period !== "none";
   const defaultRange =
-    spec.period === "twelve_months" ? lastTwelveMonths(call) : spec.period === "month" ? monthRangeOf(call) : null;
+    spec.period === "twelve_months"
+      ? lastTwelveMonths(call)
+      : spec.period === "month"
+        ? monthRangeOf(call)
+        : null;
   const range = hasPeriod ? (given ?? defaultRange) : given;
   let echo: AskPeriod | null = askPeriodEcho(request.period);
   if (echo === null && range !== null) {

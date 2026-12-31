@@ -2,7 +2,8 @@
  * أ3 (أمر «اسأل مايكرو» 31/12/2026 — DOC-076): أدوات التقارير المشتركة — جواب
  * بحقائق ASK_REPORT_FACTS حرفياً، والحالة «غير معروف» بحقائق null وسببها في
  * gaps (لا رقم تقريبي)، ومدخل ناقص بأسمائه، وتحقق المدخلات (AskReportParams)،
- * والفترة الافتراضية (الشهر الحالي معلناً).
+ * والفترة الافتراضية (الشهر الحالي معلناً)، وقراءة المنتجات ومدخلاتها
+ * المشتركة بين تقارير الطلبات وتقارير المنتجات.
  */
 import type {
   AskFigureAnswer,
@@ -15,6 +16,7 @@ import type {
 import { periodRangeOf, type PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
 import { localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
 import { badRequest } from "./askPeriods.js";
+import { nameKey } from "./askUnits.js";
 import type { AskCall } from "./askCall.js";
 
 export type Facts = Record<string, number | string | null>;
@@ -45,9 +47,11 @@ export function validateParams(params: unknown, index: number): AskReportParams 
   if (typeof params !== "object" || Array.isArray(params)) badRequest(index, "params_not_object");
   for (const [key, value] of Object.entries(params)) {
     if ((PARAM_NUMBERS as readonly string[]).includes(key)) {
-      if (!Number.isSafeInteger(value) || (value as number) <= 0) badRequest(index, "param_not_positive_integer", { field: key });
+      if (!Number.isSafeInteger(value) || (value as number) <= 0)
+        badRequest(index, "param_not_positive_integer", { field: key });
     } else if ((PARAM_STRINGS as readonly string[]).includes(key)) {
-      if (typeof value !== "string" || value.length === 0) badRequest(index, "param_not_string", { field: key });
+      if (typeof value !== "string" || value.length === 0)
+        badRequest(index, "param_not_string", { field: key });
     } else {
       badRequest(index, "unknown_param", { field: key });
     }
@@ -92,7 +96,11 @@ export function reportAnswer(input: ReportInput, parts: AnswerParts): AskFigureA
 }
 
 /** كل الحقائق null — «غير معروف» مع سببه. */
-export function unknownReport(input: ReportInput, extraGaps: AskGap[] = [], status: AskFigureAnswer["status"] = "unknown"): AskFigureAnswer {
+export function unknownReport(
+  input: ReportInput,
+  extraGaps: AskGap[] = [],
+  status: AskFigureAnswer["status"] = "unknown",
+): AskFigureAnswer {
   const facts: Facts = {};
   for (const name of input.factNames) facts[name] = null;
   return reportAnswer(input, { facts, value: null, status, extraGaps });
@@ -121,4 +129,36 @@ export function lastTwelveMonths(call: AskCall): PeriodRange {
 
 export function echoOf(range: PeriodRange): AskPeriod {
   return { kind: "range", from: range.from, to: range.to };
+}
+
+/** منتجات المشروع كما حُمّلت (AskData). */
+export type Product = ReturnType<typeof productsOf>[number];
+export function productsOf(input: ReportInput) {
+  return input.call.d.products;
+}
+
+export function missingOf(input: ReportInput, names: string[]): string[] {
+  const p = input.params;
+  const missing: string[] = [];
+  if (names.includes("productId") && p.productId === undefined) missing.push("productId");
+  if (names.includes("componentName") && p.componentName === undefined) missing.push("componentName");
+  if (names.includes("newPriceFils") && p.newPriceFils === undefined) missing.push("newPriceFils");
+  if (names.includes("markupCenti") && p.markupCenti === undefined) missing.push("markupCenti");
+  if (names.includes("quantityMilli") && p.quantityMilli === undefined) missing.push("quantityMilli");
+  if (names.includes("orderNumber") && p.orderNumber === undefined && p.personName === undefined)
+    missing.push("orderNumber");
+  return missing;
+}
+
+/** المنتجات الفعّالة التي فيها المكوّن (باسمه المحفوظ أو الحر) بعد توحيد الاسم. */
+export function productsUsing(input: ReportInput, componentName: string): Product[] {
+  const key = nameKey(componentName);
+  return productsOf(input).filter(
+    p => !p.archived && p.components.some(c => nameKey(c.savedName ?? c.name) === key),
+  );
+}
+
+/** أعمده مقياس وحدة: السعر ناقص التكلفة، أو null بتكلفة مجهولة. */
+export function unitProfitOf(p: Product): number | null {
+  return p.unitCostFils === null ? null : p.unitPriceFils - p.unitCostFils;
 }

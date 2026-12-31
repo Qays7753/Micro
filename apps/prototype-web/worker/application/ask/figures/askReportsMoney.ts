@@ -24,10 +24,23 @@ import {
 } from "../../../../../../src/domain/manage/figures/index.js";
 import { divFils } from "../../../../../../src/domain/manage/money/index.js";
 import { measureOutcome } from "./askMeasures.js";
-import { echoOf, monthRangeOf, needsInput, reportAnswer, type Facts, type ReportFn, type ReportInput } from "./askReportHelpers.js";
+import {
+  echoOf,
+  monthRangeOf,
+  needsInput,
+  reportAnswer,
+  type Facts,
+  type ReportFn,
+  type ReportInput,
+} from "./askReportHelpers.js";
 
 /** رقم مقياس في فترة (null إن كان مجهولاً) — التعريف الواحد. */
-function measureOf(input: ReportInput, measure: string, range: PeriodRange | null, filter: AskReportParams & Record<string, unknown> = {}): number | null {
+function measureOf(
+  input: ReportInput,
+  measure: string,
+  range: PeriodRange | null,
+  filter: AskReportParams & Record<string, unknown> = {},
+): number | null {
   return measureOutcome(measure as never, input.call, range, filter).amount;
 }
 
@@ -35,7 +48,8 @@ function measureOf(input: ReportInput, measure: string, range: PeriodRange | nul
 function accountChange(input: ReportInput, account: string, range: PeriodRange): number {
   let total = 0;
   for (const p of input.call.d.s.postings) {
-    if (p.account === account && p.effective_on >= range.from && p.effective_on <= range.to) total += Number(p.delta_minor);
+    if (p.account === account && p.effective_on >= range.from && p.effective_on <= range.to)
+      total += Number(p.delta_minor);
   }
   return total;
 }
@@ -122,7 +136,8 @@ export const profitVsBalance: ReportFn = input => {
   let boxBefore: number | null = call.figuresFor(null).flags.unknownBalance ? null : 0;
   for (const p of call.d.s.postings) {
     const delta = Number(p.delta_minor);
-    if (p.account === "OPEN" && p.effective_on >= range.from && p.effective_on <= range.to) openingAdded += delta;
+    if (p.account === "OPEN" && p.effective_on >= range.from && p.effective_on <= range.to)
+      openingAdded += delta;
     if (p.account !== "BOX") continue;
     if (p.effective_on < range.from) {
       if (boxBefore !== null) boxBefore += delta;
@@ -141,7 +156,9 @@ export const profitVsBalance: ReportFn = input => {
   ];
   /* الأجزاء التي أنقصت الرصيد أولاً (الأكبر أولاً)، ثم التي زادته. */
   const rank = (amount: number) => (amount < 0 ? 0 : 1);
-  const shown = parts.filter(([, amount]) => amount !== 0).sort((a, b) => rank(a[1]) - rank(b[1]) || Math.abs(b[1]) - Math.abs(a[1]));
+  const shown = parts
+    .filter(([, amount]) => amount !== 0)
+    .sort((a, b) => rank(a[1]) - rank(b[1]) || Math.abs(b[1]) - Math.abs(a[1]));
   return reportAnswer(input, {
     facts: { netProfitFils, balanceChangeFils, openingBalanceFils: boxBefore },
     value: balanceChangeFils,

@@ -18,11 +18,22 @@ import { periodRangeOf, type PeriodRange } from "../../../../../../src/domain/ma
 import { localDateDayNumber, localDatePlusDays } from "../../../../../../src/domain/shared/index.js";
 import { percentCentiOf } from "../../manage/readModel.js";
 import { measureOutcome } from "./askMeasures.js";
-import { lastTwelveMonths, reportAnswer, type Facts, type ReportFn, type ReportInput } from "./askReportHelpers.js";
+import {
+  lastTwelveMonths,
+  reportAnswer,
+  type Facts,
+  type ReportFn,
+  type ReportInput,
+} from "./askReportHelpers.js";
 import { reconciliationDueIn } from "./askReportsState.js";
 import { nameKey } from "./askUnits.js";
 
-function measureOf(input: ReportInput, measure: string, range: PeriodRange | null, filter: Record<string, unknown> = {}): number | null {
+function measureOf(
+  input: ReportInput,
+  measure: string,
+  range: PeriodRange | null,
+  filter: Record<string, unknown> = {},
+): number | null {
   return measureOutcome(measure as never, input.call, range, filter).amount;
 }
 
@@ -79,7 +90,12 @@ export const inactiveCustomers: ReportFn = input => {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([key, count]) => {
         const label = names.find(s => nameKey(s.customer_name) === key)?.customer_name ?? key;
-        return { key, label, value: { unit: "count" as const, amount: count }, open: { kind: "person" as const, id: key } };
+        return {
+          key,
+          label,
+          value: { unit: "count" as const, amount: count },
+          open: { kind: "person" as const, id: key },
+        };
       }),
   });
 };
@@ -110,7 +126,8 @@ export const repeatCustomers: ReportFn = input => {
 export const newCustomers: ReportFn = input => {
   const range = input.range ?? periodRangeOf("month", input.call.today);
   const firstDelivered = new Map<string, string>();
-  for (const row of input.call.figuresFor({ kind: "since_start", from: "0001-01-01", to: input.call.today }).salesList) {
+  for (const row of input.call.figuresFor({ kind: "since_start", from: "0001-01-01", to: input.call.today })
+    .salesList) {
     if (row.status === "cancelled" || row.deliveredOn === null) continue;
     const key = nameKey(row.customerName);
     if (key === null) continue;
@@ -136,9 +153,15 @@ export const newCustomers: ReportFn = input => {
 
 export const dayAgenda: ReportFn = input => {
   const range = input.range ?? { kind: "range", from: input.call.today, to: input.call.today };
-  const orders = input.call.figuresFor(null).salesList.filter(
-    r => r.status !== "cancelled" && r.deliveredOn === null && r.plannedDeliveryOn >= range.from && r.plannedDeliveryOn <= range.to,
-  );
+  const orders = input.call
+    .figuresFor(null)
+    .salesList.filter(
+      r =>
+        r.status !== "cancelled" &&
+        r.deliveredOn === null &&
+        r.plannedDeliveryOn >= range.from &&
+        r.plannedDeliveryOn <= range.to,
+    );
   const payments = input.call.paymentDates.rows.filter(r => r.dueOn >= range.from && r.dueOn <= range.to);
   const ordersFils = orders.reduce((sum, r) => sum + (r.finalPriceFils ?? 0), 0);
   const paymentsFils = payments.reduce((sum, r) => sum + r.amountFils, 0);
@@ -147,8 +170,19 @@ export const dayAgenda: ReportFn = input => {
     value: ordersFils,
     itemsCount: orders.length + payments.length,
     rows: [
-      ...orders.map(r => ({ key: r.id, label: r.titleText, value: { unit: "fils" as const, amount: r.finalPriceFils ?? 0 }, on: r.plannedDeliveryOn, open: { kind: "order" as const, id: r.id } })),
-      ...payments.map(r => ({ key: r.scheduleId ?? r.lineId ?? "due", label: r.name.length > 0 ? r.name : null, value: { unit: "fils" as const, amount: r.amountFils }, on: r.dueOn })),
+      ...orders.map(r => ({
+        key: r.id,
+        label: r.titleText,
+        value: { unit: "fils" as const, amount: r.finalPriceFils ?? 0 },
+        on: r.plannedDeliveryOn,
+        open: { kind: "order" as const, id: r.id },
+      })),
+      ...payments.map(r => ({
+        key: r.scheduleId ?? r.lineId ?? "due",
+        label: r.name.length > 0 ? r.name : null,
+        value: { unit: "fils" as const, amount: r.amountFils },
+        on: r.dueOn,
+      })),
     ],
     period: input.echo ?? { kind: "range", from: range.from, to: range.to },
   });
@@ -160,17 +194,27 @@ export function prioritiesOf(input: ReportInput): Array<[string, number]> {
   const today = call.today;
   const figures = call.figuresFor(null);
   const known = !figures.flags.unknownBalance;
-  const balance = known ? (figures.totalBalance as { fils: number | null }).fils ?? 0 : 0;
+  const balance = known ? ((figures.totalBalance as { fils: number | null }).fils ?? 0) : 0;
   const within7 = call.paymentDates.rows.filter(r => r.dueOn <= (localDatePlusDays(today, 7) ?? today));
   const within7Fils = within7.reduce((sum, r) => sum + r.amountFils, 0);
-  const old = figures.balanceLines.filter(l => l.direction === "to_me" && l.outstandingFils > 0 && l.overdue).length;
+  const old = figures.balanceLines.filter(
+    l => l.direction === "to_me" && l.outstandingFils > 0 && l.overdue,
+  ).length;
   const items: Array<[string, number]> = [
     ["payment_overdue", call.paymentDates.rows.filter(r => r.dueOn < today).length],
     ["payment_not_covered", known && within7Fils > balance ? within7.length : 0],
     ["order_late", figures.salesList.filter(r => r.status === "overdue").length],
-    ["order_today", figures.salesList.filter(r => r.status === "scheduled" && r.plannedDeliveryOn === today).length],
+    [
+      "order_today",
+      figures.salesList.filter(r => r.status === "scheduled" && r.plannedDeliveryOn === today).length,
+    ],
     ["receivable_old", old],
-    ["refund_due", figures.balanceLines.filter(l => l.direction === "by_me" && l.kind === "customer_refund" && l.outstandingFils > 0).length],
+    [
+      "refund_due",
+      figures.balanceLines.filter(
+        l => l.direction === "by_me" && l.kind === "customer_refund" && l.outstandingFils > 0,
+      ).length,
+    ],
     ["reconciliation_due", reconciliationDueIn(call) ? 1 : 0],
     ["products_without_cost", call.d.products.filter(p => !p.archived && p.unitCostFils === null).length],
   ];
@@ -182,14 +226,22 @@ export const situation: ReportFn = input => {
   const range = input.range ?? periodRangeOf("month", call.today);
   const figures = call.figuresFor(null);
   const monthEnd = periodRangeOf("month", call.today).to;
-  const dueFils = call.paymentDates.rows.filter(r => r.dueOn <= monthEnd).reduce((sum, r) => sum + r.amountFils, 0);
+  const dueFils = call.paymentDates.rows
+    .filter(r => r.dueOn <= monthEnd)
+    .reduce((sum, r) => sum + r.amountFils, 0);
   const netProfitFils = measureOf(input, "net_profit", range) ?? 0;
   const balanceFils = measureOf(input, "balance", null);
   const unknown = balanceFils === null;
   let verdict: "good" | "attention" | "loss" | "hard" | "unknown" = "unknown";
   if (!unknown) {
     verdict =
-      balanceFils < dueFils ? "hard" : netProfitFils < 0 ? "loss" : prioritiesOf(input).length > 0 ? "attention" : "good";
+      balanceFils < dueFils
+        ? "hard"
+        : netProfitFils < 0
+          ? "loss"
+          : prioritiesOf(input).length > 0
+            ? "attention"
+            : "good";
   }
   return reportAnswer(input, {
     facts: {
@@ -213,7 +265,11 @@ export const priorities: ReportFn = input => {
     value: items.length,
     unit: "count",
     itemsCount: items.length,
-    rows: items.map(([key, count]) => ({ key, label: null, value: { unit: "count" as const, amount: count } })),
+    rows: items.map(([key, count]) => ({
+      key,
+      label: null,
+      value: { unit: "count" as const, amount: count },
+    })),
   });
 };
 
@@ -229,7 +285,9 @@ export function dataGapItems(input: ReportInput): Array<[string, number]> {
   if (reconciliationDueIn(call)) items.push(["reconciliation_due", 1]);
   const withoutCost = call.d.products.filter(p => !p.archived && p.unitCostFils === null).length;
   if (withoutCost > 0) items.push(["products_without_cost", withoutCost]);
-  const monthly = call.d.paymentDates.schedules.some(s => s.repeat === "monthly" && (s.stopped_on === null || s.stopped_on > call.today));
+  const monthly = call.d.paymentDates.schedules.some(
+    s => s.repeat === "monthly" && (s.stopped_on === null || s.stopped_on > call.today),
+  );
   if (!monthly) items.push(["no_monthly_payments", 1]);
   return items;
 }
@@ -241,6 +299,10 @@ export const dataGaps: ReportFn = input => {
     value: items.length,
     unit: "count",
     itemsCount: items.length,
-    rows: items.map(([key, count]) => ({ key, label: null, value: { unit: "count" as const, amount: count } })),
+    rows: items.map(([key, count]) => ({
+      key,
+      label: null,
+      value: { unit: "count" as const, amount: count },
+    })),
   });
 };
