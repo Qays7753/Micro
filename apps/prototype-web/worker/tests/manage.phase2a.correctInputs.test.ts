@@ -189,7 +189,6 @@ async function deliveredSaleWithRemainder(
 describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغيير لا يغيّر شيئاً", () => {
   it(
     "مصروف جزئي بمصدر المال الشخصي وتوصيل وتصنيف ومورد وملاحظة (#9/#36): inputs بالمبلغ وحده والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -245,7 +244,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "مصروف مدفوع كاملاً ومصروف آجل (كل نوع دفع — #9): inputs بنوع الدفع والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       for (const payment of [{ type: "full" } as const, { type: "credit" } as const]) {
         const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
@@ -293,7 +291,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "مستحق سابق: inputs يضم الاسم والمبلغ من العمودين (نموذجه #5 يبقى 2-ج)",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
       await withSql(async sql => {
@@ -325,7 +322,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "تحصيل من النقد وآخر حركة من الحساب (#10): inputs.box = النقد والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -398,7 +394,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "سداد من الحساب على التزام سابق: inputs بالصندوق والاسم والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -458,7 +453,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "إيداع قرض باسم وسحب شخصي (#10): inputs بالمصدر/النوع والاسم والصندوق والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -530,7 +524,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "تحويل من الحساب إلى النقد ثم العكس (#38): inputs بالاتجاهين والحفظ بلا تغيير يبقي الرصيدين",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -578,7 +571,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "دفعة مقدمة على طلب مفتوح (#10): inputs بالصندوق والتاريخ والحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -631,7 +623,7 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
     },
   );
 
-  it("توصيل طلب مدفوع من الحساب (#10): inputs بالمصدر والحفظ بلا تغيير", { timeout: 60_000 }, async () => {
+  it("توصيل طلب مدفوع من الحساب (#10): inputs بالمصدر والحفظ بلا تغيير", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -672,7 +664,6 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
 
   it(
     "مرتجع برد فوري إلى النقد (طريقة الرد من inputs — #10): الحفظ بلا تغيير",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -714,7 +705,7 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
     },
   );
 
-  it("إعدام باقي خط مفتوح: inputs بالمبلغ والحفظ بلا تغيير", { timeout: 60_000 }, async () => {
+  it("إعدام باقي خط مفتوح: inputs بالمبلغ والحفظ بلا تغيير", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },

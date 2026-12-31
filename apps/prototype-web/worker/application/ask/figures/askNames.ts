@@ -26,7 +26,11 @@ interface PersonEntry {
 export function askNamesOf(call: AskCall): AskNamesResponse {
   const d = call.d;
   const people = new Map<string, PersonEntry>();
-  const touch = (name: string | null | undefined, on: string, mark?: { owesMe?: boolean; iOwe?: boolean }) => {
+  const touch = (
+    name: string | null | undefined,
+    on: string,
+    mark?: { owesMe?: boolean; iOwe?: boolean },
+  ) => {
     const key = nameKey(name);
     if (key === null) return;
     const label = String(name);

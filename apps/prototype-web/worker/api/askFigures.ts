@@ -19,10 +19,7 @@ import { authedRoute } from "../routes.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { listWorkspaceMemberships } from "../authorization.ts";
 import { requireProject } from "./manageV2Shared.ts";
-import type {
-  AskFigureRequest,
-  AskOperationDraft,
-} from "../../../../src/domain/ask/index.js";
+import type { AskFigureRequest, AskOperationDraft } from "../../../../src/domain/ask/index.js";
 import { answerAskRequests } from "../application/ask/figures/askFigures.js";
 import { newAskCall } from "../application/ask/figures/askCall.js";
 import { loadAskData } from "../application/ask/figures/askData.js";
@@ -42,7 +39,13 @@ async function ownerProject(
   workspaceId: unknown,
 ): Promise<{ sql: postgres.Sql; projectId: string }> {
   const now = nowMs();
-  await enforceRate(ctx.env.DB, minuteBucket("ask-figures", auth.identityId, now), RATE_PER_MINUTE, 60_000, now);
+  await enforceRate(
+    ctx.env.DB,
+    minuteBucket("ask-figures", auth.identityId, now),
+    RATE_PER_MINUTE,
+    60_000,
+    now,
+  );
   const sql = rawSqlOf(ctx.env);
   const projectId = await requireProject(sql, auth, undefined);
   if (typeof workspaceId === "string" && workspaceId.length > 0) {
@@ -75,7 +78,7 @@ export async function askNamesRoute(ctx: RouteContext, auth: AuthenticatedContex
     new URL(ctx.request.url).searchParams.get("workspaceId") ?? undefined,
   );
   const today = ammanDateString(Date.now());
-  const call = await newAskCall(await loadAskData(sql, projectId, today));
+  const call = newAskCall(await loadAskData(sql, projectId, today));
   return jsonResponse(askNamesOf(call));
 }
 
@@ -88,7 +91,7 @@ export async function askDraftCheckRoute(ctx: RouteContext, auth: AuthenticatedC
     throw new HttpError(400, "bad_request", { field: "operations" });
   }
   const today = ammanDateString(Date.now());
-  const call = await newAskCall(await loadAskData(sql, projectId, today));
+  const call = newAskCall(await loadAskData(sql, projectId, today));
   return jsonResponse(askDraftChecksOf(call, today, operations as AskOperationDraft[], Date.now()));
 }
 

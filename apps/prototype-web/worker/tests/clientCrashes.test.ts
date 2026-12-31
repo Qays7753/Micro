@@ -85,7 +85,6 @@ async function crashRows(): Promise<Record<string, unknown>[]> {
 describe("ح3: مسار إرسال أعطال الشاشات", () => {
   it(
     "الزائر والمسجل معاً: سطر واحد لكل عطل مختلف والتكرار يزيد العد بلا سطر جديد",
-    { timeout: 60_000 },
     async () => {
       const guest = await report(VALID_REPORT);
       expect(guest.status).toBe(200);
@@ -105,7 +104,6 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
 
   it(
     "لا رسالة ولا أثر ولا هوية ولا عنوان في القاعدة — الحقول الخمسة حصراً",
-    { timeout: 60_000 },
     async () => {
       /* الرسالة الحساسة (اسم ومبلغ) لا ترسل أصلاً من العميل — وهنا نثبت أن ما
        * يخزَّن ليس فيه أي سبيها: أعمدة الجدول نفسها مقفلة على القوائم. */
@@ -132,7 +130,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
     },
   );
 
-  it("أي حقل زائد أو قيمة خارج القوائم أو شكل فاسد: 400 بحقل معلن", { timeout: 60_000 }, async () => {
+  it("أي حقل زائد أو قيمة خارج القوائم أو شكل فاسد: 400 بحقل معلن", async () => {
     const cases: { body: unknown; field: string }[] = [
       { body: { ...VALID_REPORT, message: "خطأ" }, field: "body" },
       { body: { ...VALID_REPORT, code: "unknown_code" }, field: "code" },
@@ -160,7 +158,6 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
 
   it(
     "بلا رأس x-micro-api أو بأصل غريب: 403 — فحص الأصل نفسه كباقي الكتابة",
-    { timeout: 60_000 },
     async () => {
       const noHeader = await worker.fetch("/api/client/crash-report", {
         method: "POST",
@@ -178,7 +175,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
     },
   );
 
-  it("الحد الصغير لحجم الطلب: جسم يتجاوزه مرفوض 400 بلا كتابة", { timeout: 60_000 }, async () => {
+  it("الحد الصغير لحجم الطلب: جسم يتجاوزه مرفوض 400 بلا كتابة", async () => {
     const big = { ...VALID_REPORT, location: "x.js:1:1" };
     /* حشوة داخل حقل غير معلن لا تصل؛ نثبت الحد بحجم جسم فعلي كبير. */
     const res = await worker.fetch("/api/client/crash-report", {
@@ -190,7 +187,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
     expect((await crashRows()).length).toBe(0);
   });
 
-  it("تجاوز حد المعدل لكل عنوان: 429", { timeout: 120_000 }, async () => {
+  it("تجاوز حد المعدل لكل عنوان: 429", async () => {
     /* 30 في الدقيقة لكل دلو عنوان (كل الطلبات خلف عنوان واحد محاكى). */
     let saw429 = false;
     for (let index = 0; index < 35; index += 1) {
@@ -204,7 +201,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
     expect(saw429).toBe(true);
   });
 
-  it("سقف 500 سطر مختلف في اليوم: الجديد لا يسجل والموجود يزيد", { timeout: 120_000 }, async () => {
+  it("سقف 500 سطر مختلف في اليوم: الجديد لا يسجل والموجود يزيد", async () => {
     const db = await rawDb(worker);
     const now = Date.now();
     /* 500 سطر مختلف مسجل اليوم مباشرة (بذر SQL دفعة واحدة). */
@@ -241,7 +238,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
     ).toBeTruthy();
   });
 
-  it("الزيادة بأمر واحد يتحمل التزامن: طلبان متوازيان لنفس العطل = عد 2", { timeout: 60_000 }, async () => {
+  it("الزيادة بأمر واحد يتحمل التزامن: طلبان متوازيان لنفس العطل = عد 2", async () => {
     const [first, second] = await Promise.all([report(VALID_REPORT), report(VALID_REPORT)]);
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
@@ -252,7 +249,6 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
 
   it(
     "غاب الجدول (الترحيل لم يُطبَّق بعد): الإرسال 200 والقائمة الإدارية فارغة — بلا 500",
-    { timeout: 60_000 },
     async () => {
       const db = await rawDb(worker);
       await db.prepare("DROP TABLE client_crash_report").run();
@@ -268,7 +264,7 @@ describe("ح3: مسار إرسال أعطال الشاشات", () => {
 });
 
 describe("ح3: قائمة أعطال الإدارة", () => {
-  it("الإدارة وحدها: الضيف 401 وغير الإدارة 403، والقائمة أحدث أولاً", { timeout: 60_000 }, async () => {
+  it("الإدارة وحدها: الضيف 401 وغير الإدارة 403، والقائمة أحدث أولاً", async () => {
     const guest = await apiGet(worker, null, "/api/admin/errors");
     expect(guest.status).toBe(401);
     const plain = await signInAs(worker, { sub: "crash-plain", email: "crash-plain@example.test" });
@@ -310,7 +306,6 @@ describe("ح3: قائمة أعطال الإدارة", () => {
 describe("ح3: استبقاء الأعطال من المهمة المجدولة", () => {
   it(
     "ما مرّ على آخر مرة له 30 يوماً يُحذف والأحدث يبقى — وغاب الجدول فلا أثر",
-    { timeout: 60_000 },
     async () => {
       const DAY = 24 * 60 * 60 * 1000;
       const now = Date.now();

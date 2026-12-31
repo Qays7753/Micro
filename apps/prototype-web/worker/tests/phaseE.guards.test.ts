@@ -668,7 +668,6 @@ describe("F-09: the public driver profile is rate-limited (guest abuse control)"
   /* المهلة الصريحة 90 ثانية: انتظار تجاوز حدّ الدقيقة (حتى حوالي 60 ثانية) يحتاج أكثر من المهلة الافتراضية (5 ثوانٍ). */
   it(
     "exceeding the guest read limit throttles driver profile reads like the directory",
-    { timeout: 90_000 },
     async () => {
       const refs: WorkerRefs = { worker, adminCookie };
       const driver = await createApprovedDriver(refs, "pe-d9@example.test", "pe-d9");

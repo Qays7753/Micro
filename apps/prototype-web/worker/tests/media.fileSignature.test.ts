@@ -63,7 +63,6 @@ async function mediaRowsOf(email: string): Promise<number> {
 describe("أمر ما قبل التجربة ح2: محتوى الملف يطابق النوع المعلن", () => {
   it(
     "HTML باسم image/png مرفوض 400 بحقل content_type — بلا أثر في المخزن أو القاعدة",
-    { timeout: 60_000 },
     async () => {
       const user = await signInAs(worker, { sub: "sig-html", email: "sig-html@example.test" });
       const html = new TextEncoder().encode("<html><body>مبلغ 25 ديناراً واسم أحمد</body></html>");
@@ -80,7 +79,7 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     },
   );
 
-  it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", { timeout: 60_000 }, async () => {
+  it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", async () => {
     const user = await signInAs(worker, { sub: "sig-mismatch", email: "sig-mismatch@example.test" });
     const mismatched = await uploadMedia(user.cookieHeader, "market_listing_media", pngBytes(), "image/jpeg");
     expect(mismatched.status).toBe(400);
@@ -92,7 +91,7 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     expect(reversed.status).toBe(400);
   });
 
-  it("ملف أقصر من بداية نوعه مرفوض بلا خطأ 500", { timeout: 60_000 }, async () => {
+  it("ملف أقصر من بداية نوعه مرفوض بلا خطأ 500", async () => {
     const user = await signInAs(worker, { sub: "sig-short", email: "sig-short@example.test" });
     /* أقصر من بداية JPEG (3 بايتات). */
     const shortJpeg = await uploadMedia(
@@ -120,7 +119,7 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     expect(shortWebp.status).toBe(400);
   });
 
-  it("الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب", { timeout: 60_000 }, async () => {
+  it("الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب", async () => {
     const user = await signInAs(worker, { sub: "sig-valid", email: "sig-valid@example.test" });
     /* السوق: JPEG وPNG وWebP بغرض إعلان السوق. */
     for (const [contentType, bytes] of [

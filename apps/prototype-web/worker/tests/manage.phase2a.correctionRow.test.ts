@@ -179,7 +179,6 @@ async function rawRow(sql: postgres.Sql, ctx: Ctx, operationId: string): Promise
 describe("#4 — سطر التصحيح يحمل معلومات العملية الجديدة (لكل نوع يقبل التصحيح)", () => {
   it(
     "مصروف: تعديل كل حقل — السطر والتفاصيل بالجديد والنسخة السابقة بالقديم",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -249,7 +248,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     },
   );
 
-  it("تحصيل: تعديل المبلغ والصندوق — السطر بصندوق التحصيل الجديد", { timeout: 60_000 }, async () => {
+  it("تحصيل: تعديل المبلغ والصندوق — السطر بصندوق التحصيل الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -288,7 +287,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("سداد على التزام سابق: تعديل المبلغ والصندوق والاسم", { timeout: 60_000 }, async () => {
+  it("سداد على التزام سابق: تعديل المبلغ والصندوق والاسم", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -334,7 +333,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("إيداع وسحب: تعديل النوع والاسم والصندوق — السطر باسم الطرف الجديد", { timeout: 60_000 }, async () => {
+  it("إيداع وسحب: تعديل النوع والاسم والصندوق — السطر باسم الطرف الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -406,7 +405,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("تحويل: تعديل المبلغ — السجل بالمبلغ الجديد", { timeout: 60_000 }, async () => {
+  it("تحويل: تعديل المبلغ — السجل بالمبلغ الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -442,7 +441,7 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
     });
   });
 
-  it("إعدام: تعديل المبلغ — السطر بالمبلغ الجديد", { timeout: 60_000 }, async () => {
+  it("إعدام: تعديل المبلغ — السطر بالمبلغ الجديد", async () => {
     const ctx = await newProject([
       { kind: "cash", opening: { openingFils: 0 } },
       { kind: "account", opening: { openingFils: 0 } },
@@ -477,7 +476,6 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
 
   it(
     "دفعة مقدمة وتوصيل طلب ومرتجع (الأنواع المربوطة بالطلب): السطر بمراجع الطلب الجديدة وحمولة مدخلاتها",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([
         { kind: "cash", opening: { openingFils: 0 } },
@@ -578,7 +576,6 @@ describe("#4 — سطر التصحيح يحمل معلومات العملية ا
 
   it(
     "قبول #4 الإضافي (رابط موعد الدفع): مصروف أغلق موعداً عُدّل مرتين — الموعد يبقى مدفوعاً بآخر نسخة وبمبلغها",
-    { timeout: 60_000 },
     async () => {
       const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
       await withSql(async sql => {

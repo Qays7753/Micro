@@ -101,7 +101,6 @@ async function activeDeliveries(sql: postgres.Sql, projectId: string, saleId: st
 describe("M-28 — عمليتان متزامنتان باتصالين منفصلين (25 تكراراً لكل حالة)", () => {
   it(
     "دفعة مقدمة مع تسليم: لا دفعة عالقة على طلب مُسلَّم (PRE = 0 دائماً)",
-    { timeout: 120_000 },
     async () => {
       for (let i = 0; i < REPS; i += 1) {
         const ctx = await newProject([{ kind: "cash", opening: { openingFils: 0 } }]);
@@ -176,7 +175,6 @@ describe("M-28 — عمليتان متزامنتان باتصالين منفصل
 
   it(
     "تحصيلان (نقد وحساب) على الدين نفسه: لا رصيد سالب (AR ≥ 0 وكل خط ≥ 0)",
-    { timeout: 120_000 },
     async () => {
       for (let i = 0; i < REPS; i += 1) {
         const ctx = await newProject([

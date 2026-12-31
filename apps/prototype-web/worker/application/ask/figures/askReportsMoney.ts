@@ -17,7 +17,7 @@
  */
 import type { AskFigureAnswer, AskGap, AskReportParams } from "../../../../../../src/domain/ask/index.js";
 import { periodRangeOf, type PeriodRange } from "../../../../../../src/domain/manage/figures/index.js";
-import { localDateMonthEnd, localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
+import { localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
 import { divFils } from "../../../../../../src/domain/manage/money/index.js";
 import { measureOutcome } from "./askMeasures.js";
 import {

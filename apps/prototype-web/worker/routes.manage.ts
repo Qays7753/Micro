@@ -14,6 +14,7 @@
 import { linkConfirm, linkStart, manageState, unlinkManage } from "./api/manage.ts";
 import { manageMode } from "./api/manageReads.ts";
 import { command } from "./commands.ts";
+import { registerAskFiguresRoutes } from "./api/askFigures.ts";
 import { authedRoute } from "./routes.ts";
 import type { ApiRouter } from "./router.ts";
 
@@ -24,6 +25,9 @@ import type { ApiRouter } from "./router.ts";
  * guarantee. The connected client always sends its context. */
 
 export function registerManageRoutes(router: ApiRouter): void {
+  /* أ4 (أمر «اسأل مايكرو» 31/12/2026 — DOC-076): مسارات الأرقام قراءة فقط
+   * لصاحب المشروع — البنية نفسها كقراءات مانج (authedRoute + requireProject). */
+  registerAskFiguresRoutes(router);
   router.get(
     "api/manage/state",
     authedRoute((ctx, auth) => manageState(ctx.env.DB, auth)),

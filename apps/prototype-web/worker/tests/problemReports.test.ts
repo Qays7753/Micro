@@ -103,7 +103,7 @@ async function identityIdOf(email: string): Promise<string> {
 }
 
 describe("ب1: إرسال بلاغ مستخدم", () => {
-  it("الزائر 401 — الإرسال للمستخدم المسجل وحده", { timeout: 60_000 }, async () => {
+  it("الزائر 401 — الإرسال للمستخدم المسجل وحده", async () => {
     const res = await report(VALID, null);
     expect(res.status).toBe(401);
     expect((await rows()).length).toBe(0);
@@ -111,7 +111,6 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
 
   it(
     "المسجل يرسل: 201 وسطر واحد بنصّه وقالب شاشته ونسخته — والهوية من الجلسة",
-    { timeout: 60_000 },
     async () => {
       const user = await signInAs(worker, { sub: "problem-user", email: "problem-user@example.test" });
       const res = await report(VALID, user.cookieHeader);
@@ -131,7 +130,6 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
 
   it(
     "أي حقل زائد أو قيمة خارج القوائم أو شكل فاسد: 400 بحقل معلن — بلا كتابة",
-    { timeout: 60_000 },
     async () => {
       const user = await signInAs(worker, { sub: "problem-bad", email: "problem-bad@example.test" });
       const cases: { body: unknown; field: string }[] = [
@@ -155,7 +153,7 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
     },
   );
 
-  it("إعادة الإرسال بالمعرّف نفسه لا تنشئ بلاغاً ثانياً", { timeout: 60_000 }, async () => {
+  it("إعادة الإرسال بالمعرّف نفسه لا تنشئ بلاغاً ثانياً", async () => {
     const user = await signInAs(worker, { sub: "problem-dup", email: "problem-dup@example.test" });
     const first = await report(VALID, user.cookieHeader);
     const second = await report(VALID, user.cookieHeader);
@@ -164,7 +162,7 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
     expect((await rows()).length).toBe(1);
   });
 
-  it("البلاغ السادس في الساعة 429 — وكل حساب بدلو مستقل", { timeout: 120_000 }, async () => {
+  it("البلاغ السادس في الساعة 429 — وكل حساب بدلو مستقل", async () => {
     const user = await signInAs(worker, { sub: "problem-rate", email: "problem-rate@example.test" });
     for (let index = 0; index < 5; index += 1) {
       const res = await report(
@@ -192,7 +190,6 @@ describe("ب1: إرسال بلاغ مستخدم", () => {
 describe("ب1: قائمة الإدارة والتعليم", () => {
   it(
     "الإدارة وحدها: الضيف 401 وغير الإدارة 403 — غير المعالج أولاً ثم الأحدث",
-    { timeout: 60_000 },
     async () => {
       const guest = await listReports(null);
       expect(guest.status).toBe(401);
@@ -231,7 +228,7 @@ describe("ب1: قائمة الإدارة والتعليم", () => {
     },
   );
 
-  it("50 في الصفحة مع nextOffset — والصفحة التالية تبقى بلا تكرار", { timeout: 60_000 }, async () => {
+  it("50 في الصفحة مع nextOffset — والصفحة التالية تبقى بلا تكرار", async () => {
     const db = await rawDb(worker);
     const now = Date.now();
     const identity = await identityIdOf("problem-admin@example.test");
@@ -269,7 +266,6 @@ describe("ب1: قائمة الإدارة والتعليم", () => {
 
   it(
     "تعليم البلاغ ينقله إلى آخر القائمة ويبقى بعد إعادة التحميل — والتراجع يعيده",
-    { timeout: 60_000 },
     async () => {
       const db = await rawDb(worker);
       const now = Date.now();
@@ -315,7 +311,6 @@ describe("ب1: قائمة الإدارة والتعليم", () => {
 describe("ب1: غياب الجدول وحذف الحساب والاستبقاء", () => {
   it(
     "الجدول غائب: الإرسال 503 واضحاً لا «وصل»، والقائمة فارغة، والتعليم 503",
-    { timeout: 60_000 },
     async () => {
       const db = await rawDb(worker);
       await db.prepare("DROP TABLE user_problem_report").run();
@@ -343,7 +338,7 @@ describe("ب1: غياب الجدول وحذف الحساب والاستبقاء"
     },
   );
 
-  it("حذف الحساب يحذف بلاغاته — وعدّها في الرد", { timeout: 60_000 }, async () => {
+  it("حذف الحساب يحذف بلاغاته — وعدّها في الرد", async () => {
     const user = await signInAs(worker, { sub: "problem-del", email: "problem-del@example.test" });
     expect((await report(VALID, user.cookieHeader)).status).toBe(201);
     const identity = await identityIdOf("problem-del@example.test");
@@ -361,7 +356,7 @@ describe("ب1: غياب الجدول وحذف الحساب والاستبقاء"
     expect(Number(left?.n ?? 0)).toBe(0);
   });
 
-  it("الاستبقاء: ما عولج ومرّ 90 يوماً يُحذف والأحدث وغير المعالج يبقى", { timeout: 60_000 }, async () => {
+  it("الاستبقاء: ما عولج ومرّ 90 يوماً يُحذف والأحدث وغير المعالج يبقى", async () => {
     const db = await rawDb(worker);
     const now = Date.now();
     const identity = await identityIdOf("problem-admin@example.test");

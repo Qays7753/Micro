@@ -239,7 +239,7 @@ describe("SRV-06 — rate keys hold no raw IP and expired windows are cleaned", 
     }
   });
 
-  it("cleans windows older than the retention horizon", { timeout: 30_000 }, async () => {
+  it("cleans windows older than the retention horizon", async () => {
     const db = await rawDb(worker);
     await db
       .prepare("INSERT INTO rate_counter (bucket, window_start, count) VALUES ('sec-stale:test', 1, 5)")

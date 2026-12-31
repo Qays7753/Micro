@@ -129,7 +129,7 @@ async function seedPublishedVendor(): Promise<{
 }
 
 describe("نقطة البحث الخادمية — المدير وحده وتفسير المدخل وحدوده", () => {
-  it("الضيف 401 وغير المدير 403 على النقاط الأربع، والمدير يقرأ", { timeout: 30_000 }, async () => {
+  it("الضيف 401 وغير المدير 403 على النقاط الأربع، والمدير يقرأ", async () => {
     const guestSearch = await apiGet(worker, null, "/api/admin/search?q=anything");
     expect(guestSearch.status).toBe(401);
     const stranger = await signInAs(worker, {
@@ -154,7 +154,6 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
 
   it(
     "تفسير المدخل: إيميل واسم وهاتف بثلاث صيغ موحدة — والهاتف بالصيغتين معاً",
-    { timeout: 60_000 },
     async () => {
       const driver = await createApprovedDriver(refs, "search-driver@example.test", "search-driver");
       const emailSearch = await searchFor("search-driver@example.test");
@@ -196,7 +195,6 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
 
   it(
     "تفسير المدخل: أرقام = رقم حجز ورقم إعلان معاً، وB-20931 رقم حجز، وlst_ إعلان",
-    { timeout: 60_000 },
     async () => {
       const { listingId } = await seedPublishedVendor();
       const driver = await createApprovedDriver(refs, "search-driver2@example.test", "search-driver2");
@@ -238,7 +236,7 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
     },
   );
 
-  it("الحد 5 لكل قسم، والمطابقة التامة أولاً", { timeout: 60_000 }, async () => {
+  it("الحد 5 لكل قسم، والمطابقة التامة أولاً", async () => {
     const { listingId, workspaceId } = await seedPublishedVendor();
     const db = await rawDb(worker);
     const vendorId = await identityIdOf("search-vendor@example.test");
@@ -278,7 +276,7 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
     expect(listingBody.listings[0]!.listingId).toBe(listingId);
   });
 
-  it("لا نتائج صادقة، والمدخل القصير لنص الاسم يُرفض", { timeout: 30_000 }, async () => {
+  it("لا نتائج صادقة، والمدخل القصير لنص الاسم يُرفض", async () => {
     const empty = await searchFor("اسم لا وجود له إطلاقاً");
     const emptyBody = (await empty.json()) as SearchBody;
     expect(empty.status).toBe(200);
@@ -296,7 +294,6 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
 describe("عرض الحجز للقراءة ونقطة الشخص", () => {
   it(
     "ثغورة الخطوة 5 (أ.6 — Q129): إلغاء الحجز من عرضه — بلا سبب 400 وبسبب إلغاء وسطر في السجل",
-    { timeout: 90_000 },
     async () => {
       const driver = await createApprovedDriver(refs, "search-cdriver@example.test", "search-cdriver");
       const owner = await signInAs(worker, { sub: "search-cowner", email: "search-cowner@example.test" });
@@ -369,7 +366,6 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
 
   it(
     "الحجز الذي ليس لدى الإدارة: الشاشة نفسها بلا شريط قرار — بلا حالة إدارية؛ ومع بلاغ تعود الحالة المفتوحة",
-    { timeout: 90_000 },
     async () => {
       const driver = await createApprovedDriver(refs, "search-bdriver@example.test", "search-bdriver");
       const owner = await signInAs(worker, { sub: "search-bowner", email: "search-bowner@example.test" });
@@ -430,7 +426,6 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
 
   it(
     "أمر ما قبل التجربة ح1: المرجع غير الصحيح في عرض الحجز يعطي 404 قبل الاستعلام — لا 500 ولا NaN في القاعدة",
-    { timeout: 90_000 },
     async () => {
       /* زوج حجز صحيح لإثبات المسار السليم بعد الحراسة. */
       const driver = await createApprovedDriver(refs, "search-h1driver@example.test", "search-h1driver");
@@ -468,7 +463,6 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
 
   it(
     "نقطة الشخص: البيانات والصفات وروابطها وإعلاناته — وحساب الإدارة موجز",
-    { timeout: 90_000 },
     async () => {
       /* السائق: «السائق 1042 · {الحالة}» وهاتفه من نسخة عمله. */
       const driver = await createApprovedDriver(refs, "search-pdriver@example.test", "search-pdriver");
@@ -550,7 +544,6 @@ describe("إيقاف الإعلان وإعادته من الشاشة الجدي�
    * الموقوف. */
   it(
     "بلا سبب 400، وبسبب ADMIN_REASON_MIN مقبول، والإعادة CAS ولا تقفز فوق بوابة النشر",
-    { timeout: 60_000 },
     async () => {
       await seedPublishedVendor();
       const listingId = "lst_search_pub";
@@ -612,7 +605,7 @@ describe("إيقاف الإعلان وإعادته من الشاشة الجدي�
 });
 
 describe("فلتر الشخص في السجل", () => {
-  it("يجمع موضوعات الشخص كلها ويستثني قرارات غيره", { timeout: 60_000 }, async () => {
+  it("يجمع موضوعات الشخص كلها ويستثني قرارات غيره", async () => {
     const { identityId: vendorId } = await seedPublishedVendor();
     const other = await signInAs(worker, { sub: "search-other", email: "search-other@example.test" });
     const otherId = await identityIdOf("search-other@example.test");

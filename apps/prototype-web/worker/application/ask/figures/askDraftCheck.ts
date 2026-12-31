@@ -103,15 +103,12 @@ function outstandingOf(call: AskCall, draft: AskOperationDraft): number | null {
     .reduce((sum, l) => sum + l.outstandingFils, 0);
 }
 
-function duplicateOf(
-  call: AskCall,
-  draft: AskOperationDraft,
-  now: number,
-): AskDraftCheck["duplicateOf"] {
+function duplicateOf(call: AskCall, draft: AskOperationDraft, now: number): AskDraftCheck["duplicateOf"] {
   const kind = OP_KIND_OF[draft.type];
   const amount = draft.amountFils;
+  /* الاسم بعد توحيده؛ بلا اسم في الاثنين يتطابق أيضاً. */
   const person = nameKey(draftPerson(draft));
-  if (kind === null || amount === null || draft.effectiveOn === null || person === null) return null;
+  if (kind === null || amount === null || draft.effectiveOn === null) return null;
   for (const op of call.d.operations) {
     if (op.kind !== kind || op.effective_on !== draft.effectiveOn) continue;
     if (Number(op.created_ms) < now - DAY_MS) continue;
@@ -146,13 +143,13 @@ export function askDraftChecksOf(
   for (const b of call.figuresFor(null).boxes) balances.set(b.kind, b.balanceFils);
   const checks = drafts.map((draft): AskDraftCheck => {
     const box = draft.box;
+    const effects = draftBoxEffect(draft);
     let boxAfterFils: number | null = null;
     if (box === "cash" || box === "account") {
       const before = balances.get(box);
-      const effect = draftBoxEffect(draft)?.get(box) ?? 0;
+      const effect = effects?.get(box) ?? 0;
       boxAfterFils = before === null || before === undefined ? null : before + effect;
     }
-    const effects = draftBoxEffect(draft);
     for (const [kind, delta] of effects ?? []) {
       const current = balances.get(kind);
       balances.set(kind, current === null || current === undefined ? null : current + delta);
