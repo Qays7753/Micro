@@ -2,7 +2,7 @@
   "id": "DOC-077",
   "title": "أمر «اسأل مايكرو» 31/12/2026: «فهم الكلام وصياغة الجواب» — ف1 إلى ف7 على feat/ask-understanding — PR واحد بلا دمج وبلا ترحيل",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "priority": "P1",
   "stage": "ask-understanding-20261231",
   "summary": "تنفيذ أمر docs/system/orders/ask-understanding-2026-12-31.md: مايكرو يفهم أغلب الكلام بالعامية الأردنية بنفسه وبلا ذكاء وبلا شبكة، فيحوّله إلى قصد واضح أو بطاقة عملية جاهزة للمراجعة أو سؤال قصير حين لا يكون متأكداً، ثم يحوّل الأرقام إلى الجمل المعتمدة. البنود: ف1 تنظيف النص وقارئ المبالغ، ف2 الفترات والتواريخ، ف3 القصد والأجزاء (understandMessage)، ف4 عشر صيغ لكل سؤال من الـ92، ف5 من الفهم إلى الطلب (planRequests)، ف6 الجواب (composeAnswer)، ف7 من البطاقة إلى الحفظ.",
@@ -64,6 +64,12 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-2",
       "reason": "بدء ف1 إلى ف7 واحداً بعد واحد؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "ف1 إلى ف7 منتهية كلها باختباراتها والتزاماتها على feat/ask-understanding؛ دُمج origin/main بmerge وحُلّت تعارضاته؛ والفحوص خضراء؛ وPR واحد (#508) إلى main بلا دمج."
     }
   ],
   "tests_required": [
@@ -73,10 +79,13 @@
     "ف6: لا { ولا null ولا NaN في أي جواب.",
     "ف7: إعادة المحاولة بعد انقطاع لا تنشئ عملية ثانية."
   ],
-  "layers": ["domain", "application"],
+  "layers": [
+    "domain",
+    "application"
+  ],
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI Agent 2 (sole implementer of the understanding order)",
   "migration_baseline": false,
-  "next_action": "ف1: تنظيف النص وقارئ المبالغ — اختبار قبول يفشل ثم ينجح، ثم commit وpush."
+  "next_action": "مراجعة المالك للـPR #508 وCI أخضر على آخر commit؛ بعدها الدمج ثم MERGED_UNVERIFIED، وVERIFIED بعد فحص أخضر على main."
 }
