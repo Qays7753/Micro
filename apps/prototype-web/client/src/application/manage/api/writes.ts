@@ -309,6 +309,8 @@ export function createSale(input: {
   tracked?: boolean;
   note?: string;
   registeredOn?: string;
+  /** وقت الموعد بالدقائق منذ منتصف الليل (600 = 10:00 ص)؛ يقبله الخادم (`plannedTimeMinutes`). */
+  plannedTimeMinutes?: number;
 }): Promise<ManageWriteOutcome & { result: { data?: { saleId?: string } } }> {
   return manageWrite(
     "/api/manage-v2/sale-create",
@@ -316,7 +318,7 @@ export function createSale(input: {
       requestId: input.requestId,
       lines: input.lines,
       plannedDeliveryOn: input.plannedDeliveryOn,
-      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: input.plannedTimeMinutes }),
       ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
       ...(input.title === undefined ? {} : { title: input.title }),
       ...(input.tracked === undefined ? {} : { tracked: input.tracked }),
