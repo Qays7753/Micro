@@ -269,10 +269,18 @@ export function transferBetweenBoxes(input: {
   fromBox: "cash" | "account";
   toBox: "cash" | "account";
   amountFils: number;
+  /** يوم التحويل إن لم يكن اليوم؛ يقبله الخادم. */
+  effectiveOn?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/transfer",
-    { requestId: input.requestId, fromBox: input.fromBox, toBox: input.toBox, amountFils: input.amountFils },
+    {
+      requestId: input.requestId,
+      fromBox: input.fromBox,
+      toBox: input.toBox,
+      amountFils: input.amountFils,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
     input.requestId,
   );
 }
@@ -309,6 +317,8 @@ export function createSale(input: {
   tracked?: boolean;
   note?: string;
   registeredOn?: string;
+  /** وقت الموعد بالدقائق منذ منتصف الليل (600 = 10:00 ص)؛ يقبله الخادم (`plannedTimeMinutes`). */
+  plannedTimeMinutes?: number;
 }): Promise<ManageWriteOutcome & { result: { data?: { saleId?: string } } }> {
   return manageWrite(
     "/api/manage-v2/sale-create",
@@ -317,6 +327,7 @@ export function createSale(input: {
       lines: input.lines,
       plannedDeliveryOn: input.plannedDeliveryOn,
       ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: input.plannedTimeMinutes }),
       ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
       ...(input.title === undefined ? {} : { title: input.title }),
       ...(input.tracked === undefined ? {} : { tracked: input.tracked }),

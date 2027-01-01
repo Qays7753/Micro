@@ -1,0 +1,355 @@
+/**
+ * مسار التسجيل: من جملة فيها فعل عملية إلى بطاقة أو أكثر، أو إلى سؤال قصير.
+ * «قبضت من رنا 20» و«دفعت لابو علي 50» و«على الحساب» و«مبيعات 5» والرقم الغامض
+ * كلها تحتمل معنيين، فتُنتج سؤالاً قصيراً بخياراتها، لا تخميناً.
+ */
+import type {
+  AskChoice,
+  AskOperationDraft,
+  AskOperationType,
+  AskSpecialCase,
+  AskUnderstanding,
+} from "../conversation.js";
+import type { AskNamesResponse } from "../contract.js";
+import { readAmounts } from "./amounts.js";
+import { buildDraft, detectType, SCHEDULE, type DraftBuild } from "./drafts.js";
+import { ALL_OUTSTANDING } from "./draftParts.js";
+import { inGroup, MONEY, OPS } from "./lexicon.js";
+import { cleanedGroup } from "./lexiconWords.js";
+import { isRecordVerb, splitSegments } from "./segments.js";
+
+const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
+const PAID_TO = cleanedGroup("دفعت|دفع|حولت");
+/** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
+const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
+const ON_ACCOUNT = cleanedGroup("الحساب");
+const NO_VERB_NOUNS = cleanedGroup(
+  "مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل|المدفوع|المدفوعات|المقبوض|المقبوضات|المسدد|المسددات|الداخل|الداخله|الخارج|الخارجه|المصروف|المصروفات|الحصيله|الحصيلات",
+);
+const EXPENSE_VERBS = cleanedGroup("اعطيت|عملت|اعطي");
+const RECORD_IMPERATIVE = cleanedGroup("سجل|سجلي|سجلو|سجلوها|سجلها|اسجل");
+const RECORD_VERBS = [
+  ...MONEY.spent,
+  ...MONEY.bought,
+  ...MONEY.sold,
+  ...MONEY.received,
+  ...MONEY.paid,
+  ...OPS.withdrawal,
+  ...OPS.deposit,
+  ...OPS.transfer,
+  ...OPS.collected,
+  ...EXPENSE_VERBS,
+  ...RECORD_IMPERATIVE,
+];
+const RECORD_VERB_SET = new Set(RECORD_VERBS);
+
+export interface RecordOutcome {
+  operations: AskOperationDraft[];
+  choice: AskChoice | null;
+  special: AskSpecialCase | null;
+  unread: string[];
+}
+
+export interface RecordOptions {
+  /** الجملة بلا فعل عملية («مبيعات 5»): يسأل هل هي تسجيل. */
+  verbless: boolean;
+}
+
+function emptyUnderstanding(kind: AskUnderstanding["kind"]): AskUnderstanding {
+  return {
+    kind,
+    source: "micro",
+    confident: true,
+    questionIds: [],
+    period: null,
+    compare: null,
+    filter: {},
+    params: {},
+    operations: [],
+    topic: null,
+    choice: null,
+    unread: [],
+  };
+}
+
+function has(words: readonly string[], group: ReadonlySet<string>): boolean {
+  return words.some(word => inGroup(group, word));
+}
+
+function withType(draft: AskOperationDraft, type: AskOperationType): AskOperationDraft {
+  return { ...draft, type };
+}
+
+function option(
+  understanding: AskUnderstanding,
+  overrides: Partial<AskUnderstanding>,
+): AskChoice["options"][number] {
+  return { label: "", understanding: { ...understanding, ...overrides } };
+}
+
+/** سؤال قصير بأحد المعنيين. */
+function choiceOf(
+  reason: AskChoice["reason"],
+  understanding: AskUnderstanding,
+  left: Partial<AskUnderstanding>,
+  right: Partial<AskUnderstanding>,
+): AskChoice {
+  return { reason, options: [option(understanding, left), option(understanding, right)] };
+}
+
+/** «سجل بيع 25 لرنا على الحساب»: الحساب البنكي أم بالدين؟ */
+function accountOrCredit(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  return choiceOf(
+    "account_or_credit",
+    understanding,
+    { operations: [withType({ ...draft, paidFils: null, box: "account" }, "sale")] },
+    { operations: [withType({ ...draft, paidFils: 0, box: null }, "sale")] },
+  );
+}
+
+/** «قبضت من رنا 20»: من المستحق أم بيع جديد؟ */
+function collectOrSale(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  return choiceOf(
+    "collect_or_sale",
+    understanding,
+    { operations: [draft] },
+    { operations: [withType({ ...draft, paidFils: null }, "sale")] },
+  );
+}
+
+/** «دفعت لابو علي 50»: سداد أم مصروف جديد؟ */
+function debtOrExpense(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  return choiceOf(
+    "debt_or_expense",
+    understanding,
+    { operations: [withType(draft, "pay_debt")] },
+    { operations: [draft] },
+  );
+}
+
+/** السلفة: مصروف بأجر، أو مبلغ يردّه صاحبه (ليس عملية من عمليات مايكرو). */
+function advanceChoice(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  const expense: AskOperationDraft = {
+    ...withType(draft, "expense"),
+    box: null,
+    missing: ["box"],
+    guessed: [],
+  };
+  return choiceOf(
+    "debt_or_expense",
+    understanding,
+    { operations: [expense] },
+    { operations: [], confident: false },
+  );
+}
+
+function isAmountChoice(
+  alternatives: number[],
+  draft: AskOperationDraft,
+  understanding: AskUnderstanding,
+): AskChoice {
+  const options = alternatives.map(value =>
+    option(understanding, { operations: [{ ...draft, amountFils: value }] }),
+  );
+  return { reason: "is_amount", options };
+}
+
+/** «بعت 3 كيكات ب 45»: 45 مجموع الثلاث، أم سعر الواحدة؟ */
+function totalOrUnitChoice(
+  mentioned: number,
+  draft: AskOperationDraft,
+  understanding: AskUnderstanding,
+): AskChoice {
+  return choiceOf(
+    "is_amount",
+    understanding,
+    { operations: [{ ...draft, amountFils: mentioned, unitPriceFils: null }] },
+    { operations: [draft] },
+  );
+}
+
+/** «مبيعات 5»: هل تسجّل بيعاً بـ5.000؟ الجواب «لا» يعني أن الجملة ليست تسجيلاً. */
+function isRecordChoice(operations: AskOperationDraft[], understanding: AskUnderstanding): AskChoice {
+  const no = { ...emptyUnderstanding("unknown"), confident: false };
+  return {
+    reason: "is_record",
+    options: [{ label: "", understanding: { ...understanding, operations } }, option(no, {})],
+  };
+}
+
+function personChoice(names: string[], draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+  const options = names.map(name => option(understanding, { operations: [{ ...draft, personName: name }] }));
+  return { reason: "which_person", options };
+}
+
+/** الغموض في الأرقام والأسماء: رقم ببدائل، أو عدة أسماء طابقت. */
+function wordingChoice(build: DraftBuild, understanding: AskUnderstanding): AskChoice | null {
+  if (build.alternatives) return isAmountChoice(build.alternatives, build.draft, understanding);
+  if (build.totalOrUnit !== null) return totalOrUnitChoice(build.totalOrUnit, build.draft, understanding);
+  if (build.personOptions.length > 1) return personChoice(build.personOptions, build.draft, understanding);
+  return null;
+}
+
+/** «على الحساب»: دُفع في الحساب البنكي، أم بالدين؟ */
+function onAccount(words: readonly string[]): boolean {
+  return has(words, ON_ACCOUNT) && has(words, cleanedGroup("علي|على"));
+}
+
+/** الغموض في المعنى: الحساب أم الدين، المستحق أم بيع، سداد أم مصروف، سلفة أم أجر. */
+function meaningChoice(
+  draft: AskOperationDraft,
+  words: readonly string[],
+  understanding: AskUnderstanding,
+): AskChoice | null {
+  if (draft.type === "sale" && onAccount(words)) return accountOrCredit(draft, understanding);
+  const collectFrom = draft.type === "collect" && has(words, COLLECT_FROM) && draft.personName !== null;
+  if (collectFrom) return collectOrSale(draft, understanding);
+  const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
+  if (paidTo && has(words, PAID_TO)) return debtOrExpense(draft, understanding);
+  // «الموظف سحب 20 سلفة»: مصروف رواتب، أم مبلغ سيرده؟
+  if (draft.type === "withdrawal" && has(words, ADVANCE)) return advanceChoice(draft, understanding);
+  return null;
+}
+
+function choiceFor(
+  build: DraftBuild,
+  words: readonly string[],
+  understanding: AskUnderstanding,
+): AskChoice | null {
+  return wordingChoice(build, understanding) ?? meaningChoice(build.draft, words, understanding);
+}
+
+/** هل في الجملة فعل عملية أو اسم عملية؟ */
+export function looksLikeRecord(words: readonly string[]): boolean {
+  return words.some(word => inGroup(RECORD_VERB_SET, word)) || has(words, NO_VERB_NOUNS);
+}
+
+/** «اخذت قرض 1000»، «اعطيت سامر 20 دين»: قرض وسلفة، وليستا من عمليات مايكرو. */
+export function isLoan(words: readonly string[]): boolean {
+  const gave = has(words, cleanedGroup("اعطيت|عطيت|اخذت")) && has(words, cleanedGroup("دين|سلفه"));
+  return has(words, cleanedGroup("قرض|قروض")) || (gave && !has(words, MONEY.spent));
+}
+
+/** فعل عملية حقيقي («دخل»، «بعت») أو «سجل» الأمر؛ أما «مبيعات 5» فاسم ورقم بلا فعل. */
+export function recordVerbIn(words: readonly string[]): boolean {
+  return words.some(
+    word =>
+      inGroup(RECORD_VERB_SET, word) &&
+      // «سحبت» فعل وإن كانت نواته «سحب» من الأسماء.
+      (isRecordVerb(word) || inGroup(RECORD_IMPERATIVE, word) || !inGroup(NO_VERB_NOUNS, word)),
+  );
+}
+
+/** «كل الي عليها»، «قسط الايجار»: مبلغ بلا رقم هو كل المستحق أو الموعد. */
+function dueWithoutNumber(words: readonly string[]): boolean {
+  if (has(words, SCHEDULE)) return true;
+  return words.some(
+    (word, index) => inGroup(ALL_OUTSTANDING, word) && /^(ال|اللي|الي|دين|حساب)/.test(words[index + 1] ?? ""),
+  );
+}
+
+/** في الجملة ما يُسجَّل: رقم مبلغ (لا تاريخ ولا وقت)، أو «سجل» بلا رقم فيسأل عن المبلغ. */
+export function hasAmountToRecord(text: string, names: AskNamesResponse, words: readonly string[]): boolean {
+  const mentions = readAmounts(text, { products: names.products.map(product => product.name) });
+  const money = mentions.some(
+    mention =>
+      (mention.kind === "amount" || mention.kind === "unit_price" || mention.kind === "quantity") &&
+      !mention.relative,
+  );
+  if (money) return true;
+  return mentions.length === 0 && (has(words, RECORD_IMPERATIVE) || dueWithoutNumber(words));
+}
+
+/** رقم في الجملة لم يدخل في أي بطاقة («والتوصيل 3»): لا يُسقط بصمت. */
+function unusedNumbers(
+  text: string,
+  products: readonly string[],
+  operations: readonly AskOperationDraft[],
+): string[] {
+  const used = new Set(
+    operations.flatMap(operation => [operation.amountFils, operation.unitPriceFils, operation.paidFils]),
+  );
+  return readAmounts(text, { products })
+    .filter(
+      mention =>
+        (mention.kind === "amount" || mention.kind === "unit_price") &&
+        mention.fils !== null &&
+        !used.has(mention.fils),
+    )
+    .map(mention => mention.raw);
+}
+
+/** صندوق مذكور مرة واحدة في آخر الجملة («3 كهربا و 5 غاز كاش») يصير صندوق كل عملية ناقصته. */
+function shareBox(operations: AskOperationDraft[]): AskOperationDraft[] {
+  const boxes = new Set(operations.flatMap(operation => (operation.box === null ? [] : [operation.box])));
+  if (boxes.size !== 1) return operations;
+  const box = [...boxes][0] ?? null;
+  return operations.map(operation =>
+    operation.box !== null || !operation.missing.includes("box")
+      ? operation
+      : { ...operation, box, missing: operation.missing.filter(field => field !== "box") },
+  );
+}
+
+/** السؤال عن عملية واحدة لا يُسقط بقية عمليات الجملة من خياراته. */
+function withOthers(choice: AskChoice | null, operations: AskOperationDraft[], asked: number) {
+  if (!choice || operations.length < 2) return choice;
+  return {
+    ...choice,
+    options: choice.options.map(({ label, understanding }) => {
+      const replaced = operations.flatMap((operation, index) =>
+        index === asked ? understanding.operations : [operation],
+      );
+      return { label, understanding: { ...understanding, operations: replaced } };
+    }),
+  };
+}
+
+/** «مبارح بعت 120 كاش و 30 كليك»: التاريخ المذكور أولاً لما بعده، مع «تأكّد منه». */
+function shareDate(operations: AskOperationDraft[]): AskOperationDraft[] {
+  const first = operations[0]?.effectiveOn ?? null;
+  if (first === null || operations[0]?.type === "order") return operations;
+  return operations.map(operation =>
+    operation.effectiveOn !== null || operation.type === "order"
+      ? operation
+      : { ...operation, effectiveOn: first, guessed: [...operation.guessed, "date" as const] },
+  );
+}
+
+export function recordOutcome(
+  text: string,
+  words: readonly string[],
+  today: string,
+  names: AskNamesResponse,
+  options: RecordOptions,
+): RecordOutcome {
+  const understanding = emptyUnderstanding("record");
+  const products = names.products.map(product => product.name);
+  const builds: DraftBuild[] = [];
+  // بلا فعل: «كهربا 20» مصروف، ويُسأل عنه قبل التسجيل.
+  let inherited: AskOperationType | null = options.verbless ? "expense" : null;
+  for (const segment of splitSegments(text)) {
+    const build = buildDraft(segment, today, names, inherited, products);
+    if (!build) continue;
+    inherited = build.draft.type;
+    builds.push(build);
+  }
+  if (builds.length === 0) return { operations: [], choice: null, special: null, unread: [] };
+  const operations = shareBox(shareDate(builds.map(build => build.draft)));
+  const choices = builds.map(build => choiceFor(build, words, understanding));
+  const asked = choices.findIndex(candidate => candidate !== null);
+  const choice =
+    withOthers(choices[asked] ?? null, operations, asked) ??
+    (options.verbless ? isRecordChoice(operations, understanding) : null);
+  return {
+    operations,
+    choice,
+    special: builds.some(build => build.future) ? "future_record" : null,
+    unread:
+      choice === null
+        ? [...unusedNumbers(text, products, operations), ...builds.flatMap(build => build.otherItems)]
+        : [],
+  };
+}
+
+export { emptyUnderstanding, detectType };
