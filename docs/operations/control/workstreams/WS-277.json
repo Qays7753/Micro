@@ -1,7 +1,7 @@
 {
   "id": "WS-277",
   "title": "أمر المالك 31/12/2026 — «شاشة اسأل مايكرو الأولى» (ح1 إلى ح9) على feat/ask-screen",
-  "status": "CLAIMED",
+  "status": "IN_PROGRESS",
   "items": [
     "DOC-079"
   ],
@@ -61,6 +61,12 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-4",
       "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): مطالبة WS-277 وبند المتابعة DOC-079 كما نص الأمر، قبل أول سطر كود."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "بدء تنفيذ ح1 إلى ح9 على feat/ask-screen (أمر المالك 31/12/2026)؛ ح1 منتهٍ عند 685fedf9."
     }
   ],
   "migration_baseline": false

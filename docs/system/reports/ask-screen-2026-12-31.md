@@ -19,7 +19,7 @@
 
 | البند | الحالة | الاختبار | الـcommit | ملاحظات |
 |---|---|---|---|---|
-| ح1. المدخل والصفحة | لم يبدأ | — | — | — |
+| ح1. المدخل والصفحة | منتهٍ | `pages/AskMicro.entry.dom.test.tsx` (10) و`components/ask/askStyles.test.ts` (3)؛ وحُوّلت الاختبارات القديمة: `AskMicro.dom.test.tsx` (الجزء الخاص بالصفحة)، و`AskMicro.governance.dom.test.tsx` (2)، و`AskMicro.noFinancialDraft.dom/scan` (3)، و`SharedShell.phaseE` و`AppSurface.w43` | `685fedf9` | زر `ask-entry` بشعار مايكرو آخر سطر الترويسة (يسارRTL) في صفحات المالية وحدها (`showsAskEntry`)، وأُزيل بند القائمة، والاسم «اسأل مايكرو» في `navigation.ts`. «يغطي شيئاً على عرض 320» لا يُقاس في jsdom: ثُبّت في CSS (في السطر، بلا تثبيت، وأقل 44×44) ويُقاس فعلياً في ح9. الصفحة أُعيدت كتابتها جذر تركيب فقط فوق `AskController` (بلا React) في `application/ask`. |
 | ح2. السؤال والجواب | لم يبدأ | — | — | — |
 | ح3. البداية وكل الأسئلة | لم يبدأ | — | — | — |
 | ح4. التسجيل | لم يبدأ | — | — | — |
