@@ -76,7 +76,10 @@ function unitOfFact(key: string): RawUnit {
 }
 
 function label(row: AskRow, options: ComposeOptions): string {
-  return row.label ?? options.labels?.[row.key] ?? row.key;
+  if (row.label !== null) return row.label;
+  /* عملية بلا ملاحظة ولا شخص: نوعها، لا معرّفها. */
+  const key = row.category ?? row.key;
+  return options.labels?.[key] ?? key;
 }
 
 function row(source: Parsed, at = Number(source.rest || 0)): AskRow | undefined {

@@ -19,10 +19,13 @@ import { fileSqlUrl, scopedClient } from "./manage.v2.helpers.ts";
 import {
   MANAGE_DATA_TABLES,
   MANAGE_DATA_TABLES_V3,
+  MANAGE_DATA_TABLES_V4,
+  MANAGE_EXPORT_VERSION,
   digestOfEnvelopeData,
 } from "../application/manage/exportDelete.js";
 import { importManageProject, type ManageImportEnvelope } from "../application/manage/importTransfer.js";
 import { RESTORE_INSERT_ORDER } from "../application/manage/restoreWrite.js";
+import { parseRestoreFile } from "../application/manage/restoreTransfer.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -107,7 +110,10 @@ describe("استرجاع المشروع — فحص الفجوة بين المل�
     expect([...fileTables].filter(table => !dbTables.includes(table))).toEqual([]);
     // 3. ملف النسخة 3 = ملف النسخة 4 بلا saved_component (عائلات النسخة 3
     //    جزء من عائلات الملف بالترتيب نفسه، فلا يتغير هضم الملفات القديمة).
-    expect(MANAGE_DATA_TABLES_V3).toEqual(MANAGE_DATA_TABLES.filter(table => table !== "saved_component"));
+    expect(MANAGE_DATA_TABLES_V3).toEqual(
+      MANAGE_DATA_TABLES.filter(table => table !== "saved_component" && table !== "ask_memory"),
+    );
+    expect(MANAGE_DATA_TABLES_V4).toEqual(MANAGE_DATA_TABLES.filter(table => table !== "ask_memory"));
     // 4. الاسترجاع يدرج كل جدول من جداول الملف مرة واحدة بالضبط: جدول يدخل
     //    الملف ولا يدخل ترتيب الإدراج يفشل هنا (فيبقى خارج الاسترجاع بصمت).
     expect([...RESTORE_INSERT_ORDER].sort()).toEqual([...MANAGE_DATA_TABLES].sort());
@@ -131,7 +137,7 @@ describe("استرجاع المشروع — فحص الفجوة بين المل�
     expect(Object.keys(PROJECT_FK_TABLES_NOT_IN_FILE).filter(table => !fkTables.includes(table))).toEqual([]);
   });
 
-  it("ملفا النسختين 3 و4 يبقيان مقبولين عند الاستيراد", async () => {
+  it("ملفات النسخ 3 و4 القديمة والنسخة الحالية تبقى مقبولة عند القراءة والاستيراد", async () => {
     // مشروع مصدر بالطريق الحقيقية: دخول ثم OP-SETUP ثم مصروف واحد.
     const sub = `restore-gap-${suffix()}`;
     const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
@@ -146,25 +152,36 @@ describe("استرجاع المشروع — فحص الفجوة بين المل�
       headers: { cookie: session.cookieHeader },
     });
     expect(exported.status).toBe(200);
-    const version4 = (await exported.json()) as ManageImportEnvelope;
-    expect(version4.version).toBe(4);
-
-    // النسخة 3: العائلة غائبة والهضم محسوب على عائلات النسخة 3 وحدها.
-    const { savedComponents: _dropped, ...dataV3 } = version4.data;
-    const version3: ManageImportEnvelope = {
-      format: version4.format,
-      version: 3,
-      digest: await digestOfEnvelopeData(dataV3, MANAGE_DATA_TABLES_V3),
-      data: dataV3,
-    };
-
-    for (const envelope of [version4, version3]) {
+    const current = (await exported.json()) as ManageImportEnvelope;
+    expect(current.version).toBe(MANAGE_EXPORT_VERSION);
+    expect(current.version).toBeGreaterThanOrEqual(5);
+    // النسخة 4: بلا ذاكرة المساعد (PR #509)، والهضم على عائلات النسخة 4.
+    // النسخة 3: بلا ذاكرة المساعد ولا المكونات المحفوظة، والهضم على عائلاتها.
+    const { askMemory: _memory, savedComponents: _saved, ...dataV3 } = current.data;
+    const { askMemory: _memory4, ...dataV4 } = current.data;
+    const legacy: ManageImportEnvelope[] = [
+      {
+        format: current.format,
+        version: 4,
+        digest: await digestOfEnvelopeData(dataV4, MANAGE_DATA_TABLES_V4),
+        data: dataV4,
+      },
+      {
+        format: current.format,
+        version: 3,
+        digest: await digestOfEnvelopeData(dataV3, MANAGE_DATA_TABLES_V3),
+        data: dataV3,
+      },
+    ];
+    for (const envelope of [current, ...legacy]) {
+      // قارئ الاسترجاع يقبل الملفات الثلاثة…
+      await expect(parseRestoreFile(JSON.stringify(envelope))).resolves.toBeTruthy();
+      // …والاستيراد القائم كذلك: OP-SETUP عملية واحدة تصل كما هي.
       const owner = `restore-gap-dst-${suffix()}`;
       const result = await withSql(sql => importManageProject(sql, envelope, { ownerAccountId: owner }));
       const operations = await withSql(
         sql => sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${result.projectId}`,
       );
-      // OP-SETUP عملية واحدة: وصلت كما هي في النسختين.
       expect(Number(operations[0]!.n)).toBe(1);
     }
   });

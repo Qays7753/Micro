@@ -200,9 +200,12 @@ describe("check-test-focus — detection", () => {
     const findings = scanTestTree(root);
     expect(findings).toHaveLength(5);
     expect(findings.every(f => f.method === "py-skip")).toBe(true);
-    expect(findings.filter(f => f.file.endsWith("/test_probe.py")).map(f => f.line).sort((a, b) => a - b)).toEqual([
-      3, 6, 9, 13,
-    ]);
+    expect(
+      findings
+        .filter(f => f.file.endsWith("/test_probe.py"))
+        .map(f => f.line)
+        .sort((a, b) => a - b),
+    ).toEqual([3, 6, 9, 13]);
     expect(findings.some(f => f.file.includes("test_pytest_probe.py"))).toBe(true);
   });
 
@@ -211,7 +214,13 @@ describe("check-test-focus — detection", () => {
     writeTestFile(
       root,
       "scripts/operations-control/test_clean.py",
-      ["import unittest", "class T(unittest.TestCase):", "    def test_ok(self):", "        self.assertTrue(True)", ""].join("\n"),
+      [
+        "import unittest",
+        "class T(unittest.TestCase):",
+        "    def test_ok(self):",
+        "        self.assertTrue(True)",
+        "",
+      ].join("\n"),
     );
     /* أداة إنتاج بايثونية تذكر المفردات في نص عادي — ليست ملف اختبار. */
     writeTestFile(

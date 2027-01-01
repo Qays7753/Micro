@@ -46,9 +46,14 @@ import {
   MANAGE_EXPORT_VERSION,
   MANAGE_DATA_TABLES,
   MANAGE_DATA_TABLES_V3,
+  MANAGE_DATA_TABLES_V4,
   digestOfEnvelopeData,
 } from "./exportDelete.js";
 import { normalizeSavedComponentName } from "../../../../../src/domain/manage/savedComponents.js";
+import {
+  ASK_MEMORY_LINE_MAX_CHARS,
+  ASK_MEMORY_MAX_LINES,
+} from "../../../../../src/domain/ask/conversation.js";
 import {
   checkInv1,
   checkInv2,
@@ -90,6 +95,10 @@ export interface ManageImportEnvelope {
      * في النسخة 4 (يهضمها digestOfEnvelopeData) وغائبة عن ملفات النسخة 3
      * القديمة التي يأمر المالك باستيرادها كما اليوم. */
     savedComponents?: Array<Record<string, unknown>>;
+    /* أمر «اسأل مايكرو» (31/12/2026): سطور ذاكرة المساعد — مطلوبة في النسخة
+     * 5 (يهضمها digestOfEnvelopeData) وغائبة عن ملفات النسختين 3 و4 التي
+     * يُستوردها كما هي. */
+    askMemory?: Array<Record<string, unknown>>;
   };
 }
 
@@ -240,18 +249,24 @@ export async function importManageProject(
   envelope: ManageImportEnvelope,
   options: ManageImportOptions,
 ): Promise<ManageImportResult> {
-  // 1. The explicit v1 rejection — the new path parses ONLY the v2/v3/v4
+  // 1. The explicit v1 rejection — the new path parses ONLY the v3/v4/v5
   // envelope (S6 + أمر «المكونات المحفوظة» 31/12/2026: ملف النسخة 3 بلا
-  // الجدول يُقبل كما اليوم بأمر المالك الصريح). The inequality covers the
-  // v1 artifact (micro-project-export / version 1) and every other shape:
-  // anything else is refused here, before a single row is written.
-  const tables = envelope.version === 3 ? MANAGE_DATA_TABLES_V3 : MANAGE_DATA_TABLES;
+  // الجدول يُقبل كما اليوم بأمر المالك الصريح؛ وأمر «اسأل مايكرو»: ملف
+  // النسخة 4 بلا ذاكرة المساعد كذلك). The inequality covers the v1 artifact
+  // (micro-project-export / version 1) and every other shape: anything else is
+  // refused here, before a single row is written.
+  const tables =
+    envelope.version === 3
+      ? MANAGE_DATA_TABLES_V3
+      : envelope.version === 4
+        ? MANAGE_DATA_TABLES_V4
+        : MANAGE_DATA_TABLES;
   if (
     envelope.format !== MANAGE_EXPORT_FORMAT ||
-    (envelope.version !== MANAGE_EXPORT_VERSION && envelope.version !== 3)
+    (envelope.version !== MANAGE_EXPORT_VERSION && envelope.version !== 4 && envelope.version !== 3)
   ) {
     throw new Error(
-      "E-ENVELOPE-V1-UNSUPPORTED: the new Manage reads the v2 envelope (micro-manage-export, version 4 — or a version-3 legacy file without saved components) only — the old envelope is explicitly rejected, and nothing was written",
+      "E-ENVELOPE-V1-UNSUPPORTED: the new Manage reads the v2 envelope (micro-manage-export, version 5 — or a version-4/3 legacy file without the assistant memory / saved components) only — the old envelope is explicitly rejected, and nothing was written",
     );
   }
   // 2. The shape (a closed surface: exactly the v2 families; extra families
@@ -320,6 +335,29 @@ export async function importManageProject(
       }
       /* أمر «المكونات المحفوظة» (31/12/2026): الجدول الجديد — كل قيمة كما
        * هي، وname_norm بالتطبيع نفسه الذي يطبقه الحفظ الحي. */
+      /* أمر «اسأل مايكرو» (31/12/2026): سطور ذاكرة المساعد بمعرّفات جديدة
+       * (المعرّف من العميل قد يتكرر بين ملفين)، بنصها ووقتها كما صُدّرا. */
+      /* الجدول غائب (الترحيل 0060 لم يُطبَّق على هذه القاعدة): العائلة
+       * تُتخطى كعائلة فارغة كما في التصدير، ولا يفشل الاستيراد كله بخطأ
+       * خام (مراجعة الإغلاق 01/01/2027). */
+      const askMemoryRows = (data.askMemory ?? []).slice(0, ASK_MEMORY_MAX_LINES);
+      const askMemoryPresent =
+        askMemoryRows.length === 0
+          ? false
+          : (
+              (await tx`SELECT to_regclass('ask_memory') IS NOT NULL AS present`) as Array<{
+                present: boolean;
+              }>
+            )[0]?.present === true;
+      if (envelope.version >= 5 && askMemoryPresent) {
+        for (const row of askMemoryRows) {
+          const text = String(row.line_text ?? "");
+          if (Array.from(text).length < 3 || Array.from(text).length > ASK_MEMORY_LINE_MAX_CHARS) continue;
+          await tx`INSERT INTO ask_memory (id, project_id, line_text, created_at)
+                   VALUES (${crypto.randomUUID()}, ${projectId}, ${text}, ${row.created_at as string})`;
+          counts.ask_memory = (counts.ask_memory ?? 0) + 1;
+        }
+      }
       for (const row of data.savedComponents ?? []) {
         await tx`INSERT INTO saved_component (id, project_id, name, name_norm, unit, cost_minor,
                                               archived, created_at, updated_at)

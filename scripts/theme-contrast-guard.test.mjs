@@ -79,7 +79,13 @@ describe("F-030 — theme-contrast-guard.py negatives (subprocess, fixture-drive
 
   it("positive control: a clean text pair and a clean mark pair exit 0", () => {
     const run = runGuardAgainst({
-      light: [":root {", "  --vf-ink: #000000;", "  --vf-canvas: #ffffff;", "  --vf-info: #767676;", "}"].join("\n"),
+      light: [
+        ":root {",
+        "  --vf-ink: #000000;",
+        "  --vf-canvas: #ffffff;",
+        "  --vf-info: #767676;",
+        "}",
+      ].join("\n"),
       textPairs: [["probe ink on probe canvas", "--vf-ink", "--vf-canvas"]],
       markPairs: [["probe mark on probe canvas", "--vf-info", "--vf-canvas"]],
     });

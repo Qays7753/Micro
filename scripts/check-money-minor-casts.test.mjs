@@ -82,15 +82,29 @@ describe("money Minor cast monitor (R11 W1A-2 / D-02 — OD-MONEY Option A)", ()
 
   it("mutation: an unauthorized as MoneyMinor outside zones fails (ENTERING_CAST)", () => {
     const root = baselineTree();
-    write(root, "apps/prototype-web/client/src/pages/Checkout.tsx", "export const total = (raw: number) => raw as MoneyMinor;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Checkout.tsx",
+      "export const total = (raw: number) => raw as MoneyMinor;\n",
+    );
     const result = checkMoneyMinorCasts(root);
-    expect(result.violations.some(v => v.rule === "ENTERING_CAST" && v.key.includes("Checkout.tsx"))).toBe(true);
+    expect(result.violations.some(v => v.rule === "ENTERING_CAST" && v.key.includes("Checkout.tsx"))).toBe(
+      true,
+    );
   });
 
   it("mutation: angle-bracket and unknown-bridge entering forms fail too", () => {
     const root = baselineTree();
-    write(root, "apps/prototype-web/client/src/pages/Angle.ts", "export const t = <MoneyMinor>(41 as unknown);\n");
-    write(root, "apps/prototype-web/client/src/pages/Bridge.ts", "export const b = (raw: unknown) => raw as unknown as MoneyMinor;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Angle.ts",
+      "export const t = <MoneyMinor>(41 as unknown);\n",
+    );
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Bridge.ts",
+      "export const b = (raw: unknown) => raw as unknown as MoneyMinor;\n",
+    );
     const result = checkMoneyMinorCasts(root);
     expect(result.violations.some(v => v.rule === "ENTERING_CAST" && v.key.includes("Angle.ts"))).toBe(true);
     expect(result.violations.some(v => v.rule === "ENTERING_CAST" && v.key.includes("Bridge.ts"))).toBe(true);
@@ -98,24 +112,46 @@ describe("money Minor cast monitor (R11 W1A-2 / D-02 — OD-MONEY Option A)", ()
 
   it("mutation: a cross-unit exit cast fails (as string / as QuantityMilli)", () => {
     const root = baselineTree();
-    write(root, "apps/prototype-web/client/src/pages/Mix.ts", "export const m = (price: { priceMinor: number }) => price.priceMinor as string;\n");
-    write(root, "apps/prototype-web/client/src/pages/Mix2.ts", "export const m2 = (price: { priceMinor: number }) => price.priceMinor as QuantityMilli;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Mix.ts",
+      "export const m = (price: { priceMinor: number }) => price.priceMinor as string;\n",
+    );
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Mix2.ts",
+      "export const m2 = (price: { priceMinor: number }) => price.priceMinor as QuantityMilli;\n",
+    );
     const result = checkMoneyMinorCasts(root);
-    expect(result.violations.filter(v => v.rule === "EXIT_CAST_UNAUTHORIZED").length).toBeGreaterThanOrEqual(2);
+    expect(result.violations.filter(v => v.rule === "EXIT_CAST_UNAUTHORIZED").length).toBeGreaterThanOrEqual(
+      2,
+    );
   });
 
   it("mutation: the laundering bridge as unknown fails on the exit layer", () => {
     const root = baselineTree();
-    write(root, "apps/prototype-web/client/src/pages/Launder.ts", "export const l = (price: { priceMinor: number }) => price.priceMinor as unknown;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Launder.ts",
+      "export const l = (price: { priceMinor: number }) => price.priceMinor as unknown;\n",
+    );
     const result = checkMoneyMinorCasts(root);
-    expect(result.violations.some(v => v.rule === "EXIT_CAST_UNAUTHORIZED" && v.key.includes("Launder.ts"))).toBe(true);
+    expect(
+      result.violations.some(v => v.rule === "EXIT_CAST_UNAUTHORIZED" && v.key.includes("Launder.ts")),
+    ).toBe(true);
   });
 
   it("mutation: growth of identity narrowing fails (a first as-number site after the M6.1 empty baseline; was the 14th-site test)", () => {
     const root = baselineTree();
-    write(root, "apps/prototype-web/client/src/application/inventory/newReads.ts", "export const n = (row: any) => row.deltaMinor as number;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/application/inventory/newReads.ts",
+      "export const n = (row: any) => row.deltaMinor as number;\n",
+    );
     const result = checkMoneyMinorCasts(root);
-    expect(result.violations.some(v => v.rule === "EXIT_NARROWING_GROWTH" && v.key.includes("newReads.ts"))).toBe(true);
+    expect(
+      result.violations.some(v => v.rule === "EXIT_NARROWING_GROWTH" && v.key.includes("newReads.ts")),
+    ).toBe(true);
   });
 
   /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): تقاعد اختبار إعادة إنتاج
@@ -126,10 +162,20 @@ describe("money Minor cast monitor (R11 W1A-2 / D-02 — OD-MONEY Option A)", ()
 
   it("approved zones are excluded: kernel and formatter casts are not counted", () => {
     const root = baselineTree();
-    write(root, "src/domain/shared/currency.ts", "export type MoneyMinor = number;\nexport const k = (raw: number) => raw as MoneyMinor;\n");
-    write(root, "apps/prototype-web/client/src/application/formatting/formatters.ts", "export const f = (m: { priceMinor: number }) => m.priceMinor as number;\nexport const g = (raw: number) => raw as MoneyMinor;\n");
+    write(
+      root,
+      "src/domain/shared/currency.ts",
+      "export type MoneyMinor = number;\nexport const k = (raw: number) => raw as MoneyMinor;\n",
+    );
+    write(
+      root,
+      "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "export const f = (m: { priceMinor: number }) => m.priceMinor as number;\nexport const g = (raw: number) => raw as MoneyMinor;\n",
+    );
     const result = checkMoneyMinorCasts(root);
-    expect(result.violations.filter(v => v.rule.startsWith("ENTERING") || v.rule.startsWith("EXIT"))).toEqual([]);
+    expect(result.violations.filter(v => v.rule.startsWith("ENTERING") || v.rule.startsWith("EXIT"))).toEqual(
+      [],
+    );
   });
 
   it("name-layer precision: arbitrary text ending in a Minor word is NOT a Minor-named value (guidedOpeningImportService regression)", () => {

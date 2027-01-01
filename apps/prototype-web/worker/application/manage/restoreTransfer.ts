@@ -29,6 +29,7 @@ import {
   FAMILY_KEYS,
   MANAGE_DATA_TABLES,
   MANAGE_DATA_TABLES_V3,
+  MANAGE_DATA_TABLES_V4,
   MANAGE_EXPORT_FORMAT,
   MANAGE_EXPORT_VERSION,
   digestOfEnvelopeData,
@@ -78,10 +79,17 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 type ManageTable = (typeof MANAGE_DATA_TABLES)[number];
 
-/** عائلات النسخة 3 وحدها لملف النسخة 3، والعائلات كاملة لما بعدها. */
+/** عائلات كل نسخة لهضمها وفحصها: 3 و4 على عائلاتهما وحدهما (ملفان قديمان
+ * يُقبلان بأمر المالك)، وما بعدهما على العائلات كاملة. */
 export function tablesOf(version: number): readonly ManageTable[] {
-  return version === 3 ? MANAGE_DATA_TABLES_V3 : MANAGE_DATA_TABLES;
+  if (version === 3) return MANAGE_DATA_TABLES_V3;
+  if (version === 4) return MANAGE_DATA_TABLES_V4;
+  return MANAGE_DATA_TABLES;
 }
+
+/** جدول قد يكون غائباً عن القاعدة قبل تطبيق ترحيله (ask_memory من 0060):
+ * يُقرأ ويُكتب كما في التصدير والاستيراد — العائلة تُتخطى إن غاب الجدول. */
+export const OPTIONAL_RESTORE_TABLES: ReadonlySet<string> = new Set(["ask_memory"]);
 
 export function rowsOf(
   data: ManageImportEnvelope["data"],

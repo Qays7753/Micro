@@ -7,7 +7,13 @@
  */
 import type postgres from "postgres";
 import { FAMILY_KEYS, MANAGE_DATA_TABLES } from "./exportDelete.js";
-import { RestoreRefused, rowsOf, tablesOf, type RestoreFile } from "./restoreTransfer.js";
+import {
+  OPTIONAL_RESTORE_TABLES,
+  RestoreRefused,
+  rowsOf,
+  tablesOf,
+  type RestoreFile,
+} from "./restoreTransfer.js";
 
 type ManageTable = (typeof MANAGE_DATA_TABLES)[number];
 
@@ -83,6 +89,8 @@ export function assertRestoreTypes(file: RestoreFile, types: ManageColumnTypes):
   for (const table of tables) {
     const columns = types.get(table);
     const rows = rowsOf(file.envelope.data, table);
+    // الجدول الاختياري الغائب (قبل ترحيله): عائلة فارغة كما في التصدير.
+    if (columns === undefined && OPTIONAL_RESTORE_TABLES.has(table)) continue;
     if (columns === undefined) throw new RestoreRefused("file_broken", `${table}: no columns`);
     if (!Array.isArray(rows)) throw new RestoreRefused("file_broken", `${table}: not an array`);
     for (const row of rows) {

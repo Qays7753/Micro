@@ -147,6 +147,9 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
           /* أمر «المكونات المحفوظة» (31/12/2026): عائلة الجدول الجديد داخل
            * مادة النقل — رحلة التصدير والاستيراد الكاملة تمر عليها. */
           savedComponents: envelope.savedComponents,
+          /* أمر «اسأل مايكرو» (31/12/2026): عائلة ذاكرة المساعد (0060) داخل
+           * مادة النقل كذلك — نسخة الملف 5. */
+          askMemory: envelope.askMemory,
         },
       });
     } catch (error) {

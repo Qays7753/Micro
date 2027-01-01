@@ -130,6 +130,9 @@ export interface AskUnderstanding {
   choice: AskChoice | null;
   /** كلمات مهمة لم تُفهم. وجودها يعني confident = false. */
   unread: string[];
+  /** ما استنتجه المساعد خارج حقول البطاقة (مثل "period" أو "compare")، فيظهر
+   * معه «تأكّد منه». حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026). */
+  guessedOther?: string[];
   /** حالة خاصة من القسم 4 من النصوص، تحتاج توجيهاً لا رقماً. أضافها الوكيل الثاني (أمر الفهم 31/12/2026). */
   special?: AskSpecialCase | null;
   /** عدة فترات لسؤال واحد («آخر 3 شهور كل شهر لحاله»). أضافها الوكيل الثاني. */
@@ -198,6 +201,10 @@ export interface AskExplainBody {
   requests?: AskFigureRequest[];
   /** بصمة آخر جواب للسؤال نفسه على هذا الهاتف. */
   previousPackHash?: string;
+  /** كم سؤالاً سأل المساعد المستخدم في هذه الاستشارة حتى الآن (الحد سؤالان).
+   * حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026): المحادثة على
+   * الهاتف، فلا يعرف الخادم العدد إلا منه. */
+  asksUsed?: number;
 }
 
 export type AskExplainResponse =
