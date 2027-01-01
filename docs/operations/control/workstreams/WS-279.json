@@ -1,0 +1,77 @@
+{
+  "id": "WS-279",
+  "title": "أمر النسخ الليلي المشفّر 1/1/2027 — نسخة مشفّرة من القاعدة والصور كل ليلة في R2 منفصل، مع التشفير والتخزين والتحذير والاستعادة وقياس الكلفة، على feat/nightly-backup",
+  "status": "IN_REVIEW",
+  "items": [
+    "DOC-081"
+  ],
+  "branch": "feat/nightly-backup-v2",
+  "base_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+  "areas": [
+    "apps/prototype-web/worker/application/backup/",
+    "apps/prototype-web/worker/api/backupAdmin.ts",
+    "apps/prototype-web/worker/api/scheduledRun.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/audit.ts",
+    "apps/prototype-web/worker/tests/backup.*.test.ts",
+    "apps/prototype-web/scripts/backup-keygen.mjs",
+    "apps/prototype-web/scripts/backup-restore.mjs",
+    "apps/prototype-web/scripts/backup-*.test.mjs",
+    "apps/prototype-web/client/src/application/admin/backupService.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminBackupCard.tsx",
+    "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+    "apps/prototype-web/client/src/application/delivery/strings",
+    "docs/operations/backup-runbook.md",
+    "docs/system/reports/nightly-backup-2027-01-01.md",
+    "docs/operations/control/items/DOC-081.json",
+    "docs/operations/control/workstreams/WS-279.json",
+    "apps/prototype-web/scripts/backup-run.mjs",
+    "apps/prototype-web/scripts/backup-s3.mjs",
+    "apps/prototype-web/scripts/backup-run.test.mjs",
+    "apps/prototype-web/scripts/backup-s3.test.mjs",
+    "apps/prototype-web/scripts/backup-workflow.example.test.mjs",
+    "docs/operations/backup-workflow.example.yml",
+    "apps/prototype-web/client/src/pages/admin/AdminBackupCard.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/OwnerNotifications.tsx",
+    "apps/prototype-web/client/src/application/admin/index.ts"
+  ],
+  "contracts": [],
+  "agent": "ZAI Agent 2 — nightly-backup (senior backend engineer: backups, encryption, Cloudflare Workers)",
+  "pr": 513,
+  "started_at": "2027-01-01",
+  "updated_at": "2027-01-02",
+  "next_action": "مراجعة PR #513 (بديل #511) وقرارا المالك المسجّلان في سجل العمل؛ لا دمج من الوكيل. بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED بعد الاختبار على main.",
+  "notes": [
+    "الملكية حسب أمر الوكيل 2: الكود الجديد في ملفات خاصة (application/backup/ وملفات backup*)، وفي الملفات المشتركة (scheduledRun.ts وenv.ts وindex.ts وroutes.ts وaudit.ts وصفحات الإدارة) أسطر الاستدعاء وحدها؛ وPR #509 (feat/ask-assistant) يعدّل الملفات نفسها، فعند دمجه تُحفظ إضافات الطرفين.",
+    "لا ترحيل ما لم يستحل بند دونه؛ فإن لزم فهو 0063 ويُذكر أولاً في التقرير.",
+    "حالة الميزة مطفأة ما لم يوجد ربط BACKUPS والمفتاح BACKUP_PUBLIC_KEY معاً؛ والتشغيل المجدول ينجح ويقول not_configured.",
+    "بلا لمس الإنتاج ولا Neon ولا Cloudflare؛ ولا سر ولا عنوان حساب في المستودع؛ وبلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
+    "المساحات ضُيّقت إلى ما يملكه هذا الأمر فعلاً: docs/system/TRACKER.md وcurrent-state.md ملفا إغلاق مشتركان يُحدَّثان في الإغلاق فقط، وليسا مساحة ملكية (تداخل مع WS-275 النشطة).",
+    "2/1/2027: قائمة العقود أُفرغت — قواعد العمل المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "أمر النسخ الليلي المشفّر 1/1/2027: مطالبة WS-279 وبند DOC-081 قبل أول سطر كود، كما في AGENTS.md §14."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "بدء البنود 1 إلى 7 واحداً بعد واحد على الفرع؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush. — 2/1/2027: الأمر الثاني (النسخة بأمر Node خارج العامل) على الفرع النظيف feat/nightly-backup-v2 فوق main@2173ce71، يبدل PR #511 الذي يُترك كما هو."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "الأمر الثاني للنسخ الليلي (2/1/2027): البنود 1–5 منتهية باختباراتها؛ PR #513 بديل عن #511 (بلا دمج)؛ CI يُتابع على آخر التزام."
+    }
+  ],
+  "migration_baseline": false
+}

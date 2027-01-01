@@ -27104,6 +27104,120 @@
         "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
         "ocRef": "DOC-079"
       }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-01",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1559,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "نصّان لإشعار تحذير النسخ (بند 5 من الأمر الأول؛ سطر المصدر وسطر النص) — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — أسطر معدودة لواجهة بطاقة حالة النسخ",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-02",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1503,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مفتاحا نصّي تحذير النسخ — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — أسطر معدودة لواجهة بطاقة حالة النسخ",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-03",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 313,
+        "band": "NORMAL"
+      },
+      "reason": "فرع عرض واحد لنوع الإشعار ops_backup_stale — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — أسطر معدودة لواجهة بطاقة حالة النسخ",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-04",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 646,
+        "band": "WATCH"
+      },
+      "reason": "تسجيل مسار واحد GET /api/admin/backup-status (المعالج في ملف خاص) — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — أسطر معدودة لواجهة بطاقة حالة النسخ",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-05",
+      "date": "2027-01-02",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "reason": "سطران لتسجيل ملف قراءة واحد (admin/backupService.ts) في جسم القراءة المحروس — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — تسجيل ملف قراءة جديد في الجسم المحروس",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-V2-2027-01-02-06",
+      "date": "2027-01-02",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 930,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "تسجيل باب admin الموسّع (fetchAdminBackupStatus وAdminBackupStatus/AdminBackupLastGood) لبطاقة حالة النسخ — الفرع البديل feat/nightly-backup-v2 (DOC-081/WS-279)؛ +3 أسطر فوق 927",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع البديل قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس أسطح الأبواب: التوسيع المقصود يسجل في الأساس بنفس الـPR فيكبر ملف الأساس",
+        "ocRef": "DOC-081"
+      }
     }
   ]
 }
