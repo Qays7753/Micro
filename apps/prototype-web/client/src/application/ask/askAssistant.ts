@@ -19,77 +19,20 @@ import {
 } from "@micro-domain/ask/index.js";
 import { isOfflineError } from "./askApi";
 import { hiddenAmountsLine, unavailableLine, type ApprovedLine, type ConsentCard } from "./askAssistantRules";
-import { CONSENT, MEMORY, memoryQuestion } from "./askAssistantTexts";
+import { MEMORY } from "./askAssistantTexts";
 import { outsideLine } from "./askGuidance";
 import type { AskLine } from "./askQuestion";
 import { insertTurns, lineTurn, nextTurnId, userTurn, type AskTurn } from "./askTurns";
 import type { AskDependencies, AskStore } from "./askState";
-
-/** طلب يحتاج المساعد: ما يُستأنف بعد الإذن أو «أعد المحاولة». */
-export interface AssistantRequest {
-  mode: "understand" | "explain" | "consult";
-  text: string;
-  understanding: AskUnderstanding;
-  afterTurnId: string | undefined;
-  /** ما يُعرض بدلاً منه إن رفض المستخدم الإذن الآن: طريق مايكرو الاعتيادي. */
-  fallback: AskLine;
-}
-
-/** سؤال المساعد للمستخدم وأزرار إجاباته (الاستشارة). */
-export interface AssistantAsk {
-  text: string;
-  options: string[];
-}
-
-/** سؤال الحفظ (القسم 7) كما يُعرض. */
-export interface MemoryQuestion {
-  question: string;
-  buttons: string[];
-  /** المعلومة التي تُحفظ إن قال المستخدم «نعم». */
-  info: string;
-}
-
-/** نتيجة عرض المساعد لجوابه. */
-export interface AssistantTurn {
-  id: string;
-  who: "micro";
-  kind: "assistant";
-  answer: string;
-  /** «رأي المساعد الذكي… قد يخطئ.» فوق جواب الاستشارة؛ null في الشرح. */
-  opinion: string | null;
-  ask: AssistantAsk | null;
-  /** «هل أتذكّر هذا؟ «…»» بأزرارها؛ null إن لم يقترح المساعد شيئاً. */
-  memory: MemoryQuestion | null;
-  /** «بقي لك اليوم 3 أسئلة…» حين يبقى ثلاثة بالضبط — النص المعتمد بلا موضع عدد. */
-  limit: string | null;
-  /** طلب الاستشارة الذي جاء منه، ليرسل خيار سؤاله في سياقه؛ null في الشرح. */
-  request: AssistantRequest | null;
-}
-
-/** بطاقة الإذن في الخيط، والطلب الذي أنشأها ليُستأنف بعدها. */
-export interface ConsentTurn {
-  id: string;
-  who: "micro";
-  kind: "consent";
-  card: ConsentCard;
-  request: AssistantRequest;
-}
-
-/** ما يعيده المساعد لرسالة لم يفهمها مايكرو. */
-export type Assisted =
-  | { kind: "understanding"; understanding: AskUnderstanding }
-  /** أضاف المساعد ما يلزم بنفسه (بطاقة إذن أو نص تعذّر). */
-  | { kind: "shown" }
-  /** انقطع الاتصال: يأخذ طريق الشاشة الموحّد (النص يعود إلى الخانة). */
-  | { kind: "offline" }
-  /** المساعد مطفأ: طريق مايكرو الاعتيادي. */
-  | null;
-
-/** ما يُحفظ من جواب الشرح على الهاتف ببصمة أرقامه، ليعرضه `same`. */
-interface StoredAnswer {
-  answer: string;
-  ask: AssistantAsk | null;
-}
+import {
+  assistantTurn,
+  consentCardOf,
+  emptyUnderstanding,
+  explainBody,
+  offLine,
+  type StoredAnswer,
+} from "./askAssistantRules";
+import type { AssistantRequest, Assisted, ConsentTurn, MemoryQuestion } from "./askAssistantTurns";
 
 export class AskAssistant {
   /** الجمل التي فهمها المساعد بنمطها: تُفهم بعدها بلا طلب. */
@@ -226,14 +169,19 @@ export class AskAssistant {
       return { kind: "shown" };
     }
     const result = await this.understandCall(request);
-    if (result.kind === "understanding") return { kind: "understanding", understanding: result.understanding };
+    if (result.kind === "understanding")
+      return { kind: "understanding", understanding: result.understanding };
     return { kind: result.kind };
   }
 
   /* ---------- الشرح والاستشارة ---------- */
 
   /** سؤال رأي أو استشارة: جواب المساعد تحت ما ظهر من أرقام، أو نص تعذّره. */
-  async consult(understanding: AskUnderstanding, spoken: string, afterTurnId: string | undefined): Promise<void> {
+  async consult(
+    understanding: AskUnderstanding,
+    spoken: string,
+    afterTurnId: string | undefined,
+  ): Promise<void> {
     this.asksUsed = 0;
     await this.explainRequest({
       mode: "consult",
@@ -245,7 +193,11 @@ export class AskAssistant {
   }
 
   /** شرح تحت رقم ظاهر (الرقم عُرض قبله). */
-  async explain(understanding: AskUnderstanding, spoken: string, afterTurnId: string | undefined): Promise<void> {
+  async explain(
+    understanding: AskUnderstanding,
+    spoken: string,
+    afterTurnId: string | undefined,
+  ): Promise<void> {
     await this.explainRequest({
       mode: "explain",
       text: spoken,
@@ -317,7 +269,9 @@ export class AskAssistant {
   }
 
   /** طلب الفهم، والنمط المحفوظ قبله؛ يضيف ما يلزم بنفسه عند التعذّر. */
-  private async understandCall(request: AssistantRequest): Promise<
+  private async understandCall(
+    request: AssistantRequest,
+  ): Promise<
     { kind: "understanding"; understanding: AskUnderstanding } | { kind: "shown" } | { kind: "offline" }
   > {
     const names = this.state.names;
@@ -353,26 +307,21 @@ export class AskAssistant {
       this.line(hiddenAmountsLine(), request.afterTurnId);
       return;
     }
-    const state = this.state;
-    const { understanding } = request;
-    const body = {
-      mode: request.mode,
-      text: request.text,
+    const body = explainBody(request, {
       recent: this.recent(),
-      topic: (understanding.topic ?? state.lastAnswer?.topic ?? "general") as AskTopic,
-      period: understanding.period ?? state.lastAnswer?.period ?? undefined,
-      filter: understanding.filter,
-      params: understanding.params,
-      requests: state.lastRequests.length > 0 ? [...state.lastRequests] : undefined,
-      previousPackHash: this.lastPackHash ?? undefined,
+      lastAnswer: this.state.lastAnswer,
+      lastRequests: this.state.lastRequests,
+      lastPackHash: this.lastPackHash,
       asksUsed: this.asksUsed,
-    };
+    });
     this.store.set({ busy: true });
     try {
       const response = await this.deps.api.explain(body);
       if (response.status === "ok") {
         this.lastPackHash = response.packHash;
-        this.store.set({ assistant: { ...status, adviceUsed: response.adviceUsed, adviceLimit: response.adviceLimit } });
+        this.store.set({
+          assistant: { ...status, adviceUsed: response.adviceUsed, adviceLimit: response.adviceLimit },
+        });
         this.answers.set(response.packHash, {
           answer: response.answer,
           ask: response.ask ? { text: response.ask, options: response.askOptions } : null,
@@ -413,23 +362,15 @@ export class AskAssistant {
       this.failed(request);
       return;
     }
-    /* سطر الرأي في أول جواب من الاستشارة فقط: تكراره مع كل جواب ضجيج. */
-    const consult = request.mode === "consult" && this.asksUsed === 0;
-    const turn: AssistantTurn = {
-      id: nextTurnId(),
-      who: "micro",
-      kind: "assistant",
-      answer: stored.answer,
-      opinion: consult ? composeFailure("سطر الرأي").text : null,
-      ask: stored.ask,
-      memory:
-        remember === null
-          ? null
-          : { question: memoryQuestion(remember), buttons: [MEMORY.yes, MEMORY.no], info: remember },
-      limit: remaining === 3 ? composeFailure("بقيت 3").text : null,
-      request: request.mode === "consult" ? request : null,
-    };
-    this.insert(request.afterTurnId, turn);
+    this.insert(
+      request.afterTurnId,
+      assistantTurn(nextTurnId(), stored, {
+        request,
+        first: this.asksUsed === 0,
+        remember,
+        remaining,
+      }),
+    );
   }
 
   /** «تعذّر الشرح الآن.» مع [أعد المحاولة]، والطلب محفوظ لإعادته. */
@@ -463,43 +404,4 @@ export class AskAssistant {
       this.pendingLineId = lineId;
     }
   }
-}
-
-/** «الشرح والاستشارة غير متاحين الآن…» سطراً: طريق مايكرو حين يرفض المستخدم الإذن. */
-function offLine(): AskLine {
-  return { text: unavailableLine("off").text, buttons: [] };
-}
-
-/** فهم فارغ: مفتاح الطلب حتى يأتي فهم المساعد. */
-function emptyUnderstanding(): AskUnderstanding {
-  return {
-    kind: "unknown",
-    source: "micro",
-    confident: false,
-    questionIds: [],
-    period: null,
-    compare: null,
-    filter: {},
-    params: {},
-    operations: [],
-    topic: null,
-    choice: null,
-    unread: [],
-  };
-}
-
-/** بطاقة الإذن (القسم 6) بحسب الحالة: سطر الصوت مع الصوت المفعّل، وسطر التجديد لمن وافق سابقاً. */
-export function consentCardOf(status: AskAssistantStatus | null): ConsentCard {
-  return {
-    title: CONSENT.title,
-    explanation: CONSENT.explanation,
-    sent: CONSENT.sent,
-    notSent: CONSENT.notSent,
-    note: CONSENT.note,
-    voice: status?.voiceEnabled ? CONSENT.voice : null,
-    allow: CONSENT.allow,
-    later: CONSENT.later,
-    footer: CONSENT.footer,
-    renewed: status?.consent === "outdated" ? CONSENT.renewed : null,
-  };
 }

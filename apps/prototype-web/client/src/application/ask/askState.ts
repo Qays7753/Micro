@@ -6,7 +6,12 @@
  * التبعيات نفسها — فتبقى الشاشة حالة واحدة يشترك فيها الصفحة (subscribe/getState).
  * بلا React ولا DOM.
  */
-import type { AskAssistantStatus, AskFigureRequest, AskLastAnswer, AskNamesResponse } from "@micro-domain/ask/index.js";
+import type {
+  AskAssistantStatus,
+  AskFigureRequest,
+  AskLastAnswer,
+  AskNamesResponse,
+} from "@micro-domain/ask/index.js";
 import type { AskApi } from "./askApi";
 import { groupQuestions, type QuestionGroupView, type StartView } from "./askStart";
 import type { DraftWriteKind, WriteOutcome } from "./recording/draftWrites";

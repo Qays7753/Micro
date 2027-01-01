@@ -9,8 +9,12 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { composeFailure, type AskAssistantStatus, type AskUnavailableReason } from "@micro-domain/ask/index.js";
-import { consentCardOf } from "./askAssistant";
+import {
+  composeFailure,
+  type AskAssistantStatus,
+  type AskUnavailableReason,
+} from "@micro-domain/ask/index.js";
+import { consentCardOf } from "./askAssistantRules";
 import {
   failureKey,
   hiddenAmountsLine,
@@ -51,9 +55,7 @@ describe("ح5 — نصوص المساعد الذكي", () => {
 
   it("الذاكرة (القسم 7): سؤال الحفظ بقالب القسم 7 حرفياً وأزراره، وبعد «نعم» نصّها المعتمد", () => {
     expect(TEXTS).toContain(`| ${MEMORY.question} «{المعلومة}» [${MEMORY.yes}] [${MEMORY.no}] |`);
-    expect(memoryQuestion("أفضّل المراجعة آخر كل شهر")).toBe(
-      "هل أتذكّر هذا؟ «أفضّل المراجعة آخر كل شهر»",
-    );
+    expect(memoryQuestion("أفضّل المراجعة آخر كل شهر")).toBe("هل أتذكّر هذا؟ «أفضّل المراجعة آخر كل شهر»");
     expect(TEXTS).toContain(`| بعد نعم | ${MEMORY.afterYes} |`);
   });
 
@@ -82,14 +84,19 @@ describe("ح5 — نصوص المساعد الذكي", () => {
         buttons: [],
       },
     };
-    for (const [reason, want] of Object.entries(expected) as [AskUnavailableReason, (typeof expected)[string]][]) {
+    for (const [reason, want] of Object.entries(expected) as [
+      AskUnavailableReason,
+      (typeof expected)[string],
+    ][]) {
       expect(failureKey(reason), reason).toBe(want.key);
       const line = unavailableLine(reason);
       const engine = composeFailure(want.key);
       expect(line, reason).toEqual({ text: engine.text, buttons: engine.buttons });
       expect(line.text, reason).toBe(want.text);
       expect(line.buttons, reason).toEqual(want.buttons);
-      expect(TEXTS, reason).toContain(`| ${want.key} | ${want.text}${want.buttons.length > 0 ? ` [${want.buttons[0]}]` : ""} |`);
+      expect(TEXTS, reason).toContain(
+        `| ${want.key} | ${want.text}${want.buttons.length > 0 ? ` [${want.buttons[0]}]` : ""} |`,
+      );
     }
   });
 

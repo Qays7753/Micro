@@ -200,7 +200,11 @@ export class AskConversation {
 
   /** يوجّه الفهم إلى نتيجته ويعرضها، ومعها ما يحتاج المساعد الذكي (ح5):
    * الرقم أولاً ثم جوابه تحته، والفهم لما لم يُفهم، والشرح تحت رقم ظاهر. */
-  private async settle(understanding: AskUnderstanding, spoken: string, afterTurnId: string | undefined): Promise<void> {
+  private async settle(
+    understanding: AskUnderstanding,
+    spoken: string,
+    afterTurnId: string | undefined,
+  ): Promise<void> {
     const ctx = this.context();
     const outcome = await routeUnderstanding(understanding, spoken, ctx, this.deps.api);
     if (outcome.kind === "advice") {

@@ -86,7 +86,8 @@ export class AskController {
     this.assistant = new AskAssistant(this.store, deps);
     this.conversation = new AskConversation(this.store, deps, this.recording, this.assistant);
     /* فهم المساعد يُوجَّه كرسالة مايكرو، وانقطاع الاتصال في طلبه بطريق الشاشة الموحّد. */
-    this.assistant.route = (understanding, afterTurnId) => this.conversation.runUnderstanding(understanding, afterTurnId);
+    this.assistant.route = (understanding, afterTurnId) =>
+      this.conversation.runUnderstanding(understanding, afterTurnId);
     this.assistant.offline = afterTurnId => this.conversation.presentOffline(afterTurnId);
   }
 

@@ -220,6 +220,15 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "ask/askState.ts",
   "ask/askTexts.ts",
   "ask/askTurns.ts",
+  /* الأمر نفسه (ح5، المساعد الذكي، 01/01/2027): منسّق المساعد على المخزن
+   * (`askAssistant.ts`: شبكته بحقن `AskApi` ولا يستدعي دالة حفظ تخزين) وقواعده
+   * النقية ونصوصه المعتمدة، وعقدا رسائله وطريق السؤال الملفّان ورقياً لقطع
+   * دورة الأنواع (`askAssistantTurns.ts` و`askOutcome.ts`). */
+  "ask/askAssistant.ts",
+  "ask/askAssistantRules.ts",
+  "ask/askAssistantTexts.ts",
+  "ask/askAssistantTurns.ts",
+  "ask/askOutcome.ts",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): خدمة العميل v1
    * deliveryService.ts غادرت الشجرة بملفها مع صفحات v1 السبع — الخدمة
    * كانت قارئة خادمية (HTTP) فأُدرجت هنا عند ولادتها؛ بيت ديليفري الحي

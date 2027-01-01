@@ -195,19 +195,17 @@ beforeEach(() => {
       figuresCalls.push(requests);
       return jsonResponse({
         today: "2027-01-15",
-        answers: requests.map(
-          (): AskFigureAnswer => ({
-            status: "ok",
-            period: PERIOD,
-            value: { unit: "fils", amount: 235_000 },
-            rows: [],
-            rowsTotal: 0,
-            operations: [],
-            operationsTotal: 0,
-            facts: {},
-            gaps: [],
-          }),
-        ),
+        answers: requests.map((): AskFigureAnswer => ({
+          status: "ok",
+          period: PERIOD,
+          value: { unit: "fils", amount: 235_000 },
+          rows: [],
+          rowsTotal: 0,
+          operations: [],
+          operationsTotal: 0,
+          facts: {},
+          gaps: [],
+        })),
       });
     }
     if (path === "/api/ask/draft-check") {
@@ -373,9 +371,7 @@ describe("ح5 — المساعد الذكي يعمل", () => {
     await ready();
     await send("كم المتبقي عليها؟");
     const card = await screen.findByTestId("ask-consent");
-    expect(
-      within(card).getByText("تغيّر ما يقرؤه المساعد الذكي، لذلك نطلب موافقتك من جديد."),
-    ).toBeTruthy();
+    expect(within(card).getByText("تغيّر ما يقرؤه المساعد الذكي، لذلك نطلب موافقتك من جديد.")).toBeTruthy();
   });
 
   it("من أوقف الإذن: «رُفض الإذن» مع [شغّله]، والزر يعيد بطاقة الإذن", async () => {
@@ -462,7 +458,10 @@ describe("ح5 — المساعد الذكي يعمل", () => {
 
   it("«بقي لك اليوم 3…» حين يبقى ثلاثة بالضبط، ولا سطر لغيره", async () => {
     granted();
-    explainReplies = [okExplain({ adviceUsed: 2, adviceLimit: 5 }), okExplain({ adviceUsed: 3, adviceLimit: 5, packHash: "c".repeat(64) })];
+    explainReplies = [
+      okExplain({ adviceUsed: 2, adviceLimit: 5 }),
+      okExplain({ adviceUsed: 3, adviceLimit: 5, packHash: "c".repeat(64) }),
+    ];
     await ready();
     await send("كيف أزيد ربحي؟");
     await screen.findByText("بقي لك اليوم 3 أسئلة للشرح والاستشارة.");
@@ -541,7 +540,11 @@ describe("ح5 — المساعد الذكي يعمل", () => {
   it("كل سبب تعذّر بنصّه: daily_limit وtimeout وfailed وcapacity وoff", async () => {
     granted();
     const cases: Array<[AskUnavailableReason, string, string[]]> = [
-      ["daily_limit", "انتهت أسئلة الشرح والاستشارة لهذا اليوم، وتعود غداً. أسئلة الأرقام والتسجيل تعمل كالمعتاد.", []],
+      [
+        "daily_limit",
+        "انتهت أسئلة الشرح والاستشارة لهذا اليوم، وتعود غداً. أسئلة الأرقام والتسجيل تعمل كالمعتاد.",
+        [],
+      ],
       ["timeout", "تعذّر الشرح الآن.", ["أعد المحاولة"]],
       ["failed", "تعذّر الشرح الآن.", ["أعد المحاولة"]],
       ["capacity", "الشرح والاستشارة غير متاحين الآن. أسئلة الأرقام والتسجيل تعمل كالمعتاد.", []],
@@ -583,7 +586,9 @@ describe("ح5 — المساعد الذكي يعمل", () => {
     understandReply = { status: "unavailable", reason: "daily_limit" };
     await ready();
     await send("كم المتبقي عليها؟");
-    await screen.findByText("انتهت أسئلة الشرح والاستشارة لهذا اليوم، وتعود غداً. أسئلة الأرقام والتسجيل تعمل كالمعتاد.");
+    await screen.findByText(
+      "انتهت أسئلة الشرح والاستشارة لهذا اليوم، وتعود غداً. أسئلة الأرقام والتسجيل تعمل كالمعتاد.",
+    );
     expect(screen.queryByTestId("ask-answer")).toBeNull();
   });
 

@@ -63,10 +63,7 @@ export function AskAssistantView({
   on: AskAssistantEvents;
 }) {
   return (
-    <div
-      className="micro-ask-turn micro-ask-turn--micro micro-ask-assistant"
-      data-testid="ask-assistant"
-    >
+    <div className="micro-ask-turn micro-ask-turn--micro micro-ask-assistant" data-testid="ask-assistant">
       {turn.opinion ? (
         <p className="micro-ask-assistant__opinion" data-testid="ask-assistant-opinion">
           {turn.opinion}

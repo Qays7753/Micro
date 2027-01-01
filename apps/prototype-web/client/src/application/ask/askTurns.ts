@@ -7,7 +7,7 @@ import { formatDate, formatMoney } from "@micro-domain/ask/index.js";
 import type { AskAnswerItem, AskLine } from "./askQuestion";
 import type { AskCard } from "./askCard";
 import type { AskCardView } from "./askCardChecks";
-import type { AssistantTurn, ConsentTurn } from "./askAssistant";
+import type { AssistantTurn, ConsentTurn } from "./askAssistantTurns";
 import { operationKindName } from "./askTexts";
 
 /** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
