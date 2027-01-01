@@ -5,10 +5,10 @@
  * البطاقة، فلا تتكرر العملية عند إعادة المحاولة. والتنفيذ في `saveDraftWrites`:
  * واحدة بعد واحدة، وإن فشلت واحدة توقّف الباقي وبقيت المحفوظة.
  *
- * لا تُحفظ بطاقة فيها نقص (`missing`)، ولا بيع بلا منتج ولا وصف، ولا موعد دفع لا سجل
- * لاسمه، ولا تحصيل بلا مبلغ. النصوص التي يراها المستخدم ليست هنا؛ هي من النصوص المعتمدة.
+ * لا تُحفظ بطاقة فيها نقص (`missing`)، ولا دين بلا اسم، ولا موعد دفع بلا
+ * دفعة مفتوحة، ولا تحصيل بلا مبلغ. النصوص التي يراها المستخدم ليست هنا؛ هي من النصوص المعتمدة.
  */
-import type { AskOperationDraft, AskNamesResponse } from "@micro-domain/ask/index.js";
+import type { AskDraftCheck, AskOperationDraft, AskNamesResponse } from "@micro-domain/ask/index.js";
 
 export type DraftWriteKind =
   | "expense"
@@ -54,7 +54,8 @@ export interface DraftCatalog extends AskNamesResponse {
   today: string;
 }
 
-export type DraftBlock = "missing" | "item" | "schedule" | "amount" | "box";
+/** ما يمنع الحفظ. `schedule`: لا دفعة مفتوحة بهذا الاسم. `date`: الموعد يُدفع بتاريخ اليوم وحده. */
+export type DraftBlock = "missing" | "schedule" | "amount" | "box" | "person" | "date";
 
 export type DraftPlan = { writes: DraftWrite[] } | { blocked: DraftBlock };
 
@@ -73,41 +74,43 @@ function dateOf(draft: AskOperationDraft): Fields {
   return defined("effectiveOn", draft.effectiveOn);
 }
 
-/** بند البيع: منتج معروف بمعرّفه، أو نص حر؛ ولا بند بلا وصف. */
-function saleLine(draft: AskOperationDraft, products: AskNamesResponse["products"]): Fields | null {
-  const product =
-    draft.itemName === null ? undefined : products.find(candidate => candidate.name === draft.itemName);
-  const quantity = draft.quantityMilli ?? 1000;
-  return product
-    ? { productId: product.id, quantityMilli: quantity, ...defined("unitPriceFils", draft.unitPriceFils) }
-    : draft.itemName === null
-      ? null
-      : {
-          description: draft.itemName,
-          quantityMilli: quantity,
-          ...defined("unitPriceFils", draft.unitPriceFils),
-        };
+/** بند البيع: منتج معروف بمعرّفه، أو نص حر؛ و«بعت بـ20 كاش» بلا منتج بند وصفه «بيع». */
+function saleLine(draft: AskOperationDraft, products: AskNamesResponse["products"], plain: string): Fields {
+  const product = products.find(candidate => candidate.name === draft.itemName);
+  return {
+    ...(product ? { productId: product.id } : { description: draft.itemName ?? plain }),
+    quantityMilli: draft.quantityMilli ?? 1000,
+    ...defined("unitPriceFils", draft.unitPriceFils),
+  };
 }
 
-/** دفع المصروف: كامل من صندوق أو من المال الخاص، أو جزئي، أو بالدين لاسم. */
-function expenseInput(draft: AskOperationDraft, credit: boolean): Fields {
-  const box = boxOf(draft.box);
-  const partial = draft.paidFils !== null && draft.paidFils > 0;
-  const payment = credit
-    ? partial
-      ? { type: "partial", paidFils: draft.paidFils }
-      : { type: "credit" }
-    : partial && box
-      ? { type: "partial", paidFils: draft.paidFils }
-      : { type: "full" };
-  return {
-    amountFils: draft.amountFils,
+/** المدفوع: ما ذُكر، وإلا فالمبلغ كله إن عُرف أين وُضع المال، وإلا فلا شيء. */
+function paidOf(draft: AskOperationDraft): number {
+  return draft.paidFils ?? (draft.box === null ? 0 : (draft.amountFils ?? 0));
+}
+
+/**
+ * مصروف مدفوع من صندوق أو من المال الخاص، أو بعضه بالدين، أو كله بالدين لاسم.
+ * الخادم يرفض مصدراً لمصروف كله بالدين، ويطلب اسماً لكل ما فيه دين.
+ */
+function expenseWrite(kind: "expense" | "credit_purchase", draft: AskOperationDraft, key: string): DraftPlan {
+  const amount = draft.amountFils;
+  if (amount === null) return { blocked: "amount" };
+  const paid = kind === "expense" ? paidOf(draft) : (draft.paidFils ?? 0);
+  if (paid > amount) return { blocked: "amount" };
+  if (draft.box === null && (paid > 0 || kind === "expense")) return { blocked: "box" };
+  if (paid < amount && draft.personName === null) return { blocked: "person" };
+  const payment =
+    paid === amount ? { type: "full" } : paid > 0 ? { type: "partial", paidFils: paid } : { type: "credit" };
+  const input = {
+    amountFils: amount,
     category: draft.category,
     payment,
-    ...defined("source", draft.box === "personal" ? "personal" : box),
-    ...defined("supplierName", credit ? draft.personName : null),
+    ...defined("source", paid > 0 ? draft.box : null),
+    ...defined("supplierName", draft.personName),
     ...dateOf(draft),
   };
+  return { writes: [{ kind, requestId: `${key}-0`, input: () => input }] };
 }
 
 /** طلب جديد: إنشاء البيع بوقته، ثم دفعة مقدمة إن دُفعت، وتحتاج معرّف البيع المحفوظ. */
@@ -116,8 +119,7 @@ function orderWrites(
   key: string,
   catalog: DraftCatalog,
 ): DraftWrite[] | DraftBlock {
-  const line = saleLine(draft, catalog.products);
-  if (line === null) return "item";
+  const line = saleLine(draft, catalog.products, "طلب");
   const box = boxOf(draft.box);
   const prepayment = draft.paidFils !== null && draft.paidFils > 0;
   if (draft.effectiveOn === null) return "missing";
@@ -148,30 +150,26 @@ function orderWrites(
   return writes;
 }
 
-/** بيع مسلّم: بند وسعر واسم، والقبض إن دُفع من صندوق. */
+/** بيع مسلّم: المقبوض يدخل صندوقه، والباقي دين على اسم؛ والتاريخ يوم التسليم الفعلي. */
 function saleWrites(draft: AskOperationDraft, key: string, catalog: DraftCatalog): DraftPlan {
-  const line = saleLine(draft, catalog.products);
-  if (line === null) return { blocked: "item" };
+  const line = saleLine(draft, catalog.products, "بيع");
+  const amount = draft.amountFils;
+  if (amount === null) return { blocked: "amount" };
   const box = boxOf(draft.box);
-  const collection =
-    draft.paidFils !== null && draft.paidFils > 0 && box ? { amountFils: draft.paidFils, box } : null;
-  const plannedDeliveryOn = draft.effectiveOn ?? catalog.today;
-  return {
-    writes: [
-      {
-        kind: "sale_delivered",
-        requestId: `${key}-0`,
-        input: () => ({
-          lines: [line],
-          plannedDeliveryOn,
-          finalPriceFils: draft.amountFils,
-          ...defined("customerName", draft.personName),
-          ...dateOf(draft),
-          ...defined("collection", collection),
-        }),
-      },
-    ],
+  const paid = paidOf(draft);
+  if (box === null && (paid > 0 || draft.paidFils === null)) return { blocked: "box" };
+  if (paid < amount && draft.personName === null) return { blocked: "person" };
+  const input = {
+    lines: [line],
+    plannedDeliveryOn: draft.effectiveOn ?? catalog.today,
+    finalPriceFils: amount,
+    // البيع الفوري المسلَّم لا يدخل «الطلبات»، كشاشة البيع.
+    tracked: false,
+    ...defined("customerName", draft.personName),
+    ...defined("actualDeliveryOn", draft.effectiveOn),
+    ...defined("collection", paid > 0 ? { amountFils: paid, box } : null),
   };
+  return { writes: [{ kind: "sale_delivered", requestId: `${key}-0`, input: () => input }] };
 }
 
 /** تحصيل أو سداد: مبلغ وصندوق واسم. */
@@ -204,13 +202,19 @@ function withdrawalType(
   return draft.personName === null ? { type: "personal" } : { type: "loan_given", name: draft.personName };
 }
 
-/** دفع موعد مستحق: يُعرف الموعد باسمه، ويُدفع في تاريخه أو اليوم. */
-function scheduleWrite(draft: AskOperationDraft, key: string, catalog: DraftCatalog): DraftPlan {
+/** دفع موعد: الدفعة المفتوحة التي وجدها الفحص؛ والخادم يسجّلها بتاريخ اليوم وحده. */
+function scheduleWrite(
+  draft: AskOperationDraft,
+  key: string,
+  catalog: DraftCatalog,
+  due: AskDraftCheck["dueSchedule"],
+): DraftPlan {
   const box = boxOf(draft.box);
-  const schedule = catalog.schedules.find(candidate => candidate.name === draft.personName);
-  if (!schedule) return { blocked: "schedule" };
+  if (!due) return { blocked: "schedule" };
+  if (draft.amountFils !== null && draft.amountFils !== due.amountFils) return { blocked: "amount" };
+  if (draft.effectiveOn !== null && draft.effectiveOn !== catalog.today) return { blocked: "date" };
   if (box === null) return { blocked: "box" };
-  const input = { scheduleId: schedule.id, dueOns: [draft.effectiveOn ?? catalog.today], box };
+  const input = { scheduleId: due.scheduleId, dueOns: [due.dueOn], box };
   return { writes: [{ kind: "pay_schedule", requestId: `${key}-0`, input: () => input }] };
 }
 
@@ -219,30 +223,23 @@ function transferWrite(draft: AskOperationDraft, key: string): DraftPlan {
   const toBox = boxOf(draft.toBox);
   if (fromBox === null || toBox === null) return { blocked: "box" };
   if (draft.amountFils === null) return { blocked: "amount" };
-  const input = { fromBox, toBox, amountFils: draft.amountFils };
+  const input = { fromBox, toBox, amountFils: draft.amountFils, ...dateOf(draft) };
   return { writes: [{ kind: "transfer", requestId: `${key}-0`, input: () => input }] };
 }
 
-/** يحوّل البطاقة إلى كتابات مرتبة، أو يعلن ما يمنع حفظها. */
+/** يحوّل البطاقة إلى كتابات مرتبة، أو يعلن ما يمنع حفظها. `dueSchedule` من `draft-check`. */
 export function planDraftWrites(
   draft: AskOperationDraft,
   draftKey: string,
   catalog: DraftCatalog,
+  dueSchedule: AskDraftCheck["dueSchedule"] = null,
 ): DraftPlan {
   const key = `ask-${draftKey}`;
   if (draft.missing.length > 0) return { blocked: "missing" };
   switch (draft.type) {
-    case "expense": {
-      // مصروف ليس بالدين يلزمه مصدره: صندوق أو المال الخاص، مدفوعاً كان أو لا.
-      if (boxOf(draft.box) === null && draft.box !== "personal") return { blocked: "box" };
-      return {
-        writes: [{ kind: "expense", requestId: `${key}-0`, input: () => expenseInput(draft, false) }],
-      };
-    }
+    case "expense":
     case "credit_purchase":
-      return {
-        writes: [{ kind: "credit_purchase", requestId: `${key}-0`, input: () => expenseInput(draft, true) }],
-      };
+      return expenseWrite(draft.type, draft, key);
     case "sale":
       return saleWrites(draft, key, catalog);
     case "order": {
@@ -256,7 +253,7 @@ export function planDraftWrites(
     case "deposit":
       return moneyWrite(draft.type, draft, key);
     case "pay_schedule":
-      return scheduleWrite(draft, key, catalog);
+      return scheduleWrite(draft, key, catalog, dueSchedule);
     case "transfer":
       return transferWrite(draft, key);
     default:

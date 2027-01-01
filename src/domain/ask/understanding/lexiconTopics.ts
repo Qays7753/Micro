@@ -125,7 +125,7 @@ export const CATEGORIES: ReadonlyArray<{ category: string; words: ReadonlySet<st
   { category: "subscriptions", words: cleanedGroup("اشتراك|اشتراكات|نت|انترنت|تطبيق") },
   { category: "ads", words: cleanedGroup("اعلان|اعلانات|فيسبوك|انستا|تمويل|ترويج") },
   { category: "gas", words: cleanedGroup("غاز") },
-  { category: "rent", words: cleanedGroup("ايجار|ايجارات") },
+  { category: "rent", words: cleanedGroup("ايجار|ايجارات|اجار|اجره المحل") },
   { category: "equipment", words: cleanedGroup("خلاط|فرن|معدات|جهاز|اجهزه|الات|ماكينه") },
   { category: "tools", words: cleanedGroup("عدة|عده|ادوات|أدوات") },
 ];

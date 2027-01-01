@@ -1,5 +1,5 @@
 import { cleanedGroup } from "./lexiconWords.js";
-import { Q, MONEY, OPS, TOPIC } from "./lexicon.js";
+import { INTENT_WORDS, Q, MONEY, OPS, TOPIC } from "./lexicon.js";
 import { MONTH_WORDS, WEEK_WORDS } from "./periodWords.js";
 import {
   union,
@@ -55,9 +55,14 @@ export const RULES_TWO: readonly QuestionRule[] = [
   {
     id: 77,
     all: [union(OPS.deposit, TOPIC.fromMyPocket, MONEY.received), union(MONEY.personal, Q.howMuch)],
-    none: [OPS.customer, OPS.collected, cleanedGroup("ديون|حصيله"), NEXT, TOPIC.upcoming],
+    none: [OPS.customer, OPS.collected, cleanedGroup("ديون|حصيله|دخلي"), NEXT, TOPIC.upcoming],
   },
-  { id: 33, all: [ANY_SPENT, cleanedGroup("__category__")] },
+  // «ايمتى لازم ادفع الايجار»: سؤال عن الموعد، لا عن المصروف.
+  {
+    id: 49,
+    all: [Q.when, cleanedGroup("لازم|يلزم|موعد|بدفع|ادفع|ندفع|بندفع"), cleanedGroup("__category__")],
+  },
+  { id: 33, all: [ANY_SPENT, cleanedGroup("__category__")], none: [Q.when] },
   // «قديش الإيجار الشهر الماضي؟»: النوع بلا فعل دفع.
   {
     id: 33,
@@ -93,7 +98,13 @@ export const RULES_TWO: readonly QuestionRule[] = [
     none: [cleanedGroup("__i_owe__")],
   },
   // «قديش دين رنا؟»: الدين على شخص مسمّى.
-  { id: 42, all: [cleanedGroup("__person__"), MONEY.credit, Q.howMuch], none: [cleanedGroup("__i_owe__")] },
+  {
+    id: 42,
+    all: [cleanedGroup("__person__"), MONEY.credit, union(Q.howMuch, Q.what)],
+    none: [cleanedGroup("__i_owe__")],
+  },
+  // «سامر كم عليه»: المتبقي على الشخص لا إجمالي المستحقات.
+  { id: 42, all: [cleanedGroup("__person__"), cleanedGroup("عليه|عليها|عليهم"), Q.howMuch] },
   { id: 40, all: [WHO, TOPIC.collectFirst] },
   // «المستحق اللي لازم أبدأ فيه»: من أبدأ به، بلا «مين».
   { id: 40, all: [TOPIC.dueToMe, TOPIC.collectFirst], none: [Q.who] },
@@ -139,6 +150,8 @@ export const RULES_TWO: readonly QuestionRule[] = [
     all: [union(TOPIC.dueToMe, TOPIC.outsideMe, OPS.customer), union(AMOUNT_WORD, Q.what)],
     none: [
       Q.who,
+      cleanedGroup("__person__"),
+      MONEY.spent,
       TOPIC.collectFirst,
       OPS.collected,
       MONEY.received,
@@ -211,7 +224,11 @@ export const RULES_TWO: readonly QuestionRule[] = [
     none: [TOPIC.writtenOff, TOPIC.remained, TOPIC.collectFirst],
   },
   // «كم المستحق علي؟»: ما عليّ، ولو ذُكرت كلمة «مستحق».
-  { id: 45, all: [cleanedGroup("__i_owe__"), union(Q.who, Q.howMuch, Q.what)] },
+  {
+    id: 45,
+    all: [cleanedGroup("__i_owe__"), union(Q.who, Q.howMuch, Q.what)],
+    none: [INTENT_WORDS.taxLoan, cleanedGroup("دفعت|دفعنا")],
+  },
   // «مين علي مصاري؟»: من له عليّ مستحق (سؤال «من» قبل «علي»).
   { id: 39, all: [Q.who, cleanedGroup("علي")], none: [cleanedGroup("__i_owe__")] },
   // «المستحقات عندي كم؟»: المستحقات مع الرصيد بلا صيغة «كم».
@@ -232,6 +249,7 @@ export const RULES_TWO: readonly QuestionRule[] = [
     id: 45,
     all: [IOWE, union(Q.who, Q.howMuch)],
     none: [
+      cleanedGroup("دفعت|دفعنا"),
       TOPIC.schedule,
       TOPIC.overdue,
       TOPIC.covers,

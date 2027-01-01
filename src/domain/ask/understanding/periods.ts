@@ -32,6 +32,7 @@ import {
   MONTH_COUNT_WORDS,
   MONTH_WORDS,
   OPENED_WORDS,
+  RAMADAN_WORDS,
   REST_WORDS,
   START_WORDS,
   THIS_WORDS,
@@ -136,6 +137,8 @@ function matchUnit(s: Scanner, i: number): Match | null {
   const unit = [WEEK_WORDS, MONTH_WORDS, YEAR_WORDS].find(words => at(s, first, words));
   // «شهر 9» شهر برقمه، لا «هذا الشهر».
   if (!unit || (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null)) return null;
+  // «شهر رمضان»: الفترة رمضان لا هذا الشهر.
+  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return null;
   const dir = directionAt(s, first + 1);
   const thisAfter = dir.direction === null && at(s, first + 1, THIS_WORDS);
   const next = thisAfter ? first + 2 : dir.next;
@@ -159,10 +162,13 @@ function matchRest(s: Scanner, i: number): Match | null {
 
 /* ---------- آخر N يوم أو شهر ---------- */
 
-/** «آخر 3 شهور» ثلاثون يوماً لكل شهر؛ و«كل شهر لحاله» يجعلها شهوراً منفصلة. */
 function matchLastMonths(s: Scanner, unitIndex: number, months: number): Match {
-  // «آخر 3 شهور» ثلاثة أشهر كل واحد فترة؛ و«كل شهر لحاله» ثلاث كلمات تُستهلك مع المدى.
+  // «آخر 3 شهور» مدى واحد من ثلاثة أشهر كاملة؛ و«كل شهر لحاله» ثلاث كلمات تُستهلك معه وتفصل الشهور.
   const tail = s.tokens.slice(unitIndex + 1, unitIndex + 5).some(token => EACH_MONTH_WORDS.has(token.text));
+  if (!tail && months > 1) {
+    const from = monthShifted(s.today, -months).from;
+    return match(unitIndex, unitIndex + 1, { kind: "range", from, to: monthShifted(s.today, -1).to });
+  }
   return {
     next: unitIndex + 1 + (tail ? 3 : 0),
     spans: monthSpans(s, months),

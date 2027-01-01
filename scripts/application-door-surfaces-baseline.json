@@ -75,11 +75,19 @@
       ]
     },
     "ask": {
-      "value": ["AskHistoryService"],
-      "type": ["AskHistoryEntry"]
+      "value": [
+        "AskHistoryService"
+      ],
+      "type": [
+        "AskHistoryEntry"
+      ]
     },
     "ask/recording": {
-      "value": ["planDraftWrites", "saveDraftWrites", "sentencePattern"],
+      "value": [
+        "planDraftWrites",
+        "saveDraftWrites",
+        "sentencePattern"
+      ],
       "type": [
         "DraftBlock",
         "DraftCatalog",
@@ -251,8 +259,15 @@
       ]
     },
     "delivery/strings": {
-      "value": ["DL_STRINGS_AR", "DL_STRING_KEYS", "t", "tf"],
-      "type": ["DeliveryStringKey"]
+      "value": [
+        "DL_STRINGS_AR",
+        "DL_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "DeliveryStringKey"
+      ]
     },
     "diagnostics": {
       "value": [
@@ -263,11 +278,18 @@
         "routeTemplateFor",
         "submitProblemReport"
       ],
-      "type": ["CrashReportCode", "ProblemReportInput"]
+      "type": [
+        "CrashReportCode",
+        "ProblemReportInput"
+      ]
     },
     "estimates": {
       "value": [],
-      "type": ["CostEstimateInput", "CostEstimateService", "PlanningGroupPriceSuggestion"]
+      "type": [
+        "CostEstimateInput",
+        "CostEstimateService",
+        "PlanningGroupPriceSuggestion"
+      ]
     },
     "input": {
       "value": [
@@ -283,7 +305,9 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": ["EnglishNumericKind"]
+      "type": [
+        "EnglishNumericKind"
+      ]
     },
     "manage/api": {
       "value": [
@@ -342,6 +366,7 @@
         "returnSale",
         "saveDeliveredSale",
         "saveManageProduct",
+        "saveManageRecord",
         "saveSavedComponent",
         "setBalanceLineDueOn",
         "setupProject",
@@ -373,6 +398,8 @@
         "ManageOperationMessages",
         "ManageOperationResult",
         "ManagePeriod",
+        "ManageRecordKind",
+        "ManageRecordOutcome",
         "ManageWriteOutcome",
         "NameSuggestionsResponse",
         "OperationVersion",
@@ -419,7 +446,10 @@
       "type": []
     },
     "manage/productPrefill": {
-      "value": ["saveAsProductEditorLink", "saveAsProductPrefillPriceFils"],
+      "value": [
+        "saveAsProductEditorLink",
+        "saveAsProductPrefillPriceFils"
+      ],
       "type": []
     },
     "manage/returnFlow": {
@@ -433,11 +463,19 @@
         "savedAnswerOf",
         "withSavedOperations"
       ],
-      "type": ["ReviewSavedKind"]
+      "type": [
+        "ReviewSavedKind"
+      ]
     },
     "manage/strings": {
-      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
-      "type": ["ManageStringKey"]
+      "value": [
+        "MANAGE_STRINGS_AR",
+        "MANAGE_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ManageStringKey"
+      ]
     },
     "market": {
       "value": [
@@ -618,8 +656,15 @@
       ]
     },
     "market/strings": {
-      "value": ["MK_STRINGS_AR", "MK_STRING_KEYS", "t", "tf"],
-      "type": ["MkStringKey"]
+      "value": [
+        "MK_STRINGS_AR",
+        "MK_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "MkStringKey"
+      ]
     },
     "network": {
       "value": [
@@ -727,19 +772,38 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": ["PlanningToolsResult"]
+      "type": [
+        "PlanningToolsResult"
+      ]
     },
     "preferences": {
-      "value": ["isOfferingPreference"],
-      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"]
+      "value": [
+        "isOfferingPreference"
+      ],
+      "type": [
+        "BrowserPersistenceReading",
+        "OfferingPreference",
+        "PreferenceService",
+        "ThemePreference"
+      ]
     },
     "profile/strings": {
-      "value": ["PF_STRINGS_AR", "PF_STRING_KEYS", "t"],
-      "type": ["ProfileStringKey"]
+      "value": [
+        "PF_STRINGS_AR",
+        "PF_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ProfileStringKey"
+      ]
     },
     "security": {
-      "value": ["retireLocalLockRecord"],
-      "type": ["LockRetirementOutcome"]
+      "value": [
+        "retireLocalLockRecord"
+      ],
+      "type": [
+        "LockRetirementOutcome"
+      ]
     },
     "session": {
       "value": [
@@ -766,11 +830,17 @@
       ]
     },
     "time": {
-      "value": ["todayInAmman"],
+      "value": [
+        "todayInAmman"
+      ],
       "type": []
     },
     "transfers": {
-      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
+      "value": [
+        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
+        "MAX_IMPORT_FILE_UNITS",
+        "isWithinImportFileBytes"
+      ],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -793,9 +863,17 @@
         "resolveSaveNoticeUndo",
         "subscribeSaveNotice"
       ],
-      "type": ["SaveNoticePhase", "SaveNoticeState", "SaveNoticeText", "SaveNoticeUndo"],
+      "type": [
+        "SaveNoticePhase",
+        "SaveNoticeState",
+        "SaveNoticeText",
+        "SaveNoticeUndo"
+      ],
       "wildcards": []
     }
   },
-  "rootFiles": ["resultCodes.ts", "searchText.ts"]
+  "rootFiles": [
+    "resultCodes.ts",
+    "searchText.ts"
+  ]
 }

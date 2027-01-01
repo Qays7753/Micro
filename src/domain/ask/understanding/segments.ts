@@ -7,6 +7,7 @@ import { normalizeArabic, tokenizeArabic } from "./normalize.js";
 import { inGroup } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import { numberWordValue } from "./numberWords.js";
+import { isDinar, isSubUnit } from "./currencies.js";
 import { findCategory } from "./categories.js";
 
 const PAID_VERBS = cleanedGroup("دفعت|دفعلي|سددلي|دفعتلي");
@@ -21,7 +22,7 @@ export interface Segment {
 
 /** أفعال العمليات بالماضي: تبدأ جزءاً جديداً. الأسماء («مصروف»، «مبيعات») لا تبدأ. */
 const VERBS = cleanedGroup(
-  "دفعت|صرفت|اشتريت|جبت|شريت|بعت|سحبت|حطيت|حولت|نزلت|نقلت|دخلت|ادخلت|اودعت|لميت|حصلت|قبضت|سددت|اخذت|اعطيت|عملت|رجعت|وفيت|سجلت",
+  "دفعت|صرفت|عبيت|شحنت|صلحت|طبعت|اشتريت|جبت|شريت|بعت|سحبت|حطيت|حولت|نزلت|نقلت|دخلت|ادخلت|اودعت|لميت|حصلت|قبضت|سددت|اخذت|اعطيت|عملت|رجعت|وفيت|سجلت|وصلني|وصلتني|بعتتلي|بعثلي|بعثتلي|عطاني|عطتني",
 );
 
 export function isRecordVerb(word: string): boolean {
@@ -49,7 +50,9 @@ function startsOperation(
   const paidVerb = inGroup(PAID_VERBS, word);
   const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
   const newVerb = scan.verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater);
-  const newNumber = scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber;
+  // «3 دنانير و 50 قرش»: مبلغ واحد بعملتين.
+  const smaller = isSubUnit(words[index + 2]) && isDinar(words[index - 1]);
+  const newNumber = scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber && !smaller;
   return newVerb || newNumber;
 }
 

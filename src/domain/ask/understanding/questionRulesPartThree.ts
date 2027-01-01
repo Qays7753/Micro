@@ -102,7 +102,14 @@ export const RULES_THREE: readonly QuestionRule[] = [
   {
     id: 87,
     all: [cleanedGroup("__product__"), union(Q.upDown, Q.howMuch)],
-    none: [cleanedGroup("__percent__"), TOPIC.profit, TOPIC.cost, TOPIC.price, cleanedGroup("__component__")],
+    none: [
+      cleanedGroup("__percent__"),
+      cleanedGroup("بقي|باقي|ضل|ضايل|بضل"),
+      TOPIC.profit,
+      TOPIC.cost,
+      TOPIC.price,
+      cleanedGroup("__component__"),
+    ],
   },
 
   /* الزبائن والمورد */
@@ -151,7 +158,7 @@ export const RULES_THREE: readonly QuestionRule[] = [
       cleanedGroup("اول|جديد|مره|مرة|مرات"),
       union(MONTH_MARK, Q.howMuch, Q.what),
     ],
-    none: [TOPIC.repeated],
+    none: [TOPIC.repeated, cleanedGroup("__person__")],
   },
   { id: 70, all: [OPS.customer, Q.moreLess], none: [Q.howMuch] },
   // «من الزبائن مين بيشتري أكثر؟»: الشراء مع الزبون وصيغة «أكثر».

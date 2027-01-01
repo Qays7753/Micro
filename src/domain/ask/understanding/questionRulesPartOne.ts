@@ -23,11 +23,18 @@ import {
 } from "./ruleWords.js";
 import type { QuestionRule } from "./questionRules.js";
 
+/** «كم شهر خسرت»: عدد الشهور أو أيّها. */
+const MONTHS_MANY = cleanedGroup("شهور|اشهر");
+
 /** قواعد الأسئلة، من الأخص إلى الأعم داخل كل مجموعة. */
 export const RULES_ONE: readonly QuestionRule[] = [
   /* الرصيد */
   { id: 10, all: [NEGATIVE, union(BOXES, MONEY.balance, TOPIC.moves)] },
-  { id: 9, all: [TOPIC.difference, BOXES], none: [WHEN_OR_LAST, cleanedGroup("بالناقص")] },
+  {
+    id: 9,
+    all: [TOPIC.difference, BOXES],
+    none: [WHEN_OR_LAST, cleanedGroup("بالناقص"), cleanedGroup("بقي|بعد")],
+  },
   // «الصندوق مطابق ولا لا»: مطابقة الصندوق نفسها.
   { id: 9, all: [BOXES, TOPIC.reconcile], none: [WHEN_OR_LAST] },
   { id: 8, all: [WHEN_OR_LAST, TOPIC.reconcile] },
@@ -66,7 +73,11 @@ export const RULES_ONE: readonly QuestionRule[] = [
     all: [BOXES],
     none: [TOPIC.difference, TOPIC.moves, MONEY.personal, Q.why, TOPIC.negative, MONEY.paid, TOPIC.reconcile],
   },
-  { id: 1, all: [union(MONEY.balance, Q.now)], none: [BOXES, MONEY.paid, TOPIC.difference] },
+  {
+    id: 1,
+    all: [union(MONEY.balance, Q.now)],
+    none: [BOXES, MONEY.paid, TOPIC.difference, cleanedGroup("__product__")],
+  },
   { id: 48, all: [TOPIC.covers, TOPIC.schedule] },
   // «هل الرصيد يغطي دفعات هذا الشهر؟»: التغطية مع الشهر أو الرصيد.
   { id: 48, all: [TOPIC.covers, union(TOPIC.schedule, MONEY.paid), union(MONTH_MARK, MONEY.balance)] },
@@ -124,6 +135,12 @@ export const RULES_ONE: readonly QuestionRule[] = [
     none: [Q.compare, Q.or, cleanedGroup("__two_periods__"), PAST_MONTH, OPS.withdrawal],
   },
   { id: 16, all: [union(TOPIC.loss, TOPIC.negative), MONTH_WORDS] },
+  // «كم خسرت الشهر الماضي؟»: رقم فترة بعينها لا بحثاً عن شهر خاسر.
+  {
+    id: 11,
+    all: [TOPIC.loss, Q.howMuch, cleanedGroup("__day__|__week__|__month__|__year__|__range__")],
+    none: [Q.when, Q.which, MONTHS_MANY],
+  },
   // «متى كانت الخسارة؟»: الشهر بلا ذكره.
   { id: 16, all: [union(TOPIC.loss, TOPIC.negative), union(Q.when, Q.which)] },
   { id: 76, all: [OPS.withdrawal, Q.moreLess, TOPIC.profit] },
@@ -136,7 +153,15 @@ export const RULES_ONE: readonly QuestionRule[] = [
   {
     id: 11,
     all: [TOPIC.profit],
-    none: [Q.moreLess, Q.upDown, Q.why, TOPIC.byDay, Q.compare, cleanedGroup("__two_periods__")],
+    none: [
+      Q.moreLess,
+      Q.upDown,
+      Q.why,
+      TOPIC.byDay,
+      Q.compare,
+      TOPIC.average,
+      cleanedGroup("__two_periods__"),
+    ],
   },
 
   /* المبيعات والطلبات */
@@ -154,7 +179,7 @@ export const RULES_ONE: readonly QuestionRule[] = [
   {
     id: 86,
     all: [ANY_SOLD, TOPIC.byDay, union(EVERY, Q.howMuch)],
-    none: [WEEK_MARK, cleanedGroup("__day__")],
+    none: [WEEK_MARK, cleanedGroup("__day__"), cleanedGroup("__not_sold__")],
   },
   { id: 25, all: [TOPIC.average, INVOICE] },
   // «كم بيدفع الزبون بالمتوسط؟»: المتوسط مع الزبون أو الدفع.
@@ -221,6 +246,12 @@ export const RULES_ONE: readonly QuestionRule[] = [
   { id: 60, all: [OPS.order, TOPIC.lowMargin] },
   // «الطلبات اللي ما بتربح كتير»: ربح منفي.
   { id: 60, all: [OPS.order, cleanedGroup("__not_profit__")] },
+  // «شو عندي اليوم»: طلبات اليوم ودفعاته، لا الرصيد.
+  {
+    id: 52,
+    all: [Q.what, cleanedGroup("عندي"), TODAY_WORDS],
+    none: [Q.howMuch, MONEY.money, BOXES, ANY_SOLD],
+  },
   {
     id: 52,
     all: [union(OPS.order, TOPIC.agenda), TODAY_WORDS],
@@ -250,6 +281,14 @@ export const RULES_ONE: readonly QuestionRule[] = [
       cleanedGroup("__not_out__"),
     ],
   },
+  // «هل مبيعاتي أحسن من الشهر الماضي»: اتجاه المبيعات، لا ترتيب المنتجات.
+  {
+    id: 23,
+    all: [ANY_SOLD, Q.moreLess, PAST_MONTH, MONTH_WORDS],
+    none: [TOPIC.products, TOPIC.byDay, TOPIC.profit, Q.which, Q.who, cleanedGroup("__product__")],
+  },
+  // «كم دخلي هالشهر»: المبيعات.
+  { id: 85, all: [cleanedGroup("دخلي|ايراداتي|ايرادات|الايرادات|ايرادي"), union(Q.howMuch, Q.what)] },
   {
     id: 85,
     all: [ANY_SOLD],

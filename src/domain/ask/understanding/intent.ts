@@ -38,7 +38,9 @@ export function dangerCase(words: readonly string[], question: boolean): Special
 }
 
 function isReturn(words: readonly string[]): boolean {
-  return anyIn(RETURN_WORDS, words) || hasPhrase(words, "من", cleanedGroup("الطلب|طلب"));
+  // «قبضت 60 من طلب رنا» قبض لا إرجاع.
+  const received = anyIn(MONEY.received, words) && !anyIn(RETURN_VERBS, words);
+  return anyIn(RETURN_WORDS, words) || (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب")));
 }
 
 /** «رجعت لرنا 5»: أمر إرجاع بفعل أو مبلغ؛ و«الخصومات والمرتجعات» أسماء بلا فعل ولا مبلغ فسؤال عنها. */

@@ -26601,10 +26601,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 807,
+        "nbLoc": 816,
         "band": "SPLIT_CANDIDATE"
       },
-      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275، المواصفة 3-CALCULATIONS.md القسم 6): دالة createSale لا ترسل وقت الموعد الذي يقبه الخادم (plannedTimeMinutes) — أُضيف المدخل الاختياري وتمريره فقط، بلا أي تغيير آخر في الدالة.",
+      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275، المواصفة 3-CALCULATIONS.md القسم 6): دالة createSale لا ترسل وقت الموعد الذي يقبله الخادم (plannedTimeMinutes)، وtransferBetweenBoxes لا ترسل يوم التحويل الذي يقبله (effectiveOn) — أُضيف المدخلان الاختياريان وتمريرهما فقط.",
       "authorization": {
         "ownerReview": "أمر المالك «اسأل مايكرو» 31/12/2026 (WS-275/DOC-077) — هذا الإرساء جزء من diff الـPR نفسه.",
         "trigger": "البند ف7 من أمر 31/12/2026: «طلب بوقت: الخادم يقبل وقت الموعد (plannedTimeMinutes)، ودالة createSale في writes.ts لا ترسله. يُضاف إليها» (3-CALCULATIONS.md §6).",

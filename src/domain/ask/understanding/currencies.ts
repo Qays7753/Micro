@@ -39,3 +39,14 @@ export function currencyOf(word: string): Currency | null {
 export function isMoney(kind: string): boolean {
   return kind === "amount" || kind === "unit_price";
 }
+
+/** الدينار ومرادفاته. */
+export function isDinar(word: string | undefined): boolean {
+  return word !== undefined && currencyOf(word)?.fils === 1000;
+}
+
+/** قرش أو فلس أو شلن أو بريزة: جزء من الدينار. */
+export function isSubUnit(word: string | undefined): boolean {
+  const currency = word === undefined ? null : currencyOf(word);
+  return currency !== null && currency.fils < 1000;
+}

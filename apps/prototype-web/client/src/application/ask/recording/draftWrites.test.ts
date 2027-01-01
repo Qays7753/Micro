@@ -12,31 +12,11 @@ import {
   planDraftWrites,
   saveDraftWrites,
   type DraftWrite,
-  type WriteOutcome,
   type WriteRunner,
 } from "./index";
-import { createSale, recordPrepayment } from "@/application/manage/api/writes";
+import { saveManageRecord } from "@/application/manage/api";
 
 vi.mock("@/application/network", () => ({ apiFetch: vi.fn(), newIdempotencyKey: vi.fn(() => "key") }));
-
-/** ربطٌ تجريبي بدوال writes.ts كما سيُربط الباب حين يُسمح زوج البيوتين (انظر index). */
-const manageWriteRunner: WriteRunner = async (kind, requestId, input) => {
-  if (kind === "order") {
-    const done = await createSale({
-      requestId,
-      ...(input as Omit<Parameters<typeof createSale>[0], "requestId">),
-    });
-    return {
-      outcome: done.outcome,
-      result: { operationId: done.result.operationId, data: done.result.data },
-    };
-  }
-  const done = await recordPrepayment({
-    requestId,
-    ...(input as Omit<Parameters<typeof recordPrepayment>[0], "requestId">),
-  });
-  return { outcome: done.outcome, result: { operationId: done.result.operationId } } satisfies WriteOutcome;
-};
 
 const CATALOG = { ...NAMES, today: "2027-01-15" };
 
@@ -121,6 +101,8 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
           lines: [{ productId: "p-cake", quantityMilli: 1000 }],
           plannedDeliveryOn: "2027-01-15",
           finalPriceFils: 15000,
+          tracked: false,
+          collection: { amountFils: 15000, box: "cash" },
         },
       },
     ]);
@@ -135,7 +117,13 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
 
   it("مصروف جزئي، ومن المال الخاص، وتاريخ مدخل", () => {
     expect(
-      inputsOf(planDraftWrites(draft({ paidFils: 4000, effectiveOn: "2027-01-10" }), "k", CATALOG)),
+      inputsOf(
+        planDraftWrites(
+          draft({ paidFils: 400, personName: "أبو علي", effectiveOn: "2027-01-10" }),
+          "k",
+          CATALOG,
+        ),
+      ),
     ).toEqual([
       {
         kind: "expense",
@@ -143,8 +131,9 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
         input: {
           amountFils: 1000,
           category: "utilities",
-          payment: { type: "partial", paidFils: 4000 },
+          payment: { type: "partial", paidFils: 400 },
           source: "cash",
+          supplierName: "أبو علي",
           effectiveOn: "2027-01-10",
         },
       },
@@ -206,13 +195,14 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
           draft({ type: "pay_schedule", amountFils: null, personName: "الايجار" }),
           "k",
           CATALOG,
+          { scheduleId: "s-rent", dueOn: "2027-01-10", amountFils: 250_000 },
         ),
       ),
     ).toEqual([
       {
         kind: "pay_schedule",
         requestId: "ask-k-0",
-        input: { scheduleId: "s-rent", dueOns: ["2027-01-15"], box: "cash" },
+        input: { scheduleId: "s-rent", dueOns: ["2027-01-10"], box: "cash" },
       },
     ]);
   });
@@ -250,10 +240,13 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
     expect(plan.writes[1]?.input([])).toBeNull();
   });
 
-  it("بطاقة بنقص لا تُحفظ، ولا بيع بلا منتج ولا وصف، ولا موعد بلا سجل، ولا تحصيل بلا مبلغ", () => {
+  it("بطاقة بنقص لا تُحفظ، ولا دين بلا اسم، ولا موعد بلا دفعة مفتوحة، ولا تحصيل بلا مبلغ", () => {
     expect(planDraftWrites(draftOf("سجل مصروف 20 كاش"), "k", CATALOG)).toEqual({ blocked: "missing" });
     expect(planDraftWrites(draft({ missing: ["box"] }), "k", CATALOG)).toEqual({ blocked: "missing" });
-    expect(planDraftWrites(draftOf("بعت 20 كاش"), "k", CATALOG)).toEqual({ blocked: "item" });
+    expect(planDraftWrites(draft({ type: "sale", paidFils: 400 }), "k", CATALOG)).toEqual({
+      blocked: "person",
+    });
+    expect(planDraftWrites(draft({ type: "sale", box: null }), "k", CATALOG)).toEqual({ blocked: "box" });
     expect(
       planDraftWrites(draft({ type: "pay_schedule", amountFils: null, personName: "نوفي" }), "k", CATALOG),
     ).toEqual({
@@ -264,7 +257,7 @@ describe("من البطاقة إلى مدخلات الحفظ", () => {
     });
     expect(planDraftWrites(draft({ box: null }), "k", CATALOG)).toEqual({ blocked: "box" });
     // مدفوع جزئياً بلا مصدر معروف: المال المدفوع جاء من حيث لا يُعرف، فلا يُحفظ.
-    expect(planDraftWrites(draft({ box: null, paidFils: 4000 }), "k", CATALOG)).toEqual({
+    expect(planDraftWrites(draft({ box: null, paidFils: 400 }), "k", CATALOG)).toEqual({
       blocked: "box",
     });
   });
@@ -342,12 +335,14 @@ describe("الحفظ الواحد بعد الآخر", () => {
       CATALOG,
     );
     if ("blocked" in plan) throw new Error("expected writes");
-    const result = await saveDraftWrites(plan.writes, manageWriteRunner);
+    const result = await saveDraftWrites(plan.writes, saveManageRecord);
     expect(result.failed).toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       "/api/manage-v2/sale-create",
-      expect.objectContaining({ body: expect.stringContaining('"plannedTimeMinutes":600') }),
+      expect.objectContaining({
+        body: expect.stringMatching(/"finalPriceFils":10000.*"plannedTimeMinutes":600/),
+      }),
       { idempotencyKey: "ask-k-0" },
     );
     expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/manage-v2/prepayment", expect.anything(), {

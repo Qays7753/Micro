@@ -90,8 +90,9 @@ function timeAround(n: Neighbors): boolean {
 }
 
 /** «3 كيكات»، أو الرقم قبل اسم منتج معروف. */
-function quantityAfter(context: AmountContext, n: Neighbors): boolean {
-  if (n.next === null) return false;
+function quantityAfter(context: AmountContext, n: Neighbors, lastWord: string | null): boolean {
+  // «نص دينار كيس»: الدينار داخل الرقم، فهو مبلغ لا كمية أكياس.
+  if (n.next === null || currencyOf(lastWord ?? "") !== null) return false;
   return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next);
 }
 
@@ -118,7 +119,7 @@ export function classify(
   const currencyFollows = n.next !== null && currencyOf(n.next) !== null;
   if (!currencyFollows && (dateBefore(n, previous) || dateAfter(n))) return "date";
   if (timeAround(n)) return "time";
-  if (quantityAfter(context, n)) return "quantity";
+  if (quantityAfter(context, n, tokenText(context.tokens, last))) return "quantity";
   if (n.prev === "ب") return kindAfterBa(n, previous);
   return "amount";
 }

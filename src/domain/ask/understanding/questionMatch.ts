@@ -112,7 +112,7 @@ const PERIOD_KIND_BY_MARKER: Readonly<Record<string, string>> = { since: "since_
 
 /** كل علامة والدالة التي تعيد فهارس كلماتها في النص. */
 const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> = [
-  ["__two_periods__", facts => (facts.periodCount >= 2 ? [-1] : [])],
+  ["__two_periods__", facts => (facts.periodCount === 2 ? [-1] : [])],
   ["__category__", facts => one(facts.categoryIndex)],
   ["__person__", facts => [...facts.persons]],
   ["__product__", facts => [...facts.products]],
@@ -168,8 +168,12 @@ function groupIndexes(group: ReadonlySet<string>, facts: TextFacts): number[] {
   );
   // أسماء الأشخاص والمنتجات كيانات لا مفردات: «سلمى» ليست «سلّم».
   const entities = new Set([...facts.persons, ...facts.products, ...facts.components]);
+  // «كم صرفت اليوم»: «اليوم» فترة؛ و«باليوم» و«كل يوم» و«اليوم الأكثر مبيعاً» أيام لا فترة.
+  const ranking = facts.words.some(word => inGroup(Q.moreLess, word));
   facts.words.forEach((word, index) => {
-    if (!entities.has(index) && inGroup(group, word)) indexes.push(index);
+    const counted = /^(ايام|يوم)$/u.test(word) && /^\d+$/u.test(facts.words[index - 1] ?? "");
+    const todayAsDaily = (counted || (word === "اليوم" && !ranking)) && group.has("يوميا");
+    if (!entities.has(index) && !todayAsDaily && inGroup(group, word)) indexes.push(index);
   });
   return indexes;
 }
