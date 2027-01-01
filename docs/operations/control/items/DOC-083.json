@@ -1,0 +1,89 @@
+{
+  "id": "DOC-083",
+  "title": "أمر المالك 1/1/2027 (ask-hardening): «تقوية «اسأل مايكرو» بعد الدمج» — البنود 1 إلى 7 على fix/ask-hardening — مئات الجمل الجديدة، والأخطاء المعروفة، والتراجع، والمصروف المتكرر، وتطابق الأرقام، والشاشة في متصفح حقيقي",
+  "type": "HARDENING",
+  "priority": "P1",
+  "stage": "ask-hardening-20270101",
+  "classification": "HARDENING",
+  "gate_classification": "FIX_BEFORE_PILOT",
+  "owner": "Qays7753 (owner order 1/1/2027) / ZAI (Agent 3, sole implementer under the order)",
+  "status": "CLAIMED",
+  "summary": "تقوية «اسأل مايكرو» بعد دمج شاشته (#512): 400 جملة جديدة بالعامية الأردنية تُفهم صحيحة أو تُرفض بصراحة (ثم 100 جملة غير مضبوطة)، وإصلاح أربعة أخطاء معروفة (اسمان متشابهان في بيع كامل الدفع، وكلمة مجهولة في جملة بيع، و«كهرباء» اسماً ونوع سداد لمصروف، وعناوين الأسئلة المعتمدة)، وتراجع بطاقة متعددة العمليات يعيدها كلها أو لا واحدة منها، واقتراح المصروف المتكرر في البطاقة، واختبار يطابق كل رقم من «اسأل» برقم صفحته بالفلس، والشاشة في متصفح حقيقي على عرض 360 بالوضعين.",
+  "root_cause": "الفهم بالقواعد كُتب على 200 جملة من المواصفة وصيغ مشتقة منها؛ فالجمل التي لم يكتبها أحد قبل الآن تسقط فيها أسماء أو أنواع أو مبالغ بصمت، وقواعد المتابعة والتعديل تتسرب من جواب سابق إلى جملة جديدة. والبطاقة متعددة العمليات تتراجع عن البيع وحدها من رسالة «تم الحفظ»، واقتراح المصروف المتكرر مؤجَّل من أمر الشاشة.",
+  "source": {
+    "report": "docs/system/reports/ask-hardening-2027-01-01.md",
+    "discovered_at_sha": "2173ce71",
+    "evidence": [
+      "docs/system/orders/ask-round-2026-12-31.md",
+      "docs/system/reports/ask-screen-2026-12-31.md",
+      "docs/ask/spec-2026-12-31/2-UNDERSTANDING.md"
+    ]
+  },
+  "acceptance": [
+    "1. ملف 400 جملة (150 تسجيلاً، و150 سؤالاً، و60 متابعة، و40 يجب رفضها أو السؤال عنها) مع النتيجة المتوقعة وسببها، ملتزم به قبل أي تغيير في الكود.",
+    "2. النتيجة الأولى تُعلن بالمجموعات؛ وبعد الإصلاح 100 جملة جديدة لم تُضبط القواعد عليها: صفر مبلغ أو شخص أو صندوق أو اتجاه أو تاريخ خاطئ يظهر كواثق، و90 على الأقل مفهومة (أو الرقم الحقيقي).",
+    "3a. «بعت لرنا…» بين رنا ورنا: يسأل أيتهما ولا يسقط الاسم بصمت.",
+    "3b. كلمة مجهولة في جملة بيع تظهر في البطاقة مع «تأكّد منه».",
+    "3c. «صرفت 10 كهرباء كاش» لا يظهر «كهرباء» اسماً لشخص، وسداد الدين لا يظهر بنوع مصروف.",
+    "3d. كل عنوان سؤال معتمد مكتوب كما في «كل الأسئلة» يُفهم كسؤاله.",
+    "4. «تراجع» بعد بطاقة فيها بيع وتحصيل يعيدها كلها أو لا واحدة منها ويقول أيها أعاد؛ واختبار قاعدة بيانات تعود فيه كل الأرصدة إلى ما كانت، والضغطة الثانية لا تغير شيئاً.",
+    "5. المصروف الذي يشبه متكرراً: البطاقة تعرض اقتراح صفحة المصروف عبر fetchExpenseOccurrenceSuggestion، ولا تحفظ وحدها، ورفضه لا يمنع الحفظ.",
+    "6. على مشروع بسنة تاريخ مختلطة: كل سؤال رقمي يساوي رقم صفحته بالفلس لليوم وهذا الشهر والشهر الماضي ومدى حر.",
+    "7. الشاشة في متصفح حقيقي على 360: الوضع الداكن والفاتح، وخط 200%، ولوحة المفاتيح، والشبكة البطيئة، والانقطاع أثناء الحفظ، والضغط المزدوج على «تأكيد»، والمغادرة والعودة ببطاقة غير منتهية، والمبالغ المخفية، وتبديل المشروع؛ مع صور للوضعين.",
+    "كل بند باختبار قبول يفشل قبله وينجح بعده؛ وPR واحد إلى main وCI أخضر على آخر commit، بلا دمج."
+  ],
+  "areas": [
+    "src/domain/ask/",
+    "apps/prototype-web/client/src/application/ask/",
+    "apps/prototype-web/client/src/pages/AskMicro.tsx",
+    "apps/prototype-web/client/src/components/ask/",
+    "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.question.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
+    "apps/prototype-web/worker/application/ask/",
+    "apps/prototype-web/worker/tests/ask.screen.twenty.test.ts",
+    "docs/system/reports/ask-hardening-2027-01-01.md",
+    "docs/operations/control/items/DOC-083.json",
+    "docs/operations/control/workstreams/WS-281.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-round-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md",
+    "docs/ask/spec-2026-12-31/2-UNDERSTANDING.md",
+    "docs/ask/spec-2026-12-31/3-CALCULATIONS.md"
+  ],
+  "evidence": [
+    "docs/system/reports/ask-hardening-2027-01-01.md"
+  ],
+  "dependencies": [
+    "DOC-076",
+    "DOC-077",
+    "DOC-078",
+    "DOC-079"
+  ],
+  "related_items": [],
+  "owner_decision": "قرار المالك D-044 (docs/ask/decisions-log.md) وأمر 1/1/2027: رفض السؤال أفضل من جواب خاطئ، والسؤال أفضل من التخمين؛ المبلغ والشخص والصندوق مما كتبه الصاحب أو اختاره لا من افتراض؛ لا حفظ إلا من زر «تأكيد»؛ القواعد عامة (نمط يُقال في سطر وثلاث جمل مختلفة).",
+  "updated_at": "2027-01-02",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "أمر المالك 1/1/2027 (تقوية «اسأل مايكرو»): بند المتابعة DOC-083 ومطالبة WS-281 كما نص الأمر؛ العمل على fix/ask-hardening بنداً بعد بند (1 إلى 7)."
+    }
+  ],
+  "tests_required": [
+    "لكل بند: اختبار قبول يفشل قبل التغيير وينجح بعده (المجال: vitest نقي؛ العميل: DOM بـjsdom ومزوّد وهمي؛ البند 4: قاعدة بيانات اختبار؛ البند 6: العامل الحقيقي فوق قاعدة اختبار؛ البند 7: Playwright على التطبيق الفعلي).",
+    "بعد كل إصلاح تُشغَّل كل الجمل (الـ400 والـ200 والمعتمدة)، لا الجملة الفاشلة وحدها.",
+    "الإغلاق: typecheck الجذر وtsc لـtsconfig.node.json وlint وformat:check وguards وknip وoperations-control:check واختبارات scripts/*.test.mjs."
+  ],
+  "layers": [
+    "domain",
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "migration_baseline": false,
+  "next_action": "البند 1: كتابة ملف الـ400 جملة مع نتائجها المتوقعة، والالتزام به قبل أي تغيير في الكود."
+}
