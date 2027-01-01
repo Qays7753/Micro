@@ -95,10 +95,10 @@ export function checkNotices(card: AskCard, ctx: AskQuestionContext): CardNotice
   return notices;
 }
 
-/** هل يمكن الضغط على «تأكيد»؟ لا سؤال ناقص، ومراجعة صريحة حيث تلزم، ولا ملاحظة تنتظر جواباً. */
 /** أزرار خيار الموعد المقترح: الربط اختيار صريح، والمتابعة دون ربط لا تمنع الحفظ. */
 export const OCCURRENCE_BUTTONS = ["اربطه بالموعد", "متابعة دون ربط"] as const;
 
+/** هل يمكن الضغط على «تأكيد»؟ لا سؤال ناقص، ومراجعة صريحة حيث تلزم، ولا ملاحظة تنتظر جواباً. */
 export function canConfirm(card: AskCard, ctx: AskQuestionContext): boolean {
   if (card.phase !== "review") return false;
   /* بلا فحص الخادم لا حفظ: التكرار والموعد المطابق لا يُعرفان بدونه. */

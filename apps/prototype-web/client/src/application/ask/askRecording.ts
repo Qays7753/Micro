@@ -206,7 +206,6 @@ export class AskRecording {
     return true;
   }
 
-  /** «نعم» على «هل تسجّل هذه العملية؟» تُتم المراجعة؛ و«لا» تلغي البطاقة. */
   /** موعد دفع مفتوح بنوع المصروف: اقتراح في البطاقة، غير محدد، ولا يحفظ شيئاً وحده (البند 5). */
   private async suggestOccurrence(turnId: string): Promise<void> {
     const card = this.cardOf(turnId);
@@ -229,6 +228,7 @@ export class AskRecording {
     }
   }
 
+  /** «نعم» على «هل تسجّل هذه العملية؟» تُتم المراجعة؛ و«لا» تلغي البطاقة. */
   review(turnId: string, answer: string): void {
     const card = this.cardOf(turnId);
     if (!card) return;
@@ -441,6 +441,7 @@ function undoOf(done: readonly DoneWrite[], types: readonly string[]): AskSaveUn
         ? [write.outcome.result.operationId]
         : [],
     );
+    const undoneText = undoneTextOf(types);
     return {
       type: "sale",
       saleId,
@@ -449,7 +450,7 @@ function undoOf(done: readonly DoneWrite[], types: readonly string[]): AskSaveUn
         ...done.filter(write => !SALE_KINDS.has(write.kind)).map(write => write.requestId),
       ],
       ...(operationIds.length === 0 ? {} : { operationIds }),
-      ...(undoneTextOf(types) === undefined ? {} : { undoneText: undoneTextOf(types) }),
+      ...(undoneText === undefined ? {} : { undoneText }),
     };
   }
   const operationIds = done.flatMap(write =>
