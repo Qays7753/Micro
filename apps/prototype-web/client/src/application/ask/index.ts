@@ -13,9 +13,11 @@ export {
   AskController,
   type AskDependencies,
   type AskEvent,
+  type AskOperationRow,
   type AskPhase,
   type AskTurn,
   type AskViewState,
 } from "./askController";
+export { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
 /* M6.1 (المرحلة ٦): مسودة الحدث المالي القديمة حُذفت مع مجالها (تكملة فصل S3 —
  * بطاقة المسودة أزيلت في M1.3، والآن آخر بقاياها البنيوية). */

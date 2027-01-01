@@ -44,8 +44,6 @@ export interface AskDependencies {
   navigate?: (to: string) => void;
   /** إظهار المبالغ (زر «أظهر المبالغ»). */
   showAmounts?: () => void;
-  /** إرسال نص سؤال لتحسين مايكرو (زر «أرسل السؤال لتحسين مايكرو»). */
-  sendImprovement?: (text: string) => Promise<unknown>;
 }
 
 /** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
@@ -206,7 +204,9 @@ export class AskController {
       case "toggle-operations":
         this.set({
           turns: this.state.turns.map(turn =>
-            turn.id === event.turnId && turn.kind === "answer" ? { ...turn, operationsOpen: !turn.operationsOpen } : turn,
+            turn.id === event.turnId && turn.who === "micro" && turn.kind === "answer"
+              ? { ...turn, operationsOpen: !turn.operationsOpen }
+              : turn,
           ),
         });
         return;
@@ -359,13 +359,22 @@ export class AskController {
         this.set({ turns: insert([{ id: nextId(), who: "micro", kind: "line", line: outcome.line }]) });
         return;
       }
-      case "offline":
+      case "offline": {
+        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسد رسالته من الخيط. */
+        const user = this.state.turns.find(turn => turn.id === afterTurnId);
+        const text = user?.who === "user" ? user.text : this.failedText;
+        this.failedText = text;
+        this.set({
+          trouble: { kind: "offline", text: OFFLINE_TEXT },
+          turns: this.state.turns.filter(turn => turn.id !== afterTurnId),
+          composer: this.state.composer.length === 0 ? text : this.state.composer,
+        });
+        return;
+      }
       case "failed": {
         const user = this.state.turns.find(turn => turn.id === afterTurnId);
         this.failedText = user?.who === "user" ? user.text : this.failedText;
-        this.set({
-          trouble: { kind: outcome.kind, text: outcome.kind === "offline" ? OFFLINE_TEXT : FIGURES_FAILED },
-        });
+        this.set({ trouble: { kind: "failed", text: FIGURES_FAILED } });
         return;
       }
       case "signed-out":
@@ -379,7 +388,7 @@ export class AskController {
   /** زر معتمد إلى فعله: صفحة في مايكرو، أو إظهار المبالغ، أو «كيف حُسب؟». */
   private async press(label: string, turnId: string): Promise<void> {
     const turn = this.state.turns.find(item => item.id === turnId);
-    if (!turn || (turn.kind !== "answer" && turn.kind !== "line")) return;
+    if (!turn || turn.who !== "micro" || (turn.kind !== "answer" && turn.kind !== "line")) return;
     if (label === "أظهر المبالغ") {
       this.deps.showAmounts?.();
       return;
@@ -394,7 +403,7 @@ export class AskController {
     }
     if (label === "أرسل السؤال لتحسين مايكرو") {
       const user = this.state.turns.filter(item => item.who === "user").at(-1);
-      if (user?.who === "user") await this.deps.sendImprovement?.(user.text);
+      if (user?.who === "user") await this.deps.api.sendImprovement(user.text);
       return;
     }
     if (label === "اعرضها") {

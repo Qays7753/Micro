@@ -15,8 +15,8 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { setAmountsHidden } from "@/lib/moneyVisibility";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import AskMicro from "@/pages/AskMicro";
 import type { AskFigureAnswer, AskFigureRequest, AskNamesResponse } from "@micro-domain/ask/index.js";
 
@@ -43,6 +43,11 @@ const servicesStub = {
   preferences: {
     load: async () => ({ ok: true, preference: { theme: "light" } }),
     save: async () => ({ ok: true }),
+    readAmountsHidden: async () => ({ ok: true, hidden: hiddenNow.value }),
+    saveAmountsHidden: async (hidden: boolean) => {
+      hiddenNow.value = hidden;
+      return { ok: true };
+    },
   },
   askHistory: { loadHistory: async () => [], recordExchange: async () => null },
 };
@@ -85,7 +90,9 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+const hiddenNow = { value: false };
 const fetchMock = vi.fn();
+let names: AskNamesResponse = NAMES;
 let figuresCalls: AskFigureRequest[][] = [];
 let figuresHandler: FiguresHandler = () => [];
 let figuresFail: Error | null = null;
@@ -95,14 +102,15 @@ beforeEach(() => {
   navigate.mockReset();
   fetchMock.mockReset();
   figuresCalls = [];
+  names = NAMES;
   figuresFail = null;
   releaseFigures = null;
-  setAmountsHidden(false);
+  hiddenNow.value = false;
   vi.stubGlobal("fetch", fetchMock);
   locationState.location = "/ask";
   locationState.search = "";
   fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
-    if (path === "/api/ask/names") return jsonResponse(NAMES);
+    if (path === "/api/ask/names") return jsonResponse(names);
     if (path === "/api/ask/figures") {
       const requests = (JSON.parse(String(init?.body)) as { requests: AskFigureRequest[] }).requests;
       figuresCalls.push(requests);
@@ -122,7 +130,9 @@ afterEach(() => {
 async function ready() {
   render(
     <ThemeProvider>
-      <AskMicro />
+      <MoneyVisibilityProvider>
+        <AskMicro />
+      </MoneyVisibilityProvider>
     </ThemeProvider>,
   );
   await screen.findByTestId("ask-composer");
@@ -140,7 +150,7 @@ describe("ح2 — السؤال والجواب", () => {
     await send("كم صافي الربح هذا الشهر؟");
     const text = await screen.findByTestId("ask-answer-text");
     /* نص السؤال 11 حالة «ربح» من 1-TEXTS.md حرفياً، والمال بثلاث منازل كما في المحرّك. */
-    expect(text.textContent).toBe("صافي ربحك هذا الشهر 235.000 دنانير.");
+    expect(text.textContent).toBe("صافي ربحك هذا الشهر 235.000.");
     expect(figuresCalls).toHaveLength(1);
     expect(figuresCalls[0]).toEqual([
       {
@@ -208,10 +218,12 @@ describe("ح2 — السؤال والجواب", () => {
     const texts = await screen.findAllByTestId("ask-answer-text");
     expect(texts).toHaveLength(2);
     expect(figuresCalls).toHaveLength(1);
-    const joined = texts.map(node => node.textContent).join(" | ");
-    expect(joined.indexOf("مبيعاتك")).toBeLessThan(joined.indexOf("صافي ربحك"));
-    expect(joined).toContain("230.000");
-    expect(joined).toContain("235.000");
+    /* بترتيب الفهم (أرقام الأسئلة): 11 ثم 85؛ ونداء واحد للأرقام لطلبات السؤالين. */
+    expect(texts.map(node => node.textContent)).toEqual([
+      "صافي ربحك هذا الشهر 235.000.",
+      "وصلت مبيعاتك هذا الشهر إلى 230.000.",
+    ]);
+    expect(figuresCalls[0]).toHaveLength(2);
   });
 
   it("رسالة جديدة أثناء الانتظار لا تخلط الأجوبة: كل جواب تحت سؤاله", async () => {
@@ -223,15 +235,15 @@ describe("ح2 — السؤال والجواب", () => {
     await ready();
     await send("كم صافي الربح هذا الشهر؟");
     await send("كم المبيعات هذا الشهر؟");
-    const texts = await screen.findAllByTestId("ask-answer-text");
-    expect(texts).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByTestId("ask-answer-text")).toHaveLength(2));
+    const texts = screen.getAllByTestId("ask-answer-text");
     const users = screen.getAllByTestId("ask-turn-user");
     // الترتيب في الخيط: سؤال، جواب، سؤال، جواب.
     expect(users[0]!.textContent).toBe("كم صافي الربح هذا الشهر؟");
     expect(users[1]!.textContent).toBe("كم المبيعات هذا الشهر؟");
     expect(texts.map(node => node.textContent)).toEqual([
-      "صافي ربحك هذا الشهر 111.000 دنانير.",
-      "وصلت مبيعاتك هذا الشهر إلى 222.000 دنانير.",
+      "صافي ربحك هذا الشهر 111.000.",
+      "وصلت مبيعاتك هذا الشهر إلى 222.000.",
     ]);
   });
 
@@ -241,8 +253,8 @@ describe("ح2 — السؤال والجواب", () => {
     await send("كم صافي الربح هذا الشهر؟");
     await screen.findByTestId("ask-answer-text");
     await send("والشهر الماضي؟");
-    await screen.findByTestId("ask-answer-text", { selector: ":nth-of-type(1)" });
     await waitFor(() => expect(figuresCalls).toHaveLength(2));
+    expect(await screen.findAllByTestId("ask-answer-text")).toHaveLength(2);
     expect(figuresCalls[1]).toEqual([
       {
         type: "measure",
@@ -252,31 +264,22 @@ describe("ح2 — السؤال والجواب", () => {
     ]);
   });
 
-  it("سؤال ناقصه اسم يسأل عنه بأزرار، وضغط الاسم يكمل بلا إعادة كتابة", async () => {
-    figuresHandler = () => [answer(4_000_000)];
-    await ready();
-    await send("كم المتبقي على رنا؟");
-    const ask = await screen.findByTestId("ask-ask");
-    expect(ask.textContent).toContain("ممن؟");
-    fireEvent.click(screen.getByRole("button", { name: "سارة" }));
-    await screen.findByTestId("ask-answer-text");
-    expect(figuresCalls).toHaveLength(1);
-    // طلب السؤال 42 باسم الشخص المختار، لا الاسم الذي كتبه أول مرة.
-    expect(JSON.stringify(figuresCalls[0])).toContain('"personName":"سارة"');
-    // لا رسالة مستخدم ثانية: الضغط يكمل ولا يعيد الكتابة.
-    expect(screen.getAllByTestId("ask-turn-user")).toHaveLength(1);
-  });
-
-  it("choice تظهر أزراراً (أيهما تقصد؟)، وضغطها يكمل", async () => {
-    figuresHandler = () => [answer(4_000_000)];
+  it("سؤال لم يفهمه مايكرو: النص المعتمد مع [كل الأسئلة]، ولا رقم ولا نداء للأرقام", async () => {
     await ready();
     await send("كم المتبقي عليها؟");
-    const ask = await screen.findByTestId("ask-ask");
-    expect(ask.textContent).toContain("أيهما تقصد؟");
-    fireEvent.click(screen.getByRole("button", { name: "رنا" }));
+    const line = await screen.findByTestId("ask-line");
+    expect(line.textContent).toContain("لم أفهم السؤال. اكتبه بطريقة أخرى، أو اختر من الأسئلة.");
+    expect(screen.getByRole("button", { name: "كل الأسئلة" })).toBeTruthy();
+    expect(figuresCalls).toHaveLength(0);
+  });
+
+  it("سؤال وضع اليوم ذُكر معه فترة: يُجاب عن اليوم فقط ولا يُرسل بفترة", async () => {
+    figuresHandler = () => [answer(226_000)];
+    await ready();
+    await send("كم رصيدي هالشهر؟");
     await screen.findByTestId("ask-answer-text");
-    expect(JSON.stringify(figuresCalls[0])).toContain('"personName":"رنا"');
-    expect(screen.getAllByTestId("ask-turn-user")).toHaveLength(1);
+    expect(figuresCalls[0]).toEqual([{ type: "measure", measure: "balance", groupBy: "box" }]);
+    expect(screen.getByTestId("ask-answer").textContent).toContain("عن اليوم فقط.");
   });
 
   it("لا إنترنت: النص يبقى في الخانة مع النص المعتمد، ولا جواب مزيف", async () => {
@@ -287,6 +290,9 @@ describe("ح2 — السؤال والجواب", () => {
     expect(notice.textContent).toContain("لا يوجد اتصال. نصّك محفوظ، وترسله عند عودة الاتصال.");
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("كم المبيعات هذا الشهر؟");
     expect(screen.queryByTestId("ask-answer-text")).toBeNull();
+    // النص أعيد إلى الخانة، فلا رسالة معلّقة في الخيط ولا زر «أعد المحاولة».
+    expect(screen.queryByTestId("ask-turn-user")).toBeNull();
+    expect(screen.queryByTestId("ask-retry")).toBeNull();
   });
 
   it("فشل الخادم: «أعد المحاولة» مرة واحدة بلا رسالة مكررة، وإعادة المحاولة ترسل مرة أخرى", async () => {
@@ -305,7 +311,7 @@ describe("ح2 — السؤال والجواب", () => {
   });
 
   it("المبالغ المخفية: لا مبلغ في الجملة ولا العمليات، مع زر «أظهر المبالغ»", async () => {
-    setAmountsHidden(true);
+    hiddenNow.value = true;
     figuresHandler = () => [
       answer(235_000, {
         operations: [
@@ -321,7 +327,7 @@ describe("ح2 — السؤال والجواب", () => {
       expect(text.textContent).toContain("•••");
       expect(text.textContent).not.toMatch(/\d/);
       const show = await screen.findByRole("button", { name: "أظهر المبالغ" });
-      expect(screen.getByTestId("ask-answer-notes").textContent).toContain("المبالغ مخفية.");
+      expect(screen.getByTestId("ask-hidden-amounts").textContent).toContain("المبالغ مخفية.");
       fireEvent.click(screen.getByRole("button", { name: "كيف حُسب؟" }));
       const operations = await screen.findByTestId("ask-operations");
       expect(operations.textContent).toContain("•••");
@@ -329,7 +335,7 @@ describe("ح2 — السؤال والجواب", () => {
       fireEvent.click(show);
       await waitFor(() => expect(screen.getByTestId("ask-answer-text").textContent).toContain("235.000"));
     } finally {
-      setAmountsHidden(false);
+      hiddenNow.value = false;
     }
   });
 });

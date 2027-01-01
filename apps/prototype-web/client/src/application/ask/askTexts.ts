@@ -34,6 +34,26 @@ export function operationKindName(kind: string): string | null {
   return OPERATION_KIND_NAMES[kind] ?? null;
 }
 
+/** أنواع المصروف في مايكرو بترتيبها — مرآة `EXPENSE_CATEGORIES` في النواة؛ أسماؤها
+ * من كتالوج مانج في الصفحة (العميل لا يستورد مجال مانج: R10). */
+export const EXPENSE_CATEGORY_KEYS: readonly string[] = [
+  "materials_packaging",
+  "utilities",
+  "gas",
+  "rent",
+  "wages",
+  "subscriptions",
+  "transport",
+  "ads",
+  "tools",
+  "equipment",
+  "other",
+  "sale_delivery",
+];
+
+/** اسم الصندوق كما في النصوص المعتمدة (أزرار القسم 3: [الكاش] [الحساب]). */
+export const BOX_NAMES: Readonly<Record<string, string>> = { cash: "الكاش", account: "الحساب" };
+
 /** أزرار معتمدة تفتح صفحة في مايكرو (النص ← المسار). */
 export const BUTTON_PAGES: Readonly<Record<string, string>> = {
   "أضف الرصيد": "/manage/balances/add-prior",

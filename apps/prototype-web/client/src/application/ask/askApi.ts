@@ -38,7 +38,8 @@ export interface AskApi {
   /** يعيد { ok, duplicate }: المعرّف نفسه مرة ثانية لا يضيف سطراً. */
   addMemory(line: { id: string; text: string }): Promise<{ ok: boolean; duplicate: boolean }>;
   deleteMemory(id: string): Promise<void>;
-  sendImprovement(id: string, text: string): Promise<void>;
+  /** الجسم `{ id, text }`؛ المعرّف يُولَّد هنا (`imp-<uuid>`). */
+  sendImprovement(text: string): Promise<void>;
   transcribe(audio: Blob): Promise<AskTranscribeResponse>;
 }
 
@@ -86,10 +87,10 @@ export const askApi: AskApi = {
 
   deleteMemory: id => apiFetch<void>(`/api/ask/memory?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
 
-  sendImprovement: (id, text) =>
+  sendImprovement: text =>
     apiFetch<void>("/api/ask/improve", {
       method: "POST",
-      body: JSON.stringify({ id, text }),
+      body: JSON.stringify({ id: `imp-${newIdempotencyKey()}`, text }),
     }),
 
   /* الجسم ملف الصوت نفسه بنوعه (audio/webm أو audio/mp4) لا JSON — رفع خام. */

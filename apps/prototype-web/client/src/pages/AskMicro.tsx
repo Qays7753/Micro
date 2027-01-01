@@ -15,23 +15,39 @@ import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
-import { AskController, askApi } from "@/application/ask";
+import { AskController, askApi, BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "@/application/ask";
 import { todayInAmman } from "@/application/time";
+import { t, type ManageStringKey } from "@/application/manage/strings";
+import { useMoneyVisibility } from "@/contexts/MoneyVisibilityContext";
 import { AskScreen, type AskSessionState } from "@/components/ask/AskScreen";
+
+/** أسماء مفاتيح الخادم بالعربية لأنواع المصروف (كتالوج مانج) والصناديق (النصوص المعتمدة). */
+const ASK_LABELS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(EXPENSE_CATEGORY_KEYS.map(key => [key, t(key as ManageStringKey)])),
+  ...BOX_NAMES,
+};
 
 export default function AskMicro() {
   const { loading: sessionLoading, session, failed: sessionFailed, refresh, signIn } = useNetworkSession();
   const returnTo = useReturnPath();
   const [, navigate] = useLocation();
+  const { hidden: amountsHidden, toggleAmountsHidden } = useMoneyVisibility();
   /* 401 يخبر مزوّد الجلسة عبر مرجع ثابت، فالمتحكّم يُنشأ مرة واحدة. */
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
+  const showAmountsRef = useRef(toggleAmountsHidden);
+  showAmountsRef.current = toggleAmountsHidden;
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const controller = useMemo(
     () =>
       new AskController({
         api: askApi,
         today: todayInAmman,
+        labels: ASK_LABELS,
         onSignedOut: () => void refreshRef.current(),
+        navigate: to => navigateRef.current(to),
+        showAmounts: () => showAmountsRef.current(),
       }),
     [],
   );
@@ -57,7 +73,15 @@ export default function AskMicro() {
     createProject: () => navigate("/manage/start"),
     composerChange: (value: string) => controller.dispatch({ type: "composer-change", value }),
     send: () => controller.dispatch({ type: "send" }),
+    choose: (index: number) => controller.dispatch({ type: "choose", index }),
+    retryMessage: () => controller.dispatch({ type: "retry-message" }),
+    button: (label: string, turnId: string) => controller.dispatch({ type: "button", label, turnId }),
+    toggleOperations: (turnId: string) => controller.dispatch({ type: "toggle-operations", turnId }),
+    openOperation: (operationId: string) => controller.dispatch({ type: "open-operation", operationId }),
+    showAmounts: () => {
+      if (amountsHidden) toggleAmountsHidden();
+    },
   };
 
-  return <AskScreen session={sessionState} state={state} on={on} />;
+  return <AskScreen session={sessionState} state={state} amountsHidden={amountsHidden} on={on} />;
 }
