@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI (Agent 3, sole implementer under the order)",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "summary": "تنفيذ أمر المالك docs/system/orders/ask-assistant-2026-12-31.md: خادم المساعد الذكي وخادم الصوت كاملان ومطفأان، وكل ما حولهما يعمل بلا نموذج حقيقي: ترحيل 0060 (إعدادات، ذاكرة، أسئلة تحسين، عدّاد الحساب، سجل بلا نصوص)، والإذن بنسخته، والحدود بالحجز قبل الطلب، والمزوّد الواحد وقائمة النماذج الثلاثة بشكليها، وفهم الكلام وشرحه واستشاراته مع فحص الجواب، والذاكرة وأسئلة التحسين، وصفحة إدارة وأداة تجربة وهمية، وخادم الصوت. الاختبارات بمزوّد وهمي، ولا اتصال بنموذج حقيقي ولا مفتاح.",
   "root_cause": "لا يوجد خادم للمساعد الذكي ولا للصوت: المسار القديم يعيد 501، ولا إعدادات ولا عدّاد حساب ولا ذاكرة ولا أسئلة تحسين ولا فحص جواب.",
   "source": {
@@ -34,42 +34,28 @@
   ],
   "areas": [
     "apps/prototype-web/worker/application/ask/assistant/",
-    "apps/prototype-web/worker/api/ask.ts",
     "apps/prototype-web/worker/api/askAssistant.ts",
-    "apps/prototype-web/worker/api/askAssistantAdmin.ts",
-    "apps/prototype-web/worker/api/askMemory.ts",
-    "apps/prototype-web/worker/api/askVoice.ts",
+    "apps/prototype-web/worker/api/askAdmin.ts",
+    "apps/prototype-web/worker/api/ask.ts",
     "apps/prototype-web/worker/routes.ts",
     "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/index.ts",
     "apps/prototype-web/worker/api/accountDelete.ts",
+    "apps/prototype-web/worker/api/projectLifecycle.ts",
     "apps/prototype-web/worker/api/scheduledRun.ts",
     "apps/prototype-web/worker/application/manage/exportDelete.ts",
     "apps/prototype-web/worker/application/manage/importTransfer.ts",
     "apps/prototype-web/worker/db/migrations-pg/0060_ask_assistant.sql",
-    "apps/prototype-web/worker/tests/ask.assistant.migration.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.consent.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.limits.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.provider.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.understand.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.explain.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.memory.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.admin.test.ts",
-    "apps/prototype-web/worker/tests/ask.assistant.voice.test.ts",
     "apps/prototype-web/client/src/pages/admin/AdminAskPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminAskPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminAskSections.tsx",
+    "apps/prototype-web/client/src/pages/admin/adminAskLabels.ts",
     "apps/prototype-web/client/src/application/admin/askAdminService.ts",
+    "apps/prototype-web/client/src/application/admin/index.ts",
     "apps/prototype-web/client/src/app/AdminRouter.tsx",
-    "scripts/ask-eval.mjs",
-    "scripts/ask-eval.test.mjs",
-    "docs/ask/README.md",
-    "docs/manage-v2/micro-manage-spec-final.md",
-    "docs/manage-v2/TRACKER.md",
-    "docs/system/TRACKER.md",
-    "docs/system/reports/ask-assistant-2026-12-31.md",
-    "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md",
-    "docs/operations/control/items/DOC-078.json",
-    "docs/operations/control/workstreams/WS-276.json"
+    "apps/prototype-web/client/src/components/layout/AdminShell.tsx",
+    "apps/prototype-web/scripts/ask-eval.mjs",
+    "apps/prototype-web/scripts/ask-eval/",
+    "src/domain/ask/conversation.ts"
   ],
   "contracts": [
     "docs/system/orders/ask-assistant-2026-12-31.md",
@@ -92,6 +78,18 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-3",
       "reason": "أمر المالك 31/12/2026 (المساعد الذكي): بند المتابعة DOC-078 ومطالبة WS-276 كما نص الأمر؛ العمل على feat/ask-assistant بنداً بعد بند."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-3",
+      "reason": "بدء تنفيذ البنود ذ1–ذ9 على feat/ask-assistant (أمر المالك 31/12/2026)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-3",
+      "reason": "أمر المالك 31/12/2026: البنود ذ1–ذ9 منتهية باختباراتها على مزوّد وهمي، والفحوص كاملة، والمراجعة كقارئ غريب أُصلحت — PR #509 مفتوح إلى main بلا دمج، وينتظر تطبيق المالك الترحيل 0060 على الإنتاج ثم الدمج."
     }
   ],
   "tests_required": [
@@ -99,7 +97,12 @@
     "اختبارات البند وtypecheck فقط محلياً بعد كل بند؛ الفيصل CI على آخر commit.",
     "الإغلاق: typecheck الجذر وtsc لـtsconfig.node.json وlint وformat:check وguards وknip وoperations-control:check واختبارات scripts/*.test.mjs."
   ],
-  "layers": ["worker", "client", "documentation", "operations-control"],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
   "migration_baseline": false,
-  "next_action": "تنفيذ ذ1 (الترحيل والإعدادات) باختبار قبول، ثم البنود التالية بالترتيب."
+  "next_action": "على المالك: تطبيق الترحيل 0060 على الإنتاج ثم مراجعة PR #509 ودمجه؛ وبعد الدمج والتحقق على main: MERGED_UNVERIFIED ثم VERIFIED."
 }
