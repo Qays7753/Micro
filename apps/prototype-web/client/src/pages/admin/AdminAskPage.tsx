@@ -266,6 +266,7 @@ export default function AdminAskPage() {
                   <span className="micro-field-label">{ASK_FIELD_LABELS[key]}</span>
                   <select
                     data-testid={`admin-ask-model-${key}`}
+                    dir="ltr"
                     value={draft[key]}
                     disabled={!overview.migrationApplied}
                     onChange={event => setDraft({ ...draft, [key]: event.target.value })}
