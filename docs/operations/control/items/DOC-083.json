@@ -72,6 +72,12 @@
       "reason": "أمر المالك 1/1/2027 (تقوية «اسأل مايكرو»): بند المتابعة DOC-083 ومطالبة WS-281 كما نص الأمر؛ العمل على fix/ask-hardening بنداً بعد بند (1 إلى 7)."
     },
     {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-3",
+      "reason": "بدأ العمل على البنود 1–7 في fix/ask-hardening بعد التزام الـ400 جملة (72176350)."
+    },
+    {
       "status": "IN_REVIEW",
       "changed_at": "2027-01-02",
       "actor": "zai-agent-3",
