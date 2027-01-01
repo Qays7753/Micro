@@ -18,13 +18,16 @@ import {
   smalltalkKind,
   specialCase,
 } from "./intent.js";
-import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, isKnownWord, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
-import { ASK_PAIRS, matchQuestions, type QuestionHit } from "./questionMatch.js";
+import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
+import { matchQuestions, type QuestionHit } from "./questionMatch.js";
+import { type AskLastAnswer, type Message, questionPath, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
+import { comparingIds } from "./comparison.js";
 import { type Parts, readParts, wordsOf } from "./parts.js";
 import {
   emptyUnderstanding,
   hasAmountToRecord,
+  isLoan,
   looksLikeRecord,
   recordOutcome,
   recordVerbIn,
@@ -32,15 +35,9 @@ import {
 import { cleanedGroup } from "./lexiconWords.js";
 import { normalizeArabic } from "./normalize.js";
 import { isRecordVerb } from "./segments.js";
+import { wantsItem } from "./drafts.js";
 
-/** آخر جواب، للمتابعة («والشهر الماضي؟»، «وبالحساب؟»). */
-export interface AskLastAnswer {
-  questionIds: number[];
-  period: AskPeriod | null;
-  filter: AskFilter;
-  params: AskReportParams;
-  topic: AskTopic | null;
-}
+export type { AskLastAnswer } from "./questionPath.js";
 
 export interface UnderstandInput {
   text: string;
@@ -51,6 +48,9 @@ export interface UnderstandInput {
 }
 
 const QUESTION_WORDS = [Q.howMuch, Q.what, Q.who, Q.where, Q.why, Q.when, Q.compare, Q.which];
+const ABILITY = cleanedGroup("بقدر|بنقدر|فيني|فيي|ممكن|بنفع|بيزبط|بزبط|معقول|بنصحك|بتنصحني");
+const RETURN_VERBS = cleanedGroup("رجعت|رجع|رجعلي|رجعتلي|رجعو|رجعوا|رجعولي");
+const ORDER_NOUNS = cleanedGroup("طلب|طلبيه|اوردر|حجز");
 const HOW_WORDS = cleanedGroup("كيف|شلون|ازاي");
 const ADVICE_TOPIC_BY_SET: ReadonlyArray<[AskTopic, ReadonlySet<string>]> = [
   ["big_purchase", ADVICE_TOPICS.big_purchase],
@@ -70,70 +70,16 @@ function has(words: readonly string[], group: ReadonlySet<string>): boolean {
 
 /** صيغة سؤال: علامة استفهام أو أداة سؤال. */
 function isQuestionForm(text: string, words: readonly string[]): boolean {
-  return normalizeArabic(text).text.includes("?") || QUESTION_WORDS.some(group => has(words, group));
+  // «بقدر اشتري فرن ب 500»: سؤال رأي ولو بلا علامة استفهام.
+  const asksAbility = words.some(
+    (word, index) => ABILITY.has(word) && /^[اني]/u.test(words[index + 1] ?? ""),
+  );
+  return (
+    asksAbility || normalizeArabic(text).text.includes("?") || QUESTION_WORDS.some(group => has(words, group))
+  );
 }
 
 /* ---------- المسارات ---------- */
-
-function unreadWords(
-  words: readonly string[],
-  known: ReadonlySet<number>,
-  matched: readonly number[],
-): string[] {
-  const taken = new Set([...known, ...matched]);
-  return words.filter((word, index) => !taken.has(index) && !isKnownWord(word) && !/^\d/.test(word));
-}
-
-/** سؤالان متعادلان على الكلمات نفسها: يسأل أيّهما. */
-function askPair(hits: readonly QuestionHit[]): AskUnderstanding["choice"] {
-  const ids = hits.map(hit => hit.id);
-  const pair = ASK_PAIRS.find(([left, right]) => ids.includes(left) && ids.includes(right));
-  if (!pair) return null;
-  const options = pair.map(id => ({
-    label: "",
-    understanding: { ...emptyUnderstanding("question"), questionIds: [id], confident: true },
-  }));
-  return { reason: "which_question", options };
-}
-
-/** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */
-function vagueAmountChoice(words: readonly string[], parts: Parts): AskUnderstanding["choice"] {
-  const specific = [TOPIC.profit, MONEY.spent, TOPIC.average, OPS.order, OPS.customer].some(group =>
-    has(words, group),
-  );
-  const entity = parts.facts.products.length + parts.facts.persons.length + parts.facts.components.length;
-  const vague = entity === 0 && has(words, Q.howMuch) && has(words, Q.upDown) && !specific;
-  if (!vague) return null;
-  return askPair([
-    { id: 11, score: 0, matched: [] },
-    { id: 85, score: 0, matched: [] },
-  ]);
-}
-
-function questionPath(
-  words: readonly string[],
-  parts: Parts,
-  hits: readonly QuestionHit[],
-): AskUnderstanding {
-  const matched = hits.flatMap(hit => hit.matched).filter(index => index >= 0);
-  const unread = unreadWords(words, parts.known, matched);
-  const base = emptyUnderstanding("question");
-  const periods = parts.readings.length > 1 ? { periods: parts.readings.map(reading => reading.period) } : {};
-  const params = { ...parts.params };
-  // «بنزل سعر الكيكة لدينارين»: السعر الجديد هو الرقم المذكور مع المنتج.
-  if (hits.some(hit => hit.id === 64) && parts.amount !== null) params.newPriceFils = parts.amount;
-  return {
-    ...base,
-    ...periods,
-    questionIds: hits.map(hit => hit.id),
-    period: parts.readings[0]?.period ?? null,
-    filter: parts.filter,
-    params,
-    choice: askPair(hits) ?? vagueAmountChoice(words, parts),
-    unread,
-    confident: unread.length === 0 && (hits.length > 0 || vagueAmountChoice(words, parts) !== null),
-  };
-}
 
 function adviceTopic(words: readonly string[]): AskTopic | null {
   for (const [topic, set] of ADVICE_TOPIC_BY_SET) if (has(words, set)) return topic;
@@ -148,9 +94,12 @@ function followupPath(
   const reading = parts.readings[0];
   const box = has(words, MONEY.account) ? "account" : has(words, MONEY.cash) ? "cash" : null;
   const compared = has(words, Q.compare) ? (reading?.period ?? null) : null;
+  // «قارنها بشهر 9»: السؤال المقارن لآخر جواب؛ وما لا نص مقارنة له لا يُجاب بثقة.
+  const comparing = compared ? comparingIds(last.questionIds) : last.questionIds;
   return {
     ...emptyUnderstanding("followup"),
-    questionIds: last.questionIds,
+    confident: comparing !== null,
+    questionIds: comparing ?? last.questionIds,
     period: reading && !compared ? reading.period : last.period,
     compare: compared,
     filter: { ...last.filter, ...(box ? { box } : {}), ...parts.filter },
@@ -181,17 +130,6 @@ function editPath(words: readonly string[], openDraft: AskOperationDraft, parts:
 }
 
 /* ---------- الاستشارة والتسجيل ---------- */
-
-/** الرسالة وما يُستخلص منها قبل الأجزاء. */
-interface Message {
-  text: string;
-  today: string;
-  names: AskNamesResponse;
-  openDraft: AskOperationDraft | null;
-  lastAnswer: AskLastAnswer | null;
-  words: string[];
-  question: boolean;
-}
 
 /** «كيف أزيد ربحي» استشارة بموضوعها؛ و«كيف ماشي الربح» سؤال أرقام. */
 function howTopic(words: readonly string[]): boolean {
@@ -227,6 +165,36 @@ function advicePath(message: Message, parts: Parts, hits: readonly QuestionHit[]
   };
 }
 
+/** «دفعت الايجار»، «بعت كيكة»: فعل ماضٍ في أول الجملة وشيء معروف بلا مبلغ؛ تسأل البطاقة عن المبلغ. */
+function recordWithoutAmount(message: Message, parts: Parts): boolean {
+  const { words, question } = message;
+  const known = parts.facts.category !== null || parts.facts.products.length > 0;
+  const wholePeriod = parts.readings.some(reading => reading.period.kind !== "day");
+  return !question && known && !wholePeriod && words.length <= 5 && isRecordVerb(words[0] ?? "");
+}
+
+/** «رنا بدها كيكة الخميس ب 40»، «طلب كيكة لرنا بكرا 10»: طلب جديد بمنتج ومبلغ. */
+function isOrderSentence(message: Message, parts: Parts): boolean {
+  const { words, question } = message;
+  const orderLike = wantsItem(words) || ORDER_NOUNS.has(words[0] ?? "");
+  return !question && orderLike && parts.facts.products.length > 0 && parts.amount !== null;
+}
+
+/** «كهربا 20»، «مبيعات 5»: نوع أو اسم عملية ومبلغ بلا فعل؛ يسأل: هل تسجّل؟ */
+function isShorthand(message: Message, parts: Parts): boolean {
+  const { words, question } = message;
+  const plain = parts.readings.every(reading => reading.period.kind === "day") && words.length <= 5;
+  const named = parts.facts.category !== null ? parts.facts.persons.length === 0 : looksLikeRecord(words);
+  const asks =
+    question || [Q.upDown, Q.moreLess, TOPIC.average, TOPIC.profit].some(group => has(words, group));
+  return !asks && plain && named && parts.amount !== null;
+}
+
+/** «سامر رجعلي الكيكة واعطيته 15»: إرجاع منتج يوجَّه إلى صفحته ولا يُسجَّل تحصيلاً. */
+function returnsProduct(message: Message, parts: Parts): boolean {
+  return !message.question && parts.facts.products.length > 0 && anyIn(RETURN_VERBS, message.words);
+}
+
 /** سؤال أم تسجيل: صيغة سؤال ← سؤال؛ فعل ومبلغ بلا صيغة سؤال ← تسجيل. */
 function isRecordSentence(message: Message): boolean {
   const { words, question } = message;
@@ -250,14 +218,17 @@ function recordPath(message: Message): AskUnderstanding {
   return {
     ...emptyUnderstanding("record"),
     ...outcome,
-    confident: outcome.choice === null && outcome.operations.length > 0,
+    confident: outcome.choice === null && outcome.operations.length > 0 && outcome.unread.length === 0,
   };
 }
 
 /** سؤال أرقام، أو خارج الموضوع إن كانت كل الكلمات مجهولة، أو «لم أفهم». */
 function questionOrUnknown(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding {
   const { words } = message;
-  const understood = questionPath(words, parts, hits);
+  const asked = questionPath(message, parts, hits);
+  // «ما دفعت الكهربا» خبر لا سؤال: لا يُجاب عنه برقم بثقة.
+  const statement = !message.question && words[0] === "ما" && isRecordVerb(words[1] ?? "");
+  const understood = statement ? { ...asked, confident: false } : asked;
   if (understood.questionIds.length > 0 || message.question) return understood;
   return { ...emptyUnderstanding("unknown"), confident: false, unread: unreadWords(words, parts.known, []) };
 }
@@ -275,8 +246,6 @@ function beforeParts(message: Message): AskUnderstanding | null {
   if (isHowto(words)) return emptyUnderstanding("howto");
   const danger = dangerCase(words, message.question);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
-  const greeting = smalltalkKind(words);
-  if (greeting) return emptyUnderstanding(greeting);
   if (!pressConfirm(words)) return null;
   return {
     ...emptyUnderstanding(openDraft ? "edit" : "unknown"),
@@ -302,19 +271,35 @@ function specialPath(words: readonly string[]): AskUnderstanding | null {
   return { ...emptyUnderstanding(numeric ? "question" : "unknown"), special };
 }
 
+/** تسجيل: فعل ومبلغ، أو فعل بلا مبلغ، أو طلب، أو اسم ومبلغ. القرض ليس من عمليات مايكرو. */
+function isRecord(message: Message, parts: Parts): boolean {
+  if (isLoan(message.words)) return false;
+  const withVerb = isRecordSentence(message) || recordWithoutAmount(message, parts);
+  return withVerb || isOrderSentence(message, parts) || isShorthand(message, parts);
+}
+
 /** يفهم رسالة واحدة. بلا شبكة ولا ذكاء؛ وإن لم يتأكد سأل. */
 export function understandMessage(input: UnderstandInput): AskUnderstanding {
-  const message = messageOf(input);
+  const understood = understandContent(messageOf(input));
+  // «مرحبا كم ربحت اليوم» سؤال، و«الساعة 5 مساء» وقت؛ والتحية وحدها تحية.
+  const empty = !understood.confident && !understood.special && understood.questionIds.length === 0;
+  const greeting = empty && understood.operations.length === 0 ? smalltalkKind(messageOf(input).words) : null;
+  return greeting ? emptyUnderstanding(greeting) : understood;
+}
+
+function understandContent(message: Message): AskUnderstanding {
   if (message.words.length === 0) return { ...emptyUnderstanding("unknown"), confident: false };
   const early = beforeParts(message);
   if (early) return early;
   const parts = readParts(message.text, message.words, message.names, message.today);
   const hits = matchQuestions(QUESTION_RULES, parts.facts);
   // سؤال محدد من القائمة أخص من حالة عامة («توقع»، «قلق») تشترك معه في كلمة.
+  if (!message.openDraft && returnsProduct(message, parts))
+    return { ...emptyUnderstanding("edit"), special: "return", operations: [] };
   return (
     directed(message, parts) ??
     advicePath(message, parts, hits) ??
-    (isRecordSentence(message) ? recordPath(message) : null) ??
+    (isRecord(message, parts) ? recordPath(message) : null) ??
     (hits.length === 0 ? specialPath(message.words) : null) ??
     outsideOrQuestion(message, parts, hits)
   );

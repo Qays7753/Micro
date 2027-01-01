@@ -9,7 +9,7 @@
  */
 import { normalizeArabic, tokenizeArabic, type Token } from "./normalize.js";
 import { readNumberWords, type NumberWords } from "./numberWords.js";
-import { currencyOf, isMoney, type Currency } from "./currencies.js";
+import { currencyOf, isDinar, isMoney, isSubUnit, type Currency } from "./currencies.js";
 import { parseDigits, type ParsedDigits } from "./digits.js";
 import { classify, inSet, tokenText, type AmountContext, type NumberKind } from "./classify.js";
 import { MERIDIEM_AM, MERIDIEM_PM } from "./vocabulary.js";
@@ -112,11 +112,49 @@ function withCurrencyAfter(
   index: number,
   fils: number | null,
 ): { value: number | null; last: number; unit: string | null } {
-  const next = tokenText(context.tokens, index + 1);
-  const currency = next === null ? null : currencyOf(next);
-  if (!currency || next === null) return { value: fils, last: index, unit: null };
-  const scaled = (fils ?? 0) * currency.fils;
-  return { value: scaled % 1000 === 0 ? scaled / 1000 : null, last: index + 1, unit: next };
+  if (fils === null) return { value: null, ...unitAfter(context.tokens, index) };
+  const before = joinedFraction(context.tokens, index + 1);
+  const at = before?.end ?? index + 1;
+  const whole = fils + (before?.milli ?? 0);
+  const unit = tokenText(context.tokens, at);
+  const currency = currencyOf(unit ?? "");
+  if (!currency) return { value: whole, last: at - 1, unit: null };
+  const rest = afterCurrency(context.tokens, at, before !== null, currency);
+  const scaled = whole * currency.fils + rest.scaled;
+  return { value: scaled % 1000 === 0 ? scaled / 1000 : null, last: rest.last, unit };
+}
+
+/** العملة بعد رقم غير مقروء: تُستهلك معه. */
+function unitAfter(tokens: readonly Token[], index: number): { last: number; unit: string | null } {
+  const next = tokenText(tokens, index + 1);
+  return currencyOf(next ?? "") ? { last: index + 1, unit: next } : { last: index, unit: null };
+}
+
+/** ما يُضاف بعد العملة: «12 دينار ونص» أو «3 دنانير و 50 قرش»؛ القيمة بجزء من ألف من الفلس. */
+function afterCurrency(
+  tokens: readonly Token[],
+  at: number,
+  hasFraction: boolean,
+  currency: Currency,
+): { scaled: number; last: number } {
+  const fraction = hasFraction ? null : joinedFraction(tokens, at + 1);
+  if (fraction) return { scaled: fraction.milli * currency.fils, last: fraction.end - 1 };
+  const change = smallChange(tokens, at);
+  return change ? { scaled: change.fils * 1000, last: change.last } : { scaled: 0, last: at };
+}
+
+/** «3 دنانير و 50 قرش»: القروش بعد الدنانير تُضاف إليها. */
+function smallChange(tokens: readonly Token[], dinarAt: number): { fils: number; last: number } | null {
+  const [dinar, and, number, unit] = [0, 1, 2, 3].map(step => tokenText(tokens, dinarAt + step) ?? "");
+  const joined = isDinar(dinar) && and === "و" && /^\d+$/.test(number ?? "") && isSubUnit(unit);
+  const currency = currencyOf(unit ?? "");
+  return joined && currency ? { fils: Number(number) * currency.fils, last: dinarAt + 3 } : null;
+}
+
+/** «12 ونص» و«12 دينار وربع»: كسر موصول بالواو يُضاف إلى الرقم المكتوب. */
+function joinedFraction(tokens: readonly Token[], cursor: number): NumberWords | null {
+  const word = tokens[cursor]?.text ?? "";
+  return word.startsWith("و") ? fractionAfter(tokens, cursor) : null;
 }
 
 function readDigitMention(
@@ -312,7 +350,13 @@ export function readAmounts(text: string, options: ReadAmountsOptions = {}): Num
   const tokens = tokenizeArabic(cleaned);
   const context: AmountContext = {
     tokens,
-    products: new Set((options.products ?? []).map(product => normalizeArabic(product).text)),
+    // «2 كنافة» ومنتجها «الكنافة».
+    products: new Set(
+      (options.products ?? []).flatMap(product => {
+        const name = normalizeArabic(product).text;
+        return name.startsWith("ال") ? [name, name.slice(2)] : [name];
+      }),
+    ),
   };
   const mentions: NumberMention[] = [];
   let previous: NumberKind | null = null;

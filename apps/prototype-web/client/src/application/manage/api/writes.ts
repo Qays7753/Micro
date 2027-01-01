@@ -269,10 +269,18 @@ export function transferBetweenBoxes(input: {
   fromBox: "cash" | "account";
   toBox: "cash" | "account";
   amountFils: number;
+  /** يوم التحويل إن لم يكن اليوم؛ يقبله الخادم. */
+  effectiveOn?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/transfer",
-    { requestId: input.requestId, fromBox: input.fromBox, toBox: input.toBox, amountFils: input.amountFils },
+    {
+      requestId: input.requestId,
+      fromBox: input.fromBox,
+      toBox: input.toBox,
+      amountFils: input.amountFils,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
     input.requestId,
   );
 }
@@ -318,6 +326,7 @@ export function createSale(input: {
       requestId: input.requestId,
       lines: input.lines,
       plannedDeliveryOn: input.plannedDeliveryOn,
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
       ...(input.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: input.plannedTimeMinutes }),
       ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
       ...(input.title === undefined ? {} : { title: input.title }),

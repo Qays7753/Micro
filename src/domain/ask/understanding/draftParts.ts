@@ -26,9 +26,13 @@ export interface Money {
   unitPriceFils: number | null;
   relativePaid: number | null;
   alternatives: number[] | null;
+  /** «3 كيكات ب 45»: 45 مجموع أم سعر الواحدة؟ الرقم المذكور، أو null إن كان المعنى صريحاً. */
+  totalOrUnit: number | null;
   timeMinutes: number | null;
   timeGuessed: boolean;
 }
+
+const UNIT_WORDS = cleanedGroup("كل|للوحده|بالوحده|الوحده|للحبه|للقطعه");
 
 function wordIndexOf(text: string, position: number): number {
   return text.slice(0, position).split(" ").filter(Boolean).length;
@@ -105,7 +109,14 @@ export function readMoney(segment: string, words: readonly string[], products: r
   const roles = rolesOf(segment, products);
   const computed = computedAmount(roles);
   const amount = computed ?? afterBaOf(segment, words, roles) ?? orNull(roles.money[0]?.fils);
-  return { amount, ...figuresOf(segment, products, roles, computed), ...timeOf(roles.time) };
+  const several = (roles.quantity?.value ?? 0) > 1000;
+  const unclear = computed !== null && several && !has(words, UNIT_WORDS);
+  return {
+    amount,
+    ...figuresOf(segment, products, roles, computed),
+    totalOrUnit: unclear ? orNull(roles.unitPrice?.fils) : null,
+    ...timeOf(roles.time),
+  };
 }
 
 /** «ما دفعت»، «لسا ما دفعت»: لم يُدفع بعد. */
@@ -117,7 +128,12 @@ export function notPaidPhrase(words: readonly string[]): boolean {
 }
 
 /** المدفوع داخل البيع: جزء من المبلغ («نصهم»)، أو رقم بعد فعل دفع، أو صفر إن كان بالدين. */
-export function readPaid(words: readonly string[], money: Money, segment: string): number | null {
+export function readPaid(
+  words: readonly string[],
+  money: Money,
+  segment: string,
+  onCredit: boolean,
+): number | null {
   if (money.relativePaid !== null && money.amount !== null) return (money.amount * money.relativePaid) / 1000;
   if (has(words, PAID_VERB)) {
     const other = readAmounts(segment).find(
@@ -125,7 +141,7 @@ export function readPaid(words: readonly string[], money: Money, segment: string
     );
     if (other?.fils !== undefined && other.fils !== null) return other.fils;
   }
-  if (has(words, CREDIT) || notPaidPhrase(words)) return 0;
+  if (onCredit || has(words, CREDIT) || notPaidPhrase(words)) return 0;
   return null;
 }
 

@@ -6,12 +6,7 @@ import textsSource from "../../../../docs/ask/spec-2026-12-31/1-TEXTS.md?raw";
 import { describe, expect, it } from "vitest";
 import type { AskFigureAnswer } from "../contract.js";
 import { ASK_QUESTIONS, type AskQuestion } from "../questions.js";
-import {
-  APPROVED_FAILURES,
-  APPROVED_GENERAL,
-  APPROVED_RECORDING,
-  APPROVED_SPECIAL,
-} from "./approvedOther.js";
+import { APPROVED_FAILURES, APPROVED_GENERAL, APPROVED_SPECIAL } from "./approvedOther.js";
 import { APPROVED_HOW_TO, APPROVED_TERMS } from "./approvedHelp.js";
 import { APPROVED_QUESTIONS } from "./approvedTexts.js";
 import { ANSWER_STATES } from "./answerStates.js";
@@ -32,6 +27,7 @@ import {
   type TermKey,
 } from "./compose.js";
 import { answersFor, money, OPTIONS, OPTIONS_NO_TODAY, sampleAnswer, sampleFor } from "./compose.fixture.js";
+import { APPROVED_RECORDING } from "./approvedRecording.js";
 import type { Raw } from "./sources.js";
 
 /** مال بالدينار كقيمة خام بالفلس، لملء «{مبلغ}». */
@@ -156,7 +152,7 @@ it("نقص قيمة أو وحدة لا تناسب الموضع يعيد «لا �
   );
 });
 
-it("الجمل المرافقة من القسم 2 تُبنى من نقص البيانات، وما لا نص له لا يُختلق", () => {
+it("الجمل المرافقة من القسم 2 تُبنى من نقص البيانات، وكل نقص له نصه", () => {
   const gaps = composeGapNotes([
     sampleAnswer({
       gaps: [
@@ -173,7 +169,25 @@ it("الجمل المرافقة من القسم 2 تُبنى من نقص الب�
     "لم يُسجَّل رصيدك الافتتاحي بعد، لذلك لا يُعرف المجموع.",
     "لم تُسجَّل عمليات بين 03/01/2027 و06/01/2027، فقد يكون الرقم ناقصاً.",
     "لم يدخل في الحساب منتجان بلا تكلفة.",
+    "لم تطابق رصيدك بعد، فقد يختلف عن المال الموجود.",
     "لا توجد بيانات في 01/2027. أول عملية مسجّلة كانت 10/01/2027.",
+    "4 عمليات بلا اسم، فلا تظهر عند الأشخاص.",
+  ]);
+  const others = composeGapNotes([
+    sampleAnswer({
+      gaps: [
+        { kind: "reconciliation_due", lastOn: "2026-12-01" },
+        { kind: "no_monthly_payments" },
+        { kind: "orders_without_price", count: 2 },
+        { kind: "too_few_days", days: 4 },
+      ],
+    }),
+  ]);
+  expect(others.map(line => line.text)).toEqual([
+    "آخر مطابقة للرصيد كانت 01/12/2026، فقد يختلف عن المال الموجود.",
+    "لا توجد مواعيد دفع شهرية مسجّلة، فقد تكون التزاماتك أكبر.",
+    "طلبان بلا سعر، فلا تدخل في المجموع.",
+    "الحساب مبني على 4 أيام فقط، فهو تقديري.",
   ]);
   expect(gaps[0]?.buttons).toEqual(["أضف الرصيد"]);
   expect(composeGapNotes([sampleAnswer({ gaps: [{ kind: "no_data_in_period", firstOn: null }] })])).toEqual(
@@ -186,10 +200,14 @@ it("فترة المستخدم تحل محل «هذا الشهر» و«الشهر
     ...OPTIONS,
     words: { ...OPTIONS.words, periodLabel: "12/2026", previousLabel: "11/2026" },
   };
-  expect(compose(11, [sampleAnswer()], options)?.text).toBe("صافي ربحك 12/2026 5.000.");
+  expect(compose(11, [sampleAnswer()], options)?.text).toBe("صافي ربحك في شهر 12/2026: 5.000.");
   expect(compose(23, [sampleAnswer()], options)?.text).toBe(
-    "في ارتفاع. زادت 2.000 مقارنة بالأيام نفسها من 11/2026.",
+    "في ارتفاع. زادت 2.000 مقارنة بالأيام نفسها من شهر 11/2026.",
   );
+  const labelled = (label: string) =>
+    compose(11, [sampleAnswer()], { ...OPTIONS, words: { ...OPTIONS.words, periodLabel: label } })?.text;
+  expect(labelled("14/01/2027")).toBe("صافي ربحك يوم 14/01/2027: 5.000.");
+  expect(labelled("منذ البداية")).toBe("صافي ربحك منذ البداية: 5.000.");
 });
 
 it("تسمية الفترة: شهر برقمه، وآخر 7 أيام، ومنذ البداية", () => {
@@ -223,7 +241,7 @@ it("الجمل العامة (القسم 2)", () => {
     "المبالغ مخفية",
   ];
   for (const key of plain) expect(composeGeneral(key)?.text, key).toBeTruthy();
-  expect(APPROVED_GENERAL).toHaveLength(10);
+  expect(APPROVED_GENERAL).toHaveLength(16);
 });
 
 it("أسئلة التسجيل (القسم 3) وحقول البطاقة تحيل إليها", () => {
@@ -247,16 +265,27 @@ it("أسئلة التسجيل (القسم 3) وحقول البطاقة تحيل 
   expect(askForField("person", "pay_debt")?.text).toBe("لمن دفعت؟");
   expect(askForField("person", "sale")?.text).toBe("على من الباقي؟");
   expect(askForField("person", "credit_purchase")?.text).toBe("لمن الباقي؟");
-  expect(askForField("person", "expense")).toBeNull();
+  expect(askForField("person", "pay_schedule")?.text).toBe("أي موعد دفعت؟");
+  expect(askForField("person", "expense")?.text).toBe("من الشخص؟");
   expect(askForField("date", "order")).toEqual({
     text: "ما موعد الطلب؟",
     buttons: ["اليوم", "غداً", "تاريخ آخر"],
   });
-  expect(askForField("date", "expense")).toBeNull();
+  expect(askForField("date", "expense")?.text).toBe("في أي يوم كانت؟");
   for (const field of ["item", "quantity", "time", "paid"] as const)
-    expect(askForField(field), field).toBeNull();
+    expect(askForField(field)?.text, field).toBeTruthy();
   expect(composeRecording("عدة عمليات", [3])?.text).toBe("هذه 3 عمليات. راجعها قبل الحفظ:");
   expect(composeRecording("حُفظ جزء", [2, 1])?.text).toBe("حُفظت عمليتان، وبقيت عملية واحدة.");
+});
+
+it("سؤال الصندوق بحسب نوع العملية", () => {
+  // «من أين دفعت؟» لما يخرج، و«أين وضعت المبلغ؟» لما يدخل؛ والأزرار ما يقبله الحفظ وحده.
+  expect(askForField("box", "expense")?.buttons).toEqual(["الكاش", "الحساب", "من مالي الخاص", "لم أدفع بعد"]);
+  expect(askForField("box", "pay_debt")).toEqual({ text: "من أين دفعت؟", buttons: ["الكاش", "الحساب"] });
+  expect(askForField("box", "collect")).toEqual({
+    text: "أين وضعت المبلغ؟",
+    buttons: ["الكاش", "الحساب"],
+  });
 });
 
 it("الحالات الخاصة (القسم 4)", () => {
@@ -311,7 +340,7 @@ it("كل سطر في الأقسام 2 إلى 4 يُملأ كاملاً بقيم 
       expect(CLEAN.test(`${filled?.text ?? ""} ${filled?.buttons.join(" ") ?? ""}`), line.key).toBe(false);
     }
   }
-  expect(APPROVED_RECORDING).toHaveLength(25);
+  expect(APPROVED_RECORDING).toHaveLength(36);
   expect(APPROVED_SPECIAL).toHaveLength(18);
 });
 

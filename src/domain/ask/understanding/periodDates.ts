@@ -5,7 +5,16 @@
  */
 import { isValidLocalDate } from "../../shared/index.js";
 import type { AskPeriod } from "../contract.js";
-import { dateOf, dayPeriod, monthPeriod, nearestWeekday, partsOf, previousWeekday } from "./calendar.js";
+import {
+  dateOf,
+  dayPeriod,
+  monthPeriod,
+  nearestWeekday,
+  partsOf,
+  previousWeekday,
+  yearPeriod,
+} from "./calendar.js";
+import { currencyOf } from "./currencies.js";
 import {
   FIRST_WORDS,
   FROM_WORDS,
@@ -173,33 +182,42 @@ function rangeYear(from: RangeEnd, to: RangeEnd, today: string): number {
 
 function rangePeriod(from: RangeEnd, to: RangeEnd, today: string): AskPeriod | null {
   const year = rangeYear(from, to, today);
-  const start = dateOf(year, from.month, from.day);
   const end = dateOf(year, to.month, to.day);
+  // «من 25/12 الى 5/1» بلا سنة: أوله في السنة التي قبلها.
+  const crosses = from.year === null && dateOf(year, from.month, from.day) > end;
+  const start = dateOf(crosses ? year - 1 : year, from.month, from.day);
   if (!isValidLocalDate(start) || !isValidLocalDate(end) || start > end) return null;
   return { kind: "range", from: start, to: end };
 }
 
 /** «من 1 ل 10» و«من 5/1 الى 10/1» و«من 25 ديسمبر الى 31 ديسمبر» و«من أول 3 أيام». */
 function matchRange(s: Scanner, i: number): Match | null {
-  if (!at(s, i, FROM_WORDS)) return null;
-  if (at(s, i + 1, FIRST_WORDS)) {
-    const count = numberAt(s, i + 2);
-    const period =
-      count === null
-        ? null
-        : rangePeriod(
-            { year: null, month: partsOf(s.today).month, day: 1, next: 0 },
-            { year: null, month: partsOf(s.today).month, day: count, next: 0 },
-            s.today,
-          );
-    return period ? match(i, i + 4, period) : null;
-  }
+  const between = word(s, i) === "بين";
+  if (!between && !at(s, i, FROM_WORDS)) return null;
+  if (!between && at(s, i + 1, FIRST_WORDS)) return matchFirstDays(s, i);
   const from = rangeEndAt(s, i + 1);
-  if (!from || !at(s, from.next, TO_WORDS)) return null;
+  if (!from || !rangeJoined(s, from.next, between)) return null;
   const to = rangeEndAt(s, from.next + 1);
-  if (!to) return null;
-  const period = rangePeriod(from, to, s.today);
+  const period = to && rangePeriod(from, to, s.today);
   return period ? match(i, to.next, period) : null;
+}
+
+/** «بين 1/12 و 15/12»: الطرفان بعد «بين» تصلهما الواو، وبعد «من» تصلهما «إلى». */
+function rangeJoined(s: Scanner, i: number, between: boolean): boolean {
+  return between ? word(s, i) === "و" : at(s, i, TO_WORDS);
+}
+
+/** «من أول 3 أيام»: من أول الشهر الجاري إلى اليوم الثالث. */
+function matchFirstDays(s: Scanner, i: number): Match | null {
+  const count = numberAt(s, i + 2);
+  if (count === null) return null;
+  const month = partsOf(s.today).month;
+  const period = rangePeriod(
+    { year: null, month, day: 1, next: 0 },
+    { year: null, month, day: count, next: 0 },
+    s.today,
+  );
+  return period ? match(i, i + 4, period) : null;
 }
 
 /* ---------- رمضان ---------- */
@@ -232,6 +250,14 @@ function matchRamadan(s: Scanner, i: number): Match | null {
   return { next, spans: [span] };
 }
 
+/** «مبيعات 2026»: سنة وحدها. «ب 2026» و«2026 دينار» مبلغ. */
+function matchBareYear(s: Scanner, i: number): Match | null {
+  const year = yearAt(s, i);
+  const next = word(s, i + 1);
+  if (year === null || word(s, i - 1) === "ب" || (next !== null && currencyOf(next) !== null)) return null;
+  return match(i, i + 1, yearPeriod(year));
+}
+
 /** التواريخ المفردة، مرتبة من الأخص إلى الأعم. */
 export function matchDate(s: Scanner, i: number): Match | null {
   return (
@@ -241,6 +267,7 @@ export function matchDate(s: Scanner, i: number): Match | null {
     matchDateToken(s, i) ??
     matchMonth(s, i, monthNameAt(s, i)) ??
     matchMonth(s, i, monthNumberAt(s, i)) ??
-    matchWeekday(s, i)
+    matchWeekday(s, i) ??
+    matchBareYear(s, i)
   );
 }

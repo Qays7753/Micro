@@ -7,6 +7,7 @@
  * (لا جواب له بعد). الكود نقي: `today` مدخل.
  */
 import type {
+  AskCompare,
   AskFigureRequest,
   AskFilter,
   AskMeasureRequest,
@@ -107,6 +108,7 @@ function measureRequest(
   request: Extract<AskQuestionRequest, { type: "measure" }>,
   period: AskPeriod | undefined,
   filter: AskFilter | undefined,
+  compare: AskCompare | null,
 ): AskMeasureRequest {
   return {
     type: "measure",
@@ -114,7 +116,7 @@ function measureRequest(
     ...(period ? { period } : {}),
     ...(filter ? { filter } : {}),
     ...(request.groupBy !== undefined ? { groupBy: request.groupBy } : {}),
-    ...(request.compare !== undefined ? { compare: request.compare } : {}),
+    ...(request.compare !== undefined ? { compare: compare ?? request.compare } : {}),
     ...(request.average !== undefined ? { average: request.average } : {}),
     ...(request.sort !== undefined ? { sort: request.sort } : {}),
     ...(request.limit !== undefined ? { limit: request.limit } : {}),
@@ -146,11 +148,12 @@ function oneRequest(
   today: string,
   filter: AskFilter,
   params: AskReportParams | undefined,
+  compare: AskCompare | null,
 ): AskFigureRequest {
   const period =
     request.period === undefined ? undefined : (userPeriod ?? defaultPeriod(request.period, today));
   return request.type === "measure"
-    ? measureRequest(request, period, mergedFilter(request.filter, filter))
+    ? measureRequest(request, period, mergedFilter(request.filter, filter), compare)
     : reportRequest(request, period, params);
 }
 
@@ -173,7 +176,7 @@ function planQuestionById(
   if (understanding.period !== null && !takesPeriod) return { requests: [], missing: [], unsupported: true };
   return {
     requests: question.requests.map(request =>
-      oneRequest(request, understanding.period, today, filter, params),
+      oneRequest(request, understanding.period, today, filter, params, understanding.compare),
     ),
     missing: [],
     unsupported: false,
@@ -183,7 +186,11 @@ function planQuestionById(
 /** يخطط طلبات سؤال مفهوم. سؤالان في جملة واحدة يخططان معاً؛ وإن نقص أحدهما سُئل عنه ولم يُرسل. */
 export function planQuestion(understanding: AskUnderstanding, today: string): AskPlan {
   const empty: AskPlan = { requests: [], missing: [], unsupported: false };
-  if (understanding.kind !== "question" || !understanding.confident) return empty;
+  const asked = understanding.kind === "question" || understanding.kind === "followup";
+  if (!asked || !understanding.confident) return empty;
+  // عدة فترات بلا مقارنة: تُقسم أولاً بـ`splitByPeriod`، فلا يُجاب عن أولاها وحدها.
+  if ((understanding.periods?.length ?? 0) > 1 && understanding.compare === null)
+    return { ...empty, unsupported: true };
   // «أي سؤال تريد؟» لا يُخطط حتى يختار صاحبه.
   if (understanding.choice?.reason === "which_question") return empty;
   const filter = partsFilter(understanding);

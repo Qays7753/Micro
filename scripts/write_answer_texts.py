@@ -130,12 +130,16 @@ write(
     "approvedOther.ts",
     'import type { ApprovedLine } from "./approvedTypes.js";\n\n/** القسم 2: جمل عامة ترافق الأجوبة. */\nexport const APPROVED_GENERAL: readonly ApprovedLine[] = '
     + ts(general)
-    + ';\n\n/** القسم 3: أسئلة التسجيل. */\nexport const APPROVED_RECORDING: readonly ApprovedLine[] = '
-    + ts(recording)
     + ';\n\n/** القسم 4: الحالات الخاصة. */\nexport const APPROVED_SPECIAL: readonly ApprovedLine[] = '
     + ts(special)
     + ';\n\n/** القسم 5: الأعطال والحدود. */\nexport const APPROVED_FAILURES: readonly ApprovedLine[] = '
     + ts(failures)
+    + ";\n",
+)
+write(
+    "approvedRecording.ts",
+    'import type { ApprovedLine } from "./approvedTypes.js";\n\n/** القسم 3: أسئلة التسجيل. */\nexport const APPROVED_RECORDING: readonly ApprovedLine[] = '
+    + ts(recording)
     + ";\n",
 )
 write(

@@ -47,7 +47,23 @@ export function findNames(words: readonly string[], names: readonly string[]): N
       if (found) hits.push({ name, indexes: expected.map((_, offset) => start + offset) });
     }
   }
-  return hits;
+  // الأطول يغلب: «رنا الحسن» شخص واحد، لا «رنا» و«رنا الحسن».
+  return hits.filter(
+    hit =>
+      !hits.some(
+        other =>
+          other.indexes.length > hit.indexes.length &&
+          hit.indexes.every(index => other.indexes.includes(index)),
+      ),
+  );
+}
+
+/** المثنى: «كيكتين» من «كيكة»، و«صحنين» من «صحن». */
+export function isDualOf(word: string, name: string): boolean {
+  const part = nameTokens(name)[0] ?? "";
+  if (part.length < 3) return false;
+  const dual = part.endsWith("ه") ? `${part.slice(0, -1)}تين` : `${part}ين`;
+  return sameWord(word, dual);
 }
 
 /** الكلمة الأولى تقبل بادئتين معاً: «ولرنا»، «وبالكيكة». */
@@ -56,6 +72,7 @@ function sameFirst(word: string, part: string): boolean {
   // الجمع: «كيكات» جمع «كيكة»، و«علبات» جمع «علبة».
   if (word.length > 3 && part.length > 3 && word === `${part.slice(0, -1)}ات`) return true;
   if (word.length > 3 && word === `${part}ات`) return true;
+  if (isDualOf(word, part)) return true;
   const clitic = word.match(/^(ول|فل|ولل|فلل|وبال|فبال)(.*)$/u);
   return clitic !== null && sameWord(clitic[2] ?? "", part) && (clitic[2] ?? "").length > 2;
 }

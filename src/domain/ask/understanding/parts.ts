@@ -94,7 +94,7 @@ function onWhatIndex(words: readonly string[]): number {
 
 /** «كم علي ولمين»، «كم علي مصاري»: «علي» بمعنى ما عليّ، لا حرف جر («على طلبات»). */
 function iOweIndex(words: readonly string[]): number {
-  const followers = [Q.who, Q.or, Q.howMuch, MONEY.money];
+  const followers = [Q.who, Q.or, Q.howMuch, MONEY.money, cleanedGroup("دين|ديون")];
   const asksWho = new Set(["مين", "منو", "حدا", "اي", "ايا"]);
   const owed =
     words.findIndex(

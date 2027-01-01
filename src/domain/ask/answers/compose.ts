@@ -13,12 +13,8 @@ import type { AskDraftField, AskOperationType } from "../conversation.js";
 import type { AskQuestion } from "../questions.js";
 import { localDateDayNumber } from "../../shared/index.js";
 import { ANSWER_STATES } from "./answerStates.js";
-import {
-  APPROVED_FAILURES,
-  APPROVED_GENERAL,
-  APPROVED_RECORDING,
-  APPROVED_SPECIAL,
-} from "./approvedOther.js";
+import { APPROVED_FAILURES, APPROVED_GENERAL, APPROVED_SPECIAL } from "./approvedOther.js";
+import { APPROVED_RECORDING } from "./approvedRecording.js";
 import { APPROVED_HOW_TO, APPROVED_TERMS } from "./approvedHelp.js";
 import { APPROVED_QUESTIONS } from "./approvedTexts.js";
 import type { ApprovedHowTo, ApprovedLine } from "./approvedTypes.js";
@@ -49,7 +45,13 @@ export type GeneralKey =
   | "محادثة سابقة"
   | "المبالغ مخفية"
   | "اسمان متشابهان"
-  | "أسئلة تتغير بفترة لا بيانات فيها";
+  | "أسئلة تتغير بفترة لا بيانات فيها"
+  | "المطابقة قديمة"
+  | "لم تحدث مطابقة"
+  | "لا مواعيد دفع شهرية"
+  | "عمليات بلا اسم"
+  | "أيام قليلة"
+  | "طلبات بلا سعر";
 
 export type RecordingKey =
   | "مبلغ البيع"
@@ -76,6 +78,17 @@ export type RecordingKey =
   | "بعد الحفظ"
   | "حُفظ جزء"
   | "انتهت مدة التراجع"
+  | "منتج أو وصف"
+  | "الكمية"
+  | "وقت الطلب"
+  | "المدفوع"
+  | "يوم العملية"
+  | "شخص العملية"
+  | "أي موعد"
+  | "للمجموع أم للوحدة"
+  | "هل تسجّل"
+  | "لا دفعة مفتوحة"
+  | "دفع موعد بتاريخ سابق"
   | "إلغاء أو مرتجع أو حذف";
 
 export type SpecialKey =
@@ -158,12 +171,31 @@ function noAnswer(): ComposedAnswer {
   return { state: null, text: line?.text ?? "", buttons: line?.buttons ?? [], notes: [] };
 }
 
-/** «هذا الشهر» و«الشهر الماضي» في النص المعتمد تحلّ محلّهما فترة المستخدم إن ذكر واحدة. */
+/** «12/2026» داخل جملة: «شهر 12/2026»، و«15/01/2027»: «يوم 15/01/2027». */
+function periodInSentence(label: string): string {
+  if (/^\d{2}\/\d{4}$/u.test(label)) return `شهر ${label}`;
+  return /^\d{2}\/\d{2}\/\d{4}$/u.test(label) ? `يوم ${label}` : label;
+}
+
+/**
+ * «هذا الشهر» و«الشهر الماضي» في النص المعتمد تحلّ محلّهما فترة المستخدم إن ذكر واحدة:
+ * «ربحك هذا الشهر {مبلغ}» ← «ربحك في شهر 12/2026: {مبلغ}»، حتى لا يلتصق رقمان.
+ */
 function withPeriods(text: string, options: ComposeOptions): string {
-  const period = options.words?.periodLabel;
-  const previous = options.words?.previousLabel;
-  const replaced = typeof period === "string" ? text.replace(/هذا الشهر/gu, period) : text;
-  return typeof previous === "string" ? replaced.replace(/الشهر الماضي/gu, previous) : replaced;
+  const { periodLabel: period, previousLabel: previous } = options.words ?? {};
+  const now = typeof period === "string" ? periodInSentence(period) : null;
+  const then = typeof previous === "string" ? periodInSentence(previous) : null;
+  const current =
+    now === null
+      ? text
+      : text.replace(/(في )?هذا الشهر(?<slot> (?=\{))?/gu, (_match, _in, slot) => {
+          const placed = now.startsWith("شهر") || now.startsWith("آخر") ? `في ${now}` : now;
+          return slot ? `${placed}: ` : placed;
+        });
+  if (then === null) return current;
+  return current.replace(/(من |عن )?الشهر الماضي/gu, (_match, before: string | undefined) =>
+    before && then.startsWith("من") ? `${before}الفترة ${then}` : `${before ?? ""}${then}`,
+  );
 }
 
 /** أيام فترة من تاريخيها، بعدّ الأيام المشترك؛ وزائد واحد لأن الطرفين داخلان. */
@@ -208,8 +240,24 @@ export function periodLabel(period: AskPeriod): string | null {
 const DATE = (value: string | null) =>
   value ? { value, unit: "date" as const } : { value: null, unit: "text" as const };
 
-/** جملة القسم 2 التي يقابلها نقص في البيانات، وقيم مواضعها؛ null حيث لا نص معتمد. */
-function gapLine(gap: Gap, answer: AskFigureAnswer): { key: string; values: SlotValues } | null {
+interface GapEntry {
+  key: GeneralKey;
+  values: SlotValues;
+}
+
+function emptyPeriodLine(firstOn: string | null, period: AskPeriod | null | undefined): GapEntry | null {
+  const label = period ? periodLabel(period) : null;
+  return firstOn && label
+    ? { key: "أسئلة تتغير بفترة لا بيانات فيها", values: [label, DATE(firstOn)] }
+    : null;
+}
+
+function reconciliationLine(lastOn: string | null): GapEntry {
+  return lastOn ? { key: "المطابقة قديمة", values: [DATE(lastOn)] } : { key: "لم تحدث مطابقة", values: [] };
+}
+
+/** جملة القسم 2 التي يقابلها نقص في البيانات، وقيم مواضعها؛ null حيث لا يُعرف ما يُقال. */
+function gapLine(gap: Gap, answer: AskFigureAnswer): GapEntry | null {
   switch (gap.kind) {
     case "opening_balance_unknown":
       return { key: "الرصيد الافتتاحي غير مسجّل", values: [] };
@@ -217,14 +265,18 @@ function gapLine(gap: Gap, answer: AskFigureAnswer): { key: string; values: Slot
       return { key: "انقطاع عن التسجيل", values: [DATE(gap.from), DATE(gap.to)] };
     case "products_without_cost":
       return { key: "منتجات بلا تكلفة", values: [gap.count] };
-    case "no_data_in_period": {
-      const label = answer.period ? periodLabel(answer.period) : null;
-      return gap.firstOn && label
-        ? { key: "أسئلة تتغير بفترة لا بيانات فيها", values: [label, DATE(gap.firstOn)] }
-        : null;
-    }
-    default:
-      return null;
+    case "no_data_in_period":
+      return emptyPeriodLine(gap.firstOn, answer.period);
+    case "reconciliation_due":
+      return reconciliationLine(gap.lastOn);
+    case "no_monthly_payments":
+      return { key: "لا مواعيد دفع شهرية", values: [] };
+    case "unnamed_operations":
+      return { key: "عمليات بلا اسم", values: [gap.count] };
+    case "too_few_days":
+      return { key: "أيام قليلة", values: [gap.days] };
+    case "orders_without_price":
+      return { key: "طلبات بلا سعر", values: [gap.count] };
   }
 }
 
@@ -262,31 +314,43 @@ export function composeFailure(key: FailureKey): ComposedLine {
 const PERSON_ASK: Partial<Record<AskOperationType, RecordingKey>> = {
   collect: "تحصيل",
   pay_debt: "سداد",
-  pay_schedule: "سداد",
+  pay_schedule: "أي موعد",
   sale: "بيع بالدين بلا اسم",
   credit_purchase: "شراء بالدين بلا اسم",
 };
 
-/** سؤال التسجيل القصير لنقص في البطاقة؛ null حيث لا نص معتمد للحقل. */
+/** «من مالي الخاص» و«لم أدفع بعد» للمصروف وحده؛ والسداد والسحب من صندوق فقط. */
+const PAYS_OUT: readonly AskOperationType[] = ["pay_debt", "pay_schedule", "withdrawal"];
+
+/** أين وُضع المال، أو من أين دُفع؛ وكل زر خيار يقبله حفظ هذا النوع. */
+function askForBox(type: AskOperationType | undefined): ComposedLine | null {
+  const line = composeRecording(
+    type === "expense" || type === "credit_purchase" || (type && PAYS_OUT.includes(type))
+      ? "مصدر الدفع"
+      : "أين المال",
+  );
+  const allChoices = type === undefined || type === "expense" || type === "sale";
+  return line && { ...line, buttons: allChoices ? line.buttons : line.buttons.slice(0, 2) };
+}
+
+/** الحقول التي سؤالها واحد لكل الأنواع. */
+const FIELD_ASK: Partial<Record<AskDraftField, RecordingKey>> = {
+  amount: "مبلغ البيع",
+  category: "نوع المصروف",
+  to_box: "تحويل",
+  item: "منتج أو وصف",
+  quantity: "الكمية",
+  time: "وقت الطلب",
+  paid: "المدفوع",
+};
+
+/** سؤال التسجيل القصير لنقص في البطاقة. */
 export function askForField(field: AskDraftField, type?: AskOperationType): ComposedLine | null {
-  switch (field) {
-    case "amount":
-      return composeRecording("مبلغ البيع");
-    case "category":
-      return composeRecording("نوع المصروف");
-    case "box":
-      return composeRecording("أين المال");
-    case "to_box":
-      return composeRecording("تحويل");
-    case "person": {
-      const key = type ? PERSON_ASK[type] : undefined;
-      return key ? composeRecording(key) : null;
-    }
-    case "date":
-      return type === "order" ? composeRecording("طلب جديد") : null;
-    default:
-      return null;
-  }
+  if (field === "box") return askForBox(type);
+  if (field === "person") return composeRecording((type && PERSON_ASK[type]) ?? "شخص العملية");
+  if (field === "date") return composeRecording(type === "order" ? "طلب جديد" : "يوم العملية");
+  const key = FIELD_ASK[field];
+  return key ? composeRecording(key) : null;
 }
 
 /** القسم 9: الخطوات والزر حرفياً. */
@@ -318,11 +382,11 @@ export function composeAnswer(
   const state = approved.states.find(candidate => candidate.state === rule?.state);
   if (!state || !rule) return noAnswer();
   const slots = rule.slots.map(source => resolve(source, { answers, index: 0, options }));
-  const line = fillLine(state, slots);
+  const line = fillLine({ ...state, text: withPeriods(state.text, options) }, slots);
   return line
     ? {
         state: state.state,
-        text: withPeriods(line.text, options),
+        text: line.text,
         buttons: line.buttons,
         notes: composeGapNotes(answers),
       }
