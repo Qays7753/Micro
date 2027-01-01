@@ -19,6 +19,7 @@ import {
 import { withReturnTo } from "@/app/navigationContract";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { AnnouncementBar } from "@/components/controlCenter/AnnouncementBar";
 import { resolveActiveSurface, saveActiveSurface, type ActiveSurface } from "@/application/session";
 import { driverSurfaceHome } from "@/application/delivery";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
@@ -383,6 +384,9 @@ function ShellContent({ location, children }: { location: string; children: Reac
             : null
         }
       />
+      {/* مركز التحكم (أمر 2/1/2027 — البند 4): رسالة المستخدمين مرة واحدة
+          أعلى التطبيق؛ نصها ونشاطها من الخادم وإغلاقها على هذا الجهاز. */}
+      <AnnouncementBar />
       <main
         className="micro-main"
         data-route-kind={routeKind}
