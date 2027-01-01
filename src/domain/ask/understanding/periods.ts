@@ -22,7 +22,7 @@ import {
   weekOf,
   yearPeriod,
 } from "./calendar.js";
-import { matchDate } from "./periodDates.js";
+import { matchDate, ramadanAt } from "./periodDates.js";
 import {
   DAY_COUNT_WORDS,
   EACH_MONTH_WORDS,
@@ -44,12 +44,14 @@ import {
   YEAR_WORDS,
   YESTERDAY_WORDS,
   START_REF_WORDS,
+  SAME_WORDS,
 } from "./periodWords.js";
 import {
   at,
   directionAt,
   match,
   numberAt,
+  yearAt,
   word,
   type Direction,
   type Match,
@@ -67,6 +69,8 @@ export interface PeriodReading {
   approximate: boolean;
   /** السنة لم تُذكر ولم يحددها اتجاه: `confident = false`. */
   yearKnown: boolean;
+  /** «نفس الشهر السنة الماضية»: فترة للمقارنة بالجواب السابق، لا فترة سؤال. */
+  sameLastYear: boolean;
 }
 
 export interface ReadPeriodsOptions {
@@ -126,6 +130,12 @@ function unitPeriod(s: Scanner, unit: ReadonlySet<string>, direction: Direction 
   return null;
 }
 
+/** «سنة 2026»: الوحدة متبوعة بسنة مكتوبة فتكون هي الفترة. */
+function explicitYear(s: Scanner, first: number): AskPeriod | null {
+  const year = yearAt(s, first + 1);
+  return year === null ? null : yearPeriod(year);
+}
+
 function partsYear(date: string): number {
   return Number(date.slice(0, 4));
 }
@@ -135,10 +145,24 @@ function matchUnit(s: Scanner, i: number): Match | null {
   const thisFirst = at(s, i, THIS_WORDS);
   const first = thisFirst ? i + 1 : i;
   const unit = [WEEK_WORDS, MONTH_WORDS, YEAR_WORDS].find(words => at(s, first, words));
-  // «شهر 9» شهر برقمه، لا «هذا الشهر».
-  if (!unit || (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null)) return null;
-  // «شهر رمضان»: الفترة رمضان لا هذا الشهر.
-  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return null;
+  // «كل شهر» و«كل يوم» تكرار لا فترة.
+  if (!unit || word(s, i - 1) === "كل") return null;
+  // «سنة 2026» سنة برقمها.
+  if (unit === YEAR_WORDS && !thisFirst) {
+    const explicit = explicitYear(s, first);
+    if (explicit) return match(i, first + 2, explicit);
+  }
+  // «شهر 9» شهر برقمه، لا «هذا الشهر»؛ وبأل («ايجار الشهر 150») الرقم مبلغ لا شهر.
+  if (
+    unit === MONTH_WORDS &&
+    !thisFirst &&
+    !(word(s, first) ?? "").startsWith("ال") &&
+    numberAt(s, first + 1) !== null
+  )
+    return null;
+
+  // «شهر رمضان» و«بشهر رمضان»: الفترة رمضان لا هذا الشهر.
+  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return ramadanAt(s, first + 1);
   const dir = directionAt(s, first + 1);
   const thisAfter = dir.direction === null && at(s, first + 1, THIS_WORDS);
   const next = thisAfter ? first + 2 : dir.next;
@@ -151,7 +175,26 @@ function matchFromFirst(s: Scanner, i: number): Match | null {
   if (!at(s, i, FROM_WORDS) || !at(s, i + 1, FIRST_WORDS)) return null;
   const unit = [MONTH_WORDS, YEAR_WORDS].find(words => at(s, i + 2, words));
   if (!unit) return null;
+  // «من أول واحد» ليس فترة: الوحدة شهر أو سنة فقط.
   return match(i, i + 3, unitPeriod(s, unit, null) ?? monthOf(s.today));
+}
+
+/** «أول امبارح»، «أول أمس»: أول أمس هو اليوم الذي قبل أمس. */
+function matchFirstAgo(s: Scanner, i: number): Match | null {
+  if (!at(s, i, FIRST_WORDS) || !at(s, i + 1, YESTERDAY_WORDS)) return null;
+  return match(i, i + 2, dayPeriod(shiftDays(s.today, -2)));
+}
+
+/** «نفس الشهر السنة الماضية»، «نفس الأسبوع السنة الماضي»: الفترة نفسها قبل سنة. */
+function matchSameLastYear(s: Scanner, i: number): Match | null {
+  if (!at(s, i, SAME_WORDS)) return null;
+  const unit = [MONTH_WORDS, WEEK_WORDS].find(words => at(s, i + 1, words));
+  if (!unit || !at(s, i + 2, YEAR_WORDS)) return null;
+  const dir = directionAt(s, i + 3);
+  if (dir.direction !== "past") return null;
+  const shifted = shiftDays(s.today, -364);
+  const period = unit === MONTH_WORDS ? monthShifted(s.today, -12) : weekOf(shifted);
+  return match(i, dir.next, period, { sameLastYear: true });
 }
 
 /** «بقية الشهر»: من اليوم إلى آخر الشهر. */
@@ -188,7 +231,10 @@ function matchLast(s: Scanner, i: number): Match | null {
   const unitIndex = count === null ? i + 1 : i + 2;
   if (count !== null && at(s, unitIndex, DAY_COUNT_WORDS))
     return match(i, unitIndex + 1, lastDays(s.today, count));
-  if (at(s, unitIndex, MONTH_COUNT_WORDS)) return matchLastMonths(s, unitIndex, count ?? 1);
+  // «آخر الشهر» (بأل) آخر هذا الشهر لا شهر مضى؛ «آخر شهر» و«آخر 3 شهور» بلا أل.
+  if (word(s, unitIndex) !== null && MONTH_COUNT_WORDS.has(word(s, unitIndex) ?? "")) {
+    return matchLastMonths(s, unitIndex, count ?? 1);
+  }
   if (at(s, unitIndex, WEEK_COUNT_WORDS)) return match(i, unitIndex + 1, lastDays(s.today, 7 * (count ?? 1)));
   if (at(s, unitIndex, YEAR_COUNT_WORDS))
     return match(i, unitIndex + 1, lastDays(s.today, 365 * (count ?? 1)));
@@ -197,7 +243,16 @@ function matchLast(s: Scanner, i: number): Match | null {
 
 /* ---------- المسح ---------- */
 
-const MATCHERS = [matchSince, matchFromFirst, matchRest, matchUnit, matchLast, matchSimple];
+const MATCHERS = [
+  matchSince,
+  matchFromFirst,
+  matchSameLastYear,
+  matchRest,
+  matchUnit,
+  matchLast,
+  matchFirstAgo,
+  matchSimple,
+];
 
 function matchAt(s: Scanner, i: number): Match | null {
   for (const matcher of MATCHERS) {
@@ -231,6 +286,7 @@ export function readPeriods(text: string, today: string, options: ReadPeriodsOpt
         end,
         approximate: span.approximate === true,
         yearKnown: span.yearKnown !== false,
+        sameLastYear: span.sameLastYear === true,
       });
     }
     i = found.next;

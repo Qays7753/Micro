@@ -12,7 +12,7 @@ import type {
 } from "../conversation.js";
 import type { AskNamesResponse } from "../contract.js";
 import { readAmounts } from "./amounts.js";
-import { buildDraft, detectType, SCHEDULE, type DraftBuild } from "./drafts.js";
+import { buildDraft, detectType, receivedFrom, SCHEDULE, type DraftBuild } from "./drafts.js";
 import { ALL_OUTSTANDING } from "./draftParts.js";
 import { inGroup, MONEY, OPS } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
@@ -20,6 +20,8 @@ import { isRecordVerb, splitSegments } from "./segments.js";
 
 const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
 const PAID_TO = cleanedGroup("دفعت|دفع|حولت");
+/** «رجعت لابو علي 30»: ردّ المال لمن له عليّ سداد. */
+const PAID_BACK = cleanedGroup("رجعت|رجع");
 /** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
 const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
 const OWED = cleanedGroup("دين|الدين");
@@ -39,6 +41,8 @@ const RECORD_VERBS = [
   ...OPS.deposit,
   ...OPS.transfer,
   ...OPS.collected,
+  ...OPS.paidDebt,
+  ...PAID_BACK,
   ...EXPENSE_VERBS,
   ...RECORD_IMPERATIVE,
 ];
@@ -109,12 +113,21 @@ function accountOrCredit(draft: AskOperationDraft, understanding: AskUnderstandi
 }
 
 /** «قبضت من رنا 20»: من المستحق أم بيع جديد؟ */
-function collectOrSale(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+function collectOrSale(
+  draft: AskOperationDraft,
+  understanding: AskUnderstanding,
+  paidTotal: number | null,
+): AskChoice {
   return choiceOf(
     "collect_or_sale",
     understanding,
     { operations: [draft] },
-    { operations: [withType({ ...draft, paidFils: null }, "sale")] },
+    // «سامر دفعتلي 15» بيع جديد: المال الذي وصل هو المدفوع؛ و«دفع 5 من 12» بيع بـ12 مدفوع منه 5.
+    {
+      operations: [
+        withType({ ...draft, amountFils: paidTotal ?? draft.amountFils, paidFils: draft.amountFils }, "sale"),
+      ],
+    },
   );
 }
 
@@ -183,11 +196,29 @@ function personChoice(names: string[], draft: AskOperationDraft, understanding: 
   return { reason: "which_person", options };
 }
 
+/** سؤال الشخص أولاً؛ وما بعده من أسئلة (سداد أم مصروف؟) يبقى معلقًا في خياره حتى يُسأل بعده. */
+function personThen(
+  names: string[],
+  draft: AskOperationDraft,
+  understanding: AskUnderstanding,
+  next: AskChoice | null,
+): AskChoice | null {
+  const choice = personChoice(names, draft, understanding);
+  return next === null
+    ? choice
+    : {
+        ...choice,
+        options: choice.options.map(({ label, understanding: picked }) => ({
+          label,
+          understanding: { ...picked, choice: next },
+        })),
+      };
+}
+
 /** الغموض في الأرقام والأسماء: رقم ببدائل، أو عدة أسماء طابقت. */
 function wordingChoice(build: DraftBuild, understanding: AskUnderstanding): AskChoice | null {
   if (build.alternatives) return isAmountChoice(build.alternatives, build.draft, understanding);
   if (build.totalOrUnit !== null) return totalOrUnitChoice(build.totalOrUnit, build.draft, understanding);
-  if (build.personOptions.length > 1) return personChoice(build.personOptions, build.draft, understanding);
   return null;
 }
 
@@ -201,10 +232,18 @@ function meaningChoice(
   draft: AskOperationDraft,
   words: readonly string[],
   understanding: AskUnderstanding,
+  build: DraftBuild,
 ): AskChoice | null {
   if (draft.type === "sale" && onAccount(words)) return accountOrCredit(draft, understanding);
-  const collectFrom = draft.type === "collect" && has(words, COLLECT_FROM) && draft.personName !== null;
-  if (collectFrom) return collectOrSale(draft, understanding);
+  // «قبضت من رنا 20»، «سامر دفعلي 15»، «سامر دفع 15»: المال وصل من شخص عليه لي، فتحصيل أم بيع جديد؟
+  // «سلمى دفعت كل اللي عليها»: كل المستحق تحصيل مؤكد لا يُسأل عنه.
+  const wholeDue = draft.type === "collect" && draft.amountFils === null;
+  const collectFrom =
+    draft.type === "collect" &&
+    draft.personName !== null &&
+    !wholeDue &&
+    (has(words, COLLECT_FROM) || receivedFrom(words));
+  if (collectFrom) return collectOrSale(draft, understanding, build.paidTotal);
   const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
   if (paidTo && has(words, PAID_TO)) return debtOrExpense(draft, understanding);
   // «الموظف سحب 20 سلفة»: مصروف رواتب، أم مبلغ سيرده؟
@@ -212,12 +251,18 @@ function meaningChoice(
   return null;
 }
 
+/** سؤال الجزء: الغموض في معناه أولاً (سداد أم مصروف؟)، ثم اسمه (أي رنا؟) مع تعليق سؤال المعنى في خياره. */
 function choiceFor(
   build: DraftBuild,
   words: readonly string[],
   understanding: AskUnderstanding,
 ): AskChoice | null {
-  return wordingChoice(build, understanding) ?? meaningChoice(build.draft, words, understanding);
+  const wording = wordingChoice(build, understanding);
+  if (wording) return wording;
+  const meaning = meaningChoice(build.draft, words, understanding, build);
+  return build.personOptions.length > 1
+    ? personThen(build.personOptions, build.draft, understanding, meaning)
+    : meaning;
 }
 
 /** هل في الجملة فعل عملية أو اسم عملية؟ */
@@ -244,6 +289,8 @@ export function recordVerbIn(words: readonly string[]): boolean {
 /** «كل الي عليها»، «قسط الايجار»: مبلغ بلا رقم هو كل المستحق أو الموعد. */
 function dueWithoutNumber(words: readonly string[]): boolean {
   if (has(words, SCHEDULE)) return true;
+  // «سددت دين ابو علي كامل»: كل الدين بلا رقم.
+  if (has(words, ALL_OUTSTANDING) && has(words, cleanedGroup("دين|الدين"))) return true;
   return words.some(
     (word, index) => inGroup(ALL_OUTSTANDING, word) && /^(ال|اللي|الي|دين|حساب)/.test(words[index + 1] ?? ""),
   );
@@ -279,6 +326,9 @@ function unusedNumbers(
     )
     .map(mention => mention.raw);
 }
+
+/** ضمائر الغائب المتصلة بحرف: تعود على شخص في جملة سابقة فلا يُعرف اتجاه المال منها. */
+const PRONOUN_OBJECT = new Set(["منه", "منها", "منهم", "منهن", "لها", "لهم", "لهن"]);
 
 /** صندوق مذكور مرة واحدة في آخر الجملة («3 كهربا و 5 غاز كاش») يصير صندوق كل عملية ناقصته. */
 function shareBox(operations: AskOperationDraft[]): AskOperationDraft[] {
@@ -336,15 +386,21 @@ export function recordOutcome(
   const understanding = emptyUnderstanding("record");
   const products = names.products.map(product => product.name);
   const builds: DraftBuild[] = [];
+  const bareNumbers: string[] = [];
   // بلا فعل: «كهربا 20» مصروف، ويُسأل عنه قبل التسجيل.
   let inherited: AskOperationType | null = options.verbless ? "expense" : null;
-  for (const segment of splitSegments(text)) {
+  for (const segment of splitSegments(text, products)) {
     const build = buildDraft(segment, today, names, inherited, products);
     if (!build) continue;
+    // «بعت كيكة ب 5 واخذت منه 2»: ضمير يعود على شخص العملية السابقة لا يُفهم منه اتجاه المال.
+    if (builds.length > 0 && build.words.some(word => PRONOUN_OBJECT.has(word))) {
+      bareNumbers.push(...build.words.filter(word => PRONOUN_OBJECT.has(word)));
+      continue;
+    }
     inherited = build.draft.type;
     builds.push(build);
   }
-  if (builds.length === 0) return { operations: [], choice: null, special: null, unread: [] };
+  if (builds.length === 0) return { operations: [], choice: null, special: null, unread: bareNumbers };
   const operations = shareBox(shareDate(builds.map(build => build.draft)));
   const choices = builds.map(build => choiceFor(build, words, understanding));
   const asked = choices.findIndex(candidate => candidate !== null);
@@ -358,6 +414,7 @@ export function recordOutcome(
     unread:
       choice === null
         ? [
+            ...bareNumbers,
             ...unusedNumbers(text, products, operations),
             ...builds.flatMap(build => build.otherItems),
             ...unsizedDebt(words, operations),

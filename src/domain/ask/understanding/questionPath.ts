@@ -67,6 +67,34 @@ function askPair(hits: readonly QuestionHit[]): AskUnderstanding["choice"] {
   return { reason: "which_question", options };
 }
 
+/** الأسئلة التي تسأل عن القادم بطبيعتها. */
+const FUTURE_QUESTIONS = new Set([53, 57, 91]);
+
+/** اسم يحتمل شخصين («رنا» و«رنا الحسن»): سؤال أيهما، وخيار كل واحد باسمه. */
+function personChoice(
+  options: readonly string[],
+  ids: readonly number[],
+  period: AskUnderstanding["period"],
+  parts: Parts,
+  params: AskReportParams,
+): AskUnderstanding["choice"] {
+  if (options.length < 2) return null;
+  return {
+    reason: "which_person",
+    options: options.map(name => ({
+      label: "",
+      understanding: {
+        ...emptyUnderstanding("question"),
+        questionIds: [...ids],
+        period,
+        filter: { ...parts.filter, personName: name },
+        params: { ...params, personName: name },
+        confident: true,
+      },
+    })),
+  };
+}
+
 /** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */
 function vagueAmountChoice(words: readonly string[], parts: Parts): AskUnderstanding["choice"] {
   const specific = [TOPIC.profit, MONEY.spent, TOPIC.average, OPS.order, OPS.customer].some(group =>
@@ -100,22 +128,33 @@ function periodsOf(parts: Parts): Pick<AskUnderstanding, "periods"> {
 /** سؤال أرقام: أرقام الأسئلة وفترتها ومقارنتها وتصفيتها، وما لم يُفهم. */
 export function questionPath(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding {
   const { words } = message;
-  const unread = unreadOf(words, parts, hits);
+  let unread = unreadOf(words, parts, hits);
   const params = { ...parts.params };
   // «بنزل سعر الكيكة لدينارين»: السعر الجديد هو الرقم المذكور مع المنتج.
   if (hits.some(hit => hit.id === 64) && parts.amount !== null) params.newPriceFils = parts.amount;
   const ids = hits.map(hit => hit.id);
-  const choice = askPair(hits) ?? vagueAmountChoice(words, parts);
+  // «قديش ضايل على رنا» و«رنا» اسمان في المشروع: أيهما؟ (أمر 1/1/2027، 3أ).
+  // «قديش بعت الشهر الجاي»: فترة قادمة لا بيانات فيها، فلا رقم واثق إلا لأسئلة القادم (53، 57، 91).
+  const period = parts.readings[0]?.period ?? null;
+  const future =
+    period !== null && period.from !== null && period.from > message.today && period.kind !== "since_start";
+  if (future && !ids.every(id => FUTURE_QUESTIONS.has(id))) {
+    unread = [...unread, ...(parts.readings[0] ? [parts.readings[0].raw] : [])];
+  }
+  const who = personChoice(parts.facts.personOptions, ids, period, parts, params);
+  const choice = who ?? askPair(hits) ?? vagueAmountChoice(words, parts);
   return {
     ...emptyUnderstanding("question"),
     ...periodsOf(parts),
     questionIds: ids,
-    period: parts.readings[0]?.period ?? null,
+    period,
     ...comparisonOf(message.text, parts.readings, ids, message.today),
     filter: parts.filter,
     params,
     choice,
     unread,
-    confident: unread.length === 0 && (hits.length > 0 || choice !== null),
+    // خيار الاسم يُعرض للمستخدم بغير الواثق فقط؛ واثق معه يعني الاسم الأول مختاراً بصمت.
+    confident:
+      unread.length === 0 && hits.length > 0 && (choice === null || choice.reason === "which_question"),
   };
 }

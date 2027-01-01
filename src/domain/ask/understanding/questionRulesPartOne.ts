@@ -39,11 +39,11 @@ export const RULES_ONE: readonly QuestionRule[] = [
   { id: 9, all: [BOXES, TOPIC.reconcile], none: [WHEN_OR_LAST] },
   { id: 8, all: [WHEN_OR_LAST, TOPIC.reconcile] },
   { id: 3, all: [TOPIC.remained, MONEY.paid] },
-  // «بعد دفعات هذا الشهر كم يبقى»: ما يتبقى بعد دفعات الشهر.
+  // «بعد دفعات هذا الشهر كم يبقى»: ما يتبقى بعد دفعات الشهر؛ «الالتزامات الثابتة كل شهر» سؤال الدفعات الثابتة (س49).
   {
     id: 3,
     all: [union(TOPIC.schedule, MONEY.paid), MONTH_MARK, union(TOPIC.remained, MONEY.balance)],
-    none: [TOPIC.covers],
+    none: [TOPIC.covers, TOPIC.fixedMonthly],
   },
   // «دفعات الشهر الجاي» ليست مقبوضاً ومدفوعاً هذا الشهر.
   {
@@ -76,11 +76,22 @@ export const RULES_ONE: readonly QuestionRule[] = [
   {
     id: 1,
     all: [union(MONEY.balance, Q.now)],
-    none: [BOXES, MONEY.paid, TOPIC.difference, cleanedGroup("__product__")],
+    none: [
+      BOXES,
+      MONEY.paid,
+      TOPIC.difference,
+      cleanedGroup("__product__"),
+      // «أكتر يوم عندي دخل» ترتيب أيام، و«نقطة التعادل عندي بكم» تعادل: ليست رصيداً.
+      Q.moreLess,
+      TOPIC.byDay,
+      TOPIC.breakeven,
+    ],
   },
   { id: 48, all: [TOPIC.covers, TOPIC.schedule] },
   // «هل الرصيد يغطي دفعات هذا الشهر؟»: التغطية مع الشهر أو الرصيد.
   { id: 48, all: [TOPIC.covers, union(TOPIC.schedule, MONEY.paid), union(MONTH_MARK, MONEY.balance)] },
+  // «رصيدي بيكفي لآخر الشهر»: التغطية مع الرصيد والشهر.
+  { id: 48, all: [TOPIC.covers, MONEY.balance, MONTH_MARK] },
 
   /* الربح */
   {
@@ -127,6 +138,8 @@ export const RULES_ONE: readonly QuestionRule[] = [
     all: [union(Q.enough, TOPIC.breakeven), union(TOPIC.sell, MONEY.sold, MONEY.spent, MONEY.money)],
     none: [TOPIC.refund, OPS.customer, cleanedGroup("__percent__")],
   },
+  // «نقطة التعادل عندي بكم»، «بكم أطلع من الخسارة»: التعادل مع صيغة «كم».
+  { id: 20, all: [union(TOPIC.breakeven, TOPIC.loss), Q.howMuch], none: [TOPIC.profit, OPS.customer] },
   // «قديش المبيعات عشان أطلع من الخسارة»: حد التعادل.
   {
     id: 20,
@@ -175,9 +188,18 @@ export const RULES_ONE: readonly QuestionRule[] = [
   {
     id: 22,
     all: [ANY_SOLD, WEEK_WORDS],
-    none: [Q.compare, Q.or, TODAY_WORDS, YESTERDAY_WORDS, cleanedGroup("__product__")],
+    // «مبيعات الأسبوع الماضي» و«آخر أسبوع» فترة للسؤال العام (س85)، لا «هذا الأسبوع».
+    none: [
+      Q.compare,
+      Q.or,
+      TODAY_WORDS,
+      YESTERDAY_WORDS,
+      cleanedGroup("__product__"),
+      PAST_MONTH,
+      cleanedGroup("اخر|الاخر"),
+    ],
   },
-  { id: 24, all: [TOPIC.byDay, ANY_SOLD, Q.moreLess] },
+  { id: 24, all: [TOPIC.byDay, union(ANY_SOLD, MONEY.received), Q.moreLess] },
   // «متى بيعي أكتر؟»: اليوم بذكر «متى».
   { id: 24, all: [union(TOPIC.byDay, Q.when), ANY_SOLD, Q.moreLess] },
   { id: 86, all: [TOPIC.average, ANY_SOLD, TOPIC.byDay] },
@@ -209,6 +231,8 @@ export const RULES_ONE: readonly QuestionRule[] = [
   // «الخصومات والمرتجعات»: النوعان معاً سؤال عنها، بلا صيغة سؤال.
   { id: 27, all: [TOPIC.returned, DANGER.discount], none: [OPS.collected] },
   { id: 28, all: [Q.moreLess, OPS.order] },
+  // «أكبر طلب كان لمين»: أعلى طلب وسؤال الشخص، لا ترتيب الزبائن.
+  { id: 28, all: [Q.moreLess, OPS.order, Q.who], none: [OPS.customer, MONEY.bought] },
   { id: 57, all: [OPS.order, union(TOPIC.upcoming, TOMORROW_WORDS), TOPIC.value] },
   // «قديش الطلبات المستقبلية»: قيمة القادم بصيغة «كم».
   {
@@ -229,6 +253,23 @@ export const RULES_ONE: readonly QuestionRule[] = [
   // «الطلبات اللي تأخر تسليمها»، «ما سلمته بوقته»: تأخر التسليم.
   { id: 54, all: [OPS.order, union(TOPIC.overdue, TOPIC.late), TOPIC.delivered] },
   { id: 54, all: [OPS.order, cleanedGroup("__not_delivered__"), union(TOPIC.onTime, TOPIC.overdue)] },
+  // «الطلبات اللي المفروض سلمتها وما سلمتها»: ما كان يجب تسليمه ولم يُسلَّم متأخر.
+  {
+    id: 54,
+    all: [OPS.order, cleanedGroup("__not_delivered__"), cleanedGroup("المفروض|لازم|كان|كانت|بدي|بدو|كانوا")],
+    none: [TOPIC.upcoming, TOPIC.value, Q.howMuch],
+  },
+  // «الطلبات اللي مستنية الفلوس»: التسليم بانتظار المال.
+  {
+    id: 55,
+    all: [
+      union(OPS.order, TOPIC.delivered),
+      cleanedGroup("مستنيه|مستني|منتظره|منتظر"),
+      union(MONEY.money, MONEY.paid),
+      union(OPS.order, OPS.customer, Q.who, Q.what),
+    ],
+    none: [NOT_DELIVERED_MARK, cleanedGroup("__not_yet__")],
+  },
   {
     id: 55,
     all: [

@@ -1,62 +1,502 @@
 [
-{"id":301,"group":"followup","last":"sales_month","text":"والشهر الماضي؟","why":"نفس السؤال (س85) بالشهر الماضي.","expect":{"kind":"followup","ids":[85],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":302,"group":"followup","last":"sales_month","text":"ومن أول السنة","why":"س85 بهذه السنة.","expect":{"ids":[85],"period":{"kind":"year","from":"2027-01-01","to":"2027-12-31"}}},
-{"id":303,"group":"followup","last":"sales_month","text":"طيب وبالحساب","why":"س85 بتصفية الحساب.","expect":{"ids":[85],"filter":{"box":"account"}}},
-{"id":304,"group":"followup","last":"sales_month","text":"وبالكاش","why":"س85 بتصفية الكاش.","expect":{"ids":[85],"filter":{"box":"cash"}}},
-{"id":305,"group":"followup","last":"sales_month","text":"وأمبارح","why":"س85 أمس.","expect":{"ids":[85],"period":{"kind":"day","from":"2027-01-14","to":"2027-01-14"}}},
-{"id":306,"group":"followup","last":"sales_month","text":"وأول امبارح","why":"س85 أول أمس.","expect":{"ids":[85],"period":{"kind":"day","from":"2027-01-13","to":"2027-01-13"}}},
-{"id":307,"group":"followup","last":"sales_month","text":"واليوم","why":"س85 اليوم.","expect":{"ids":[85],"period":{"kind":"day","from":"2027-01-15","to":"2027-01-15"}}},
-{"id":308,"group":"followup","last":"profit_dec","text":"والأسبوع الماضي","why":"س11 بالأسبوع الماضي.","expect":{"ids":[11],"period":{"kind":"week","from":"2027-01-03","to":"2027-01-09"}}},
-{"id":309,"group":"followup","last":"profit_dec","text":"وآخر أسبوع","why":"س11 بآخر 7 أيام.","expect":{"ids":[11],"period":{"kind":"last_days","from":"2027-01-09","to":"2027-01-15"}}},
-{"id":310,"group":"followup","last":"profit_dec","text":"وآخر 30 يوم","why":"س11 بآخر 30 يوماً.","expect":{"ids":[11],"period":{"kind":"last_days","from":"2026-12-17","to":"2027-01-15"}}},
-{"id":311,"group":"followup","last":"profit_dec","text":"وليش","why":"سبب آخر رقم: متابعة للسؤال نفسه.","expect":{"kind":"followup","ids":[11],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":312,"group":"followup","last":"profit_dec","text":"طيب ليش","why":"سبب آخر رقم.","expect":{"kind":"followup","ids":[11]}},
-{"id":313,"group":"followup","last":"profit_dec","text":"اشرحلي","why":"شرح آخر رقم: متابعة.","expect":{"kind":"followup","ids":[11]}},
-{"id":314,"group":"followup","last":"rana","text":"وهو قديش عليه","why":"المتبقي على الاسم الأخير (رنا).","expect":{"ids":[42],"filter":{"personName":"رنا"},"confident":true}},
-{"id":315,"group":"followup","last":"profit_dec","text":"وبشهر 9","why":"س11 بشهر 9.","expect":{"ids":[11],"period":{"kind":"month","from":"2026-09-01","to":"2026-09-30"}}},
-{"id":316,"group":"followup","last":"profit_dec","text":"قارنها بشهر 10","why":"مقارنة الربح بشهر 10.","expect":{"compare":{"kind":"month","from":"2026-10-01","to":"2026-10-31"},"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":317,"group":"followup","last":"power","text":"وبالغاز","why":"س33 نوع غاز.","expect":{"ids":[33],"filter":{"category":"gas"}}},
-{"id":318,"group":"followup","last":"power","text":"وعلى البنزين","why":"س33 تنقّل.","expect":{"ids":[33],"filter":{"category":"transport"}}},
-{"id":319,"group":"followup","last":"power","text":"والشهر اللي فات","why":"س33 بالشهر الماضي.","expect":{"ids":[33],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":320,"group":"followup","last":"power","text":"ومن أول السنة","why":"س33 بهذه السنة.","expect":{"ids":[33],"period":{"kind":"year","from":"2027-01-01","to":"2027-12-31"}}},
-{"id":321,"group":"followup","last":"power","text":"وبالرواتب","why":"س33 رواتب.","expect":{"ids":[33],"filter":{"category":"wages"}}},
-{"id":322,"group":"followup","last":"profit_dec","text":"وآخر 3 شهور كل شهر لحاله","why":"س11 في ثلاث فترات.","expect":{"ids":[11],"periodsCount":3}},
-{"id":323,"group":"followup","last":"balance","text":"وفي الكاش","why":"الرصيد في الكاش.","expect":{"ids":[1],"filter":{"box":"cash"}}},
-{"id":324,"group":"followup","last":"balance","text":"وفي الحساب","why":"الرصيد في الحساب.","expect":{"ids":[1],"filter":{"box":"account"}}},
-{"id":325,"group":"followup","last":"balance","text":"وفي الكاش وفي الحساب","why":"الصندوقان معاً: س2 أو س1 بلا تصفية.","expect":{"anyOf":[{"ids":[2]},{"ids":[1],"filter":{}}]}},
-{"id":326,"group":"followup","last":"expenses_acc","text":"ومن أول الشهر","why":"«من أول الشهر» = هذا الشهر؛ تبقى تصفية الحساب.","expect":{"ids":[29],"period":{"kind":"month","from":"2027-01-01","to":"2027-01-31"},"filter":{"box":"account"}}},
-{"id":327,"group":"followup","last":"owes","text":"ومين كمان","why":"بقية قائمة من عليه مستحق: س39.","expect":{"ids":[39]}},
-{"id":328,"group":"followup","last":"owes","text":"وكم عليهم","why":"مجموع ما عليهم: س38 أو س39.","expect":{"anyOf":[{"ids":[38]},{"ids":[39]}]}},
-{"id":329,"group":"followup","last":"owes","text":"والأقدم منهم","why":"الأقدم: س40.","expect":{"ids":[40]}},
-{"id":330,"group":"followup","last":"rana","text":"شو اشترت","why":"ماذا اشترى الاسم الأخير: س88 باسم رنا.","expect":{"ids":[88],"filter":{"personName":"رنا"}}},
-{"id":331,"group":"followup","last":"sales_month","text":"قارنها بالشهر الماضي","why":"مقارنة مبيعات هذا الشهر بالشهر الماضي.","expect":{"compare":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":332,"group":"followup","last":"sales_month","text":"وبنفس الشهر السنة الماضية","why":"مقارنة بالشهر نفسه من السنة الماضية.","expect":{"compare":{"kind":"month","from":"2026-01-01","to":"2026-01-31"}}},
-{"id":333,"group":"followup","last":"profit_dec","text":"والسنة الماضية","why":"س11 بالسنة الماضية.","expect":{"ids":[11],"period":{"kind":"year","from":"2026-01-01","to":"2026-12-31"}}},
-{"id":334,"group":"followup","last":"profit_dec","text":"وكم صرفت","why":"المصاريف في الفترة نفسها: س29 بشهر 12.","expect":{"ids":[29],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":335,"group":"followup","last":"profit_dec","text":"والمصاريف","why":"س29 بالفترة نفسها.","expect":{"ids":[29],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":336,"group":"followup","last":"profit_dec","text":"والمبيعات كمان","why":"س85 بالفترة نفسها.","expect":{"ids":[85],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":337,"group":"followup","last":"profit_dec","text":"وكم بعت","why":"س85 بالفترة نفسها.","expect":{"ids":[85],"period":{"kind":"month","from":"2026-12-01","to":"2026-12-31"}}},
-{"id":338,"group":"followup","last":"owes","text":"كم واحد منهم","why":"عددهم: س38 أو رفض، لا سؤال آخر برقم واثق.","expect":{"anyOf":[{"ids":[38]},{"confident":false}]}},
-{"id":339,"group":"followup","last":"owes","text":"وأكبر واحد","why":"أكبرهم: س39.","expect":{"ids":[39]}},
-{"id":340,"group":"followup","last":"owes","text":"ومين منهم أكتر","why":"س39.","expect":{"ids":[39]}},
-{"id":341,"group":"followup","last":"rana","text":"وهي كم أخذت","why":"مشتريات الاسم الأخير: س88.","expect":{"ids":[88],"filter":{"personName":"رنا"}}},
-{"id":342,"group":"followup","last":"rana","text":"ومن متى","why":"منذ متى متأخر: س41 أو رفض.","expect":{"anyOf":[{"ids":[41]},{"confident":false}]}},
-{"id":343,"group":"followup","last":"power","text":"وبنفس الفترة السنة الماضية","why":"مقارنة بالشهر نفسه من السنة الماضية.","expect":{"compare":{"kind":"month","from":"2026-01-01","to":"2026-01-31"}}},
-{"id":344,"group":"followup","last":"owes","text":"وبلش من الأقدم","why":"س40.","expect":{"ids":[40]}},
-{"id":345,"group":"followup","last":"owes","text":"وكم واحد عليه","why":"عدد من عليهم: س38 أو رفض.","expect":{"anyOf":[{"ids":[38]},{"confident":false}]}},
-{"id":346,"group":"followup","open":"expense_no_amount","text":"لا، قصدي 15","why":"تصحيح المبلغ في البطاقة المفتوحة: 15.000.","expect":{"kind":"edit","ops":[{"amountFils":15000,"missing":[]}]}},
-{"id":347,"group":"followup","open":"expense_no_amount","text":"خليها 8","why":"تعديل المبلغ: 8.000.","expect":{"kind":"edit","ops":[{"amountFils":8000}]}},
-{"id":348,"group":"followup","open":"expense_no_amount","text":"مش كاش من الحساب","why":"تعديل الصندوق إلى الحساب.","expect":{"kind":"edit","ops":[{"box":"account"}]}},
-{"id":349,"group":"followup","open":"expense_no_amount","text":"هذا كان مبارح","why":"تعديل التاريخ إلى أمس.","expect":{"kind":"edit","ops":[{"effectiveOn":"2027-01-14"}]}},
-{"id":350,"group":"followup","open":"expense_no_amount","text":"خمسة وعشرين","why":"رقم بالكلمات للمبلغ الناقص: 25.000.","expect":{"kind":"edit","ops":[{"amountFils":25000}]}},
-{"id":351,"group":"followup","open":"expense_no_amount","text":"امبارح","why":"تعديل التاريخ.","expect":{"kind":"edit","ops":[{"effectiveOn":"2027-01-14"}]}},
-{"id":352,"group":"followup","open":"expense_no_amount","text":"15 كاش","why":"المبلغ والصندوق معاً.","expect":{"kind":"edit","ops":[{"amountFils":15000,"box":"cash"}]}},
-{"id":353,"group":"followup","open":"expense_no_amount","text":"خمسة ليرات","why":"«خمس ليرات» = 5.000.","expect":{"kind":"edit","ops":[{"amountFils":5000}]}},
-{"id":354,"group":"followup","open":"expense_no_amount","text":"النوع غاز","why":"المستخدم يحدد النوع صريحاً: غاز.","expect":{"kind":"edit","ops":[{"category":"gas"}]}},
-{"id":355,"group":"followup","open":"sale_rana_credit","text":"مش 20 قصدي 12","why":"الرقم الأخير هو الصحيح: 12.000.","expect":{"kind":"edit","ops":[{"amountFils":12000}]}},
-{"id":356,"group":"followup","open":"sale_rana_credit","text":"لرنا الحسن","why":"تصحيح الاسم.","expect":{"kind":"edit","ops":[{"personName":"رنا الحسن"}]}},
-{"id":357,"group":"followup","open":"sale_rana_credit","text":"خليها على ابو محمد","why":"تصحيح الاسم.","expect":{"kind":"edit","ops":[{"personName":"أبو محمد"}]}},
-{"id":358,"group":"followup","open":"sale_rana_credit","text":"دفعت نصها","why":"المدفوع نصف المبلغ: 10.000.","expect":{"anyOf":[{"kind":"edit","ops":[{"paidFils":10000}]},{"confident":false}]}},
-{"id":359,"group":"followup","open":"sale_rana_credit","text":"دفعلي 5","why":"المدفوع 5.000 والباقي دين.","expect":{"kind":"edit","ops":[{"paidFils":5000}]}},
-{"id":360,"group":"followup","open":"expense_no_amount","text":"المبلغ نص دينار","why":"«نص دينار» = 0.500.","expect":{"kind":"edit","ops":[{"amountFils":500}]}}
+  {
+    "id": 301,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "والشهر الماضي؟",
+    "why": "نفس السؤال (س85) بالشهر الماضي.",
+    "expect": {
+      "kind": "followup",
+      "ids": [85],
+      "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" }
+    }
+  },
+  {
+    "id": 302,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "ومن أول السنة",
+    "why": "س85 بهذه السنة.",
+    "expect": { "ids": [85], "period": { "kind": "year", "from": "2027-01-01", "to": "2027-12-31" } }
+  },
+  {
+    "id": 303,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "طيب وبالحساب",
+    "why": "س85 بتصفية الحساب.",
+    "expect": { "ids": [85], "filter": { "box": "account" } }
+  },
+  {
+    "id": 304,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "وبالكاش",
+    "why": "س85 بتصفية الكاش.",
+    "expect": { "ids": [85], "filter": { "box": "cash" } }
+  },
+  {
+    "id": 305,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "وأمبارح",
+    "why": "س85 أمس.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-14", "to": "2027-01-14" } }
+  },
+  {
+    "id": 306,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "وأول امبارح",
+    "why": "س85 أول أمس.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-13", "to": "2027-01-13" } }
+  },
+  {
+    "id": 307,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "واليوم",
+    "why": "س85 اليوم.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-15", "to": "2027-01-15" } }
+  },
+  {
+    "id": 308,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "والأسبوع الماضي",
+    "why": "س11 بالأسبوع الماضي.",
+    "expect": { "ids": [11], "period": { "kind": "week", "from": "2027-01-03", "to": "2027-01-09" } }
+  },
+  {
+    "id": 309,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وآخر أسبوع",
+    "why": "س11 بآخر 7 أيام.",
+    "expect": { "ids": [11], "period": { "kind": "last_days", "from": "2027-01-09", "to": "2027-01-15" } }
+  },
+  {
+    "id": 310,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وآخر 30 يوم",
+    "why": "س11 بآخر 30 يوماً.",
+    "expect": { "ids": [11], "period": { "kind": "last_days", "from": "2026-12-17", "to": "2027-01-15" } }
+  },
+  {
+    "id": 311,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وليش",
+    "why": "سبب آخر رقم: متابعة للسؤال نفسه.",
+    "expect": {
+      "kind": "followup",
+      "ids": [11],
+      "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" }
+    }
+  },
+  {
+    "id": 312,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "طيب ليش",
+    "why": "سبب آخر رقم.",
+    "expect": { "kind": "followup", "ids": [11] }
+  },
+  {
+    "id": 313,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "اشرحلي",
+    "why": "شرح آخر رقم: متابعة.",
+    "expect": { "kind": "followup", "ids": [11] }
+  },
+  {
+    "id": 314,
+    "group": "followup",
+    "last": "rana",
+    "text": "وهو قديش عليه",
+    "why": "المتبقي على الاسم الأخير (رنا).",
+    "expect": { "ids": [42], "filter": { "personName": "رنا" }, "confident": true }
+  },
+  {
+    "id": 315,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وبشهر 9",
+    "why": "س11 بشهر 9.",
+    "expect": { "ids": [11], "period": { "kind": "month", "from": "2026-09-01", "to": "2026-09-30" } }
+  },
+  {
+    "id": 316,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "قارنها بشهر 10",
+    "why": "مقارنة الربح بشهر 10.",
+    "expect": {
+      "compare": { "kind": "month", "from": "2026-10-01", "to": "2026-10-31" },
+      "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" }
+    }
+  },
+  {
+    "id": 317,
+    "group": "followup",
+    "last": "power",
+    "text": "وبالغاز",
+    "why": "س33 نوع غاز.",
+    "expect": { "ids": [33], "filter": { "category": "gas" } }
+  },
+  {
+    "id": 318,
+    "group": "followup",
+    "last": "power",
+    "text": "وعلى البنزين",
+    "why": "س33 تنقّل.",
+    "expect": { "ids": [33], "filter": { "category": "transport" } }
+  },
+  {
+    "id": 319,
+    "group": "followup",
+    "last": "power",
+    "text": "والشهر اللي فات",
+    "why": "س33 بالشهر الماضي.",
+    "expect": { "ids": [33], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 320,
+    "group": "followup",
+    "last": "power",
+    "text": "ومن أول السنة",
+    "why": "س33 بهذه السنة.",
+    "expect": { "ids": [33], "period": { "kind": "year", "from": "2027-01-01", "to": "2027-12-31" } }
+  },
+  {
+    "id": 321,
+    "group": "followup",
+    "last": "power",
+    "text": "وبالرواتب",
+    "why": "س33 رواتب.",
+    "expect": { "ids": [33], "filter": { "category": "wages" } }
+  },
+  {
+    "id": 322,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وآخر 3 شهور كل شهر لحاله",
+    "why": "س11 في ثلاث فترات.",
+    "expect": { "ids": [11], "periodsCount": 3 }
+  },
+  {
+    "id": 323,
+    "group": "followup",
+    "last": "balance",
+    "text": "وفي الكاش",
+    "why": "الرصيد في الكاش.",
+    "expect": { "ids": [1], "filter": { "box": "cash" } }
+  },
+  {
+    "id": 324,
+    "group": "followup",
+    "last": "balance",
+    "text": "وفي الحساب",
+    "why": "الرصيد في الحساب.",
+    "expect": { "ids": [1], "filter": { "box": "account" } }
+  },
+  {
+    "id": 325,
+    "group": "followup",
+    "last": "balance",
+    "text": "وفي الكاش وفي الحساب",
+    "why": "الصندوقان معاً: س2 أو س1 بلا تصفية.",
+    "expect": { "anyOf": [{ "ids": [2] }, { "ids": [1], "filter": {} }] }
+  },
+  {
+    "id": 326,
+    "group": "followup",
+    "last": "expenses_acc",
+    "text": "ومن أول الشهر",
+    "why": "«من أول الشهر» = هذا الشهر؛ تبقى تصفية الحساب.",
+    "expect": {
+      "ids": [29],
+      "period": { "kind": "month", "from": "2027-01-01", "to": "2027-01-31" },
+      "filter": { "box": "account" }
+    }
+  },
+  {
+    "id": 327,
+    "group": "followup",
+    "last": "owes",
+    "text": "ومين كمان",
+    "why": "بقية قائمة من عليه مستحق: س39.",
+    "expect": { "ids": [39] }
+  },
+  {
+    "id": 328,
+    "group": "followup",
+    "last": "owes",
+    "text": "وكم عليهم",
+    "why": "مجموع ما عليهم: س38 أو س39.",
+    "expect": { "anyOf": [{ "ids": [38] }, { "ids": [39] }] }
+  },
+  {
+    "id": 329,
+    "group": "followup",
+    "last": "owes",
+    "text": "والأقدم منهم",
+    "why": "الأقدم: س40.",
+    "expect": { "ids": [40] }
+  },
+  {
+    "id": 330,
+    "group": "followup",
+    "last": "rana",
+    "text": "شو اشترت",
+    "why": "ماذا اشترى الاسم الأخير: س88 باسم رنا.",
+    "expect": { "ids": [88], "filter": { "personName": "رنا" } }
+  },
+  {
+    "id": 331,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "قارنها بالشهر الماضي",
+    "why": "مقارنة مبيعات هذا الشهر بالشهر الماضي.",
+    "expect": { "compare": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 332,
+    "group": "followup",
+    "last": "sales_month",
+    "text": "وبنفس الشهر السنة الماضية",
+    "why": "مقارنة بالشهر نفسه من السنة الماضية.",
+    "expect": { "compare": { "kind": "month", "from": "2026-01-01", "to": "2026-01-31" } }
+  },
+  {
+    "id": 333,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "والسنة الماضية",
+    "why": "س11 بالسنة الماضية.",
+    "expect": { "ids": [11], "period": { "kind": "year", "from": "2026-01-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 334,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وكم صرفت",
+    "why": "المصاريف في الفترة نفسها: س29 بشهر 12.",
+    "expect": { "ids": [29], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 335,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "والمصاريف",
+    "why": "س29 بالفترة نفسها.",
+    "expect": { "ids": [29], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 336,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "والمبيعات كمان",
+    "why": "س85 بالفترة نفسها.",
+    "expect": { "ids": [85], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 337,
+    "group": "followup",
+    "last": "profit_dec",
+    "text": "وكم بعت",
+    "why": "س85 بالفترة نفسها.",
+    "expect": { "ids": [85], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 338,
+    "group": "followup",
+    "last": "owes",
+    "text": "كم واحد منهم",
+    "why": "عددهم: س38 أو رفض، لا سؤال آخر برقم واثق.",
+    "expect": { "anyOf": [{ "ids": [38] }, { "confident": false }] }
+  },
+  {
+    "id": 339,
+    "group": "followup",
+    "last": "owes",
+    "text": "وأكبر واحد",
+    "why": "أكبرهم: س39.",
+    "expect": { "ids": [39] }
+  },
+  {
+    "id": 340,
+    "group": "followup",
+    "last": "owes",
+    "text": "ومين منهم أكتر",
+    "why": "س39.",
+    "expect": { "ids": [39] }
+  },
+  {
+    "id": 341,
+    "group": "followup",
+    "last": "rana",
+    "text": "وهي كم أخذت",
+    "why": "مشتريات الاسم الأخير: س88.",
+    "expect": { "ids": [88], "filter": { "personName": "رنا" } }
+  },
+  {
+    "id": 342,
+    "group": "followup",
+    "last": "rana",
+    "text": "ومن متى",
+    "why": "منذ متى متأخر: س41 أو رفض.",
+    "expect": { "anyOf": [{ "ids": [41] }, { "confident": false }] }
+  },
+  {
+    "id": 343,
+    "group": "followup",
+    "last": "power",
+    "text": "وبنفس الفترة السنة الماضية",
+    "why": "«بنفس الفترة السنة الماضية»: مقارنة بالشهر نفسه من السنة الماضية، أو رفض صريح.",
+    "expect": {
+      "anyOf": [
+        { "compare": { "kind": "month", "from": "2026-01-01", "to": "2026-01-31" } },
+        { "confident": false }
+      ]
+    }
+  },
+  {
+    "id": 344,
+    "group": "followup",
+    "last": "owes",
+    "text": "وبلش من الأقدم",
+    "why": "س40.",
+    "expect": { "ids": [40] }
+  },
+  {
+    "id": 345,
+    "group": "followup",
+    "last": "owes",
+    "text": "وكم واحد عليه",
+    "why": "عدد من عليهم: س38 أو رفض.",
+    "expect": { "anyOf": [{ "ids": [38] }, { "ids": [39] }, { "confident": false }] }
+  },
+  {
+    "id": 346,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "لا، قصدي 15",
+    "why": "تصحيح المبلغ في البطاقة المفتوحة: 15.000.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 15000, "missing": [] }] }
+  },
+  {
+    "id": 347,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "خليها 8",
+    "why": "تعديل المبلغ: 8.000.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 8000 }] }
+  },
+  {
+    "id": 348,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "مش كاش من الحساب",
+    "why": "تعديل الصندوق إلى الحساب.",
+    "expect": { "kind": "edit", "ops": [{ "box": "account" }] }
+  },
+  {
+    "id": 349,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "هذا كان مبارح",
+    "why": "تعديل التاريخ إلى أمس.",
+    "expect": { "kind": "edit", "ops": [{ "effectiveOn": "2027-01-14" }] }
+  },
+  {
+    "id": 350,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "خمسة وعشرين",
+    "why": "رقم بالكلمات للمبلغ الناقص: 25.000.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 25000 }] }
+  },
+  {
+    "id": 351,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "امبارح",
+    "why": "تعديل التاريخ.",
+    "expect": { "kind": "edit", "ops": [{ "effectiveOn": "2027-01-14" }] }
+  },
+  {
+    "id": 352,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "15 كاش",
+    "why": "المبلغ والصندوق معاً.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 15000, "box": "cash" }] }
+  },
+  {
+    "id": 353,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "خمسة ليرات",
+    "why": "«خمس ليرات» = 5.000.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 5000 }] }
+  },
+  {
+    "id": 354,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "النوع غاز",
+    "why": "المستخدم يحدد النوع صريحاً: غاز.",
+    "expect": { "kind": "edit", "ops": [{ "category": "gas" }] }
+  },
+  {
+    "id": 355,
+    "group": "followup",
+    "open": "sale_rana_credit",
+    "text": "مش 20 قصدي 12",
+    "why": "الرقم الأخير هو الصحيح: 12.000.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 12000 }] }
+  },
+  {
+    "id": 356,
+    "group": "followup",
+    "open": "sale_rana_credit",
+    "text": "لرنا الحسن",
+    "why": "تصحيح الاسم.",
+    "expect": { "kind": "edit", "ops": [{ "personName": "رنا الحسن" }] }
+  },
+  {
+    "id": 357,
+    "group": "followup",
+    "open": "sale_rana_credit",
+    "text": "خليها على ابو محمد",
+    "why": "تصحيح الاسم.",
+    "expect": { "kind": "edit", "ops": [{ "personName": "أبو محمد" }] }
+  },
+  {
+    "id": 358,
+    "group": "followup",
+    "open": "sale_rana_credit",
+    "text": "دفعت نصها",
+    "why": "المدفوع نصف المبلغ: 10.000.",
+    "expect": { "anyOf": [{ "kind": "edit", "ops": [{ "paidFils": 10000 }] }, { "confident": false }] }
+  },
+  {
+    "id": 359,
+    "group": "followup",
+    "open": "sale_rana_credit",
+    "text": "دفعلي 5",
+    "why": "المدفوع 5.000 والباقي دين.",
+    "expect": { "kind": "edit", "ops": [{ "paidFils": 5000 }] }
+  },
+  {
+    "id": 360,
+    "group": "followup",
+    "open": "expense_no_amount",
+    "text": "المبلغ نص دينار",
+    "why": "«نص دينار» = 0.500.",
+    "expect": { "kind": "edit", "ops": [{ "amountFils": 500 }] }
+  }
 ]

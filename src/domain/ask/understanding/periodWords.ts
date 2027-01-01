@@ -38,6 +38,9 @@ export const START_WORDS = cleaned(["البدايه", "البداية"]);
 export const OPENED_WORDS = cleaned(["فتحت", "فتحنا", "بدات", "بدأت", "بلشت", "افتتحت", "باشرت"]);
 /** «من وقت ما بدأت»، «من يوم ما فتحت»: وقت البداية نفسه. */
 export const START_REF_WORDS = cleaned(["وقت", "يوم"]);
+/** «نفس الشهر السنة الماضية»: الفترة نفسها قبل سنة. */
+export const SAME_WORDS = cleaned(["نفس"]);
+
 /** «كل شهر لحاله»: قسمة فترة إلى شهور. */
 export const EACH_MONTH_WORDS = cleaned(["لحاله", "لحالها"]);
 

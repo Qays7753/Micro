@@ -5,6 +5,7 @@
  */
 import type { AskBox, AskNamesResponse } from "../contract.js";
 import type { AskDraftField, AskOperationDraft, AskOperationType } from "../conversation.js";
+import { readAmounts } from "./amounts.js";
 import { findCategory } from "./categories.js";
 import {
   ALL_OUTSTANDING,
@@ -44,6 +45,8 @@ const CATEGORY_TYPES: readonly AskOperationType[] = ["expense", "credit_purchase
 
 export interface DraftBuild {
   draft: AskOperationDraft;
+  /** كلمات الجزء: جزء بلا وصف («و 3») رقم زائد لا عملية. */
+  words: readonly string[];
   /** تاريخ قادم: لا يُسجَّل، ويُعرض إضافة موعد دفع. */
   future: boolean;
   /** أسماء متعددة طابقت: يحتاج سؤالاً قصيراً. */
@@ -52,6 +55,8 @@ export interface DraftBuild {
   alternatives: number[] | null;
   /** منتجات ذُكرت غير الأول: البطاقة لمنتج واحد، فلا تُسقط بصمت. */
   otherItems: string[];
+  /** «سامر دفع 5 من 12»: المبلغ الكلي (12) لخيار البيع، والمدفوع (5) مبلغ التحصيل. */
+  paidTotal: number | null;
   /** «3 كيكات ب 45»: الرقم المذكور، ويُسأل: المجموع أم سعر الواحدة؟ */
   totalOrUnit: number | null;
 }
@@ -76,10 +81,35 @@ function tookFromPerson(words: readonly string[], people: readonly string[]): bo
 
 /** «سامر دفعلي 15»، «رنا عطتني 20»: المال وصلني من شخص، فهو تحصيل. */
 const PAID_ME = cleanedGroup("دفعلي|دفعتلي|سددلي|سددتلي|عطاني|عطتني|اعطاني|اعطتني|حولي|حولتلي");
+/** «رجعت لابو علي 30»: ردّ المال لمن له عليّ سداد، لا مرتجعاً. */
+const PAID_BACK = cleanedGroup("رجعت|رجع");
+/** المال وصل من شخص بفعل قبض أو دفع: تحصيل إن كان عليه لي، وإلا بيع مسدَّد. */
+const RECEIVED_FROM = new Set([...cleanedGroup("قبضت|حصلت|لميت|استلمت|دفع|دفعت|دفعوا|دفعو"), ...PAID_ME]);
 
 const SENT_ME = cleanedGroup("بعتلي|بعتتلي|بعثلي|بعثتلي");
 
 /** «سامر دفع 15»: الشخص قبل الفعل مباشرة وبلا «له»، فهو من دفع. */
+/** «رجعت لابو علي»: ردّ لشخص له عليّ، بلا منتج («رجعت الكيكة»). */
+function paidBackTo(words: readonly string[], iOwe: readonly string[], products: readonly string[]): boolean {
+  if (!has(words, PAID_BACK)) return false;
+  if (findNames(words, products).length > 0) return false;
+  // الاسم مسبوق بـ«ل» لاصقة («لابو علي») أو بكلمة «ل/الى» قبلها.
+  return iOwe.some(name =>
+    findNames(words, [name]).some(hit => {
+      const first = hit.indexes[0] ?? -1;
+      return (
+        /^ل[\p{Script=Arabic}]/u.test(words[first] ?? "") ||
+        ["ل", "الى", "الي", "لى", "لل"].includes(words[first - 1] ?? "")
+      );
+    }),
+  );
+}
+
+/** المال وصل من شخص بفعل قبض أو دفع. */
+export function receivedFrom(words: readonly string[]): boolean {
+  return words.some(word => RECEIVED_FROM.has(word));
+}
+
 function personPaid(words: readonly string[], people: readonly string[]): boolean {
   return findNames(words, people).some(hit => {
     const verb = words[(hit.indexes.at(-1) ?? -1) + 1];
@@ -147,6 +177,9 @@ export function wantsItem(words: readonly string[]): boolean {
 interface WordsContext {
   words: readonly string[];
   people: readonly string[];
+  /** من لهم عليّ مستحق: الردّ لهم سداد. */
+  iOwe: readonly string[];
+  products: readonly string[];
   inherited: AskOperationType | null;
 }
 
@@ -158,8 +191,10 @@ const when =
 
 /** ترتيب الفحص مهم: الفعل الأخص قبل الأعم. */
 const DETECTORS: readonly Detect[] = [
+  context => (paidBackTo(context.words, context.iOwe, context.products) ? "pay_debt" : null),
   context => (paidToSomeone(context.words, context.people) ? "expense" : null),
-  when(words => has(words, OPS.transfer), "transfer"),
+  // «بعت مبارح ب 40 حولوها كليك»: التحويل هنا كيف دُفع البيع، لا عملية تحويل.
+  when(words => has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought), "transfer"),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
   when(isWithdrawal, "withdrawal"),
   when(words => has(words, OPS.deposit), "deposit"),
@@ -185,23 +220,27 @@ export function detectType(
   words: readonly string[],
   inherited: AskOperationType | null,
   people: readonly string[],
+  iOwe: readonly string[] = [],
+  products: readonly string[] = [],
 ): AskOperationType | null {
-  const context = { words, people, inherited };
+  const context = { words, people, iOwe, products, inherited };
   return DETECTORS.map(detect => detect(context)).find(type => type !== null) ?? null;
+}
+
+/** «رنا» حين في المشروع «رنا الحسن» أيضاً: الاسمان يحتملان، فيُسأل أيهما (أمر 1/1/2027، 3أ). */
+export function withPrefixTwins(persons: readonly string[], people: readonly string[]): string[] {
+  const twins = persons.flatMap(person =>
+    people.filter(other => other !== person && other.startsWith(`${person} `)),
+  );
+  return [...new Set([...persons, ...twins])];
 }
 
 function namesOf(
   words: readonly string[],
   names: AskNamesResponse,
 ): { persons: string[]; schedule: string | null } {
-  const persons = [
-    ...new Set(
-      findNames(
-        words,
-        names.people.map(person => person.name),
-      ).map(hit => hit.name),
-    ),
-  ];
+  const people = names.people.map(person => person.name);
+  const persons = withPrefixTwins([...new Set(findNames(words, people).map(hit => hit.name))], people);
   const schedule = findNames(
     words,
     names.schedules.map(item => item.name),
@@ -216,7 +255,9 @@ function namesOnly(word: string, name: string): boolean {
 
 /** الصندوق: التحويل له صندوقان، والنوع المصروفي يقبل «من مالي الخاص». */
 function boxFor(type: AskOperationType, words: readonly string[], transfer: { box: AskBox | null }) {
-  return type === "transfer" ? transfer.box : boxOf(words, CATEGORY_TYPES.includes(type));
+  if (type === "transfer") return transfer.box;
+  // «حطيت 200 من جيبي بالصندوق»: الصندوق عامة، فيُسأل كاش أم حساب (المواصفة، جملة 144).
+  return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit", type !== "deposit");
 }
 
 function guessedFields(category: boolean, time: boolean, box: boolean): AskDraftField[] {
@@ -279,6 +320,8 @@ interface Context {
   category: string | null;
   categoryGuessed: boolean;
   allOutstanding: boolean;
+  /** «دفع 5 من 12»: المدفوع الآن (5) في التحصيل؛ والمبلغ الكلي في `money`. */
+  paidNow: number | null;
   paidFils: number | null;
   transfer: { box: AskBox | null; toBox: AskBox | null; guessed: boolean };
 }
@@ -307,7 +350,14 @@ function contextOf(
 ): Context | null {
   const words = segment.words;
   const people = names.people.map(person => person.name);
-  const verbType = detectType(words, inherited, people);
+  const iOwe = names.people.filter(person => person.iOwe).map(person => person.name);
+  const verbType = detectType(
+    words,
+    inherited,
+    people,
+    iOwe,
+    names.products.map(item => item.name),
+  );
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
@@ -321,11 +371,37 @@ function contextOf(
   const persons = named.persons.filter(
     name => detected !== "expense" || !category || !namesOnly(words[category.index] ?? "", name),
   );
+  // «رنا الحسن عطتني 20» ممن ليس عليه لي شيء: المال بيع مسدَّد، لا تحصيلاً.
+  const owesNobody =
+    persons.length > 0 &&
+    detected === "collect" &&
+    receivedFrom(words) &&
+    !has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل")) &&
+    !has(words, cleanedGroup("اخذت|اخذ|اخدت")) &&
+    persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
+  // «سامر عطاني 50 عربون كيكة»: العربون مدفوع لطلب جديد لا تحصيل دين؛ والمبلغ الكلي غير مذكور.
+  // «قبضت 50 عربون من سامر» بلا منتج: تحصيل أم طلب؟ يُسأل (collect_or_sale) ولا يُخمَّن.
+  const paidSale = owesNobody ? money.amount : paidOf(detected, words, money, segmentText);
+  // «رنا اخذت كيكة عربون 10»: رقم واحد مع «عربون» هو المدفوع لا المبلغ الكلي.
+  const deposit =
+    ["collect", "sale", "order"].includes(detected) &&
+    has(words, OPS.prepayment) &&
+    money.amount !== null &&
+    paidSale === null;
+  const orderDeposit = deposit && itemName !== null;
+  const effective = owesNobody ? "sale" : orderDeposit ? "order" : detected;
+  // «سامر دفع 5 من 12»: المال الذي وصل 5، والمبلغ الكلي 12؛ التحصيل يأخذ المدفوع.
+  const paidNow =
+    effective === "collect" && has(words, MONEY.paid) && money.amount !== null
+      ? (readAmounts(segmentText).find(
+          mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount,
+        )?.fils ?? null)
+      : null;
   return {
-    type: finalType(detected, words, money, segmentText),
-    detected,
+    type: owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText),
+    detected: effective,
     money,
     day: dayOf(segmentText, detected, today),
     persons,
@@ -335,8 +411,11 @@ function contextOf(
     otherItems,
     category: category?.category ?? null,
     categoryGuessed: category?.guessed === true,
-    allOutstanding: detected === "collect" && has(words, ALL_OUTSTANDING),
-    paidFils: paidOf(detected, words, money, segmentText),
+    allOutstanding: (detected === "collect" || detected === "pay_debt") && has(words, ALL_OUTSTANDING),
+    // الطلب بالعربون: المبلغ الكلي مجهول فيسأل عنه؛ والمدفوع هو العربون.
+    money: orderDeposit ? { ...money, amount: null } : money,
+    paidNow,
+    paidFils: owesNobody || orderDeposit ? money.amount : paidSale,
     transfer: transferBoxes(words),
   };
 }
@@ -364,7 +443,11 @@ function draftOf(context: Context, today: string): AskOperationDraft {
   const future = isFuture(context, today);
   const draft: AskOperationDraft = {
     type,
-    amountFils: context.allOutstanding ? null : money.amount,
+    amountFils: context.allOutstanding
+      ? null
+      : type === "collect"
+        ? (context.paidNow ?? money.amount)
+        : money.amount,
     unitPriceFils: money.unitPriceFils,
     quantityMilli: money.quantityMilli,
     paidFils: context.paidFils,
@@ -397,10 +480,12 @@ export function buildDraft(
   if (!context) return null;
   return {
     draft: draftOf(context, today),
+    words: segment.words,
     future: isFuture(context, today),
     personOptions: context.persons,
     alternatives: context.money.alternatives,
     totalOrUnit: context.money.totalOrUnit,
     otherItems: context.otherItems,
+    paidTotal: context.money.amount,
   };
 }

@@ -6,13 +6,13 @@
 import type { AskBox } from "../contract.js";
 import type { AskUnderstanding } from "../conversation.js";
 import { comparingIds } from "./comparison.js";
-import { anyIn, inGroup, MONEY, Q } from "./lexicon.js";
+import { anyIn, inGroup, MONEY, Q, TOPIC } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import type { Parts } from "./parts.js";
 import { type AskLastAnswer, unreadWords } from "./questionPath.js";
 import { emptyUnderstanding } from "./recordPath.js";
 
-const MAX_WORDS = 5;
+const MAX_WORDS = 6;
 /** س42: المتبقي على شخص. */
 const PERSON_OWES = 42;
 /** «مين كمان؟»، «كيف حسبتها؟»، «اشرحلي»: كلمات لا معنى لها بلا جواب سابق. */
@@ -37,13 +37,16 @@ function withoutAnd(words: readonly string[]): string[] {
   return words.map((word, index) => (index < 2 && word.length > 2 ? word.replace(/^و/u, "") : word));
 }
 
-/** في الرسالة ما يُبنى على الجواب: فترة أو اسم أو منتج أو نوع أو صندوق، أو مقارنة أو سبب أو كلمة متابعة. */
+/** في الرسالة ما يُبنى على الجواب: فترة أو اسم أو منتج أو نوع أو صندوق، أو مقارنة أو سبب أو ترتيب أو كلمة متابعة. */
 function buildsOnAnswer(words: readonly string[], parts: Parts): boolean {
   const { facts } = parts;
   const entity = facts.persons.length + facts.products.length + facts.components.length > 0;
   const mentioned = parts.readings.length > 0 || entity || facts.category !== null;
   return (
-    mentioned || [MONEY.account, MONEY.cash, Q.compare, Q.why, CONTINUES].some(group => anyIn(group, words))
+    mentioned ||
+    [MONEY.account, MONEY.cash, Q.compare, Q.why, Q.moreLess, TOPIC.collectFirst, CONTINUES].some(group =>
+      anyIn(group, words),
+    )
   );
 }
 
@@ -75,13 +78,22 @@ export function followupPath(words: readonly string[], parts: Parts, last: AskLa
   const mentioned = parts.readings[0]?.period ?? null;
   const bare = withoutAnd(words);
   const box = mentionedBox(bare);
-  const compared = has(bare, Q.compare) ? mentioned : null;
+  // «وبنفس الشهر السنة الماضية»: الفترة المذكورة للمقارنة لا للسؤال.
+  const sameLastYear = parts.readings.some(reading => reading.sameLastYear);
+  const compared = sameLastYear ? mentioned : has(bare, Q.compare) ? mentioned : null;
+  // «وآخر 3 شهور كل شهر لحاله»: فترات متعددة للسؤال نفسه.
+  const periods = parts.readings.map(reading => reading.period);
+  const many = !compared && periods.length > 1 && new Set(periods.map(period => period.kind)).size === 1;
+  // «والأقدم منهم» بعد قائمة من عليه مستحق: ممن أبدأ (س40).
+  const restart = has(bare, TOPIC.collectFirst) && last.questionIds.some(id => id === 38 || id === 39);
+  const ids = restart ? [40] : last.questionIds;
   // «قارنها بشهر 9»: السؤال المقارن لآخر جواب؛ وما لا نص مقارنة له لا يُجاب بثقة.
-  const comparing = compared ? comparingIds(last.questionIds) : last.questionIds;
+  const comparing = compared ? comparingIds(ids) : ids;
   return {
     ...emptyUnderstanding("followup"),
+    ...(many ? { periods } : {}),
     confident: comparing !== null,
-    questionIds: comparing ?? last.questionIds,
+    questionIds: comparing ?? ids,
     period: compared ? last.period : (mentioned ?? last.period),
     compare: compared,
     filter: { ...last.filter, ...(box ? { box } : {}), ...parts.filter },

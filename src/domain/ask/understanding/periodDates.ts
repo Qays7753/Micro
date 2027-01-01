@@ -51,9 +51,10 @@ interface MonthMatch {
 function monthNameAt(s: Scanner, index: number): MonthMatch | null {
   for (const name of MONTH_NAMES) {
     const tokens = name.tokens;
+    // «بأذار» و«كانون الثاني» و«لتشرين الثاني»: بادئة لاصقة على أول كلمة من اسم الشهر.
     if (
-      tokens.every(
-        (token, offset) => word(s, index + offset) === token || word(s, index + offset) === `ال${token}`,
+      tokens.every((token, offset) =>
+        offset === 0 ? is(new Set([token]), word(s, index)) : word(s, index + offset) === token,
       )
     ) {
       return { month: name.month, next: index + tokens.length };
@@ -130,7 +131,11 @@ function nearestPastYear(month: number, day: number, today: string): number {
 function dayMatch(s: Scanner, first: number, next: number, parts: DateToken): Match | null {
   const year = parts.year ?? nearestPastYear(parts.month, parts.day, s.today);
   const date = dateOf(year, parts.month, parts.day);
-  return isValidLocalDate(date) ? match(first, next, dayPeriod(date)) : null;
+  if (!isValidLocalDate(date)) return null;
+  // «20/1» قالها في 15/1: هذا اليوم لم يأت بعد في هذه السنة، فقد يعني السنة الماضية أو غلطاً؛ لا يُخمَّن.
+  const futureThisYear =
+    parts.year === null && dateOf(partsOf(s.today).year, parts.month, parts.day) > s.today;
+  return match(first, next, dayPeriod(date), { yearKnown: !futureThisYear });
 }
 
 /** «25/12» و«2027-01-10» و«25/12/2026». */
@@ -156,6 +161,8 @@ function matchDayMonth(s: Scanner, i: number): Match | null {
 interface RangeEnd {
   year: number | null;
   month: number;
+  /** الشهر مذكور مع اليوم، لا مأخوذ من الشهر الجاري. */
+  monthNamed: boolean;
   day: number;
   next: number;
 }
@@ -164,12 +171,12 @@ interface RangeEnd {
 function rangeEndAt(s: Scanner, i: number): RangeEnd | null {
   const text = word(s, i);
   const date = text === null ? null : parseDateToken(text);
-  if (date) return { year: date.year, month: date.month, day: date.day, next: i + 1 };
+  if (date) return { year: date.year, month: date.month, monthNamed: true, day: date.day, next: i + 1 };
   const day = numberAt(s, i);
   if (day === null) return null;
   const found = monthNameAt(s, i + 1);
-  if (found) return { year: null, month: found.month, day, next: found.next };
-  return { year: null, month: partsOf(s.today).month, day, next: i + 1 };
+  if (found) return { year: null, month: found.month, monthNamed: true, day, next: found.next };
+  return { year: null, month: partsOf(s.today).month, monthNamed: false, day, next: i + 1 };
 }
 
 /** بلا سنة: أقرب مرة مضى فيها المدى كله؛ فإن كان آخره بعد اليوم فالسنة الماضية. */
@@ -181,11 +188,14 @@ function rangeYear(from: RangeEnd, to: RangeEnd, today: string): number {
 }
 
 function rangePeriod(from: RangeEnd, to: RangeEnd, today: string): AskPeriod | null {
-  const year = rangeYear(from, to, today);
+  // «من 1 ل 10 تشرين الثاني»: أول الطرفين بلا شهر يأخذ شهر الثاني.
+  const first =
+    from.monthNamed || to.monthNamed ? (from.monthNamed ? from : { ...from, month: to.month }) : from;
+  const year = rangeYear(first, to, today);
   const end = dateOf(year, to.month, to.day);
   // «من 25/12 الى 5/1» بلا سنة: أوله في السنة التي قبلها.
-  const crosses = from.year === null && dateOf(year, from.month, from.day) > end;
-  const start = dateOf(crosses ? year - 1 : year, from.month, from.day);
+  const crosses = first.year === null && dateOf(year, first.month, first.day) > end;
+  const start = dateOf(crosses ? year - 1 : year, first.month, first.day);
   if (!isValidLocalDate(start) || !isValidLocalDate(end) || start > end) return null;
   return { kind: "range", from: start, to: end };
 }
@@ -199,7 +209,10 @@ function matchRange(s: Scanner, i: number): Match | null {
   if (!from || !rangeJoined(s, from.next, between)) return null;
   const to = rangeEndAt(s, from.next + 1);
   const period = to && rangePeriod(from, to, s.today);
-  return period ? match(i, to.next, period) : null;
+  if (!period || !to) return null;
+  // «من 1 ل 15 الشهر»: كلمة «الشهر» بعده توضيح للمدى لا فترة ثانية.
+  const clarified = at(s, to.next, MONTH_WORDS) && !at(s, to.next + 1, TO_WORDS);
+  return match(i, clarified ? to.next + 1 : to.next, period);
 }
 
 /** «بين 1/12 و 15/12»: الطرفان بعد «بين» تصلهما الواو، وبعد «من» تصلهما «إلى». */
@@ -213,8 +226,8 @@ function matchFirstDays(s: Scanner, i: number): Match | null {
   if (count === null) return null;
   const month = partsOf(s.today).month;
   const period = rangePeriod(
-    { year: null, month, day: 1, next: 0 },
-    { year: null, month, day: count, next: 0 },
+    { year: null, month, monthNamed: false, day: 1, next: 0 },
+    { year: null, month, monthNamed: false, day: count, next: 0 },
     s.today,
   );
   return period ? match(i, i + 4, period) : null;
@@ -234,6 +247,11 @@ function ramadanYears(today: string): { past: number | null; future: number | nu
 /** «رمضان الماضي» و«رمضان» و«رمضان 2027»: تاريخان تقريبيان، والسنة معروفة فقط إن حُدّدت. */
 function matchRamadan(s: Scanner, i: number): Match | null {
   if (!is(RAMADAN_WORDS, word(s, i))) return null;
+  return ramadanAt(s, i);
+}
+
+/** «رمضان» بعد «شهر»: «شهر رمضان» و«بشهر رمضان» فترة رمضان نفسها، وتُستهلك «شهر» معها. */
+export function ramadanAt(s: Scanner, i: number): Match | null {
   const dir = directionAt(s, i + 1);
   const explicit = yearAt(s, dir.next);
   const next = explicit === null ? dir.next : dir.next + 1;
