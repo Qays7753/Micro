@@ -8,7 +8,11 @@
  * الإشعارات القديمة) تُظهر الجملتين البديلتين الصادقتين.
  */
 import { describe, expect, it } from "vitest";
-import { DELIVERY_V2_NOTIFICATION_TYPES, SECURITY_NOTIFICATION_TYPES } from "../../../../worker/audit.ts";
+import {
+  DELIVERY_V2_NOTIFICATION_TYPES,
+  OPS_NOTIFICATION_TYPES,
+  SECURITY_NOTIFICATION_TYPES,
+} from "../../../../worker/audit.ts";
 import { renderDeliveryNotification } from "./notificationTexts";
 
 /** حمولة كاملة تغطي كل متغيرات كل الأنواع المُرسلة فعلاً. */
@@ -40,7 +44,11 @@ const FULL_PAYLOAD: Record<string, unknown> = {
   driverProfileId: "dp_1",
 };
 
-const SENT_TYPES: readonly string[] = [...DELIVERY_V2_NOTIFICATION_TYPES, ...SECURITY_NOTIFICATION_TYPES];
+const SENT_TYPES: readonly string[] = [
+  ...DELIVERY_V2_NOTIFICATION_TYPES,
+  ...SECURITY_NOTIFICATION_TYPES,
+  ...OPS_NOTIFICATION_TYPES,
+];
 
 const FALLBACK_DELIVERY = "لديك تحديث من التوصيل. افتحه لترى التفاصيل.";
 const FALLBACK_ACCOUNT = "لديك تحديث على حسابك.";

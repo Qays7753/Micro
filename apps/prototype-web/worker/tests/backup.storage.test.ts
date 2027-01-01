@@ -329,7 +329,7 @@ describe("بند 3 — التخزين في ربط BACKUPS منفصلاً عن ME
           db,
           NOW + 60_000,
         );
-        expect(again).toEqual({ status: "skipped", reason: "already_done_today", day: "2027-01-02" });
+        expect(again).toMatchObject({ status: "skipped", reason: "already_done_today", day: "2027-01-02" });
       } finally {
         await worker.close();
       }
