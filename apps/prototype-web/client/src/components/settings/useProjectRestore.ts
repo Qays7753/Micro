@@ -13,7 +13,7 @@ import {
   isWithinRestoreFileBytes,
   previewProjectRestore,
   restoreProject,
-  restoreRefusalMessage,
+  restoreErrorMessage,
   restoreRefusalOf,
   type ProjectRestorePreview,
 } from "@/application/network";
@@ -85,7 +85,7 @@ export function useProjectRestore(onRestored: () => void): ProjectRestoreControl
         preview,
       });
     } catch (error) {
-      setFlow({ phase: "refused", message: restoreRefusalMessage(restoreRefusalOf(error) ?? "unknown") });
+      setFlow({ phase: "refused", message: restoreErrorMessage(error) });
     }
   }, []);
 
@@ -108,7 +108,7 @@ export function useProjectRestore(onRestored: () => void): ProjectRestoreControl
           setFlow({ phase: "uncertain" });
           return;
         }
-        setFlow({ phase: "failed", message: restoreRefusalMessage(reason ?? "unknown") });
+        setFlow({ phase: "failed", message: restoreErrorMessage(error) });
       }
     },
     [onRestored],
