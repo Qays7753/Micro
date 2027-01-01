@@ -96,6 +96,17 @@ export type NightlyBackupResult =
 
 export const DEFAULT_BACKUP_SNAPSHOT: SnapshotOptions = { pageRows: 1000, pageBytes: 1024 * 1024 };
 
+/** خطأ تشغيل النسخ برمز صريح — المستدعي (أمر Node) يترجمه إلى مخرج غير صفري. */
+export type BackupRunErrorCode = "manifest_without_state";
+export class BackupRunError extends Error {
+  readonly code: BackupRunErrorCode;
+  constructor(code: BackupRunErrorCode) {
+    super(`backup run failed: ${code}`);
+    this.name = "BackupRunError";
+    this.code = code;
+  }
+}
+
 type SnapshotOutcome =
   | { kind: "skipped"; reason: "already_running" | "already_done_today" }
   | { kind: "done"; backupId: string; parts: number; rows: number; bytes: number; finishedAt: number };
@@ -199,9 +210,13 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
           pending: Math.max(0, live - state.photoCopied - state.photoFailed.length),
           failed: state.photoFailed.length,
         };
-        if (state.lastGood?.day === day || (await hasManifestOnDay(bucket, day))) {
+        if (state.lastGood?.day === day) {
           return { kind: "skipped" as const, reason: "already_done_today" as const };
         }
+        // بيان على الوعاء لليوم دون أن تسجّله الحالة = نتيجة رفع غير واضحة في
+        // تشغيل سابق: نسخة «مشكوك فيها» فشل صريح لا تخطٍّ يُقرأ كنجاح (والخادم
+        // لا يملك المفتاح الخاص ليقرأ البيان ويستعيد أرقامه).
+        if (await hasManifestOnDay(bucket, day)) throw new BackupRunError("manifest_without_state");
         // مفتاح بيانات جديد لهذه النسخة وحدها، مغلف بالمفتاح العام مرة واحدة.
         const backupId = newBackupId();
         const dataKey = await createDataKey();
