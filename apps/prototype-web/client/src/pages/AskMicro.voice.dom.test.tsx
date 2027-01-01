@@ -121,7 +121,8 @@ let transcribeFail: Error | null = null;
 const callsTo = (path: string) => calls.filter(call => call.path === path);
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  /* المؤقتات وهمية تمشي مع الوقت الحقيقي (فلا يعلق انتظار React)، ويمكن تقديمها. */
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
   navigate.mockReset();
   recordExchange.mockClear();
   getUserMedia.mockClear();
