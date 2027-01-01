@@ -24,15 +24,7 @@ export const PERF_PG_CONNECTION = `postgres://micro@127.0.0.1:${PERF_PG_PORT}/po
 export const PERF_DB_NAME = "micro_perf";
 
 function bin(name) {
-  return path.join(
-    appDir,
-    "node_modules",
-    "@embedded-postgres",
-    "linux-x64",
-    "native",
-    "bin",
-    name,
-  );
+  return path.join(appDir, "node_modules", "@embedded-postgres", "linux-x64", "native", "bin", name);
 }
 
 function run(args, opts = {}) {
@@ -99,7 +91,9 @@ export async function startPerfPg() {
       logFile,
       "-o",
       `-p ${PERF_PG_PORT} -c listen_addresses=127.0.0.1 -c max_connections=50` +
-        " -c shared_preload_libraries=pg_stat_statements" +
+        " -c log_min_duration_statement=3000 -c log_lock_waits=on" +
+        " -c shared_preload_libraries=pg_stat_statements,auto_explain" +
+        " -c auto_explain.log_min_duration=3000 -c auto_explain.log_analyze=on -c auto_explain.log_buffers=on" +
         ` -c dynamic_library_path='${libDir}'`,
       "start",
     ]);

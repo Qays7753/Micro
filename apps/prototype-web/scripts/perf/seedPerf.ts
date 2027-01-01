@@ -95,9 +95,16 @@ interface OpenLine {
 
 export async function seedProject(
   sql: postgres.Sql,
-  input: { projectId: string; owner: string; size: ProjectSize; today: string },
+  input: {
+    projectId: string;
+    owner: string;
+    size: ProjectSize;
+    today: string;
+    /** عدد العمليات المستهدف — الافتراضي مقاس البند 1؛ الاختبارات تصغّره. */
+    target?: number;
+  },
 ): Promise<SeedResult> {
-  const target = SIZE_OPERATIONS[input.size];
+  const target = input.target ?? SIZE_OPERATIONS[input.size];
   const random = prng(20270101 + input.size.length * 7919 + target);
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const between = (min: number, max: number): number => min + Math.floor(random() * (max - min + 1));
@@ -120,9 +127,12 @@ export async function seedProject(
   let rejected = 0;
   let operations = 0;
   const tryApply = async (make: () => OperationPlan, today: string): Promise<ManageOperationOutcome | null> => {
+    const started = Date.now();
     try {
       const outcome = await applied(make, today);
       if (outcome.outcome === "applied") operations += 1;
+      const elapsed = Date.now() - started;
+      if (elapsed > 2000) console.log(`[seed-slow] ${input.size} ${make().write.kind ?? "?"} took ${elapsed}ms at ${today}`);
       return outcome;
     } catch {
       rejected += 1;
@@ -230,13 +240,26 @@ export async function seedProject(
     });
   }
 
-  // 4. The history: operations spread over two years.
+  // 4. The history: operations spread over two years. The loop stops on the
+  // REAL operation count (a plan may write companion operation rows too).
   const salesByDay: Array<{ saleId: string; day: string; price: number }> = [];
   let day = firstDay;
   let iterations = 0;
-  const perDay = Math.max(1, Math.round(target / HISTORY_DAYS));
+  const perDay = Math.max(1, Math.round((target * 0.8) / HISTORY_DAYS));
+  const operationCount = async (): Promise<number> =>
+    Number(((await sql`SELECT COUNT(*)::int AS n FROM operation WHERE project_id = ${input.projectId}`)[0] as { n: number }).n);
+  let analyzedAt = 0;
   while (operations < target && iterations < HISTORY_DAYS + 2) {
     iterations += 1;
+    const realCount = await operationCount();
+    if (realCount >= target) break;
+    /* إحصاءات المخطط: الإدخال الكثيف يسبق تحليل autovacuum فيتخذ المخطط
+     * (بلا إحصاءات) خططًا متداخلة تأخذ دقائق؛ التحليل الدوري هنا يعادل ما
+     * يفعله autovacuum في الإنتاج ببطء (الوضع بلا إحصاءات مقيس وموثّق). */
+    if (realCount - analyzedAt >= 1000) {
+      await sql`ANALYZE operation, ledger_entry, ledger_posting, balance_line, sale`;
+      analyzedAt = realCount;
+    }
     for (let n = 0; n < perDay && operations < target; n += 1) {
       const roll = random();
       if (roll < 0.46) {
@@ -260,7 +283,7 @@ export async function seedProject(
             }),
           day,
         );
-        const saleId = (created?.result as { data?: { saleId?: string } } | undefined)?.data?.saleId;
+        const saleId = (created?.outcome === "applied" ? (created.result as { data?: { saleId?: string } }).data?.saleId : undefined);
         if (saleId === undefined) continue;
         salesByDay.push({ saleId, day, price });
         if (mode < 0.08) continue; // open (scheduled) order

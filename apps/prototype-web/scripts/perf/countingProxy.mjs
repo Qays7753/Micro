@@ -14,15 +14,25 @@
 import net from "node:net";
 
 /**
- * @param {{ host: string, port: number }} target عنوان PostgreSQL الحقيقي
+ * @param {{ host: string, port: number, database: string, user?: string, password?: string }} target
+ *   عنوان PostgreSQL الحقيقي (والاسم وكلمة المرور يعودان في عنوان الوسيط كما هما)
  */
 export async function startCountingProxy(target) {
+  const userInfo =
+    target.user === undefined
+      ? "micro"
+      : `${target.user}${target.password === undefined ? "" : `:${target.password}`}`;
   const server = net.createServer(client => {
     const upstream = net.connect(target.port, target.host);
-    /** @type {{ queries: number, rows: number, serverBytes: number }} */
-    const counters = { queries: 0, rows: 0, serverBytes: 0 };
+    /** @type {{ queries: number, rows: number, serverBytes: number, closed: boolean }} */
+    const counters = { queries: 0, rows: 0, serverBytes: 0, closed: false };
     proxyState.connections += 1;
     proxyState.perConnection.push(counters);
+    const close = () => {
+      counters.closed = true;
+    };
+    client.on("close", close);
+    upstream.on("close", close);
     let frontendStarted = false;
     let startupPending = null;
 
@@ -69,6 +79,16 @@ export async function startCountingProxy(target) {
         const length = frontBuffer.readInt32BE(offset + 1);
         if (length < 4 || offset + 1 + length > frontBuffer.length) break;
         if (type === 0x51 /* Q */ || type === 0x42 /* B */) counters.queries += 1;
+        if (process.env.MICRO_PROXY_DEBUG === "1" && type === 0x42)
+          console.error(
+            "[proxy] Bind:",
+            JSON.stringify(
+              frontBuffer
+                .subarray(offset + 1, offset + 1 + length)
+                .toString("utf8")
+                .replace(/\0/g, "␀"),
+            ),
+          );
         offset += 1 + length;
       }
       if (offset > 0) frontBuffer = frontBuffer.subarray(offset);
@@ -76,7 +96,29 @@ export async function startCountingProxy(target) {
     }
 
     let backBuffer = Buffer.alloc(0);
+    let lastParse = "";
     function handleBackend(chunk) {
+      if (process.env.MICRO_PROXY_DEBUG === "1") {
+        for (let i = 0; i + 5 <= chunk.length;) {
+          const t = chunk.subarray(i, i + 1).toString("latin1");
+          if (t === "P")
+            lastParse =
+              chunk
+                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
+                .toString("utf8")
+                .split("\0")[1] ?? "";
+          if (t === "E")
+            console.error(
+              "[proxy] E frame:",
+              chunk
+                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
+                .toString("utf8")
+                .replace(/\0/g, " | "),
+            );
+          if (i + 1 + chunk.readInt32BE(i + 1) > chunk.length) break;
+          i += 1 + chunk.readInt32BE(i + 1);
+        }
+      }
       counters.serverBytes += chunk.length;
       backBuffer = Buffer.concat([backBuffer, chunk]);
       let offset = 0;
@@ -85,6 +127,25 @@ export async function startCountingProxy(target) {
         const length = backBuffer.readInt32BE(offset + 1);
         if (length < 4 || offset + 1 + length > backBuffer.length) break;
         if (type === 0x44 /* D */) counters.rows += 1;
+        /* رسالة خطأ الخادم (E): تُحفظ آخرها ليساعد التشخيص — الحقول «المعالج»
+         * ثم «الرسالة» أول حقلين نصيين فيها. */
+        if (type === 0x45 /* E */) {
+          if (process.env.MICRO_PROXY_DEBUG === "1")
+            console.error(
+              "[proxy] backend error frame",
+              backBuffer
+                .subarray(offset, offset + 1 + length)
+                .toString("utf8")
+                .replace(/\0/g, " | "),
+            );
+          const body = backBuffer.subarray(offset + 5, offset + 1 + length);
+          const fields = body.toString("utf8").split("\0");
+          const field = code => {
+            const at = fields.indexOf(code);
+            return at >= 0 ? (fields[at + 1] ?? "") : "";
+          };
+          proxyState.lastError = `${field("C")}: ${field("M")}`.trim();
+        }
         offset += 1 + length;
       }
       if (offset > 0) backBuffer = backBuffer.subarray(offset);
@@ -92,14 +153,19 @@ export async function startCountingProxy(target) {
     }
   });
 
-  const proxyState = { connections: 0, perConnection: /** @type {Array<{ queries: number, rows: number, serverBytes: number }>} */ ([]) };
+  const proxyState = {
+    connections: 0,
+    /** آخر خطأ مرّ من الخادم (تشخيص). */
+    lastError: null,
+    perConnection: /** @type {Array<{ queries: number, rows: number, serverBytes: number }>} */ ([]),
+  };
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = /** @type {net.AddressInfo} */ (server.address());
 
   return {
     host: "127.0.0.1",
     port: address.port,
-    connectionString: `postgres://micro@127.0.0.1:${address.port}/${target.database}`,
+    connectionString: `postgres://${userInfo}@127.0.0.1:${address.port}/${target.database}`,
     /** مجموع العدّادات الحالية (استعلامات/صفوف/بايت) منذ آخر تصفير. */
     totals() {
       const out = { queries: 0, rows: 0, serverBytes: 0 };
@@ -110,8 +176,19 @@ export async function startCountingProxy(target) {
       }
       return out;
     },
+    /** آخر خطأ مرّ من خادم PostgreSQL منذ آخر تصفير (أو null). */
+    lastError() {
+      return proxyState.lastError;
+    },
+    /** يصفّر العدّادات: الاتصالات المفتوحة تصير صفرًا (تبقى تُعدّ)، والمغلقة تُنسى. */
     reset() {
-      proxyState.perConnection = [];
+      proxyState.lastError = null;
+      proxyState.perConnection = proxyState.perConnection.filter(c => !c.closed);
+      for (const c of proxyState.perConnection) {
+        c.queries = 0;
+        c.rows = 0;
+        c.serverBytes = 0;
+      }
       proxyState.connections = 0;
     },
     close: () => new Promise(resolve => server.close(() => resolve())),

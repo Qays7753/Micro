@@ -156,7 +156,9 @@ async function buildSeed() {
 
 async function applyMigrations(db) {
   const dir = path.join(workerRoot, "db", "migrations-pg");
-  for (const file of readdirSync(dir).filter(n => n.endsWith(".sql")).sort()) {
+  for (const file of readdirSync(dir)
+    .filter(n => n.endsWith(".sql"))
+    .sort()) {
     const text = readFileSync(path.join(dir, file), "utf8");
     const statements = text
       .split("\n")
@@ -197,22 +199,57 @@ function endpointsFor(ctx) {
     ["home: GET /api/manage-v2/sale-rows", "GET", "/api/manage-v2/sale-rows", null],
     ["home: GET /api/manage-v2/payment-dates", "GET", "/api/manage-v2/payment-dates", null],
     ["operations: GET /api/manage-v2/activity", "GET", "/api/manage-v2/activity", null],
-    ["operations: GET /api/manage-v2/activity?period=month", "GET", "/api/manage-v2/activity?period=month", null],
-    ["search: GET /api/manage-v2/activity?search=…", "GET", "/api/manage-v2/activity?search=%D8%B1%D9%86%D8%A7", null],
+    [
+      "operations: GET /api/manage-v2/activity?period=month",
+      "GET",
+      "/api/manage-v2/activity?period=month",
+      null,
+    ],
+    [
+      "search: GET /api/manage-v2/activity?search=…",
+      "GET",
+      "/api/manage-v2/activity?search=%D8%B1%D9%86%D8%A7",
+      null,
+    ],
     ["search: GET /api/manage-v2/name-suggestions", "GET", "/api/manage-v2/name-suggestions", null],
     ["operation: GET /api/manage-v2/activity/:id", "GET", `/api/manage-v2/activity/${ctx.operationId}`, null],
     ["reports: GET /api/manage-v2/figures?period=year", "GET", "/api/manage-v2/figures?period=year", null],
-    ["reports: GET /api/manage-v2/figures?period=since_start", "GET", "/api/manage-v2/figures?period=since_start", null],
+    [
+      "reports: GET /api/manage-v2/figures?period=since_start",
+      "GET",
+      "/api/manage-v2/figures?period=since_start",
+      null,
+    ],
     ["reports: GET /api/manage-v2/recent-activity", "GET", "/api/manage-v2/recent-activity", null],
     ["reports: GET /api/manage-v2/review-money", "GET", "/api/manage-v2/review-money", null],
-    ["orders: GET /api/manage-v2/orders-calendar", "GET", `/api/manage-v2/orders-calendar?from=${monthStart}&to=${today}`, null],
+    [
+      "orders: GET /api/manage-v2/orders-calendar",
+      "GET",
+      `/api/manage-v2/orders-calendar?from=${monthStart}&to=${today}`,
+      null,
+    ],
     ["sale: GET /api/manage-v2/sale/:id", "GET", `/api/manage-v2/sale/${openSaleId}`, null],
     ["debt: GET /api/manage-v2/line/:id", "GET", `/api/manage-v2/line/${openLineId}`, null],
     ["debt: GET /api/manage-v2/line-suggestions", "GET", "/api/manage-v2/line-suggestions", null],
-    ["boxes: GET /api/manage-v2/figures?period=month (boxes)", "GET", "/api/manage-v2/figures?period=month", null],
+    [
+      "boxes: GET /api/manage-v2/figures?period=month (boxes)",
+      "GET",
+      "/api/manage-v2/figures?period=month",
+      null,
+    ],
     ["products: GET /api/manage-v2/products", "GET", "/api/manage-v2/products", null],
-    ["forms: POST /api/manage-v2/collect-context", "POST", "/api/manage-v2/collect-context", { direction: "to_me" }],
-    ["forms: POST /api/manage-v2/deliver-context", "POST", "/api/manage-v2/deliver-context", { saleId: openSaleId }],
+    [
+      "forms: POST /api/manage-v2/collect-context",
+      "POST",
+      "/api/manage-v2/collect-context",
+      { direction: "to_me" },
+    ],
+    [
+      "forms: POST /api/manage-v2/deliver-context",
+      "POST",
+      "/api/manage-v2/deliver-context",
+      { saleId: openSaleId },
+    ],
     ["notifications: GET /api/notifications/center/counts", "GET", "/api/notifications/center/counts", null],
     ["notifications: GET /api/notifications/center", "GET", "/api/notifications/center", null],
     ["ask: GET /api/ask/names", "GET", "/api/ask/names", null],
@@ -230,25 +267,113 @@ function endpointsFor(ctx) {
       },
     ],
     ["account: GET /api/account/mange/export", "GET", "/api/account/mange/export", null],
-    ["account: GET /api/account/projects/:id/export", "GET", `/api/account/projects/${projectId}/export`, null],
+    [
+      "account: GET /api/account/projects/:id/export",
+      "GET",
+      `/api/account/projects/${projectId}/export`,
+      null,
+    ],
     ["market: GET /api/market/v2/home", "GET", "/api/market/v2/home", null],
     ["market: GET /api/market/v2/listings", "GET", "/api/market/v2/listings", null],
     ["market: GET /api/market/v2/listing/:id", "GET", `/api/market/v2/listing/${ctx.listingId ?? "x"}`, null],
     ["market: GET /api/market/v2/facets", "GET", "/api/market/v2/facets", null],
   ];
   const writes = [
-    ["save: POST /api/manage-v2/expense", "POST", "/api/manage-v2/expense", () => ({ requestId: rid(), amountFils: 1500, category: "gas", payment: { type: "full" }, source: "cash" })],
-    ["save: POST /api/manage-v2/sale-create", "POST", "/api/manage-v2/sale-create", () => ({ requestId: rid(), lines: [{ description: "بند", productId: product, quantityMilli: 1000, unitPriceFils: 2500 }], plannedDeliveryOn: today, finalPriceFils: 2500, customerName: "رنا" })],
-    ["save: POST /api/manage-v2/deliver", "POST", "/api/manage-v2/deliver", () => ({ requestId: rid(), saleId: openSaleId, collection: { amountFils: 2500, box: "cash" } })],
-    ["save: POST /api/manage-v2/collect", "POST", "/api/manage-v2/collect", () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openLineId })],
-    ["save: POST /api/manage-v2/pay", "POST", "/api/manage-v2/pay", () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openPayableId })],
-    ["save: POST /api/manage-v2/transfer", "POST", "/api/manage-v2/transfer", () => ({ requestId: rid(), fromBox: "cash", toBox: "account", amountFils: 500 })],
-    ["save: POST /api/manage-v2/owner-deposit", "POST", "/api/manage-v2/owner-deposit", () => ({ requestId: rid(), amountFils: 1000, source: { type: "personal" }, box: "cash" })],
-    ["save: POST /api/manage-v2/owner-withdrawal", "POST", "/api/manage-v2/owner-withdrawal", () => ({ requestId: rid(), amountFils: 500, type: { type: "personal" }, box: "cash" })],
-    ["save: POST /api/manage-v2/add-prior-balance", "POST", "/api/manage-v2/add-prior-balance", () => ({ requestId: rid(), direction: "to_me", counterpartyName: `زبون ${Math.random().toString(36).slice(2, 6)}`, amountFils: 1000, originOn: today })],
-    ["save: POST /api/manage-v2/products", "POST", "/api/manage-v2/products", () => ({ productId: crypto.randomUUID(), name: `منتج ${Math.random().toString(36).slice(2, 6)}`, unitPriceFils: 1000, components: [] })],
-    ["save: POST /api/manage-v2/project-name", "POST", "/api/manage-v2/project-name", () => ({ name: `مشروع ${ctx.size}` })],
-    ["restore: POST /api/account/mange/restore/preview", "POST", "/api/account/mange/restore/preview", () => ctx.restoreBody],
+    [
+      "save: POST /api/manage-v2/expense",
+      "POST",
+      "/api/manage-v2/expense",
+      () => ({
+        requestId: rid(),
+        amountFils: 1500,
+        category: "gas",
+        payment: { type: "full" },
+        source: "cash",
+      }),
+    ],
+    [
+      "save: POST /api/manage-v2/sale-create",
+      "POST",
+      "/api/manage-v2/sale-create",
+      () => ({
+        requestId: rid(),
+        lines: [{ description: "بند", productId: product, quantityMilli: 1000, unitPriceFils: 2500 }],
+        plannedDeliveryOn: today,
+        finalPriceFils: 2500,
+        customerName: "رنا",
+      }),
+    ],
+    [
+      "save: POST /api/manage-v2/deliver",
+      "POST",
+      "/api/manage-v2/deliver",
+      () => ({ requestId: rid(), saleId: openSaleId, collection: { amountFils: 2500, box: "cash" } }),
+    ],
+    [
+      "save: POST /api/manage-v2/collect",
+      "POST",
+      "/api/manage-v2/collect",
+      () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openLineId }),
+    ],
+    [
+      "save: POST /api/manage-v2/pay",
+      "POST",
+      "/api/manage-v2/pay",
+      () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openPayableId }),
+    ],
+    [
+      "save: POST /api/manage-v2/transfer",
+      "POST",
+      "/api/manage-v2/transfer",
+      () => ({ requestId: rid(), fromBox: "cash", toBox: "account", amountFils: 500 }),
+    ],
+    [
+      "save: POST /api/manage-v2/owner-deposit",
+      "POST",
+      "/api/manage-v2/owner-deposit",
+      () => ({ requestId: rid(), amountFils: 1000, source: { type: "personal" }, box: "cash" }),
+    ],
+    [
+      "save: POST /api/manage-v2/owner-withdrawal",
+      "POST",
+      "/api/manage-v2/owner-withdrawal",
+      () => ({ requestId: rid(), amountFils: 500, type: { type: "personal" }, box: "cash" }),
+    ],
+    [
+      "save: POST /api/manage-v2/add-prior-balance",
+      "POST",
+      "/api/manage-v2/add-prior-balance",
+      () => ({
+        requestId: rid(),
+        direction: "to_me",
+        counterpartyName: `زبون ${Math.random().toString(36).slice(2, 6)}`,
+        amountFils: 1000,
+        originOn: today,
+      }),
+    ],
+    [
+      "save: POST /api/manage-v2/products",
+      "POST",
+      "/api/manage-v2/products",
+      () => ({
+        productId: crypto.randomUUID(),
+        name: `منتج ${Math.random().toString(36).slice(2, 6)}`,
+        unitPriceFils: 1000,
+        components: [],
+      }),
+    ],
+    [
+      "save: POST /api/manage-v2/project-name",
+      "POST",
+      "/api/manage-v2/project-name",
+      () => ({ name: `مشروع ${ctx.size}` }),
+    ],
+    [
+      "restore: POST /api/account/mange/restore/preview",
+      "POST",
+      "/api/account/mange/restore/preview",
+      () => ctx.restoreBody,
+    ],
   ];
   return { reads, writes };
 }
@@ -280,7 +405,8 @@ async function main() {
     const probe = postgres(perfUrl, { max: 1, onnotice: () => {}, connect_timeout: 2 });
     let hasRows = false;
     try {
-      const hasTables = await probe`select 1 from information_schema.tables where table_name = 'project' limit 1`;
+      const hasTables =
+        await probe`select 1 from information_schema.tables where table_name = 'project' limit 1`;
       if (hasTables.length > 0) hasRows = (await probe`select 1 from project limit 1`).length > 0;
     } catch {
       hasRows = false;
@@ -293,14 +419,26 @@ async function main() {
   }
 
   // Schema.
-  const db = postgres(perfUrl, { max: 4, onnotice: () => {}, types: { bigint: { to: 20, from: [20], parse: v => Number(v), serialize: v => String(v) } } });
+  const db = postgres(perfUrl, {
+    max: 4,
+    onnotice: () => {},
+    types: { bigint: { to: 20, from: [20], parse: v => Number(v), serialize: v => String(v) } },
+  });
   const hasTables = await db`select 1 from information_schema.tables where table_name = 'operation' limit 1`;
   if (hasTables.length === 0) await applyMigrations(db);
   // Test posture (same as worker/tests/harness.ts): free browsing/sign-in so the
   // measurement loop is not tripped by the abuse limiter.
-  await db`insert into network_settings (key, value_json, updated_at, updated_by) values ('rate.limits', ${JSON.stringify({
-    submissionsPerDay: 1000, imagesPerDay: 1000, reportsPerDay: 1000, guestReadsPerMinute: 100000,
-    marketWritesPerMinute: 100000, deliveryWritesPer10Min: 100000, authStartsPerMinute: 100000 })}, 1, 'perf')
+  await db`insert into network_settings (key, value_json, updated_at, updated_by) values ('rate.limits', ${JSON.stringify(
+    {
+      submissionsPerDay: 1000,
+      imagesPerDay: 1000,
+      reportsPerDay: 1000,
+      guestReadsPerMinute: 100000,
+      marketWritesPerMinute: 100000,
+      deliveryWritesPer10Min: 100000,
+      authStartsPerMinute: 100000,
+    },
+  )}, 1, 'perf')
     on conflict (key) do update set value_json = excluded.value_json`;
   await db.end();
 
@@ -308,7 +446,12 @@ async function main() {
   const seed = resetHappened ? null : savedMarker;
 
   // The worker behind the counting proxy.
-  const proxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: "micro_perf" });
+  const proxy = await startCountingProxy({
+    host: "127.0.0.1",
+    port: Number(new URL(perfUrl).port),
+    database: "micro_perf",
+    user: "micro",
+  });
   const script = await buildWorker();
   const googleMock = { nextPayload: null };
   const mf = new Miniflare({
@@ -326,18 +469,23 @@ async function main() {
       ASSETS: async () => new Response("not-found", { status: 404 }),
       GOOGLE: async request => {
         await request.text();
-        if (googleMock.nextPayload === null) return Response.json({ error: "mock_not_configured" }, { status: 500 });
+        if (googleMock.nextPayload === null)
+          return Response.json({ error: "mock_not_configured" }, { status: 500 });
         const encode = obj =>
           btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj))))
             .replace(/\+/g, "-")
             .replace(/\//g, "_")
             .replace(/=+$/, "");
-        return Response.json({ id_token: `${encode({ alg: "none" })}.${encode(googleMock.nextPayload)}.synthetic`, token_type: "Bearer" });
+        return Response.json({
+          id_token: `${encode({ alg: "none" })}.${encode(googleMock.nextPayload)}.synthetic`,
+          token_type: "Bearer",
+        });
       },
     },
   });
   const origin = "http://mf.local";
-  const fetch = (pathAndQuery, init) => mf.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
+  const fetch = (pathAndQuery, init) =>
+    mf.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
 
   async function signIn(email) {
     const start = await fetch(`/api/auth/google/start?returnTo=${encodeURIComponent("/")}`);
@@ -355,9 +503,12 @@ async function main() {
       name: email,
       picture: null,
     };
-    const callback = await fetch(`/api/auth/google/callback?code=test-code&state=${encodeURIComponent(params.get("state"))}`, {
-      headers: { cookie: `micro_flow=${flowCookie}` },
-    });
+    const callback = await fetch(
+      `/api/auth/google/callback?code=test-code&state=${encodeURIComponent(params.get("state"))}`,
+      {
+        headers: { cookie: `micro_flow=${flowCookie}` },
+      },
+    );
     if (callback.status !== 302) throw new Error(`callback ${callback.status} ${await callback.text()}`);
     const token = /micro_session=([^;]+)/.exec(callback.headers.get("set-cookie") ?? "")?.[1];
     return `micro_session=${token}`;
@@ -376,7 +527,12 @@ async function main() {
 
   // Seed each project once.
   let marker = seed ?? {};
-  const seedDb = postgres(perfUrl, { max: 1, onnotice: () => {}, types: { bigint: { to: 20, from: [20], parse: v => Number(v), serialize: v => String(v) } } });
+  let seededNow = false;
+  const seedDb = postgres(perfUrl, {
+    max: 1,
+    onnotice: () => {},
+    types: { bigint: { to: 20, from: [20], parse: v => Number(v), serialize: v => String(v) } },
+  });
   for (const size of SIZES) {
     if (marker[size] !== undefined && !RESEED) {
       projects[size].projectId = marker[size].projectId;
@@ -384,11 +540,30 @@ async function main() {
     }
     const projectId = crypto.randomUUID();
     const started = Date.now();
-    const result = await seedModule.seedProject(seedDb, { projectId, owner: projects[size].owner, size, today: todayAmman() });
-    marker[size] = { projectId, owner: projects[size].owner, operations: result.operations, rejected: result.rejected, today: result.today };
+    const result = await seedModule.seedProject(seedDb, {
+      projectId,
+      owner: projects[size].owner,
+      size,
+      today: todayAmman(),
+    });
+    marker[size] = {
+      projectId,
+      owner: projects[size].owner,
+      operations: result.operations,
+      rejected: result.rejected,
+      today: result.today,
+    };
     projects[size].projectId = projectId;
-    console.log(`[seed] ${size}: ${result.operations} operations, ${result.sales} sales, ${result.balanceLines} lines, ${result.products} products, ${result.boxes} boxes (${result.rejected} rejected) in ${Math.round((Date.now() - started) / 1000)}s`);
+    seededNow = true;
+    console.log(
+      `[seed] ${size}: ${result.operations} operations, ${result.sales} sales, ${result.balanceLines} lines, ${result.products} products, ${result.boxes} boxes (${result.rejected} rejected) in ${Math.round((Date.now() - started) / 1000)}s`,
+    );
   }
+  // The production posture after autovacuum's ANALYZE: fresh bulk inserts carry
+  // no statistics and the planner may pick catastrophic nested-loop plans (the
+  // no-statistics case is measured and reported separately, see the report).
+  if (seededNow)
+    await seedDb`ANALYZE operation, ledger_entry, ledger_posting, balance_line, sale, sale_line, box, product`;
   await seedDb.end();
   mkdirSync(PERF_PG_DATA_DIR, { recursive: true });
   writeFileSync(seedMarker, JSON.stringify(marker, null, 2));
@@ -402,15 +577,20 @@ async function main() {
   const ctxDb = postgres(perfUrl, { max: 2 });
   for (const size of SIZES) {
     const p = projects[size];
-    const openSale = await ctxDb`select id from sale where project_id = ${p.projectId} and cancelled_on is null and final_price_minor is not null
+    const openSale =
+      await ctxDb`select id from sale where project_id = ${p.projectId} and cancelled_on is null and final_price_minor is not null
       and id not in (select sale_id from operation where project_id = ${p.projectId} and kind = 'OP-DELIVER' and sale_id is not null)
       order by registered_on desc limit 1`;
-    const openLine = await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
+    const openLine =
+      await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
       where l.project_id = ${p.projectId} and l.direction = 'to_me' and l.kind <> 'sale_remainder' order by o.created_at desc limit 1`;
-    const openPayable = await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
+    const openPayable =
+      await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
       where l.project_id = ${p.projectId} and l.direction = 'by_me' order by o.created_at desc limit 1`;
-    const operation = await ctxDb`select id from operation where project_id = ${p.projectId} and kind = 'OP-EXPENSE' order by created_at desc limit 1`;
-    const product = await ctxDb`select id from product where project_id = ${p.projectId} order by created_at desc limit 1`;
+    const operation =
+      await ctxDb`select id from operation where project_id = ${p.projectId} and kind = 'OP-EXPENSE' order by created_at desc limit 1`;
+    const product =
+      await ctxDb`select id from product where project_id = ${p.projectId} order by created_at desc limit 1`;
     p.ctx = {
       size: p.size,
       today: todayAmman(),
@@ -426,7 +606,9 @@ async function main() {
   await ctxDb.end();
 
   // The export of the small project becomes the restore body (a real file).
-  const smallExport = await fetch(`/api/account/mange/export`, { headers: { cookie: projects.small.cookie } });
+  const smallExport = await fetch(`/api/account/mange/export`, {
+    headers: { cookie: projects.small.cookie },
+  });
   projects.small.ctx.restoreBody = await smallExport.json();
   for (const size of SIZES) projects[size].ctx.restoreBody = projects.small.ctx.restoreBody;
 
@@ -434,14 +616,36 @@ async function main() {
     proxy.reset();
     const cpuBefore = workerdCpuNs();
     const wallStart = performance.now();
-    const init = { method, headers: { cookie, ...(method === "POST" || method === "PUT" || method === "DELETE" ? { "content-type": "application/json", origin, "x-micro-api": "1", "idempotency-key": `perf-${Math.random().toString(36).slice(2)}` } : {}) } };
+    const init = {
+      method,
+      headers: {
+        cookie,
+        ...(method === "POST" || method === "PUT" || method === "DELETE"
+          ? {
+              "content-type": "application/json",
+              origin,
+              "x-micro-api": "1",
+              "idempotency-key": `perf-${Math.random().toString(36).slice(2)}`,
+            }
+          : {}),
+      },
+    };
     if (body !== null && body !== undefined) init.body = JSON.stringify(body);
     const response = await fetch(pathAndQuery, init);
     const text = await response.text();
     const wallMs = performance.now() - wallStart;
     await new Promise(resolve => setTimeout(resolve, 3));
     const totals = proxy.totals();
-    return { status: response.status, cpuNs: workerdCpuNs() - cpuBefore, wallMs, queries: totals.queries, rows: totals.rows, serverBytes: totals.serverBytes, bytes: text.length, body: text };
+    return {
+      status: response.status,
+      cpuNs: workerdCpuNs() - cpuBefore,
+      wallMs,
+      queries: totals.queries,
+      rows: totals.rows,
+      serverBytes: totals.serverBytes,
+      bytes: text.length,
+      body: text,
+    };
   };
 
   const summarize = samples => {
@@ -497,9 +701,27 @@ async function main() {
       await admin`drop database if exists ${admin(writeDb)}`;
       await admin`create database ${admin(writeDb)} template micro_perf`;
     });
-    const writeProxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: writeDb });
-    const mfWrite = new Miniflare({ modules: true, script, compatibilityDate: "2024-12-01", compatibilityFlags: ["nodejs_compat"], r2Buckets: ["MEDIA"], bindings: { GOOGLE_CLIENT_ID: "test-client-id", GOOGLE_CLIENT_SECRET: "test-client-secret-value", DB: { connectionString: writeProxy.connectionString } }, serviceBindings: { ASSETS: async () => new Response("not-found", { status: 404 }) } });
-    const fetchWrite = (pathAndQuery, init) => mfWrite.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
+    const writeProxy = await startCountingProxy({
+      host: "127.0.0.1",
+      port: Number(new URL(perfUrl).port),
+      database: writeDb,
+      user: "micro",
+    });
+    const mfWrite = new Miniflare({
+      modules: true,
+      script,
+      compatibilityDate: "2024-12-01",
+      compatibilityFlags: ["nodejs_compat"],
+      r2Buckets: ["MEDIA"],
+      bindings: {
+        GOOGLE_CLIENT_ID: "test-client-id",
+        GOOGLE_CLIENT_SECRET: "test-client-secret-value",
+        DB: { connectionString: writeProxy.connectionString },
+      },
+      serviceBindings: { ASSETS: async () => new Response("not-found", { status: 404 }) },
+    });
+    const fetchWrite = (pathAndQuery, init) =>
+      mfWrite.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
     for (const size of SIZES) {
       const { writes } = endpointsFor(projects[size].ctx);
       for (const [name, method, path, body] of writes) {
@@ -510,15 +732,35 @@ async function main() {
           writeProxy.reset();
           const cpuBefore = workerdCpuNs();
           const wallStart = performance.now();
-          const response = await fetchWrite(path, { method, headers: { cookie: projects[size].cookie, "content-type": "application/json", origin, "x-micro-api": "1", "idempotency-key": `perf-${Math.random().toString(36).slice(2)}` }, body: JSON.stringify(resolve()) });
+          const response = await fetchWrite(path, {
+            method,
+            headers: {
+              cookie: projects[size].cookie,
+              "content-type": "application/json",
+              origin,
+              "x-micro-api": "1",
+              "idempotency-key": `perf-${Math.random().toString(36).slice(2)}`,
+            },
+            body: JSON.stringify(resolve()),
+          });
           const text = await response.text();
           await new Promise(resolve => setTimeout(resolve, 3));
           const totals = writeProxy.totals();
-          const sample = { status: response.status, cpuNs: workerdCpuNs() - cpuBefore, wallMs: performance.now() - wallStart, queries: totals.queries, rows: totals.rows, serverBytes: totals.serverBytes, bytes: text.length, body: text };
+          const sample = {
+            status: response.status,
+            cpuNs: workerdCpuNs() - cpuBefore,
+            wallMs: performance.now() - wallStart,
+            queries: totals.queries,
+            rows: totals.rows,
+            serverBytes: totals.serverBytes,
+            bytes: text.length,
+            body: text,
+          };
           if (i >= WARMUP) samples.push(sample);
         }
         const summary = summarize(samples);
-        if (summary.status >= 400) console.error(`[warn] write ${size} ${name} → ${summary.status}: ${samples[0].body.slice(0, 120)}`);
+        if (summary.status >= 400)
+          console.error(`[warn] write ${size} ${name} → ${summary.status}: ${samples[0].body.slice(0, 120)}`);
         writeResults.push({ project: size, endpoint: name, method, path, ...summary });
       }
     }
@@ -535,7 +777,10 @@ async function main() {
     for (const size of SIZES) {
       for (const [name, run] of [
         ["sign-in: GET /api/auth/google/start", () => fetch(`/api/auth/google/start?returnTo=%2F`)],
-        ["app-start: GET /api/auth/session (cookie)", () => fetch("/api/auth/session", { headers: { cookie: projects[size].cookie } })],
+        [
+          "app-start: GET /api/auth/session (cookie)",
+          () => fetch("/api/auth/session", { headers: { cookie: projects[size].cookie } }),
+        ],
       ]) {
         const samples = [];
         for (let i = 0; i < WARMUP + CALLS; i += 1) {
@@ -546,7 +791,16 @@ async function main() {
           const text = await response.text();
           await new Promise(resolve => setTimeout(resolve, 3));
           const totals = proxy.totals();
-          if (i >= WARMUP) samples.push({ status: response.status, cpuNs: workerdCpuNs() - cpuBefore, wallMs: performance.now() - wallStart, queries: totals.queries, rows: totals.rows, serverBytes: totals.serverBytes, bytes: text.length });
+          if (i >= WARMUP)
+            samples.push({
+              status: response.status,
+              cpuNs: workerdCpuNs() - cpuBefore,
+              wallMs: performance.now() - wallStart,
+              queries: totals.queries,
+              rows: totals.rows,
+              serverBytes: totals.serverBytes,
+              bytes: text.length,
+            });
         }
         authResults.push({ project: size, endpoint: name, method: "GET", path: "", ...summarize(samples) });
       }
@@ -561,16 +815,36 @@ async function main() {
         await signIn(`perf-${size}@micro.invalid`);
         await new Promise(resolve => setTimeout(resolve, 3));
         const totals = proxy.totals();
-        if (i >= WARMUP) samples.push({ status: 302, cpuNs: workerdCpuNs() - cpuBefore, wallMs: performance.now() - wallStart, queries: totals.queries, rows: totals.rows, serverBytes: totals.serverBytes, bytes: 0 });
+        if (i >= WARMUP)
+          samples.push({
+            status: 302,
+            cpuNs: workerdCpuNs() - cpuBefore,
+            wallMs: performance.now() - wallStart,
+            queries: totals.queries,
+            rows: totals.rows,
+            serverBytes: totals.serverBytes,
+            bytes: 0,
+          });
       }
-      authResults.push({ project: size, endpoint: "sign-in: google start + callback (session created)", method: "GET", path: "", ...summarize(samples) });
+      authResults.push({
+        project: size,
+        endpoint: "sign-in: google start + callback (session created)",
+        method: "GET",
+        path: "",
+        ...summarize(samples),
+      });
     }
   }
 
-  const results = [...authResults, ...readResults, ...writeResults].sort((a, b) => b.cpuMedianMs - a.cpuMedianMs);
+  const results = [...authResults, ...readResults, ...writeResults].sort(
+    (a, b) => b.cpuMedianMs - a.cpuMedianMs,
+  );
   mkdirSync(resultsDir, { recursive: true });
   const outPath = path.join(resultsDir, `measure-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-  writeFileSync(outPath, JSON.stringify({ generatedAt: new Date().toISOString(), calls: CALLS, warmup: WARMUP, results }, null, 2));
+  writeFileSync(
+    outPath,
+    JSON.stringify({ generatedAt: new Date().toISOString(), calls: CALLS, warmup: WARMUP, results }, null, 2),
+  );
   printTable(results);
   await mf.dispose();
   await proxy.close();
@@ -580,10 +854,14 @@ async function main() {
 
 function printTable(results) {
   const lines = [];
-  lines.push("| # | المشروع | النقطة | CPU وسيط (ms) | CPU p95 (ms) | استعلامات | صفوف | بايت الجواب | زمن فعلي وسيط (ms) |");
+  lines.push(
+    "| # | المشروع | النقطة | CPU وسيط (ms) | CPU p95 (ms) | استعلامات | صفوف | بايت الجواب | زمن فعلي وسيط (ms) |",
+  );
   lines.push("|---|---|---|---|---|---|---|---|---|");
   results.forEach((r, index) => {
-    lines.push(`| ${index + 1} | ${r.project} | ${r.endpoint} | ${r.cpuMedianMs.toFixed(2)}${r.cpuMedianMs >= 10 ? " ⚠️" : r.cpuMedianMs >= 7 ? " ▲" : ""} | ${r.cpuP95Ms.toFixed(2)} | ${r.queries}${r.queriesMax !== r.queries ? `–${r.queriesMax}` : ""} | ${r.rows} | ${r.bytesMedian} | ${r.wallMedianMs.toFixed(1)} |`);
+    lines.push(
+      `| ${index + 1} | ${r.project} | ${r.endpoint} | ${r.cpuMedianMs.toFixed(2)}${r.cpuMedianMs >= 10 ? " ⚠️" : r.cpuMedianMs >= 7 ? " ▲" : ""} | ${r.cpuP95Ms.toFixed(2)} | ${r.queries}${r.queriesMax !== r.queries ? `–${r.queriesMax}` : ""} | ${r.rows} | ${r.bytesMedian} | ${r.wallMedianMs.toFixed(1)} |`,
+    );
   });
   console.log(lines.join("\n"));
 }
