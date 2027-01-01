@@ -49,7 +49,9 @@ async function publicTables(sql: postgres.Sql): Promise<string[]> {
  */
 async function databaseFingerprint(sql: postgres.Sql): Promise<string> {
   const parts: string[] = [];
-  for (const table of await publicTables(sql)) {
+  // جدول idempotency هو دفتر تكرار الطلبات نفسه (يُكتب فيه سطر لكل طلب
+  // أمر، مرفوضاً كان أو ناجحاً) وليس بيانات مشروع أو حساب، فلا يدخل البصمة.
+  for (const table of (await publicTables(sql)).filter(name => name !== "idempotency")) {
     const rows = (await sql.unsafe(
       `SELECT count(*)::int AS n, md5(coalesce(string_agg(t::text, '|' ORDER BY t.ctid), '')) AS h FROM "public"."${table}" t`,
     )) as Array<{ n: number; h: string }>;
@@ -175,5 +177,176 @@ describe("استرجاع المشروع — مسار المعاينة", () => {
       body: JSON.stringify(file),
     });
     expect(anonymous.status).toBe(401);
+  });
+});
+
+/* ── 3. مسار الاسترجاع ─────────────────────────────────────────────────── */
+
+async function restore(cookie: string, file: unknown, idempotencyKey?: string): Promise<Response> {
+  const headers: Record<string, string> = { cookie, "content-type": "application/json", "x-micro-api": "1" };
+  if (idempotencyKey !== undefined) headers["idempotency-key"] = idempotencyKey;
+  return worker.fetch("/api/account/mange/restore", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(file),
+  });
+}
+
+interface ReasonBody {
+  error: { details?: { reason?: string } };
+}
+
+async function operationCount(projectId: string): Promise<number> {
+  const rows = await withSql(
+    sql => sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${projectId}`,
+  );
+  return Number(rows[0]!.n);
+}
+
+/** أرصدة الشاشة الرئيسية من المسار الحقيقي نفسه (GET /api/manage-v2/figures). */
+async function mainScreenBalances(
+  cookie: string,
+): Promise<{ boxes: Record<string, number | null>; total: number }> {
+  const response = await worker.fetch("/api/manage-v2/figures?period=since_start", { headers: { cookie } });
+  expect(response.status).toBe(200);
+  const figures = (await response.json()) as {
+    boxes: Array<{ kind: string; balanceFils: number | null }>;
+    totalBalance: { fils: number };
+  };
+  // رصيد كل صندوق باسمه (ترتيب الصناديق في الرد يخص الشاشة ولا يخص الاسترجاع).
+  const boxes: Record<string, number | null> = {};
+  for (const box of figures.boxes) boxes[box.kind] = box.balanceFils;
+  return { boxes, total: figures.totalBalance.fils };
+}
+
+describe("استرجاع المشروع — مسار الاسترجاع", () => {
+  it("تصدير ثم مسح ثم استرجاع ثم تصدير يعطي الهضم نفسه، وأرصدة الشاشة الرئيسية بالفلس", async () => {
+    const owner = await ownerWithProject();
+    // طلب واحد برقم 1003 والعداد على 1004 (كما يتركه إنشاء الطلبات): يُختبر
+    // أن الاسترجاع يعيد الرقم والعداد، وإلا اختلف الهضم.
+    await withSql(async sql => {
+      await sql`INSERT INTO sale (id, project_id, order_no, customer_name, registered_on, planned_delivery_on,
+                                  final_price_minor, tracked, created_at)
+                VALUES (${crypto.randomUUID()}, ${owner.projectId}, ${1003}, ${"أم عمر"}, ${"2026-12-30"},
+                        ${"2027-01-05"}, ${90_000}, ${true}, ${"2026-12-30T10:00:00.000Z"})`;
+      await sql`UPDATE project SET next_order_no = 1004 WHERE id = ${owner.projectId}`;
+    });
+    const file = await downloadedFile(owner.cookie);
+    await wipeProject(owner, file);
+    expect(await operationCount(owner.projectId)).toBe(0);
+
+    const response = await restore(owner.cookie, file, `restore-${suffix()}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      ok: boolean;
+      projectId: string;
+      counts: Record<string, number>;
+    };
+    // المشروع نفسه (صفه بقي بعد المسح) بعمليته وطلبه.
+    expect(body.ok).toBe(true);
+    expect(body.projectId).toBe(owner.projectId);
+    expect(body.counts["operation"]).toBe(2);
+    expect(body.counts["sale"]).toBe(1);
+
+    // الهضم نفسه: كل صف وكل عمود عاد كما كان، والعداد عاد إلى 1004.
+    const again = await downloadedFile(owner.cookie);
+    expect(again["digest"]).toBe(file["digest"]);
+    // الحساب اليدوي: النقدي = 100_000 − 30_000 = 70_000 فلس، والحساب = 0،
+    // والمجموع = 70_000 — من مسار الشاشة الرئيسية نفسه.
+    expect(await mainScreenBalances(owner.cookie)).toEqual({
+      boxes: { account: 0, cash: 70_000 },
+      total: 70_000,
+    });
+  });
+
+  it("تكرار الطلب نفسه يسترجع مرة واحدة، ومفتاح جديد بعده لا يكرر شيئاً", async () => {
+    const owner = await ownerWithProject();
+    const file = await downloadedFile(owner.cookie);
+    await wipeProject(owner, file);
+    const key = `restore-${suffix()}`;
+    const first = await restore(owner.cookie, file, key);
+    expect(first.status).toBe(200);
+    const replay = await restore(owner.cookie, file, key);
+    expect(replay.status).toBe(200);
+    expect(replay.headers.get("x-idempotent-replay")).toBe("1");
+    expect(await operationCount(owner.projectId)).toBe(2);
+
+    // مفتاح جديد بعد نجاح الاسترجاع: المشروع لم يعد فارغاً، فرفض بلا تغيير.
+    const freshKey = await restore(owner.cookie, file, `restore-${suffix()}`);
+    expect(freshKey.status).toBe(409);
+    expect(((await freshKey.json()) as ReasonBody).error.details?.reason).toBe("project_not_empty");
+    expect(await operationCount(owner.projectId)).toBe(2);
+
+    // بلا مفتاح تكرار: الطلب غير مقبول أصلاً.
+    expect((await restore(owner.cookie, file)).status).toBe(400);
+  });
+
+  it("يرفض المشروع الذي فيه عمليات ولا يغيّر شيئاً", async () => {
+    const owner = await ownerWithProject();
+    const file = await downloadedFile(owner.cookie);
+    const before = await withSql(sql => databaseFingerprint(sql));
+    const response = await restore(owner.cookie, file, `restore-${suffix()}`);
+    expect(response.status).toBe(409);
+    expect(((await response.json()) as ReasonBody).error.details?.reason).toBe("project_not_empty");
+    expect(await withSql(sql => databaseFingerprint(sql))).toBe(before);
+  });
+
+  it("الاسترجاع للمتصل وحده أياً كان مالك المشروع أو معرّفه في الملف", async () => {
+    // المالك A: نسخة ثم مسح ثم حذف صف المشروع (كما يحذفه حذف الحساب).
+    const a = await ownerWithProject();
+    const file = await downloadedFile(a.cookie);
+    await wipeProject(a, file);
+    await withSql(sql => sql`DELETE FROM project WHERE id = ${a.projectId}`);
+
+    // المالك B بلا مشروع: يُنشأ مشروعه بمعرّف الملف، ومالكه B وحده.
+    const bSub = `restore-b-${suffix()}`;
+    const bSession = await signInAs(worker, { sub: bSub, email: `${bSub}@example.com` });
+    const response = await restore(bSession.cookieHeader, file, `restore-${suffix()}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { projectId: string };
+    expect(body.projectId).toBe(a.projectId);
+    const bIdentity = await withSql(
+      sql => sql`SELECT id FROM network_identity WHERE email = ${`${bSub}@example.com`}`,
+    );
+    const ownerRow = await withSql(
+      sql => sql`SELECT owner_account_id FROM project WHERE id = ${a.projectId}`,
+    );
+    expect(String(ownerRow[0]!.owner_account_id)).toBe(String(bIdentity[0]!.id));
+    expect(await operationCount(a.projectId)).toBe(2);
+    expect(await mainScreenBalances(bSession.cookieHeader)).toEqual({
+      boxes: { account: 0, cash: 70_000 },
+      total: 70_000,
+    });
+
+    // المالك C له صف مشروع بلا بيانات بمعرّف آخر واسم آخر: تُكتب البيانات في
+    // مشروعه هو (المعرّف والاسم يبقيان)، لا بمعرّف الملف. الملف من مالك رابع
+    // مسح بياناته وحُذف صف مشروعه، لأن معرّفات ملف واحد تعيش في مشروع واحد
+    // (ملف B مستخدم في مشروع B الآن).
+    const d = await ownerWithProject();
+    const fileD = await downloadedFile(d.cookie);
+    await wipeProject(d, fileD);
+    await withSql(sql => sql`DELETE FROM project WHERE id = ${d.projectId}`);
+    const cSub = `restore-c-${suffix()}`;
+    const cSession = await signInAs(worker, { sub: cSub, email: `${cSub}@example.com` });
+    const cProjectId = crypto.randomUUID();
+    const cIdentity = await withSql(
+      sql => sql`SELECT id FROM network_identity WHERE email = ${`${cSub}@example.com`}`,
+    );
+    await withSql(
+      sql => sql`INSERT INTO project (id, name, owner_account_id, created_at)
+                             VALUES (${cProjectId}, ${"مشروع آخر"}, ${String(cIdentity[0]!.id)}, now())`,
+    );
+    const cResponse = await restore(cSession.cookieHeader, fileD, `restore-${suffix()}`);
+    expect(cResponse.status).toBe(200);
+    const cBody = (await cResponse.json()) as { projectId: string };
+    expect(cBody.projectId).toBe(cProjectId);
+    const cRow = await withSql(sql => sql`SELECT name FROM project WHERE id = ${cProjectId}`);
+    expect(String(cRow[0]!.name)).toBe("مشروع آخر");
+    const cRows = await withSql(
+      sql => sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${cProjectId}`,
+    );
+    expect(Number(cRows[0]!.n)).toBe(2);
+    // A's old rows are still A's (B's restore did not touch another project).
+    expect(await operationCount(a.projectId)).toBe(2);
   });
 });

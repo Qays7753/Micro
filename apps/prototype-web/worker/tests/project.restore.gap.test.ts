@@ -22,6 +22,7 @@ import {
   digestOfEnvelopeData,
 } from "../application/manage/exportDelete.js";
 import { importManageProject, type ManageImportEnvelope } from "../application/manage/importTransfer.js";
+import { RESTORE_INSERT_ORDER } from "../application/manage/restoreWrite.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -107,6 +108,9 @@ describe("استرجاع المشروع — فحص الفجوة بين المل�
     // 3. ملف النسخة 3 = ملف النسخة 4 بلا saved_component (عائلات النسخة 3
     //    جزء من عائلات الملف بالترتيب نفسه، فلا يتغير هضم الملفات القديمة).
     expect(MANAGE_DATA_TABLES_V3).toEqual(MANAGE_DATA_TABLES.filter(table => table !== "saved_component"));
+    // 4. الاسترجاع يدرج كل جدول من جداول الملف مرة واحدة بالضبط: جدول يدخل
+    //    الملف ولا يدخل ترتيب الإدراج يفشل هنا (فيبقى خارج الاسترجاع بصمت).
+    expect([...RESTORE_INSERT_ORDER].sort()).toEqual([...MANAGE_DATA_TABLES].sort());
   });
 
   it("كل جدول تقيدُه قيد أجنبي بجدول project داخل الملف أو على قائمة الاستثناءات", async () => {

@@ -5,8 +5,8 @@
  *  (مغلف التصدير كما نُزِّل). يقرأه ويفحصه كله ويعيد محتواه وإمكان استرجاعه.
  *  قراءة صافية: لا يكتب شيئاً، فلا يحتاج مفتاح تكرار.
  *
- *  POST /api/account/mange/restore — الاسترجاع نفسه (البند 3): معاملة واحدة،
- *  بمفتاح تكرار إلزامي فإعادة الطلب نفسه تعيد نتيجته ولا تسترجع مرتين.
+ *  POST /api/account/mange/restore — الاسترجاع نفسه: معاملة واحدة، بمفتاح
+ *  تكرار إلزامي فإعادة الطلب نفسه تعيد نتيجته ولا تسترجع مرتين.
  *
  * حدود الملف أكبر من حد الجسم العام (256 كيلوبايت) لأن الملف يحمل مشروعاً
  * كاملاً؛ السقف RESTORE_FILE_MAX_BYTES يُفرض أثناء قراءة الجسم (يُلغى المجرى
@@ -15,20 +15,22 @@
  * كل رفض برمز سبب مغلق (reason) يترجمه العميل إلى جملة؛ ولا نص من الملف
  * يعود إلى العميل أبداً (MNG-LOCAL-05).
  */
-import { HttpError, jsonResponse } from "../http.ts";
+import { command } from "../commands.ts";
 import { authedRoute } from "../routes.ts";
+import { HttpError, jsonResponse } from "../http.ts";
 import { readBodyTextWithin, type ApiRouter, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { rawSqlOf } from "../db/db.ts";
+import { nowMs } from "../clock.ts";
 import {
-  RestoreRefused,
   RESTORE_FILE_MAX_BYTES,
-  assertRestoreTypes,
+  RestoreRefused,
   describeRestoreFile,
-  manageColumnTypes,
   parseRestoreFile,
   restoreTarget,
 } from "../application/manage/restoreTransfer.js";
+import { assertRestoreTypes, manageColumnTypes } from "../application/manage/restoreTypes.js";
+import { restoreManageProject } from "../application/manage/restoreWrite.js";
 
 /** رفض الاسترجاع → خطأ HTTP مغلق السبب. ملف كبير → reason خاص بالاسترجاع. */
 function restoreHttpError(error: unknown): never {
@@ -56,16 +58,23 @@ async function restoreFileText(request: Request): Promise<string> {
   return readBodyTextWithin(request, RESTORE_FILE_MAX_BYTES);
 }
 
+/** الملف مفحوصاً كله (الشكل والهضم والبنية والأنواع) — الفحص نفسه في المسارين. */
+async function checkedFile(
+  ctx: RouteContext,
+  text: string,
+): Promise<Parameters<typeof assertRestoreTypes>[0]> {
+  const file = await parseRestoreFile(text);
+  assertRestoreTypes(file, await manageColumnTypes(rawSqlOf(ctx.env)));
+  return file;
+}
+
 export async function previewProjectRestore(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
   try {
-    const text = await restoreFileText(ctx.request);
-    const sql = rawSqlOf(ctx.env);
-    const file = await parseRestoreFile(text);
-    assertRestoreTypes(file, await manageColumnTypes(sql));
-    const target = await restoreTarget(sql, auth.identityId);
+    const file = await checkedFile(ctx, await restoreFileText(ctx.request));
+    const target = await restoreTarget(rawSqlOf(ctx.env), auth.identityId);
     const canRestore = target !== null && !("notEmpty" in target);
     return jsonResponse({
       ok: true,
@@ -80,6 +89,30 @@ export async function previewProjectRestore(
   }
 }
 
+export async function restoreProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  try {
+    const file = await checkedFile(ctx, await restoreFileText(ctx.request));
+    const result = await restoreManageProject(
+      rawSqlOf(ctx.env),
+      file,
+      await manageColumnTypes(rawSqlOf(ctx.env)),
+      {
+        ownerAccountId: auth.identityId,
+      },
+    );
+    return jsonResponse({ ok: true, ...result, restoredAt: nowMs() });
+  } catch (error) {
+    restoreHttpError(error);
+  }
+}
+
 export function registerProjectRestoreRoutes(router: ApiRouter): void {
   router.post("api/account/mange/restore/preview", authedRoute(previewProjectRestore));
+  router.post(
+    "api/account/mange/restore",
+    command("project-restore", authedRoute(restoreProject), {
+      requireIdempotencyKey: true,
+      maxBodyBytes: RESTORE_FILE_MAX_BYTES,
+    }),
+  );
 }
