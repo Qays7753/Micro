@@ -77,6 +77,7 @@ function afterBaOf(segment: string, words: readonly string[], roles: MentionRole
 
 /** الرقم المذكور بعد «من» وليس أول رقم: «دفع 5 من 12» فـ12 المبلغ الكلي. */
 function afterMinOf(segment: string, words: readonly string[], roles: MentionRoles): number | null {
+  if (!has(words, PAID_VERB)) return null;
   const afterMin = roles.money.find(
     (mention, index) =>
       index > 0 && words[segment.slice(0, mention.start).split(" ").filter(Boolean).length - 1] === "من",
@@ -117,7 +118,11 @@ function figuresOf(
 export function readMoney(segment: string, words: readonly string[], products: readonly string[]): Money {
   const roles = rolesOf(segment, products);
   const computed = computedAmount(roles);
-  const amount = computed ?? afterBaOf(segment, words, roles) ?? afterMinOf(segment, words, roles) ?? orNull(roles.money[0]?.fils);
+  const amount =
+    computed ??
+    afterBaOf(segment, words, roles) ??
+    afterMinOf(segment, words, roles) ??
+    orNull(roles.money[0]?.fils);
   const several = (roles.quantity?.value ?? 0) > 1000;
   const unclear = computed !== null && several && !has(words, UNIT_WORDS);
   return {
@@ -186,7 +191,13 @@ export function transferBoxes(words: readonly string[]): {
     const box = boxOf(word);
     return box === null
       ? []
-      : [{ box, from: words[index - 1] === "من", to: inGroup(cleanedGroup("ل|الي|لى|الى|لل|علي|على"), words[index - 1] ?? "") }];
+      : [
+          {
+            box,
+            from: words[index - 1] === "من",
+            to: inGroup(cleanedGroup("ل|الي|لى|الى|لل|علي|على"), words[index - 1] ?? ""),
+          },
+        ];
   });
   const boxes = mentions.map(mention => mention.box);
   if (mentions.length >= 2) {

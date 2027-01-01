@@ -136,7 +136,9 @@ it("الأجزاء تملأ التصفية والمدخلات", () => {
   expect(person.length).toBeGreaterThan(0);
   expect(
     person.every(request =>
-      request.type === "report" ? request.params?.personName === "سامر" : request.filter?.personName === "سامر",
+      request.type === "report"
+        ? request.params?.personName === "سامر"
+        : request.filter?.personName === "سامر",
     ),
   ).toBe(true);
   const flour = planned("لو صار كيلو الطحين بدينارين شو رح يصير بالربح").requests;

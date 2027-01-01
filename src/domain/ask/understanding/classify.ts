@@ -69,11 +69,13 @@ function percentAfter(n: Neighbors): boolean {
   return n.next === "في" && n.next2 !== null && inSet(PERCENT_WORDS, n.next2);
 }
 
-/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». */
+/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». «دفع 5 من 12»: بعد مبلغٍ يكون «من» نصيباً منه لا تاريخاً. */
 function dateBefore(n: Neighbors, previous: NumberKind | null): boolean {
   if (n.prev === null) return false;
   if (inSet(WEEKDAY_WORDS, n.prev) || inSet(DURATION_WORDS, n.prev)) return true;
-  if (n.prev === "اخر" || n.prev === "من") return true;
+  // «من تاريخ 12»، «تاريخ 12»: تاريخ صريح.
+  if (n.prev === "اخر" || n.prev === "تاريخ") return true;
+  if (n.prev === "من") return previous !== "amount";
   return RANGE_WORDS.has(n.prev) && previous === "date";
 }
 

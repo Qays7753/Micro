@@ -123,7 +123,11 @@ function collectOrSale(
     understanding,
     { operations: [draft] },
     // «سامر دفعتلي 15» بيع جديد: المال الذي وصل هو المدفوع؛ و«دفع 5 من 12» بيع بـ12 مدفوع منه 5.
-    { operations: [withType({ ...draft, amountFils: paidTotal ?? draft.amountFils, paidFils: draft.amountFils }, "sale")] },
+    {
+      operations: [
+        withType({ ...draft, amountFils: paidTotal ?? draft.amountFils, paidFils: draft.amountFils }, "sale"),
+      ],
+    },
   );
 }
 

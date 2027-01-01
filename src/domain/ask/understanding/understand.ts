@@ -112,7 +112,10 @@ function editPath(
   const person =
     ["sale", "collect", "pay_debt", "credit_purchase", "order"].includes(openDraft.type) &&
     !has(words, EDIT.notThis)
-      ? (findNames(words, names.people.map(person => person.name))[0]?.name ?? null)
+      ? (findNames(
+          words,
+          names.people.map(person => person.name),
+        )[0]?.name ?? null)
       : null;
   const resolved = new Set<string>();
   if (category) resolved.add("category");
@@ -359,13 +362,19 @@ function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]):
   const aboutPerson = aboutLastPerson(message, parts, lastAnswer);
   if (aboutPerson) return aboutPerson;
   // السؤال الجديد والتسجيل والاستشارة بعد جواب رسائل قائمة بذاتها، لا متابعات له.
-  if (isFollowup(words, parts) && !standsAlone(message, parts, hits)) return followupPath(words, parts, lastAnswer);
+  if (isFollowup(words, parts) && !standsAlone(message, parts, hits))
+    return followupPath(words, parts, lastAnswer);
   if (isRecord(message, parts) || advicePath(message, parts, hits) !== null) return null;
   return inheritsPeriod(message, parts, hits, lastAnswer);
 }
 
 /** الحالات التي توجّه إلى صفحة أو نص لا رقم لها فيها: تغلب أي سؤال أرقام يشاركها في كلمة. */
-const REDIRECTING = new Set<AskSpecialCase>(["inventory", "competitors", "tax_or_loan", "market_or_delivery"]);
+const REDIRECTING = new Set<AskSpecialCase>([
+  "inventory",
+  "competitors",
+  "tax_or_loan",
+  "market_or_delivery",
+]);
 
 /** الحالة الخاصة من قسم 4 من النصوص: توجيه لا رقماً. */
 function specialPath(words: readonly string[]): AskUnderstanding | null {
@@ -403,11 +412,17 @@ function understandContent(message: Message): AskUnderstanding {
   // «قديش ضايل عندي طحين» و«كم ضريبة علي» و«وين السائق»: توجيه، لا سؤال رصيد ولا مستحقات.
   const redirect = specialCase(message.words);
   const future =
-    parts.readings[0]?.period.from !== null && parts.readings[0]?.period.from !== undefined &&
-    (parts.readings[0]?.period.from ?? "") > message.today && parts.readings[0]?.period.kind !== "since_start";
+    parts.readings[0]?.period.from !== null &&
+    parts.readings[0]?.period.from !== undefined &&
+    (parts.readings[0]?.period.from ?? "") > message.today &&
+    parts.readings[0]?.period.kind !== "since_start";
   // «قديش رح اربح الشهر الجاي» و«حاسس حالي عم بخسر»: توقع وقلق نصان معتمدان لا رقم واثق.
   const mood = redirect === "forecast" || redirect === "concern";
-  if (redirect && !isRecord(message, parts) && (REDIRECTING.has(redirect) || (mood && (hits.length === 0 || future)))) {
+  if (
+    redirect &&
+    !isRecord(message, parts) &&
+    (REDIRECTING.has(redirect) || (mood && (hits.length === 0 || future)))
+  ) {
     return specialPath(message.words);
   }
   return (

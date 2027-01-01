@@ -136,7 +136,8 @@ export function questionPath(message: Message, parts: Parts, hits: readonly Ques
   // «قديش ضايل على رنا» و«رنا» اسمان في المشروع: أيهما؟ (أمر 1/1/2027، 3أ).
   // «قديش بعت الشهر الجاي»: فترة قادمة لا بيانات فيها، فلا رقم واثق إلا لأسئلة القادم (53، 57، 91).
   const period = parts.readings[0]?.period ?? null;
-  const future = period !== null && period.from !== null && period.from > message.today && period.kind !== "since_start";
+  const future =
+    period !== null && period.from !== null && period.from > message.today && period.kind !== "since_start";
   if (future && !ids.every(id => FUTURE_QUESTIONS.has(id))) {
     unread = [...unread, ...(parts.readings[0] ? [parts.readings[0].raw] : [])];
   }
@@ -153,6 +154,7 @@ export function questionPath(message: Message, parts: Parts, hits: readonly Ques
     choice,
     unread,
     // خيار الاسم يُعرض للمستخدم بغير الواثق فقط؛ واثق معه يعني الاسم الأول مختاراً بصمت.
-    confident: unread.length === 0 && hits.length > 0 && (choice === null || choice.reason === "which_question"),
+    confident:
+      unread.length === 0 && hits.length > 0 && (choice === null || choice.reason === "which_question"),
   };
 }

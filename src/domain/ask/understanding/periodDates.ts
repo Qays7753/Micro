@@ -133,7 +133,8 @@ function dayMatch(s: Scanner, first: number, next: number, parts: DateToken): Ma
   const date = dateOf(year, parts.month, parts.day);
   if (!isValidLocalDate(date)) return null;
   // «20/1» قالها في 15/1: هذا اليوم لم يأت بعد في هذه السنة، فقد يعني السنة الماضية أو غلطاً؛ لا يُخمَّن.
-  const futureThisYear = parts.year === null && dateOf(partsOf(s.today).year, parts.month, parts.day) > s.today;
+  const futureThisYear =
+    parts.year === null && dateOf(partsOf(s.today).year, parts.month, parts.day) > s.today;
   return match(first, next, dayPeriod(date), { yearKnown: !futureThisYear });
 }
 
@@ -188,7 +189,8 @@ function rangeYear(from: RangeEnd, to: RangeEnd, today: string): number {
 
 function rangePeriod(from: RangeEnd, to: RangeEnd, today: string): AskPeriod | null {
   // «من 1 ل 10 تشرين الثاني»: أول الطرفين بلا شهر يأخذ شهر الثاني.
-  const first = from.monthNamed || to.monthNamed ? (from.monthNamed ? from : { ...from, month: to.month }) : from;
+  const first =
+    from.monthNamed || to.monthNamed ? (from.monthNamed ? from : { ...from, month: to.month }) : from;
   const year = rangeYear(first, to, today);
   const end = dateOf(year, to.month, to.day);
   // «من 25/12 الى 5/1» بلا سنة: أوله في السنة التي قبلها.

@@ -153,7 +153,12 @@ function matchUnit(s: Scanner, i: number): Match | null {
     if (explicit) return match(i, first + 2, explicit);
   }
   // «شهر 9» شهر برقمه، لا «هذا الشهر»؛ وبأل («ايجار الشهر 150») الرقم مبلغ لا شهر.
-  if (unit === MONTH_WORDS && !thisFirst && !(word(s, first) ?? "").startsWith("ال") && numberAt(s, first + 1) !== null)
+  if (
+    unit === MONTH_WORDS &&
+    !thisFirst &&
+    !(word(s, first) ?? "").startsWith("ال") &&
+    numberAt(s, first + 1) !== null
+  )
     return null;
 
   // «شهر رمضان» و«بشهر رمضان»: الفترة رمضان لا هذا الشهر.

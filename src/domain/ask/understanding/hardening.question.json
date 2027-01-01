@@ -1,152 +1,975 @@
 [
-{"id": 151, "group": "question", "text": "كم الموجود عندي حاليا", "why": "الرصيد الآن: س1.", "expect": {"kind": "question", "confident": true, "ids": [1]}},
-{"id": 152, "group": "question", "text": "شو رصيد الصندوق", "why": "«الصندوق» كاش: رصيد الكاش؛ سؤال الصندوقين بتصفية الكاش يعطي الرقم نفسه.", "expect": {"anyOf": [{"ids": [1]}, {"ids": [2], "filter": {"box": "cash"}}]}},
-{"id": 153, "group": "question", "text": "قديش المبالغ اللي داخلة والخارجة بهالشهر", "why": "المقبوض والمدفوع هذا الشهر: س4.", "expect": {"ids": [4], "period": {"kind": "month", "from": "2027-01-01", "to": "2027-01-31"}}},
-{"id": 154, "group": "question", "text": "شو صافي ربحي من أول السنة", "why": "«من أول السنة» = هذه السنة.", "expect": {"ids": [11], "period": {"kind": "year", "from": "2027-01-01", "to": "2027-12-31"}}},
-{"id": 155, "group": "question", "text": "كم ربحان أو خسران الأسبوع اللي فات", "why": "الأسبوع الماضي 2027-01-03 إلى 01-09.", "expect": {"ids": [11], "period": {"kind": "week", "from": "2027-01-03", "to": "2027-01-09"}}},
-{"id": 156, "group": "question", "text": "صافي الربح امبارح", "why": "أمس 2027-01-14.", "expect": {"ids": [11], "period": {"kind": "day", "from": "2027-01-14", "to": "2027-01-14"}}},
-{"id": 157, "group": "question", "text": "قديش الربح اول امبارح", "why": "أول أمس 2027-01-13.", "expect": {"ids": [11], "period": {"kind": "day", "from": "2027-01-13", "to": "2027-01-13"}}},
-{"id": 158, "group": "question", "text": "كم ربحت بشهر 12", "why": "شهر 12 السنة الماضية 2026-12.", "expect": {"ids": [11], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 159, "group": "question", "text": "ربح شهر 10 كان قديش", "why": "شهر 10 = 2026-10.", "expect": {"ids": [11], "period": {"kind": "month", "from": "2026-10-01", "to": "2026-10-31"}}},
-{"id": 160, "group": "question", "text": "قديش ربحي بأذار الماضي", "why": "آذار الماضي = 2026-03.", "expect": {"ids": [11], "period": {"kind": "month", "from": "2026-03-01", "to": "2026-03-31"}}},
-{"id": 161, "group": "question", "text": "كم الربح بكانون الثاني", "why": "كانون الثاني هذا الشهر (2027-01).", "expect": {"ids": [11], "period": {"kind": "month", "from": "2027-01-01", "to": "2027-01-31"}}},
-{"id": 162, "group": "question", "text": "صافي الربح السنة الماضية", "why": "السنة الماضية 2026.", "expect": {"ids": [11], "period": {"kind": "year", "from": "2026-01-01", "to": "2026-12-31"}}},
-{"id": 163, "group": "question", "text": "قديش ربحت من سنة 2026", "why": "سنة برقمها.", "expect": {"ids": [11], "period": {"kind": "year", "from": "2026-01-01", "to": "2026-12-31"}}},
-{"id": 164, "group": "question", "text": "كم ربحان آخر 10 أيام", "why": "آخر 10 أيام 2027-01-06 إلى 01-15.", "expect": {"ids": [11], "period": {"kind": "last_days", "from": "2027-01-06", "to": "2027-01-15"}}},
-{"id": 165, "group": "question", "text": "الربح من 1 ل 15 الشهر", "why": "مدى داخل هذا الشهر.", "expect": {"ids": [11], "period": {"kind": "range", "from": "2027-01-01", "to": "2027-01-15"}}},
-{"id": 166, "group": "question", "text": "صافي الربح من 20/12 ل 5/1", "why": "مدى بين سنتين.", "expect": {"ids": [11], "period": {"kind": "range", "from": "2026-12-20", "to": "2027-01-05"}}},
-{"id": 167, "group": "question", "text": "مبيعات امبارح", "why": "أمس.", "expect": {"ids": [85], "period": {"kind": "day", "from": "2027-01-14", "to": "2027-01-14"}}},
-{"id": 168, "group": "question", "text": "قديش مبيعاتي اليوم", "why": "اليوم.", "expect": {"ids": [85], "period": {"kind": "day", "from": "2027-01-15", "to": "2027-01-15"}}},
-{"id": 169, "group": "question", "text": "المبيعات من أول الأسبوع", "why": "«من أول الأسبوع» هذا الأسبوع: سؤال مبيعات الأسبوع (22) أو المبيعات بفترة الأسبوع (85).", "expect": {"anyOf": [{"ids": [85], "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}, {"ids": [22]}]}},
-{"id": 170, "group": "question", "text": "كم بيع الأسبوع الماضي", "why": "الأسبوع الماضي.", "expect": {"ids": [85], "period": {"kind": "week", "from": "2027-01-03", "to": "2027-01-09"}}},
-{"id": 171, "group": "question", "text": "مبيعات الشهر الماضي قديش صارت", "why": "الشهر الماضي.", "expect": {"ids": [85], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 172, "group": "question", "text": "كم بعنا بشهر 9", "why": "شهر 9 = 2026-09.", "expect": {"ids": [85], "period": {"kind": "month", "from": "2026-09-01", "to": "2026-09-30"}}},
-{"id": 173, "group": "question", "text": "المبيعات السنة الماضية", "why": "سنة كاملة.", "expect": {"ids": [85], "period": {"kind": "year", "from": "2026-01-01", "to": "2026-12-31"}}},
-{"id": 174, "group": "question", "text": "مبيعات آخر أسبوع", "why": "آخر أسبوع = آخر 7 أيام.", "expect": {"ids": [85], "period": {"kind": "last_days", "from": "2027-01-09", "to": "2027-01-15"}}},
-{"id": 175, "group": "question", "text": "مبيعات آخر 30 يوم", "why": "آخر 30 يوماً.", "expect": {"ids": [85], "period": {"kind": "last_days", "from": "2026-12-17", "to": "2027-01-15"}}},
-{"id": 176, "group": "question", "text": "كم بعت من 1 ل 10 تشرين الثاني", "why": "مدى في تشرين الثاني.", "expect": {"ids": [85], "period": {"kind": "range", "from": "2026-11-01", "to": "2026-11-10"}}},
-{"id": 177, "group": "question", "text": "قديش البيع منذ البداية", "why": "منذ البداية.", "expect": {"ids": [85], "period": {"kind": "since_start"}}},
-{"id": 178, "group": "question", "text": "مبيعات الخميس الماضي", "why": "الخميس الماضي 2027-01-14.", "expect": {"ids": [85], "period": {"kind": "day", "from": "2027-01-14", "to": "2027-01-14"}}},
-{"id": 179, "group": "question", "text": "مبيعات يوم الأحد", "why": "يوم بلا تاريخ في سؤال: أقرب أحد مضى 2027-01-10.", "expect": {"ids": [85], "period": {"kind": "day", "from": "2027-01-10", "to": "2027-01-10"}}},
-{"id": 180, "group": "question", "text": "المصاريف امبارح", "why": "مصاريف أمس: س29.", "expect": {"ids": [29], "period": {"kind": "day", "from": "2027-01-14", "to": "2027-01-14"}}},
-{"id": 181, "group": "question", "text": "قديش المصاريف الشهر الماضي", "why": "س29 بالشهر الماضي.", "expect": {"ids": [29], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 182, "group": "question", "text": "مصاريف هذا الأسبوع", "why": "س29 لهذا الأسبوع.", "expect": {"ids": [29], "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}},
-{"id": 183, "group": "question", "text": "مصاريف آخر 14 يوم", "why": "آخر 14 يوماً.", "expect": {"ids": [29], "period": {"kind": "last_days", "from": "2027-01-02", "to": "2027-01-15"}}},
-{"id": 184, "group": "question", "text": "صرفت قديش على الغاز هالشهر", "why": "س33 نوع غاز.", "expect": {"ids": [33], "filter": {"category": "gas"}, "period": {"kind": "month", "from": "2027-01-01", "to": "2027-01-31"}}},
-{"id": 185, "group": "question", "text": "قديش صرفت على البنزين الشهر الماضي", "why": "س33 تنقّل بالشهر الماضي.", "expect": {"ids": [33], "filter": {"category": "transport"}, "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 186, "group": "question", "text": "كم مصاريف الإيجار من أول السنة", "why": "س33 إيجار هذه السنة.", "expect": {"ids": [33], "filter": {"category": "rent"}, "period": {"kind": "year", "from": "2027-01-01", "to": "2027-12-31"}}},
-{"id": 187, "group": "question", "text": "قديش صرفت على الإعلانات هالأسبوع", "why": "س33 إعلانات هذا الأسبوع.", "expect": {"ids": [33], "filter": {"category": "ads"}, "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}},
-{"id": 188, "group": "question", "text": "قديش رواتب العمال هذا الشهر", "why": "س33 رواتب وأجور.", "expect": {"ids": [33], "filter": {"category": "wages"}}},
-{"id": 189, "group": "question", "text": "أكبر نوع مصروف عندي", "why": "س30.", "expect": {"ids": [30]}},
-{"id": 190, "group": "question", "text": "أي نوع مصروف أكبر", "why": "س30.", "expect": {"ids": [30]}},
-{"id": 191, "group": "question", "text": "شو المصاريف اللي زادت عن الشهر الماضي", "why": "س31.", "expect": {"ids": [31]}},
-{"id": 192, "group": "question", "text": "أكبر 3 مصاريف هذا الشهر", "why": "س35 بأي عدد.", "expect": {"ids": [35]}},
-{"id": 193, "group": "question", "text": "قديش دفعت من جيبي هالشهر", "why": "س36.", "expect": {"ids": [36]}},
-{"id": 194, "group": "question", "text": "كم حطيت من مالي الخاص منذ ما فتحت", "why": "س77 إيداعات المالك منذ البداية.", "expect": {"ids": [77]}},
-{"id": 195, "group": "question", "text": "قديش سحبت من المشروع هذا الشهر", "why": "س75.", "expect": {"ids": [75]}},
-{"id": 196, "group": "question", "text": "سحباتي أكتر من الربح", "why": "س76 إن عُدّ سؤالاً؛ وإلا لا رقم واثق.", "expect": {"anyOf": [{"ids": [76]}, {"confident": false}]}},
-{"id": 197, "group": "question", "text": "كم المصاريف اليومية عادي", "why": "س32.", "expect": {"ids": [32]}},
-{"id": 198, "group": "question", "text": "بعت اليوم قديش مقارنة بأمس", "why": "س21.", "expect": {"ids": [21]}},
-{"id": 199, "group": "question", "text": "المبيعات رائحة لفوق ولا لتحت", "why": "اتجاه المبيعات: س23.", "expect": {"ids": [23]}},
-{"id": 200, "group": "question", "text": "شو أكتر يوم بالأسبوع عندي دخل", "why": "س24.", "expect": {"ids": [24]}},
-{"id": 201, "group": "question", "text": "شو الطلبات اللي لازم أسلمها بكرا", "why": "س53 غداً.", "expect": {"ids": [53], "period": {"kind": "day", "from": "2027-01-16", "to": "2027-01-16"}}},
-{"id": 202, "group": "question", "text": "شو الطلبات اللي المفروض سلمتها وما سلمتها", "why": "س54 الطلبات المتأخرة.", "expect": {"ids": [54]}},
-{"id": 203, "group": "question", "text": "كم طلب ملغي هذا الشهر", "why": "س59.", "expect": {"ids": [59]}},
-{"id": 204, "group": "question", "text": "قديش قيمة الطلبات الملغية", "why": "س59.", "expect": {"ids": [59]}},
-{"id": 205, "group": "question", "text": "شو صار في طلب رنا الحسن", "why": "س56 باسم رنا الحسن.", "expect": {"ids": [56], "filter": {"personName": "رنا الحسن"}}},
-{"id": 206, "group": "question", "text": "طلب رقم 88 وين وصل", "why": "س56 برقم الطلب 88، لا بمبلغ.", "expect": {"ids": [56], "params": {"orderNumber": 88}}},
-{"id": 207, "group": "question", "text": "مين علي فلوس", "why": "س39 من عليه مستحقات لي.", "expect": {"ids": [39]}},
-{"id": 208, "group": "question", "text": "مين اللي مديونلي", "why": "س39.", "expect": {"ids": [39]}},
-{"id": 209, "group": "question", "text": "كم المبلغ اللي على الزباين", "why": "س38.", "expect": {"ids": [38]}},
-{"id": 210, "group": "question", "text": "قديش المفروض أقبض", "why": "س38 مستحقات لي.", "expect": {"ids": [38]}},
-{"id": 211, "group": "question", "text": "على سلمى كم", "why": "س42 باسم سلمى.", "expect": {"ids": [42], "filter": {"personName": "سلمى"}}},
-{"id": 212, "group": "question", "text": "رنا عليها كم", "why": "س42؛ و«رنا» اسمان فيُسأل أيتهما.", "expect": {"choice": "which_person"}},
-{"id": 213, "group": "question", "text": "كم باقي على أبو محمد", "why": "س42 باسم أبو محمد.", "expect": {"ids": [42], "filter": {"personName": "أبو محمد"}}},
-{"id": 214, "group": "question", "text": "من أول واحد بلش تحصيل", "why": "س40 ممن أبدأ التحصيل.", "expect": {"ids": [40]}},
-{"id": 215, "group": "question", "text": "مين متأخر عندي أكتر من أسبوع", "why": "س41.", "expect": {"ids": [41]}},
-{"id": 216, "group": "question", "text": "علي فلوس لحدا", "why": "س45 المستحق عليّ (أو سؤال أي شخص).", "expect": {"anyOf": [{"ids": [45]}, {"confident": false}]}},
-{"id": 217, "group": "question", "text": "قديش أنا مديون", "why": "س45 المستحق عليّ.", "expect": {"ids": [45]}},
-{"id": 218, "group": "question", "text": "كم علي لابو علي", "why": "ما عليّ لأبي علي: س45 باسمه، أو سؤال، لا س42 (الذي للزبائن) بثقة.", "expect": {"anyOf": [{"ids": [45], "filter": {"personName": "أبو علي"}}, {"confident": false}]}},
-{"id": 219, "group": "question", "text": "كم حصّلت هذا الشهر", "why": "س43.", "expect": {"ids": [43]}},
-{"id": 220, "group": "question", "text": "قديش المصاري اللي رجعتلي الشهر الماضي", "why": "س43 بالشهر الماضي.", "expect": {"ids": [43], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 221, "group": "question", "text": "كم سددت لأبو علي هذا الشهر", "why": "س50 باسم أبي علي أو سؤال.", "expect": {"anyOf": [{"ids": [50], "filter": {"personName": "أبو علي"}}, {"confident": false}]}},
-{"id": 222, "group": "question", "text": "شو الدفعات اللي عليها هالأسبوع", "why": "س46 هذا الأسبوع.", "expect": {"ids": [46], "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}},
-{"id": 223, "group": "question", "text": "في دفعات متأخرة عني", "why": "س47.", "expect": {"ids": [47]}},
-{"id": 224, "group": "question", "text": "رصيدي بيكفي لآخر الشهر", "why": "س48.", "expect": {"ids": [48]}},
-{"id": 225, "group": "question", "text": "شو الالتزامات الثابتة عندي كل شهر", "why": "س49.", "expect": {"ids": [49]}},
-{"id": 226, "group": "question", "text": "علي أرجع مصاري لزبون", "why": "س51.", "expect": {"ids": [51]}},
-{"id": 227, "group": "question", "text": "كم زبون جديد هذا الشهر", "why": "س89.", "expect": {"ids": [89]}},
-{"id": 228, "group": "question", "text": "مين أكتر زبون بياخذ مني", "why": "س70.", "expect": {"ids": [70]}},
-{"id": 229, "group": "question", "text": "مين أكتر واحد دفع هالشهر", "why": "س71.", "expect": {"ids": [71]}},
-{"id": 230, "group": "question", "text": "كم زبون رجع اشترى مرة ثانية", "why": "س73.", "expect": {"ids": [73]}},
-{"id": 231, "group": "question", "text": "مين الزباين اللي قطعوا", "why": "س72.", "expect": {"ids": [72]}},
-{"id": 232, "group": "question", "text": "مين أكتر واحد باخد منه", "why": "س74.", "expect": {"ids": [74]}},
-{"id": 233, "group": "question", "text": "أكتر منتج بينباع", "why": "س61.", "expect": {"ids": [61]}},
-{"id": 234, "group": "question", "text": "شو أحسن منتج ربح", "why": "س62.", "expect": {"ids": [62]}},
-{"id": 235, "group": "question", "text": "شو المنتجات اللي بتتباع كتير وربحها قليل", "why": "س63.", "expect": {"ids": [63]}},
-{"id": 236, "group": "question", "text": "بالكيكة بربح كم عالوحدة", "why": "س64 المنتج كيكة.", "expect": {"ids": [64], "params": {"productId": "p-cake"}}},
-{"id": 237, "group": "question", "text": "شو أغلى مادة بالكنافة", "why": "س66 المنتج الكنافة.", "expect": {"ids": [66], "params": {"productId": "p-knafe"}}},
-{"id": 238, "group": "question", "text": "وين بستعمل الطحين", "why": "س90 المكوّن الطحين.", "expect": {"ids": [90], "params": {"componentName": "الطحين"}}},
-{"id": 239, "group": "question", "text": "شو المنتجات اللي مو محددة التكلفة", "why": "س69.", "expect": {"ids": [69]}},
-{"id": 240, "group": "question", "text": "شو المنتجات اللي ما انباع عليها شي من شهر", "why": "س65.", "expect": {"ids": [65]}},
-{"id": 241, "group": "question", "text": "لو سعر الزبدة صار دينارين شو بصير ربح الكيكة", "why": "س67: المكوّن الزبدة والسعر الجديد 2.000.", "expect": {"ids": [67], "params": {"componentName": "الزبدة", "newPriceFils": 2000}}},
-{"id": 242, "group": "question", "text": "بكم لازم أحط الكيكة عشان أربح 20 بالمئة", "why": "س68: النسبة بالمئة ×100 كما في العقد (markupCenti): 20% = 2000.", "expect": {"ids": [68], "params": {"productId": "p-cake", "markupCenti": 2000}}},
-{"id": 243, "group": "question", "text": "شو آخر حركة سجلتها", "why": "س92.", "expect": {"ids": [92]}},
-{"id": 244, "group": "question", "text": "آخر عملية كانت ايمتى", "why": "س92.", "expect": {"ids": [92]}},
-{"id": 245, "group": "question", "text": "متى آخر ما طابقت الدرج", "why": "س8.", "expect": {"ids": [8]}},
-{"id": 246, "group": "question", "text": "هلأ الصندوق مطابق ولا لأ", "why": "س9 أو س8: الفرق أو المطابقة.", "expect": {"anyOf": [{"ids": [9]}, {"ids": [8]}]}},
-{"id": 247, "group": "question", "text": "شو سبب الفرق بالصندوق", "why": "س9.", "expect": {"ids": [9]}},
-{"id": 248, "group": "question", "text": "شو خلى الرصيد يصير تحت الصفر", "why": "س10.", "expect": {"ids": [10]}},
-{"id": 249, "group": "question", "text": "قديش العرابين اللي معي", "why": "س7.", "expect": {"ids": [7]}},
-{"id": 250, "group": "question", "text": "في عندي عرابين لطلبات لسا ما انسلمت", "why": "س7.", "expect": {"ids": [7]}},
-{"id": 251, "group": "question", "text": "وضعي المالي كيف", "why": "س80.", "expect": {"ids": [80]}},
-{"id": 252, "group": "question", "text": "الوضع مالي تمام ولا لأ", "why": "س80.", "expect": {"ids": [80]}},
-{"id": 253, "group": "question", "text": "شو أهم شي لازم أعمله اليوم", "why": "س81.", "expect": {"ids": [81]}},
-{"id": 254, "group": "question", "text": "في اشي بحاجة انتباه", "why": "س82.", "expect": {"ids": [82]}},
-{"id": 255, "group": "question", "text": "اعطيني ملخص الأسبوع", "why": "س83 لهذا الأسبوع.", "expect": {"ids": [83], "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}},
-{"id": 256, "group": "question", "text": "ملخص الشهر الماضي", "why": "س83 بالشهر الماضي.", "expect": {"ids": [83], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 257, "group": "question", "text": "بياناتي مكتملة", "why": "س84.", "expect": {"ids": [84]}},
-{"id": 258, "group": "question", "text": "شو النواقص ببياناتي", "why": "س84.", "expect": {"ids": [84]}},
-{"id": 259, "group": "question", "text": "مبيعات اليوم لحد هلأ", "why": "س85 اليوم.", "expect": {"ids": [85], "period": {"kind": "day", "from": "2027-01-15", "to": "2027-01-15"}}},
-{"id": 260, "group": "question", "text": "قديش معدل بيعي باليوم", "why": "س86.", "expect": {"ids": [86]}},
-{"id": 261, "group": "question", "text": "بعت قديش من الكنافة هذا الشهر", "why": "س87 الكنافة.", "expect": {"ids": [87], "params": {"productId": "p-knafe"}}},
-{"id": 262, "group": "question", "text": "كم علبة بقلاوة انباعت هالأسبوع", "why": "س87 علبة البقلاوة هذا الأسبوع.", "expect": {"ids": [87], "params": {"productId": "p-baklava"}, "period": {"kind": "week", "from": "2027-01-10", "to": "2027-01-16"}}},
-{"id": 263, "group": "question", "text": "شو آخر شي رنا الحسن اشترته", "why": "س88 باسم رنا الحسن.", "expect": {"ids": [88], "filter": {"personName": "رنا الحسن"}}},
-{"id": 264, "group": "question", "text": "شو آخر شي اشترته سلمى", "why": "س88 باسم سلمى.", "expect": {"ids": [88], "filter": {"personName": "سلمى"}}},
-{"id": 265, "group": "question", "text": "كم نسبة التسليم بالوقت", "why": "س58.", "expect": {"ids": [58]}},
-{"id": 266, "group": "question", "text": "كم طلب سلمته بالوقت هذا الشهر", "why": "س58.", "expect": {"ids": [58]}},
-{"id": 267, "group": "question", "text": "أكبر طلب كان لمين", "why": "س28.", "expect": {"ids": [28]}},
-{"id": 268, "group": "question", "text": "شو أكبر طلبية وكانت لمين", "why": "س28.", "expect": {"ids": [28]}},
-{"id": 269, "group": "question", "text": "قديش المرتجعات هذا الشهر", "why": "س27.", "expect": {"ids": [27]}},
-{"id": 270, "group": "question", "text": "كم الخصومات اللي عطيتها هذا الشهر", "why": "س27.", "expect": {"ids": [27]}},
-{"id": 271, "group": "question", "text": "متوسط الطلب عندي بكم", "why": "س25.", "expect": {"ids": [25]}},
-{"id": 272, "group": "question", "text": "الطلبات الجاي هذا الأسبوع بقيمة قداش", "why": "س57.", "expect": {"ids": [57]}},
-{"id": 273, "group": "question", "text": "شو الدفعات المسجلة عالشهر الجاي", "why": "س91.", "expect": {"ids": [91]}},
-{"id": 274, "group": "question", "text": "علي دفعات الشهر الجاي", "why": "س91.", "expect": {"ids": [91]}},
-{"id": 275, "group": "question", "text": "كم مبيعات لازم أعمل عشان أغطي المصاريف", "why": "س20.", "expect": {"ids": [20]}},
-{"id": 276, "group": "question", "text": "نقطة التعادل عندي بكم", "why": "س20.", "expect": {"ids": [20]}},
-{"id": 277, "group": "question", "text": "قديش بضل معي من كل عشرة دنانير بيع", "why": "س14.", "expect": {"ids": [14]}},
-{"id": 278, "group": "question", "text": "أي شهر كان أحسن ربح", "why": "س15.", "expect": {"ids": [15]}},
-{"id": 279, "group": "question", "text": "أي شهر خسرت فيه", "why": "س16.", "expect": {"ids": [16]}},
-{"id": 280, "group": "question", "text": "قديش ربحت من أول ما بلشت", "why": "س17.", "expect": {"ids": [17]}},
-{"id": 281, "group": "question", "text": "ليش الربح نازل", "why": "س13.", "expect": {"ids": [13]}},
-{"id": 282, "group": "question", "text": "ليش صافي الربح أقل من الشهر الماضي", "why": "سبب تغيّر الربح: س13.", "expect": {"ids": [13]}},
-{"id": 283, "group": "question", "text": "الربح زاد ولا نقص عن الشهر الماضي", "why": "س12.", "expect": {"ids": [12]}},
-{"id": 284, "group": "question", "text": "المصاريف الثابتة عندي بكم بالشهر", "why": "س49.", "expect": {"ids": [49]}},
-{"id": 285, "group": "question", "text": "التوصيل كلّفني قديش الشهر الماضي", "why": "س34 بالشهر الماضي.", "expect": {"ids": [34], "period": {"kind": "month", "from": "2026-12-01", "to": "2026-12-31"}}},
-{"id": 286, "group": "question", "text": "الإعلانات بتفرق معي بالمبيعات", "why": "س37.", "expect": {"ids": [37]}},
-{"id": 287, "group": "question", "text": "قديش صرفت على فيسبوك هذا الشهر", "why": "س33 إعلانات.", "expect": {"ids": [33], "filter": {"category": "ads"}}},
-{"id": 288, "group": "question", "text": "المشروع بسوى قديش من ناحية المصاري", "why": "س78.", "expect": {"ids": [78]}},
-{"id": 289, "group": "question", "text": "قيمة المشروع وين موجودة", "why": "س79 مصادر صافي القيمة (أو س78)، وإلا لا رقم واثق.", "expect": {"anyOf": [{"ids": [79]}, {"ids": [78]}, {"confident": false}]}},
-{"id": 290, "group": "question", "text": "كم رصيدي بالبنك", "why": "الرصيد في الحساب.", "expect": {"anyOf": [{"ids": [1], "filter": {"box": "account"}}, {"ids": [2]}]}},
-{"id": 291, "group": "question", "text": "كم المصاري اللي بالحساب", "why": "الرصيد في الحساب.", "expect": {"anyOf": [{"ids": [1], "filter": {"box": "account"}}, {"ids": [2]}]}},
-{"id": 292, "group": "question", "text": "شو اللي رح ادفعه الشهر الجاي", "why": "س91.", "expect": {"ids": [91]}},
-{"id": 293, "group": "question", "text": "علي كم هذا الأسبوع", "why": "س46 (أو س45 مع الأسبوع).", "expect": {"anyOf": [{"ids": [46]}, {"ids": [45]}]}},
-{"id": 294, "group": "question", "text": "قديش صرفت على اشتراك النت هذا الشهر", "why": "س33 اشتراكات؛ «اشتراك النت» اسم موعد ونوع معاً.", "expect": {"ids": [33], "filter": {"category": "subscriptions"}}},
-{"id": 295, "group": "question", "text": "شو اكثر شي بياخد من مصاري", "why": "أين صُرفت المبالغ: س6.", "expect": {"anyOf": [{"ids": [6]}, {"ids": [30]}, {"confident": false}]}},
-{"id": 296, "group": "question", "text": "ليش معي ربح بس ما في مصاري بالدرج", "why": "س5.", "expect": {"ids": [5]}},
-{"id": 297, "group": "question", "text": "مين اول واحد لازم روح اقبض منه", "why": "س40.", "expect": {"ids": [40]}},
-{"id": 298, "group": "question", "text": "شو الطلبات اللي مستنية الفلوس", "why": "الطلبات المسلّمة بانتظار الدفع: س55.", "expect": {"ids": [55]}},
-{"id": 299, "group": "question", "text": "كم طلب سلّمته هالشهر", "why": "س26.", "expect": {"ids": [26]}},
-{"id": 300, "group": "question", "text": "قديش الطلبات اللي جاية علي هالأسبوع", "why": "س57 (قيمة الطلبات القادمة) أو س53.", "expect": {"anyOf": [{"ids": [57]}, {"ids": [53]}]}}
+  {
+    "id": 151,
+    "group": "question",
+    "text": "كم الموجود عندي حاليا",
+    "why": "الرصيد الآن: س1.",
+    "expect": { "kind": "question", "confident": true, "ids": [1] }
+  },
+  {
+    "id": 152,
+    "group": "question",
+    "text": "شو رصيد الصندوق",
+    "why": "«الصندوق» كاش: رصيد الكاش؛ سؤال الصندوقين بتصفية الكاش يعطي الرقم نفسه.",
+    "expect": { "anyOf": [{ "ids": [1] }, { "ids": [2], "filter": { "box": "cash" } }] }
+  },
+  {
+    "id": 153,
+    "group": "question",
+    "text": "قديش المبالغ اللي داخلة والخارجة بهالشهر",
+    "why": "المقبوض والمدفوع هذا الشهر: س4.",
+    "expect": { "ids": [4], "period": { "kind": "month", "from": "2027-01-01", "to": "2027-01-31" } }
+  },
+  {
+    "id": 154,
+    "group": "question",
+    "text": "شو صافي ربحي من أول السنة",
+    "why": "«من أول السنة» = هذه السنة.",
+    "expect": { "ids": [11], "period": { "kind": "year", "from": "2027-01-01", "to": "2027-12-31" } }
+  },
+  {
+    "id": 155,
+    "group": "question",
+    "text": "كم ربحان أو خسران الأسبوع اللي فات",
+    "why": "الأسبوع الماضي 2027-01-03 إلى 01-09.",
+    "expect": { "ids": [11], "period": { "kind": "week", "from": "2027-01-03", "to": "2027-01-09" } }
+  },
+  {
+    "id": 156,
+    "group": "question",
+    "text": "صافي الربح امبارح",
+    "why": "أمس 2027-01-14.",
+    "expect": { "ids": [11], "period": { "kind": "day", "from": "2027-01-14", "to": "2027-01-14" } }
+  },
+  {
+    "id": 157,
+    "group": "question",
+    "text": "قديش الربح اول امبارح",
+    "why": "أول أمس 2027-01-13.",
+    "expect": { "ids": [11], "period": { "kind": "day", "from": "2027-01-13", "to": "2027-01-13" } }
+  },
+  {
+    "id": 158,
+    "group": "question",
+    "text": "كم ربحت بشهر 12",
+    "why": "شهر 12 السنة الماضية 2026-12.",
+    "expect": { "ids": [11], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 159,
+    "group": "question",
+    "text": "ربح شهر 10 كان قديش",
+    "why": "شهر 10 = 2026-10.",
+    "expect": { "ids": [11], "period": { "kind": "month", "from": "2026-10-01", "to": "2026-10-31" } }
+  },
+  {
+    "id": 160,
+    "group": "question",
+    "text": "قديش ربحي بأذار الماضي",
+    "why": "آذار الماضي = 2026-03.",
+    "expect": { "ids": [11], "period": { "kind": "month", "from": "2026-03-01", "to": "2026-03-31" } }
+  },
+  {
+    "id": 161,
+    "group": "question",
+    "text": "كم الربح بكانون الثاني",
+    "why": "كانون الثاني هذا الشهر (2027-01).",
+    "expect": { "ids": [11], "period": { "kind": "month", "from": "2027-01-01", "to": "2027-01-31" } }
+  },
+  {
+    "id": 162,
+    "group": "question",
+    "text": "صافي الربح السنة الماضية",
+    "why": "السنة الماضية 2026.",
+    "expect": { "ids": [11], "period": { "kind": "year", "from": "2026-01-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 163,
+    "group": "question",
+    "text": "قديش ربحت من سنة 2026",
+    "why": "سنة برقمها.",
+    "expect": { "ids": [11], "period": { "kind": "year", "from": "2026-01-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 164,
+    "group": "question",
+    "text": "كم ربحان آخر 10 أيام",
+    "why": "آخر 10 أيام 2027-01-06 إلى 01-15.",
+    "expect": { "ids": [11], "period": { "kind": "last_days", "from": "2027-01-06", "to": "2027-01-15" } }
+  },
+  {
+    "id": 165,
+    "group": "question",
+    "text": "الربح من 1 ل 15 الشهر",
+    "why": "مدى داخل هذا الشهر.",
+    "expect": { "ids": [11], "period": { "kind": "range", "from": "2027-01-01", "to": "2027-01-15" } }
+  },
+  {
+    "id": 166,
+    "group": "question",
+    "text": "صافي الربح من 20/12 ل 5/1",
+    "why": "مدى بين سنتين.",
+    "expect": { "ids": [11], "period": { "kind": "range", "from": "2026-12-20", "to": "2027-01-05" } }
+  },
+  {
+    "id": 167,
+    "group": "question",
+    "text": "مبيعات امبارح",
+    "why": "أمس.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-14", "to": "2027-01-14" } }
+  },
+  {
+    "id": 168,
+    "group": "question",
+    "text": "قديش مبيعاتي اليوم",
+    "why": "اليوم.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-15", "to": "2027-01-15" } }
+  },
+  {
+    "id": 169,
+    "group": "question",
+    "text": "المبيعات من أول الأسبوع",
+    "why": "«من أول الأسبوع» هذا الأسبوع: سؤال مبيعات الأسبوع (22) أو المبيعات بفترة الأسبوع (85).",
+    "expect": {
+      "anyOf": [
+        { "ids": [85], "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" } },
+        { "ids": [22] }
+      ]
+    }
+  },
+  {
+    "id": 170,
+    "group": "question",
+    "text": "كم بيع الأسبوع الماضي",
+    "why": "الأسبوع الماضي.",
+    "expect": { "ids": [85], "period": { "kind": "week", "from": "2027-01-03", "to": "2027-01-09" } }
+  },
+  {
+    "id": 171,
+    "group": "question",
+    "text": "مبيعات الشهر الماضي قديش صارت",
+    "why": "الشهر الماضي.",
+    "expect": { "ids": [85], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 172,
+    "group": "question",
+    "text": "كم بعنا بشهر 9",
+    "why": "شهر 9 = 2026-09.",
+    "expect": { "ids": [85], "period": { "kind": "month", "from": "2026-09-01", "to": "2026-09-30" } }
+  },
+  {
+    "id": 173,
+    "group": "question",
+    "text": "المبيعات السنة الماضية",
+    "why": "سنة كاملة.",
+    "expect": { "ids": [85], "period": { "kind": "year", "from": "2026-01-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 174,
+    "group": "question",
+    "text": "مبيعات آخر أسبوع",
+    "why": "آخر أسبوع = آخر 7 أيام.",
+    "expect": { "ids": [85], "period": { "kind": "last_days", "from": "2027-01-09", "to": "2027-01-15" } }
+  },
+  {
+    "id": 175,
+    "group": "question",
+    "text": "مبيعات آخر 30 يوم",
+    "why": "آخر 30 يوماً.",
+    "expect": { "ids": [85], "period": { "kind": "last_days", "from": "2026-12-17", "to": "2027-01-15" } }
+  },
+  {
+    "id": 176,
+    "group": "question",
+    "text": "كم بعت من 1 ل 10 تشرين الثاني",
+    "why": "مدى في تشرين الثاني.",
+    "expect": { "ids": [85], "period": { "kind": "range", "from": "2026-11-01", "to": "2026-11-10" } }
+  },
+  {
+    "id": 177,
+    "group": "question",
+    "text": "قديش البيع منذ البداية",
+    "why": "منذ البداية.",
+    "expect": { "ids": [85], "period": { "kind": "since_start" } }
+  },
+  {
+    "id": 178,
+    "group": "question",
+    "text": "مبيعات الخميس الماضي",
+    "why": "الخميس الماضي 2027-01-14.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-14", "to": "2027-01-14" } }
+  },
+  {
+    "id": 179,
+    "group": "question",
+    "text": "مبيعات يوم الأحد",
+    "why": "يوم بلا تاريخ في سؤال: أقرب أحد مضى 2027-01-10.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-10", "to": "2027-01-10" } }
+  },
+  {
+    "id": 180,
+    "group": "question",
+    "text": "المصاريف امبارح",
+    "why": "مصاريف أمس: س29.",
+    "expect": { "ids": [29], "period": { "kind": "day", "from": "2027-01-14", "to": "2027-01-14" } }
+  },
+  {
+    "id": 181,
+    "group": "question",
+    "text": "قديش المصاريف الشهر الماضي",
+    "why": "س29 بالشهر الماضي.",
+    "expect": { "ids": [29], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 182,
+    "group": "question",
+    "text": "مصاريف هذا الأسبوع",
+    "why": "س29 لهذا الأسبوع.",
+    "expect": { "ids": [29], "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" } }
+  },
+  {
+    "id": 183,
+    "group": "question",
+    "text": "مصاريف آخر 14 يوم",
+    "why": "آخر 14 يوماً.",
+    "expect": { "ids": [29], "period": { "kind": "last_days", "from": "2027-01-02", "to": "2027-01-15" } }
+  },
+  {
+    "id": 184,
+    "group": "question",
+    "text": "صرفت قديش على الغاز هالشهر",
+    "why": "س33 نوع غاز.",
+    "expect": {
+      "ids": [33],
+      "filter": { "category": "gas" },
+      "period": { "kind": "month", "from": "2027-01-01", "to": "2027-01-31" }
+    }
+  },
+  {
+    "id": 185,
+    "group": "question",
+    "text": "قديش صرفت على البنزين الشهر الماضي",
+    "why": "س33 تنقّل بالشهر الماضي.",
+    "expect": {
+      "ids": [33],
+      "filter": { "category": "transport" },
+      "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" }
+    }
+  },
+  {
+    "id": 186,
+    "group": "question",
+    "text": "كم مصاريف الإيجار من أول السنة",
+    "why": "س33 إيجار هذه السنة.",
+    "expect": {
+      "ids": [33],
+      "filter": { "category": "rent" },
+      "period": { "kind": "year", "from": "2027-01-01", "to": "2027-12-31" }
+    }
+  },
+  {
+    "id": 187,
+    "group": "question",
+    "text": "قديش صرفت على الإعلانات هالأسبوع",
+    "why": "س33 إعلانات هذا الأسبوع.",
+    "expect": {
+      "ids": [33],
+      "filter": { "category": "ads" },
+      "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" }
+    }
+  },
+  {
+    "id": 188,
+    "group": "question",
+    "text": "قديش رواتب العمال هذا الشهر",
+    "why": "س33 رواتب وأجور.",
+    "expect": { "ids": [33], "filter": { "category": "wages" } }
+  },
+  { "id": 189, "group": "question", "text": "أكبر نوع مصروف عندي", "why": "س30.", "expect": { "ids": [30] } },
+  { "id": 190, "group": "question", "text": "أي نوع مصروف أكبر", "why": "س30.", "expect": { "ids": [30] } },
+  {
+    "id": 191,
+    "group": "question",
+    "text": "شو المصاريف اللي زادت عن الشهر الماضي",
+    "why": "س31.",
+    "expect": { "ids": [31] }
+  },
+  {
+    "id": 192,
+    "group": "question",
+    "text": "أكبر 3 مصاريف هذا الشهر",
+    "why": "س35 بأي عدد.",
+    "expect": { "ids": [35] }
+  },
+  {
+    "id": 193,
+    "group": "question",
+    "text": "قديش دفعت من جيبي هالشهر",
+    "why": "س36.",
+    "expect": { "ids": [36] }
+  },
+  {
+    "id": 194,
+    "group": "question",
+    "text": "كم حطيت من مالي الخاص منذ ما فتحت",
+    "why": "س77 إيداعات المالك منذ البداية.",
+    "expect": { "ids": [77] }
+  },
+  {
+    "id": 195,
+    "group": "question",
+    "text": "قديش سحبت من المشروع هذا الشهر",
+    "why": "س75.",
+    "expect": { "ids": [75] }
+  },
+  {
+    "id": 196,
+    "group": "question",
+    "text": "سحباتي أكتر من الربح",
+    "why": "س76 إن عُدّ سؤالاً؛ وإلا لا رقم واثق.",
+    "expect": { "anyOf": [{ "ids": [76] }, { "confident": false }] }
+  },
+  {
+    "id": 197,
+    "group": "question",
+    "text": "كم المصاريف اليومية عادي",
+    "why": "س32.",
+    "expect": { "ids": [32] }
+  },
+  {
+    "id": 198,
+    "group": "question",
+    "text": "بعت اليوم قديش مقارنة بأمس",
+    "why": "س21.",
+    "expect": { "ids": [21] }
+  },
+  {
+    "id": 199,
+    "group": "question",
+    "text": "المبيعات رائحة لفوق ولا لتحت",
+    "why": "اتجاه المبيعات: س23.",
+    "expect": { "ids": [23] }
+  },
+  {
+    "id": 200,
+    "group": "question",
+    "text": "شو أكتر يوم بالأسبوع عندي دخل",
+    "why": "س24.",
+    "expect": { "ids": [24] }
+  },
+  {
+    "id": 201,
+    "group": "question",
+    "text": "شو الطلبات اللي لازم أسلمها بكرا",
+    "why": "س53 غداً.",
+    "expect": { "ids": [53], "period": { "kind": "day", "from": "2027-01-16", "to": "2027-01-16" } }
+  },
+  {
+    "id": 202,
+    "group": "question",
+    "text": "شو الطلبات اللي المفروض سلمتها وما سلمتها",
+    "why": "س54 الطلبات المتأخرة.",
+    "expect": { "ids": [54] }
+  },
+  {
+    "id": 203,
+    "group": "question",
+    "text": "كم طلب ملغي هذا الشهر",
+    "why": "س59.",
+    "expect": { "ids": [59] }
+  },
+  {
+    "id": 204,
+    "group": "question",
+    "text": "قديش قيمة الطلبات الملغية",
+    "why": "س59.",
+    "expect": { "ids": [59] }
+  },
+  {
+    "id": 205,
+    "group": "question",
+    "text": "شو صار في طلب رنا الحسن",
+    "why": "س56 باسم رنا الحسن.",
+    "expect": { "ids": [56], "filter": { "personName": "رنا الحسن" } }
+  },
+  {
+    "id": 206,
+    "group": "question",
+    "text": "طلب رقم 88 وين وصل",
+    "why": "س56 برقم الطلب 88، لا بمبلغ.",
+    "expect": { "ids": [56], "params": { "orderNumber": 88 } }
+  },
+  {
+    "id": 207,
+    "group": "question",
+    "text": "مين علي فلوس",
+    "why": "س39 من عليه مستحقات لي.",
+    "expect": { "ids": [39] }
+  },
+  { "id": 208, "group": "question", "text": "مين اللي مديونلي", "why": "س39.", "expect": { "ids": [39] } },
+  {
+    "id": 209,
+    "group": "question",
+    "text": "كم المبلغ اللي على الزباين",
+    "why": "س38.",
+    "expect": { "ids": [38] }
+  },
+  {
+    "id": 210,
+    "group": "question",
+    "text": "قديش المفروض أقبض",
+    "why": "س38 مستحقات لي.",
+    "expect": { "ids": [38] }
+  },
+  {
+    "id": 211,
+    "group": "question",
+    "text": "على سلمى كم",
+    "why": "س42 باسم سلمى.",
+    "expect": { "ids": [42], "filter": { "personName": "سلمى" } }
+  },
+  {
+    "id": 212,
+    "group": "question",
+    "text": "رنا عليها كم",
+    "why": "س42؛ و«رنا» اسمان فيُسأل أيتهما.",
+    "expect": { "choice": "which_person" }
+  },
+  {
+    "id": 213,
+    "group": "question",
+    "text": "كم باقي على أبو محمد",
+    "why": "س42 باسم أبو محمد.",
+    "expect": { "ids": [42], "filter": { "personName": "أبو محمد" } }
+  },
+  {
+    "id": 214,
+    "group": "question",
+    "text": "من أول واحد بلش تحصيل",
+    "why": "س40 ممن أبدأ التحصيل.",
+    "expect": { "ids": [40] }
+  },
+  {
+    "id": 215,
+    "group": "question",
+    "text": "مين متأخر عندي أكتر من أسبوع",
+    "why": "س41.",
+    "expect": { "ids": [41] }
+  },
+  {
+    "id": 216,
+    "group": "question",
+    "text": "علي فلوس لحدا",
+    "why": "س45 المستحق عليّ (أو سؤال أي شخص).",
+    "expect": { "anyOf": [{ "ids": [45] }, { "confident": false }] }
+  },
+  {
+    "id": 217,
+    "group": "question",
+    "text": "قديش أنا مديون",
+    "why": "س45 المستحق عليّ.",
+    "expect": { "ids": [45] }
+  },
+  {
+    "id": 218,
+    "group": "question",
+    "text": "كم علي لابو علي",
+    "why": "ما عليّ لأبي علي: س45 باسمه، أو سؤال، لا س42 (الذي للزبائن) بثقة.",
+    "expect": { "anyOf": [{ "ids": [45], "filter": { "personName": "أبو علي" } }, { "confident": false }] }
+  },
+  { "id": 219, "group": "question", "text": "كم حصّلت هذا الشهر", "why": "س43.", "expect": { "ids": [43] } },
+  {
+    "id": 220,
+    "group": "question",
+    "text": "قديش المصاري اللي رجعتلي الشهر الماضي",
+    "why": "س43 بالشهر الماضي.",
+    "expect": { "ids": [43], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 221,
+    "group": "question",
+    "text": "كم سددت لأبو علي هذا الشهر",
+    "why": "س50 باسم أبي علي أو سؤال.",
+    "expect": { "anyOf": [{ "ids": [50], "filter": { "personName": "أبو علي" } }, { "confident": false }] }
+  },
+  {
+    "id": 222,
+    "group": "question",
+    "text": "شو الدفعات اللي عليها هالأسبوع",
+    "why": "س46 هذا الأسبوع.",
+    "expect": { "ids": [46], "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" } }
+  },
+  { "id": 223, "group": "question", "text": "في دفعات متأخرة عني", "why": "س47.", "expect": { "ids": [47] } },
+  {
+    "id": 224,
+    "group": "question",
+    "text": "رصيدي بيكفي لآخر الشهر",
+    "why": "س48.",
+    "expect": { "ids": [48] }
+  },
+  {
+    "id": 225,
+    "group": "question",
+    "text": "شو الالتزامات الثابتة عندي كل شهر",
+    "why": "س49.",
+    "expect": { "ids": [49] }
+  },
+  {
+    "id": 226,
+    "group": "question",
+    "text": "علي أرجع مصاري لزبون",
+    "why": "س51.",
+    "expect": { "ids": [51] }
+  },
+  {
+    "id": 227,
+    "group": "question",
+    "text": "كم زبون جديد هذا الشهر",
+    "why": "س89.",
+    "expect": { "ids": [89] }
+  },
+  {
+    "id": 228,
+    "group": "question",
+    "text": "مين أكتر زبون بياخذ مني",
+    "why": "س70.",
+    "expect": { "ids": [70] }
+  },
+  {
+    "id": 229,
+    "group": "question",
+    "text": "مين أكتر واحد دفع هالشهر",
+    "why": "س71.",
+    "expect": { "ids": [71] }
+  },
+  {
+    "id": 230,
+    "group": "question",
+    "text": "كم زبون رجع اشترى مرة ثانية",
+    "why": "س73.",
+    "expect": { "ids": [73] }
+  },
+  {
+    "id": 231,
+    "group": "question",
+    "text": "مين الزباين اللي قطعوا",
+    "why": "س72.",
+    "expect": { "ids": [72] }
+  },
+  {
+    "id": 232,
+    "group": "question",
+    "text": "مين أكتر واحد باخد منه",
+    "why": "س74.",
+    "expect": { "ids": [74] }
+  },
+  { "id": 233, "group": "question", "text": "أكتر منتج بينباع", "why": "س61.", "expect": { "ids": [61] } },
+  { "id": 234, "group": "question", "text": "شو أحسن منتج ربح", "why": "س62.", "expect": { "ids": [62] } },
+  {
+    "id": 235,
+    "group": "question",
+    "text": "شو المنتجات اللي بتتباع كتير وربحها قليل",
+    "why": "س63.",
+    "expect": { "ids": [63] }
+  },
+  {
+    "id": 236,
+    "group": "question",
+    "text": "بالكيكة بربح كم عالوحدة",
+    "why": "س64 المنتج كيكة.",
+    "expect": { "ids": [64], "params": { "productId": "p-cake" } }
+  },
+  {
+    "id": 237,
+    "group": "question",
+    "text": "شو أغلى مادة بالكنافة",
+    "why": "س66 المنتج الكنافة.",
+    "expect": { "ids": [66], "params": { "productId": "p-knafe" } }
+  },
+  {
+    "id": 238,
+    "group": "question",
+    "text": "وين بستعمل الطحين",
+    "why": "س90 المكوّن الطحين.",
+    "expect": { "ids": [90], "params": { "componentName": "الطحين" } }
+  },
+  {
+    "id": 239,
+    "group": "question",
+    "text": "شو المنتجات اللي مو محددة التكلفة",
+    "why": "س69.",
+    "expect": { "ids": [69] }
+  },
+  {
+    "id": 240,
+    "group": "question",
+    "text": "شو المنتجات اللي ما انباع عليها شي من شهر",
+    "why": "س65.",
+    "expect": { "ids": [65] }
+  },
+  {
+    "id": 241,
+    "group": "question",
+    "text": "لو سعر الزبدة صار دينارين شو بصير ربح الكيكة",
+    "why": "س67: المكوّن الزبدة والسعر الجديد 2.000.",
+    "expect": { "ids": [67], "params": { "componentName": "الزبدة", "newPriceFils": 2000 } }
+  },
+  {
+    "id": 242,
+    "group": "question",
+    "text": "بكم لازم أحط الكيكة عشان أربح 20 بالمئة",
+    "why": "س68: النسبة بالمئة ×100 كما في العقد (markupCenti): 20% = 2000.",
+    "expect": { "ids": [68], "params": { "productId": "p-cake", "markupCenti": 2000 } }
+  },
+  { "id": 243, "group": "question", "text": "شو آخر حركة سجلتها", "why": "س92.", "expect": { "ids": [92] } },
+  {
+    "id": 244,
+    "group": "question",
+    "text": "آخر عملية كانت ايمتى",
+    "why": "س92.",
+    "expect": { "ids": [92] }
+  },
+  {
+    "id": 245,
+    "group": "question",
+    "text": "متى آخر ما طابقت الدرج",
+    "why": "س8.",
+    "expect": { "ids": [8] }
+  },
+  {
+    "id": 246,
+    "group": "question",
+    "text": "هلأ الصندوق مطابق ولا لأ",
+    "why": "س9 أو س8: الفرق أو المطابقة.",
+    "expect": { "anyOf": [{ "ids": [9] }, { "ids": [8] }] }
+  },
+  { "id": 247, "group": "question", "text": "شو سبب الفرق بالصندوق", "why": "س9.", "expect": { "ids": [9] } },
+  {
+    "id": 248,
+    "group": "question",
+    "text": "شو خلى الرصيد يصير تحت الصفر",
+    "why": "س10.",
+    "expect": { "ids": [10] }
+  },
+  {
+    "id": 249,
+    "group": "question",
+    "text": "قديش العرابين اللي معي",
+    "why": "س7.",
+    "expect": { "ids": [7] }
+  },
+  {
+    "id": 250,
+    "group": "question",
+    "text": "في عندي عرابين لطلبات لسا ما انسلمت",
+    "why": "س7.",
+    "expect": { "ids": [7] }
+  },
+  { "id": 251, "group": "question", "text": "وضعي المالي كيف", "why": "س80.", "expect": { "ids": [80] } },
+  {
+    "id": 252,
+    "group": "question",
+    "text": "الوضع مالي تمام ولا لأ",
+    "why": "س80.",
+    "expect": { "ids": [80] }
+  },
+  {
+    "id": 253,
+    "group": "question",
+    "text": "شو أهم شي لازم أعمله اليوم",
+    "why": "س81.",
+    "expect": { "ids": [81] }
+  },
+  { "id": 254, "group": "question", "text": "في اشي بحاجة انتباه", "why": "س82.", "expect": { "ids": [82] } },
+  {
+    "id": 255,
+    "group": "question",
+    "text": "اعطيني ملخص الأسبوع",
+    "why": "س83 لهذا الأسبوع.",
+    "expect": { "ids": [83], "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" } }
+  },
+  {
+    "id": 256,
+    "group": "question",
+    "text": "ملخص الشهر الماضي",
+    "why": "س83 بالشهر الماضي.",
+    "expect": { "ids": [83], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  { "id": 257, "group": "question", "text": "بياناتي مكتملة", "why": "س84.", "expect": { "ids": [84] } },
+  { "id": 258, "group": "question", "text": "شو النواقص ببياناتي", "why": "س84.", "expect": { "ids": [84] } },
+  {
+    "id": 259,
+    "group": "question",
+    "text": "مبيعات اليوم لحد هلأ",
+    "why": "س85 اليوم.",
+    "expect": { "ids": [85], "period": { "kind": "day", "from": "2027-01-15", "to": "2027-01-15" } }
+  },
+  {
+    "id": 260,
+    "group": "question",
+    "text": "قديش معدل بيعي باليوم",
+    "why": "س86.",
+    "expect": { "ids": [86] }
+  },
+  {
+    "id": 261,
+    "group": "question",
+    "text": "بعت قديش من الكنافة هذا الشهر",
+    "why": "س87 الكنافة.",
+    "expect": { "ids": [87], "params": { "productId": "p-knafe" } }
+  },
+  {
+    "id": 262,
+    "group": "question",
+    "text": "كم علبة بقلاوة انباعت هالأسبوع",
+    "why": "س87 علبة البقلاوة هذا الأسبوع.",
+    "expect": {
+      "ids": [87],
+      "params": { "productId": "p-baklava" },
+      "period": { "kind": "week", "from": "2027-01-10", "to": "2027-01-16" }
+    }
+  },
+  {
+    "id": 263,
+    "group": "question",
+    "text": "شو آخر شي رنا الحسن اشترته",
+    "why": "س88 باسم رنا الحسن.",
+    "expect": { "ids": [88], "filter": { "personName": "رنا الحسن" } }
+  },
+  {
+    "id": 264,
+    "group": "question",
+    "text": "شو آخر شي اشترته سلمى",
+    "why": "س88 باسم سلمى.",
+    "expect": { "ids": [88], "filter": { "personName": "سلمى" } }
+  },
+  {
+    "id": 265,
+    "group": "question",
+    "text": "كم نسبة التسليم بالوقت",
+    "why": "س58.",
+    "expect": { "ids": [58] }
+  },
+  {
+    "id": 266,
+    "group": "question",
+    "text": "كم طلب سلمته بالوقت هذا الشهر",
+    "why": "س58.",
+    "expect": { "ids": [58] }
+  },
+  { "id": 267, "group": "question", "text": "أكبر طلب كان لمين", "why": "س28.", "expect": { "ids": [28] } },
+  {
+    "id": 268,
+    "group": "question",
+    "text": "شو أكبر طلبية وكانت لمين",
+    "why": "س28.",
+    "expect": { "ids": [28] }
+  },
+  {
+    "id": 269,
+    "group": "question",
+    "text": "قديش المرتجعات هذا الشهر",
+    "why": "س27.",
+    "expect": { "ids": [27] }
+  },
+  {
+    "id": 270,
+    "group": "question",
+    "text": "كم الخصومات اللي عطيتها هذا الشهر",
+    "why": "س27.",
+    "expect": { "ids": [27] }
+  },
+  {
+    "id": 271,
+    "group": "question",
+    "text": "متوسط الطلب عندي بكم",
+    "why": "س25.",
+    "expect": { "ids": [25] }
+  },
+  {
+    "id": 272,
+    "group": "question",
+    "text": "الطلبات الجاي هذا الأسبوع بقيمة قداش",
+    "why": "س57.",
+    "expect": { "ids": [57] }
+  },
+  {
+    "id": 273,
+    "group": "question",
+    "text": "شو الدفعات المسجلة عالشهر الجاي",
+    "why": "س91.",
+    "expect": { "ids": [91] }
+  },
+  {
+    "id": 274,
+    "group": "question",
+    "text": "علي دفعات الشهر الجاي",
+    "why": "س91.",
+    "expect": { "ids": [91] }
+  },
+  {
+    "id": 275,
+    "group": "question",
+    "text": "كم مبيعات لازم أعمل عشان أغطي المصاريف",
+    "why": "س20.",
+    "expect": { "ids": [20] }
+  },
+  {
+    "id": 276,
+    "group": "question",
+    "text": "نقطة التعادل عندي بكم",
+    "why": "س20.",
+    "expect": { "ids": [20] }
+  },
+  {
+    "id": 277,
+    "group": "question",
+    "text": "قديش بضل معي من كل عشرة دنانير بيع",
+    "why": "س14.",
+    "expect": { "ids": [14] }
+  },
+  { "id": 278, "group": "question", "text": "أي شهر كان أحسن ربح", "why": "س15.", "expect": { "ids": [15] } },
+  { "id": 279, "group": "question", "text": "أي شهر خسرت فيه", "why": "س16.", "expect": { "ids": [16] } },
+  {
+    "id": 280,
+    "group": "question",
+    "text": "قديش ربحت من أول ما بلشت",
+    "why": "س17.",
+    "expect": { "ids": [17] }
+  },
+  { "id": 281, "group": "question", "text": "ليش الربح نازل", "why": "س13.", "expect": { "ids": [13] } },
+  {
+    "id": 282,
+    "group": "question",
+    "text": "ليش صافي الربح أقل من الشهر الماضي",
+    "why": "سبب تغيّر الربح: س13.",
+    "expect": { "ids": [13] }
+  },
+  {
+    "id": 283,
+    "group": "question",
+    "text": "الربح زاد ولا نقص عن الشهر الماضي",
+    "why": "س12.",
+    "expect": { "ids": [12] }
+  },
+  {
+    "id": 284,
+    "group": "question",
+    "text": "المصاريف الثابتة عندي بكم بالشهر",
+    "why": "س49.",
+    "expect": { "ids": [49] }
+  },
+  {
+    "id": 285,
+    "group": "question",
+    "text": "التوصيل كلّفني قديش الشهر الماضي",
+    "why": "س34 بالشهر الماضي.",
+    "expect": { "ids": [34], "period": { "kind": "month", "from": "2026-12-01", "to": "2026-12-31" } }
+  },
+  {
+    "id": 286,
+    "group": "question",
+    "text": "الإعلانات بتفرق معي بالمبيعات",
+    "why": "س37.",
+    "expect": { "ids": [37] }
+  },
+  {
+    "id": 287,
+    "group": "question",
+    "text": "قديش صرفت على فيسبوك هذا الشهر",
+    "why": "س33 إعلانات.",
+    "expect": { "ids": [33], "filter": { "category": "ads" } }
+  },
+  {
+    "id": 288,
+    "group": "question",
+    "text": "المشروع بسوى قديش من ناحية المصاري",
+    "why": "س78.",
+    "expect": { "ids": [78] }
+  },
+  {
+    "id": 289,
+    "group": "question",
+    "text": "قيمة المشروع وين موجودة",
+    "why": "س79 مصادر صافي القيمة (أو س78)، وإلا لا رقم واثق.",
+    "expect": { "anyOf": [{ "ids": [79] }, { "ids": [78] }, { "confident": false }] }
+  },
+  {
+    "id": 290,
+    "group": "question",
+    "text": "كم رصيدي بالبنك",
+    "why": "الرصيد في الحساب.",
+    "expect": { "anyOf": [{ "ids": [1], "filter": { "box": "account" } }, { "ids": [2] }] }
+  },
+  {
+    "id": 291,
+    "group": "question",
+    "text": "كم المصاري اللي بالحساب",
+    "why": "الرصيد في الحساب.",
+    "expect": { "anyOf": [{ "ids": [1], "filter": { "box": "account" } }, { "ids": [2] }] }
+  },
+  {
+    "id": 292,
+    "group": "question",
+    "text": "شو اللي رح ادفعه الشهر الجاي",
+    "why": "س91.",
+    "expect": { "ids": [91] }
+  },
+  {
+    "id": 293,
+    "group": "question",
+    "text": "علي كم هذا الأسبوع",
+    "why": "س46 (أو س45 مع الأسبوع).",
+    "expect": { "anyOf": [{ "ids": [46] }, { "ids": [45] }] }
+  },
+  {
+    "id": 294,
+    "group": "question",
+    "text": "قديش صرفت على اشتراك النت هذا الشهر",
+    "why": "س33 اشتراكات؛ «اشتراك النت» اسم موعد ونوع معاً.",
+    "expect": { "ids": [33], "filter": { "category": "subscriptions" } }
+  },
+  {
+    "id": 295,
+    "group": "question",
+    "text": "شو اكثر شي بياخد من مصاري",
+    "why": "أين صُرفت المبالغ: س6.",
+    "expect": { "anyOf": [{ "ids": [6] }, { "ids": [30] }, { "confident": false }] }
+  },
+  {
+    "id": 296,
+    "group": "question",
+    "text": "ليش معي ربح بس ما في مصاري بالدرج",
+    "why": "س5.",
+    "expect": { "ids": [5] }
+  },
+  {
+    "id": 297,
+    "group": "question",
+    "text": "مين اول واحد لازم روح اقبض منه",
+    "why": "س40.",
+    "expect": { "ids": [40] }
+  },
+  {
+    "id": 298,
+    "group": "question",
+    "text": "شو الطلبات اللي مستنية الفلوس",
+    "why": "الطلبات المسلّمة بانتظار الدفع: س55.",
+    "expect": { "ids": [55] }
+  },
+  {
+    "id": 299,
+    "group": "question",
+    "text": "كم طلب سلّمته هالشهر",
+    "why": "س26.",
+    "expect": { "ids": [26] }
+  },
+  {
+    "id": 300,
+    "group": "question",
+    "text": "قديش الطلبات اللي جاية علي هالأسبوع",
+    "why": "س57 (قيمة الطلبات القادمة) أو س53.",
+    "expect": { "anyOf": [{ "ids": [57] }, { "ids": [53] }] }
+  }
 ]

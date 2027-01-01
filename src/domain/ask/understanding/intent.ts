@@ -56,7 +56,8 @@ function isReturn(words: readonly string[]): boolean {
   const received = anyIn(MONEY.received, words) && !anyIn(RETURN_VERBS, words);
   if (anyIn(RETURN_WORDS, words)) return true;
   // «رجعت لرنا 5»: ردّ المال لزبون بأفعال الإرجاع وحرف «ل»، لا «رجعت له دينه» (تُفحص الأسماء بعدها).
-  const toCustomer = anyIn(RETURN_VERBS, words) && words.some(word => /^ل[\p{Script=Arabic}]{2,}$/u.test(word));
+  const toCustomer =
+    anyIn(RETURN_VERBS, words) && words.some(word => /^ل[\p{Script=Arabic}]{2,}$/u.test(word));
   return (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) || toCustomer;
 }
 

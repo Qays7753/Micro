@@ -78,16 +78,33 @@ function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function checkPeriod(label: string, got: AskUnderstanding["period"], want: NonNullable<Expect["period"]>): Problem[] {
-  if (!got || got.kind !== want.kind || (want.from !== undefined && got.from !== want.from) || (want.to !== undefined && got.to !== want.to))
-    return [{ critical: true, message: `${label} ${got ? `${got.kind} ${got.from ?? ""}..${got.to}` : "none"} ≠ ${want.kind} ${want.from ?? ""}..${want.to ?? ""}` }];
+function checkPeriod(
+  label: string,
+  got: AskUnderstanding["period"],
+  want: NonNullable<Expect["period"]>,
+): Problem[] {
+  if (
+    !got ||
+    got.kind !== want.kind ||
+    (want.from !== undefined && got.from !== want.from) ||
+    (want.to !== undefined && got.to !== want.to)
+  )
+    return [
+      {
+        critical: true,
+        message: `${label} ${got ? `${got.kind} ${got.from ?? ""}..${got.to}` : "none"} ≠ ${want.kind} ${want.from ?? ""}..${want.to ?? ""}`,
+      },
+    ];
   return [];
 }
 
 function checkPartial(label: string, got: Record<string, unknown>, want: Record<string, unknown>): Problem[] {
   return Object.entries(want)
     .filter(([key, value]) => !sameJson(got[key], value))
-    .map(([key, value]) => ({ critical: true, message: `${label}.${key} ${JSON.stringify(got[key])} ≠ ${JSON.stringify(value)}` }));
+    .map(([key, value]) => ({
+      critical: true,
+      message: `${label}.${key} ${JSON.stringify(got[key])} ≠ ${JSON.stringify(value)}`,
+    }));
 }
 
 /** يفحص نتيجة واحدة مقابل توقع واحد. */
@@ -99,8 +116,10 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
       (got.kind === "record" && want.kind !== "record" && got.operations.length > 0);
     problems.push({ critical: lost, message: `kind ${got.kind} ≠ ${want.kind}` });
   }
-  if (want.confident === false && got.confident) problems.push({ critical: true, message: "confident but should not be" });
-  if (want.confident === true && !got.confident) problems.push({ critical: false, message: "not confident but should be" });
+  if (want.confident === false && got.confident)
+    problems.push({ critical: true, message: "confident but should not be" });
+  if (want.confident === true && !got.confident)
+    problems.push({ critical: false, message: "not confident but should be" });
   if (want.ids) {
     const missing = want.ids.filter(id => !got.questionIds.includes(id));
     const extra = want.exactIds ? got.questionIds.filter(id => !want.ids?.includes(id)) : [];
@@ -109,22 +128,40 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
   }
   if (want.period) problems.push(...checkPeriod("period", got.period, want.period));
   if (want.periodsCount !== undefined && (got.periods ?? []).length !== want.periodsCount)
-    problems.push({ critical: true, message: `periods ${(got.periods ?? []).length} ≠ ${want.periodsCount}` });
-  if (want.filter) problems.push(...checkPartial("filter", got.filter as Record<string, unknown>, want.filter));
-  if (want.params) problems.push(...checkPartial("params", got.params as Record<string, unknown>, want.params));
+    problems.push({
+      critical: true,
+      message: `periods ${(got.periods ?? []).length} ≠ ${want.periodsCount}`,
+    });
+  if (want.filter)
+    problems.push(...checkPartial("filter", got.filter as Record<string, unknown>, want.filter));
+  if (want.params)
+    problems.push(...checkPartial("params", got.params as Record<string, unknown>, want.params));
   if (want.choice !== undefined && (got.choice?.reason ?? null) !== want.choice)
-    problems.push({ critical: want.choice !== null, message: `choice ${got.choice?.reason ?? "none"} ≠ ${want.choice ?? "none"}` });
+    problems.push({
+      critical: want.choice !== null,
+      message: `choice ${got.choice?.reason ?? "none"} ≠ ${want.choice ?? "none"}`,
+    });
   // العرض يُظهر الخيار للمستخدم فقط عندما يكون الفهم غير واثق؛ واثق مع خيار اسم = اسم مختار بصمت.
   if (got.choice !== null && got.choice.reason !== "which_question" && got.confident)
     problems.push({ critical: true, message: `choice ${got.choice.reason} مع عرض واثق` });
   if (want.special !== undefined && got.special !== want.special) {
-    const executed = got.confident && got.operations.length > 0 && got.operations.some(op => op.amountFils !== null);
-    problems.push({ critical: executed, message: `special ${got.special ?? "none"} ≠ ${want.special ?? "none"}` });
+    const executed =
+      got.confident && got.operations.length > 0 && got.operations.some(op => op.amountFils !== null);
+    problems.push({
+      critical: executed,
+      message: `special ${got.special ?? "none"} ≠ ${want.special ?? "none"}`,
+    });
   }
   if (want.compare !== undefined) {
     const ok =
-      want.compare === true ? got.compare !== null : got.compare !== null && checkPeriod("compare", got.compare, want.compare).length === 0;
-    if (!ok) problems.push({ critical: true, message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(want.compare)}` });
+      want.compare === true
+        ? got.compare !== null
+        : got.compare !== null && checkPeriod("compare", got.compare, want.compare).length === 0;
+    if (!ok)
+      problems.push({
+        critical: true,
+        message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(want.compare)}`,
+      });
   }
   if (want.ops) {
     if (got.operations.length !== want.ops.length)
@@ -138,25 +175,35 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
           const required = value as string[];
           const absent = required.filter(name => !(op.missing as string[]).includes(name));
           const extra = op.missing.filter(name => !required.includes(name));
-          if (absent.length > 0) problems.push({ critical: true, message: `op${index}.missing ∌ [${absent}] (${JSON.stringify(op.missing)})` });
-          else if (extra.length > 0) problems.push({ critical: false, message: `op${index}.missing ⊃ [${extra}]` });
+          if (absent.length > 0)
+            problems.push({
+              critical: true,
+              message: `op${index}.missing ∌ [${absent}] (${JSON.stringify(op.missing)})`,
+            });
+          else if (extra.length > 0)
+            problems.push({ critical: false, message: `op${index}.missing ⊃ [${extra}]` });
           continue;
         }
         if (field === "guessed") {
           const required = value as string[];
           const absent = required.filter(name => !(op.guessed as string[]).includes(name));
-          if (absent.length > 0) problems.push({ critical: true, message: `op${index}.guessed ∌ [${absent}]` });
+          if (absent.length > 0)
+            problems.push({ critical: true, message: `op${index}.guessed ∌ [${absent}]` });
           continue;
         }
         if (!sameJson(actual, value)) {
           const critical = (CRITICAL_OP_FIELDS as readonly string[]).includes(field);
-          problems.push({ critical, message: `op${index}.${field} ${JSON.stringify(actual)} ≠ ${JSON.stringify(value)}` });
+          problems.push({
+            critical,
+            message: `op${index}.${field} ${JSON.stringify(actual)} ≠ ${JSON.stringify(value)}`,
+          });
         }
       }
     });
   }
   for (const word of want.unread ?? [])
-    if (!got.unread.includes(word)) problems.push({ critical: false, message: `unread ∌ ${word} (${got.unread.join(",")})` });
+    if (!got.unread.includes(word))
+      problems.push({ critical: false, message: `unread ∌ ${word} (${got.unread.join(",")})` });
   return problems;
 }
 
@@ -187,18 +234,29 @@ export function score(sentences: readonly Sentence[]): Scored[] {
       today: TODAY,
       names: NAMES,
       openDraft: sentence.open ? { ...OPENS[sentence.open] } : null,
-      lastAnswer: sentence.last ? LASTS[sentence.last] ?? null : null,
+      lastAnswer: sentence.last ? (LASTS[sentence.last] ?? null) : null,
     });
     const problems = check(got, sentence.expect);
-    const certain = got.confident && (got.choice === null || got.choice.reason === "which_question") && problems.some(problem => problem.critical);
-    return { sentence, got, problems, status: problems.length === 0 ? "ok" : certain ? "wrong_certain" : "other" };
+    const certain =
+      got.confident &&
+      (got.choice === null || got.choice.reason === "which_question") &&
+      problems.some(problem => problem.critical);
+    return {
+      sentence,
+      got,
+      problems,
+      status: problems.length === 0 ? "ok" : certain ? "wrong_certain" : "other",
+    };
   });
 }
 
 function line(result: Scored): string {
   const { sentence, got, problems } = result;
   const ops = got.operations
-    .map(op => `${op.type} ${op.amountFils}/${op.paidFils} ${op.personName ?? "-"} ${op.category ?? "-"} ${op.box ?? "-"} ${op.effectiveOn ?? "-"} m[${op.missing}] g[${op.guessed}]`)
+    .map(
+      op =>
+        `${op.type} ${op.amountFils}/${op.paidFils} ${op.personName ?? "-"} ${op.category ?? "-"} ${op.box ?? "-"} ${op.effectiveOn ?? "-"} m[${op.missing}] g[${op.guessed}]`,
+    )
     .join(" + ");
   return `${sentence.id} ${result.status} | ${got.kind} [${got.questionIds}] c=${got.confident} ${got.choice ? `choice=${got.choice.reason}` : ""} ${got.special ?? ""} p=${got.period ? `${got.period.kind}:${got.period.from}..${got.period.to}` : "-"} f=${JSON.stringify(got.filter)} | ${ops} | ${sentence.text} | ${sentence.why} | ${problems.map(problem => `${problem.critical ? "!" : "~"}${problem.message}`).join("; ")}`;
 }
@@ -227,7 +285,10 @@ export function groupScores(results: readonly Scored[]): GroupScore[] {
 
 function table(results: readonly Scored[]): string {
   return groupScores(results)
-    .map(score => `${score.group}: ${score.ok}/${score.total} مفهومة، ${score.wrongCertain} خاطئة واثقة، ${score.other} أخرى`)
+    .map(
+      score =>
+        `${score.group}: ${score.ok}/${score.total} مفهومة، ${score.wrongCertain} خاطئة واثقة، ${score.other} أخرى`,
+    )
     .join("\n");
 }
 
@@ -262,7 +323,12 @@ describe("جمل التقوية: الـ100 التي لم تُضبط القواع
 
   it("90 على الأقل مفهومة (أو الرقم الحقيقي في التقرير)", () => {
     const ok = results.filter(result => result.status === "ok").length;
-    console.log(`${table(results)}\n${results.filter(result => result.status !== "ok").map(line).join("\n")}`);
+    console.log(
+      `${table(results)}\n${results
+        .filter(result => result.status !== "ok")
+        .map(line)
+        .join("\n")}`,
+    );
     expect(ok, `${ok}/${results.length}`).toBeGreaterThanOrEqual(90);
   });
 });

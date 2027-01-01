@@ -190,7 +190,10 @@ export const RULES_TWO: readonly QuestionRule[] = [
   // «هل بدي أرجع مصاري لزبون؟»: الرد مع الزبون.
   {
     id: 51,
-    all: [union(TOPIC.refund, cleanedGroup("__owe_customer__")), union(MONEY.money, OPS.customer, OPS.prepayment)],
+    all: [
+      union(TOPIC.refund, cleanedGroup("__owe_customer__")),
+      union(MONEY.money, OPS.customer, OPS.prepayment),
+    ],
   },
   // «في زبون دفع زيادة»: دفع أكثر من حقه، مستحق الرد.
   {

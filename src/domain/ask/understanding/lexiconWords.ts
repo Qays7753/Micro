@@ -78,7 +78,23 @@ export const OPS = {
   transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت|حولوها|حولها|حولني|حوالي"),
 } as const;
 
-const CLITIC_PREFIXES = ["وبال", "ولل", "فبال", "وال", "بال", "كال", "فال", "لل", "هال", "عال", "و", "ب", "ل", "ك", "ف"];
+const CLITIC_PREFIXES = [
+  "وبال",
+  "ولل",
+  "فبال",
+  "وال",
+  "بال",
+  "كال",
+  "فال",
+  "لل",
+  "هال",
+  "عال",
+  "و",
+  "ب",
+  "ل",
+  "ك",
+  "ف",
+];
 
 /** حروف الضمائر التي تتصل بآخر الفعل أو الاسم: «بعتها»، «اشتريته»، «مصاريفي». */
 const SUFFIXES = [
@@ -123,6 +139,8 @@ function stemInGroup(words: ReadonlySet<string>, text: string): boolean {
   if (words.has(text)) return true;
   // «ال» التعريف على كلمة من حرفين فأكثر: «الو» ليست «و».
   if (text.startsWith("ال") && text.length > 3 && words.has(text.slice(2))) return true;
+  // «مصروفاً» بلا تنوين تُكتب «مصروفا»: الألف الأخيرة تنوين لا جزء من الكلمة.
+  if (text.endsWith("ا") && words.has(text.slice(0, -1))) return true;
   // «عالحساب» = على + الحساب.
   if (text.startsWith("عال") && words.has(text.slice(3, 5) === "ال" ? text.slice(5) : text.slice(3)))
     return true;

@@ -84,10 +84,7 @@ const PAID_ME = cleanedGroup("دفعلي|دفعتلي|سددلي|سددتلي|ع
 /** «رجعت لابو علي 30»: ردّ المال لمن له عليّ سداد، لا مرتجعاً. */
 const PAID_BACK = cleanedGroup("رجعت|رجع");
 /** المال وصل من شخص بفعل قبض أو دفع: تحصيل إن كان عليه لي، وإلا بيع مسدَّد. */
-const RECEIVED_FROM = new Set([
-  ...cleanedGroup("قبضت|حصلت|لميت|استلمت|دفع|دفعت|دفعوا|دفعو"),
-  ...PAID_ME,
-]);
+const RECEIVED_FROM = new Set([...cleanedGroup("قبضت|حصلت|لميت|استلمت|دفع|دفعت|دفعوا|دفعو"), ...PAID_ME]);
 
 const SENT_ME = cleanedGroup("بعتلي|بعتتلي|بعثلي|بعثتلي");
 
@@ -100,7 +97,10 @@ function paidBackTo(words: readonly string[], iOwe: readonly string[], products:
   return iOwe.some(name =>
     findNames(words, [name]).some(hit => {
       const first = hit.indexes[0] ?? -1;
-      return /^ل[\p{Script=Arabic}]/u.test(words[first] ?? "") || ["ل", "الى", "الي", "لى", "لل"].includes(words[first - 1] ?? "");
+      return (
+        /^ل[\p{Script=Arabic}]/u.test(words[first] ?? "") ||
+        ["ل", "الى", "الي", "لى", "لل"].includes(words[first - 1] ?? "")
+      );
     }),
   );
 }
@@ -240,17 +240,7 @@ function namesOf(
   names: AskNamesResponse,
 ): { persons: string[]; schedule: string | null } {
   const people = names.people.map(person => person.name);
-  const persons = withPrefixTwins(
-    [
-      ...new Set(
-        findNames(
-          words,
-          people,
-        ).map(hit => hit.name),
-      ),
-    ],
-    people,
-  );
+  const persons = withPrefixTwins([...new Set(findNames(words, people).map(hit => hit.name))], people);
   const schedule = findNames(
     words,
     names.schedules.map(item => item.name),
@@ -361,7 +351,13 @@ function contextOf(
   const words = segment.words;
   const people = names.people.map(person => person.name);
   const iOwe = names.people.filter(person => person.iOwe).map(person => person.name);
-  const verbType = detectType(words, inherited, people, iOwe, names.products.map(item => item.name));
+  const verbType = detectType(
+    words,
+    inherited,
+    people,
+    iOwe,
+    names.products.map(item => item.name),
+  );
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
@@ -399,14 +395,12 @@ function contextOf(
   // «سامر دفع 5 من 12»: المال الذي وصل 5، والمبلغ الكلي 12؛ التحصيل يأخذ المدفوع.
   const paidNow =
     effective === "collect" && has(words, MONEY.paid) && money.amount !== null
-      ? (readAmounts(segmentText).find(mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount)?.fils ?? null)
+      ? (readAmounts(segmentText).find(
+          mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount,
+        )?.fils ?? null)
       : null;
   return {
-    type: owesNobody
-      ? "sale"
-      : orderDeposit
-        ? "order"
-        : finalType(detected, words, money, segmentText),
+    type: owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText),
     detected: effective,
     money,
     day: dayOf(segmentText, detected, today),

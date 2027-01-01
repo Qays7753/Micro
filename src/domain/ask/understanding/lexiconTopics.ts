@@ -120,7 +120,10 @@ export const TOPIC = {
 /** أنواع المصروف في مايكرو بكلمات العامية — المواصفة §3 وجمل الاختبار. */
 export const CATEGORIES: ReadonlyArray<{ category: string; words: ReadonlySet<string> }> = [
   { category: "utilities", words: cleanedGroup("كهربا|كهرباء|مي|ماء|مياه|فاتوره|فواتير") },
-  { category: "materials_packaging", words: cleanedGroup("طحين|سكر|زبدة|كرتون|كرتونه|كراتين|علب|اكياس|بضاعه|مواد") },
+  {
+    category: "materials_packaging",
+    words: cleanedGroup("طحين|سكر|زبدة|كرتون|كرتونه|كراتين|علب|اكياس|بضاعه|مواد"),
+  },
   { category: "transport", words: cleanedGroup("بنزين|مواصلات|تكسي|سولار|وقود|تنقل") },
   { category: "wages", words: cleanedGroup("راتب|رواتب|عامل|عامل|موظف|اجره|يوميه|يومية") },
   { category: "subscriptions", words: cleanedGroup("اشتراك|اشتراكات|نت|انترنت|تطبيق") },

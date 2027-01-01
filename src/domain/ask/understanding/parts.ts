@@ -176,9 +176,16 @@ function oweCustomerIndex(words: readonly string[]): number {
 const TAKE_FROM = cleanedGroup("باخد|ياخذ|ياخد|باخد|اخذ|اخذت|بشتري|اشتري|بجيب|اجيب|جبت");
 
 /** «رنا» حين في المشروع «رنا الحسن»: الاسمان يحتملان. */
-function personOptionsOf(words: readonly string[], people: readonly NameHit[], names: AskNamesResponse): string[] {
+function personOptionsOf(
+  words: readonly string[],
+  people: readonly NameHit[],
+  names: AskNamesResponse,
+): string[] {
   const all = names.people.map(person => person.name);
-  return people.flatMap(hit => [hit.name, ...all.filter(other => other !== hit.name && other.startsWith(`${hit.name} `))]);
+  return people.flatMap(hit => [
+    hit.name,
+    ...all.filter(other => other !== hit.name && other.startsWith(`${hit.name} `)),
+  ]);
 }
 
 /** «في الكاش وفي الحساب»: الصندوقان معاً، فلا تصفية بأحدهما. */
@@ -245,7 +252,8 @@ function factsOf(
     personOwedIndex: -1,
     orderNumberIndex: indexOf(orderNumber),
     fromSupplierIndex: words.findIndex(
-      (word, index) => inGroup(TAKE_FROM, word) && inGroup(cleanedGroup("منه|منهم|منهن"), words[index + 1] ?? ""),
+      (word, index) =>
+        inGroup(TAKE_FROM, word) && inGroup(cleanedGroup("منه|منهم|منهن"), words[index + 1] ?? ""),
     ),
     personToIndex: -1,
     personOptions: [],
@@ -342,12 +350,21 @@ export function readParts(
   }
   const facts = factsOf(words, ranges, mentions, readings, today, periodWords);
   const known = new Set([...hitIndexes(people), ...hitIndexes(products), ...hitIndexes(components)]);
+  // «بعت كيك»: أول كلمة من اسم منتج معروف («كيك شوكولاتة») ذكر عام للمنتج لا كلمة مجهولة.
+  const productHeads = new Set(
+    names.products.map(product => normalizeArabic(product.name).text.split(" ")[0]),
+  );
+  words.forEach((word, index) => {
+    if (productHeads.has(word)) known.add(index);
+  });
   for (const index of periodWords) known.add(index);
   addAmountWords(known, ranges, words, mentions);
   facts.persons = [...hitIndexes(people)];
   facts.personOwedIndex = personOwed(words, facts.persons);
   // «سددت لابو علي»: الاسم مسبوق بـ«ل».
-  facts.personToIndex = people.findIndex(hit => /^ل[\p{Script=Arabic}]/u.test(words[hit.indexes[0] ?? -1] ?? ""));
+  facts.personToIndex = people.findIndex(hit =>
+    /^ل[\p{Script=Arabic}]/u.test(words[hit.indexes[0] ?? -1] ?? ""),
+  );
   facts.personOptions = personOptionsOf(words, people, names);
   facts.products = [...hitIndexes(products)];
   facts.components = [...hitIndexes(components)];
