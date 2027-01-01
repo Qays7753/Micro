@@ -14,7 +14,10 @@
  *     أجزاء يتيمة لا تُعدّ ويمسحها التنظيف.
  *  5. التنظيف: ما تجاوز 30 يوماً يغادر إلا آخر 7 جيدة (backupRetention.ts).
  *  6. الحالة (`backup.state` في network_settings): آخر نسخة جيدة بأرقامها
- *     للصفحة والتحذير — أرقام وأوقات فقط.
+ *     للصفحة والتحذير — أرقام وأوقات فقط. تُسجَّل **أولاً** في معاملة قصيرة
+ *     تحت قفل خاص يُنتظر (فلا يضيع أثر بيان كُتب إن فشل ما بعده)، ثم تعمل
+ *     الصور والتحذير تحت القفل نفسه بلا انتظار — فلا يكتب نداء متزامن فوق
+ *     حالة آخر.
  *
  * ثم نسخ الصور الجديدة ومسح يتامى الصور (بند 4) في كل تشغيل مُضبَط، بعزل عن
  * نتيجة نسخة القاعدة. مدخل نقي بلا HTTP: الاستدعاء من scheduledRun والمعالج
@@ -50,6 +53,7 @@ import {
   BACKUP_ADVISORY_LOCK,
   BACKUP_MANIFEST_FORMAT,
   BACKUP_STATE_KEY,
+  BACKUP_STATE_LOCK,
   manifestKey,
   newBackupId,
   parseBackupState,
@@ -57,7 +61,6 @@ import {
   type BackupManifest,
   type BackupPartInfo,
   type BackupState,
-  type LastGoodBackup,
 } from "./backupFormat.ts";
 
 /** الشكل الذي يستعمله النسخ من ربط R2 — جزء من R2Bucket الحقيقي. */
@@ -123,6 +126,37 @@ async function readBackupStateInTx(tx: postgres.TransactionSql): Promise<BackupS
     BACKUP_STATE_KEY,
   ])) as Array<{ value_json: string }>;
   return parseBackupState(rows[0]?.value_json);
+}
+
+async function writeStateInTx(tx: postgres.TransactionSql, state: BackupState, now: number): Promise<void> {
+  await tx.unsafe(
+    "INSERT INTO network_settings (key, value_json, updated_at, updated_by) VALUES ($1, $2, $3, $4) " +
+      "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+    [BACKUP_STATE_KEY, JSON.stringify(state), now, "backup"],
+  );
+}
+
+/**
+ * معاملة قصيرة تحت قفل مرحلة الحالة (قفل معاملة: يُحرَّر تلقائياً بالالتزام
+ * أو التراجع). `wait=false` يعيد null إن كان القفل مشغولاً — تشغيل آخر يعدّل
+ * الحالة الآن — فلا ينتظر النداء الثاني ولا يكتب فوق حالته.
+ */
+async function withStateLock<T>(
+  db: Db,
+  wait: boolean,
+  work: (tx: postgres.TransactionSql) => Promise<T>,
+): Promise<T | null> {
+  const result = await sqlOf(db).begin(async tx => {
+    const rows = (await tx.unsafe(
+      wait
+        ? "SELECT true AS ok, pg_advisory_xact_lock($1::bigint) AS lock"
+        : "SELECT pg_try_advisory_xact_lock($1::bigint) AS ok",
+      [BACKUP_STATE_LOCK],
+    )) as Array<{ ok?: boolean }>;
+    if (!wait && rows[0]?.ok !== true) return null;
+    return work(tx);
+  });
+  return result as T | null;
 }
 
 /** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
@@ -213,8 +247,13 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
           plaintext: await gzip(utf8(JSON.stringify(manifest))),
         });
         await bucket.put(manifestKey(day, backupId), sealedManifest);
-        // التنظيف داخل القفل: لا يُمسح جزء تشغيل جارٍ في لحظة أخرى.
-        await applyRetention(bucket, day);
+        // التنظيف داخل القفل: لا يُمسح جزء تشغيل جارٍ في لحظة أخرى. فشله لا
+        // يُسقط نسخة تمّ بيانها — يُذكر باسم الخطأ فقط.
+        try {
+          await applyRetention(bucket, day);
+        } catch (error) {
+          console.error(`nightly backup retention failed name=${errorName(error)}`);
+        }
         return {
           kind: "done" as const,
           backupId,
@@ -225,46 +264,67 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
         };
       } finally {
         // يُفتح القفل على الجلسة نفسها قبل إغلاق المعاملة (وفي الإنتاج يغلق
-        // الاتصال بالطلب على أي حال).
-        await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
+        // الاتصال بالطلب على أي حال). إن كان الاتصال قد سقط فالقفل سقط معه،
+        // ولا يُترك خطأ الفتح يحجب الخطأ الأصلي.
+        try {
+          await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
+        } catch {
+          /* القفل انتهى مع الجلسة. */
+        }
       }
     });
   } catch (error) {
     snapshotError = error;
   }
-  // الصور (بند 4) في كل تشغيل مُضبَط — دفعة صغيرة ثم مسح اليتامى — بعزل عن
-  // نتيجة نسخة القاعدة: فشلها لا يتراجع عن نسخة تمّت ولا يوقف التشغيل.
+  // (أ) تسجيل آخر نسخة جيدة **أولاً** — قبل الصور والتحذير — في معاملة قصيرة
+  // تحت قفل يُنتظر: تُقرأ الحالة الحية وتُدمج مع نتيجة هذا التشغيل، فلا يكتب
+  // نداء متزامن فوق أثر نسخة تمّت (لا كتابة عمياء).
+  await withStateLock(db, true, async tx => {
+    const live = await readBackupStateInTx(tx);
+    await writeStateInTx(
+      tx,
+      {
+        ...live,
+        enabledAt: live.enabledAt ?? now,
+        lastGood:
+          outcome?.kind === "done"
+            ? {
+                backupId: outcome.backupId,
+                day,
+                finishedAt: outcome.finishedAt,
+                bytes: outcome.bytes,
+                rows: outcome.rows,
+                parts: outcome.parts,
+                photos: live.photoCopied ?? 0,
+              }
+            : live.lastGood,
+        lastAttemptAt: now,
+      },
+      now,
+    );
+  });
+  // (ب) الصور (بند 4) ثم تحذير الإدارة (بند 5) تحت القفل نفسه بلا انتظار:
+  // إن كان نداء آخر يعمل الآن يُتخطى الجانب في هذا النداء — النسخة نفسها تمّت
+  // وسُجلت — فلا تُعدّ صورة مرتين ولا تُفقد نتيجة آخر.
   let photos: PhotoStats | undefined;
-  let state = await readBackupState(db);
-  if (state.enabledAt === null) state = { ...state, enabledAt: now };
-  try {
-    const copy = await copyNewPhotos(env, db, state, now);
-    const afterCopy = copy?.state ?? state;
-    const sweep = await sweepPhotoOrphans(env, db, afterCopy, now);
-    state = sweep?.state ?? afterCopy;
-    photos = await photoStats(db, state);
-  } catch (error) {
-    console.error(`nightly backup photos failed name=${error instanceof Error ? error.name : typeof error}`);
-  }
-  // تحذير الإدارة (بند 5): إشعار واحد في اليوم إن لم توجد نسخة جيدة منذ 26 ساعة.
-  try {
-    state = (await warnIfBackupStale(db, state, now)).state;
-  } catch (error) {
-    console.error(`nightly backup warning failed name=${error instanceof Error ? error.name : typeof error}`);
-  }
-  const lastGood: LastGoodBackup | null =
-    outcome?.kind === "done"
-      ? {
-          backupId: outcome.backupId,
-          day,
-          finishedAt: outcome.finishedAt,
-          bytes: outcome.bytes,
-          rows: outcome.rows,
-          parts: outcome.parts,
-          photos: photos?.copied ?? 0,
-        }
-      : state.lastGood;
-  await writeBackupState(db, { ...state, lastGood, lastAttemptAt: now }, now);
+  await withStateLock(db, false, async tx => {
+    let state = await readBackupStateInTx(tx);
+    try {
+      const copy = await copyNewPhotos(env, db, state, now);
+      const afterCopy = copy?.state ?? state;
+      const sweep = await sweepPhotoOrphans(env, db, afterCopy, now);
+      state = sweep?.state ?? afterCopy;
+      photos = await photoStats(db, state);
+    } catch (error) {
+      console.error(`nightly backup photos failed name=${errorName(error)}`);
+    }
+    try {
+      state = (await warnIfBackupStale(db, state, now)).state;
+    } catch (error) {
+      console.error(`nightly backup warning failed name=${errorName(error)}`);
+    }
+    await writeStateInTx(tx, state, now);
+  });
   if (snapshotError !== undefined) throw snapshotError;
   if (outcome === null) throw new Error("backup snapshot produced no outcome");
   if (outcome.kind === "skipped") return { status: "skipped", reason: outcome.reason, day, photos };
@@ -278,6 +338,10 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
     seconds: Math.round((Date.now() - startedAt) / 100) / 10,
     photos,
   };
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : typeof error;
 }
 
 function tableRows(catalog: SnapshotCatalog, parts: BackupPartInfo[]): BackupManifest["tables"] {

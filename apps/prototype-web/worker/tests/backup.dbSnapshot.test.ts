@@ -313,8 +313,10 @@ describe("بند 1 — نسخة القاعدة: الكتالوج، اللحظة 
     expect(report.totals.equal).toBe(true);
     expect(report.totals.checked).toBeGreaterThan(0);
     expect(report.boxes.equal).toBe(true);
-    expect(report.migrations.manifest).toBe(60);
-    expect(report.migrations.target).toBe(60);
+    // 61 = عدد ترحيلات الشجرة المدموجة مع main (0061_project_wipe_permission جاء مع دمج
+    // PR #509 في 1/1/2027 — كان 60 عند da83a18b)؛ البيان والمهاجر الهدف يتطابقان دائماً.
+    expect(report.migrations.manifest).toBe(61);
+    expect(report.migrations.target).toBe(61);
     // صفوف الزرع المرجعية استُبدلت بنسخة البيان (الهدف كان فيه 707 مناطق و21 إعداداً).
     expect(report.replacedRows).toBe(
       (await target.sql`SELECT count(*)::int AS n FROM mk_area`)[0].n +
@@ -322,7 +324,9 @@ describe("بند 1 — نسخة القاعدة: الكتالوج، اللحظة 
         (await target.sql`SELECT count(*)::int AS n FROM mk_category`)[0].n +
         (await target.sql`SELECT count(*)::int AS n FROM mk_city`)[0].n +
         (await target.sql`SELECT count(*)::int AS n FROM mk_property`)[0].n +
-        (await target.sql`SELECT count(*)::int AS n FROM mk_property_value`)[0].n,
+        (await target.sql`SELECT count(*)::int AS n FROM mk_property_value`)[0].n +
+        // ترحيل 0060 (جاء مع دمج main في 1/1/2027) يزرع سطراً واحداً في ask_settings.
+        (await target.sql`SELECT count(*)::int AS n FROM ask_settings`)[0].n,
     );
     expect(report.replacedRows).toBeGreaterThan(800);
 

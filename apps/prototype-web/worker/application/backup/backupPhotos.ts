@@ -132,7 +132,8 @@ export async function copyNewPhotos(
       state.photoFailed = state.photoFailed.filter(candidate => candidate.id !== entry.id);
       continue;
     }
-    if (bytes + Number(row.size_bytes) > budget) break;
+    // عنصر واحد على الأقل في كل تشغيل: لا يعلق الطابور خلف صورة كبيرة.
+    if (bytes + Number(row.size_bytes) > budget && copied + failed > 0) break;
     try {
       bytes += await copyOne(source, bucket, row, publicKey, kid);
       copied += 1;
@@ -162,7 +163,7 @@ export async function copyNewPhotos(
           .all<MediaRow>()
   ).results;
   for (const row of rows) {
-    if (bytes + Number(row.size_bytes) > budget) break;
+    if (bytes + Number(row.size_bytes) > budget && copied + failed > 0) break;
     try {
       bytes += await copyOne(source, bucket, row, publicKey, kid);
       copied += 1;

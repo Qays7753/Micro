@@ -26,6 +26,9 @@ export const BACKUP_KEEP_LAST = 7;
 export const BACKUP_STATE_KEY = "backup.state";
 /** قفل استشاري ثابت في PostgreSQL يمنع نسختين في اللحظة نفسها. */
 export const BACKUP_ADVISORY_LOCK = "2027010103";
+/** قفل مرحلة الحالة (بعد اللقطة): تسجيل آخر نسخة جيدة، الصور، التحذير، وكتابة
+ * الحالة — تشغيل واحد في اللحظة يعدّل الحالة (قفل معاملة يُحرَّر بالالتزام). */
+export const BACKUP_STATE_LOCK = "2027010104";
 export const BACKUP_PREFIX = "b/";
 export const PHOTO_PREFIX = "ph/";
 
