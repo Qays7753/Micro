@@ -6,7 +6,7 @@
  * التطبيق، والمبالغ المخفية تُحجب هنا كما في كل الشاشة، وكل ضغط حدث إلى
  * الأعلى. بلا شبكة ولا تخزين هنا.
  */
-import { Button, Notice } from "@/components/primitives";
+import { Button } from "@/components/primitives";
 import { HISTORY, type AskHistoryState } from "@/application/ask";
 import { maskAmounts } from "./askMask";
 
@@ -85,9 +85,4 @@ export function AskHistoryList({
 /** توقيت رسالة محادثة قديمة: وقتها تحت نصّها. */
 export function AskTurnTime({ at }: { at: string | undefined }) {
   return at ? <p className="micro-ask-turn__meta">{at}</p> : null;
-}
-
-/** تنبيه المبالغ المخفية فوق قائمة المحادثات حين فيها مبالغ. */
-export function AskHistoryNotice({ show }: { show: boolean }) {
-  return show ? <Notice tone="neutral">المبالغ مخفية.</Notice> : null;
 }

@@ -427,9 +427,15 @@ export class IndexedDbLocalStore implements PrototypeLocalStore {
         const store = transaction.objectStore(askHistoryStore);
         const enumerated = store.getAll();
         enumerated.onerror = () => resolve(failure(enumerated.error, database));
+        /* R9-GA-F7: مستمع النجاح محروس — الحذف داخل المعاملة نفسها، وأي فشل
+         * لا يفسد العملية (يعاد عند الحذف التالي). */
         enumerated.onsuccess = () => {
-          for (const entry of enumerated.result as AskHistoryEntry[])
-            if (account === undefined || entry.account === account) store.delete(entry.id);
+          try {
+            for (const entry of enumerated.result as AskHistoryEntry[])
+              if (account === undefined || entry.account === account) store.delete(entry.id);
+          } catch {
+            /* الفشل هنا لا يفسد المعاملة. */
+          }
         };
         transaction.oncomplete = () => resolve({ ok: true, value: null });
       });

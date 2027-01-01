@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "2961e4a066fbc29884cda38f8897fe2d2ef0b5cd",
+  "head": "4baf0968a8160b46d95bbcc5de47769f23678899",
   "pages": {
     "total": 136,
     "map": {
@@ -12,6 +12,7 @@
           "pages/AskMicro.dom.test.tsx",
           "pages/AskMicro.entry.dom.test.tsx",
           "pages/AskMicro.governance.dom.test.tsx",
+          "pages/AskMicro.history.dom.test.tsx",
           "pages/AskMicro.question.dom.test.tsx",
           "pages/AskMicro.record.dom.test.tsx",
           "pages/AskMicro.start.dom.test.tsx",
@@ -21,52 +22,35 @@
       },
       "pages/CostCalculator.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/CostCalculator.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/CostCalculator.s10.dom.test.tsx"]
       },
       "pages/EstimateDetail.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/EstimateDetail.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/EstimateDetail.s10.dom.test.tsx"]
       },
       "pages/HourValue.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/PlanningTools.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/PlanningTools.s10.dom.test.tsx"]
       },
       "pages/IdeaReview.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/PlanningTools.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/PlanningTools.s10.dom.test.tsx"]
       },
       "pages/InvoiceShare.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/PlanningTools.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/PlanningTools.s10.dom.test.tsx"]
       },
       "pages/NotFound.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/NotFound.uxr02.dom.test.tsx"
-        ]
+        "evidence": ["pages/NotFound.uxr02.dom.test.tsx"]
       },
       "pages/OwnerNotifications.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/OwnerNotifications.dom.test.tsx"
-        ]
+        "evidence": ["pages/OwnerNotifications.dom.test.tsx"]
       },
       "pages/Privacy.tsx": {
         "kind": "direct",
-        "evidence": [
-          "Settings.googleAccountWarning.dom.test.tsx",
-          "pages/Privacy.dom.test.tsx"
-        ]
+        "evidence": ["Settings.googleAccountWarning.dom.test.tsx", "pages/Privacy.dom.test.tsx"]
       },
       "pages/Profile.tsx": {
         "kind": "direct",
@@ -80,14 +64,13 @@
       },
       "pages/SalesQuantity.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/PlanningTools.s10.dom.test.tsx"
-        ]
+        "evidence": ["pages/PlanningTools.s10.dom.test.tsx"]
       },
       "pages/Settings.tsx": {
         "kind": "direct",
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
+          "Settings.assistant.dom.test.tsx",
           "Settings.entries.dom.test.tsx",
           "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
@@ -100,16 +83,11 @@
       },
       "pages/Tools.tsx": {
         "kind": "direct",
-        "evidence": [
-          "ToolsCleanup.w42.dom.test.tsx",
-          "pages/PlanningTools.s10.dom.test.tsx"
-        ]
+        "evidence": ["ToolsCleanup.w42.dom.test.tsx", "pages/PlanningTools.s10.dom.test.tsx"]
       },
       "pages/admin/AdminAskPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminAskPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminAskPage.dom.test.tsx"]
       },
       "pages/admin/AdminAskSections.tsx": {
         "kind": "direct",
@@ -117,15 +95,11 @@
       },
       "pages/admin/AdminAuditPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminFrame.step3.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminFrame.step3.dom.test.tsx"]
       },
       "pages/admin/AdminAwaitingPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminAwaiting.step4.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminAwaiting.step4.dom.test.tsx"]
       },
       "pages/admin/AdminBookingViewPage.tsx": {
         "kind": "direct",
@@ -138,33 +112,23 @@
       },
       "pages/admin/AdminErrorsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminErrorsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminErrorsPage.dom.test.tsx"]
       },
       "pages/admin/AdminMarketPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.wave7.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.wave7.dom.test.tsx"]
       },
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminSearch.step5.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminSearch.step5.dom.test.tsx"]
       },
       "pages/admin/AdminProblemReportsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminProblemReportsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminProblemReportsPage.dom.test.tsx"]
       },
       "pages/admin/AdminSettingsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/AdminSettingsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/AdminSettingsPage.dom.test.tsx"]
       },
       "pages/admin/adminMarketCategoriesForm.tsx": {
         "kind": "direct",
@@ -176,9 +140,7 @@
       },
       "pages/admin/adminMarketListingDecision.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/admin/adminMarketListingDecision.dom.test.tsx"
-        ]
+        "evidence": ["pages/admin/adminMarketListingDecision.dom.test.tsx"]
       },
       "pages/admin/adminMarketListingPreview.tsx": {
         "kind": "direct",
@@ -210,21 +172,15 @@
       },
       "pages/delivery/AdminDeliveryCasesPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminDeliveryCases.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminDeliveryCases.dom.test.tsx"]
       },
       "pages/delivery/AdminDeliveryPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminDeliveryPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminDeliveryPage.dom.test.tsx"]
       },
       "pages/delivery/AdminDocumentsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminLists4a.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminLists4a.dom.test.tsx"]
       },
       "pages/delivery/AdminDriverLogPage.tsx": {
         "kind": "direct",
@@ -236,9 +192,7 @@
       },
       "pages/delivery/AdminDriverRequestsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminDriverRequestsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminDriverRequestsPage.dom.test.tsx"]
       },
       "pages/delivery/AdminDriverReviewPage.tsx": {
         "kind": "direct",
@@ -249,21 +203,15 @@
       },
       "pages/delivery/AdminDriversPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminConsole.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminConsole.dom.test.tsx"]
       },
       "pages/delivery/AdminFlagsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminLists4a.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminLists4a.dom.test.tsx"]
       },
       "pages/delivery/AdminProfileChangePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminConsole.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminConsole.dom.test.tsx"]
       },
       "pages/delivery/AdminProjectPage.tsx": {
         "kind": "direct",
@@ -276,27 +224,19 @@
       },
       "pages/delivery/AdminRouteRequestsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminLists4a.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminLists4a.dom.test.tsx"]
       },
       "pages/delivery/AdminSuspendDriverPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/AdminConsole.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/AdminConsole.dom.test.tsx"]
       },
       "pages/delivery/BookingDetailPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/BookingDetailPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/BookingDetailPage.dom.test.tsx"]
       },
       "pages/delivery/BookingFormPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/BookingFormPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/BookingFormPage.dom.test.tsx"]
       },
       "pages/delivery/DeliveryDirectoryPage.tsx": {
         "kind": "direct",
@@ -307,15 +247,11 @@
       },
       "pages/delivery/DeliveryNotificationsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DeliveryNotificationsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DeliveryNotificationsPage.dom.test.tsx"]
       },
       "pages/delivery/DeliveryNotificationsSetupPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DeliveryNotificationsSetupPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DeliveryNotificationsSetupPage.dom.test.tsx"]
       },
       "pages/delivery/DeliveryV2Gate.tsx": {
         "kind": "direct",
@@ -327,57 +263,39 @@
       },
       "pages/delivery/DriverApplicationPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverApplicationPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverApplicationPage.dom.test.tsx"]
       },
       "pages/delivery/DriverApplyIntroPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverApplyIntroPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverApplyIntroPage.dom.test.tsx"]
       },
       "pages/delivery/DriverChooseRolePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverChooseRolePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverChooseRolePage.dom.test.tsx"]
       },
       "pages/delivery/DriverEditInfoPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverEditInfoPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverEditInfoPage.dom.test.tsx"]
       },
       "pages/delivery/DriverLogPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverLogPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverLogPage.dom.test.tsx"]
       },
       "pages/delivery/DriverPickerPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverPickerPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverPickerPage.dom.test.tsx"]
       },
       "pages/delivery/DriverPricesPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverPricesPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverPricesPage.dom.test.tsx"]
       },
       "pages/delivery/DriverProfilePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverProfilePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverProfilePage.dom.test.tsx"]
       },
       "pages/delivery/DriverPublicProfilePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverPublicProfilePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverPublicProfilePage.dom.test.tsx"]
       },
       "pages/delivery/DriverRequestsPages.tsx": {
         "kind": "direct",
@@ -388,33 +306,23 @@
       },
       "pages/delivery/DriverRoutePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverRoutePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverRoutePage.dom.test.tsx"]
       },
       "pages/delivery/DriverStatusPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverStatusPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverStatusPage.dom.test.tsx"]
       },
       "pages/delivery/DriverWelcomePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/DriverWelcomePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/DriverWelcomePage.dom.test.tsx"]
       },
       "pages/delivery/MyBookingsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/MyBookingsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/MyBookingsPage.dom.test.tsx"]
       },
       "pages/delivery/OwnerMoneyPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/delivery/OwnerMoneyPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/delivery/OwnerMoneyPage.dom.test.tsx"]
       },
       "pages/delivery/QuickProjectPages.tsx": {
         "kind": "direct",
@@ -425,9 +333,7 @@
       },
       "pages/manage/ActivityDetailPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ActivityPages.dom.test.tsx"]
       },
       "pages/manage/ActivityPage.tsx": {
         "kind": "direct",
@@ -438,9 +344,7 @@
       },
       "pages/manage/ActivityVersionsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ActivityPages.dom.test.tsx"]
       },
       "pages/manage/AddPriorPage.tsx": {
         "kind": "direct",
@@ -452,10 +356,7 @@
       },
       "pages/manage/BalanceLinePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx",
-          "pages/manage/BalanceLinePage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ActivityPages.dom.test.tsx", "pages/manage/BalanceLinePage.dom.test.tsx"]
       },
       "pages/manage/BalancesPage.tsx": {
         "kind": "direct",
@@ -466,10 +367,7 @@
       },
       "pages/manage/BoxAddPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/BoxPages.dom.test.tsx",
-          "pages/manage/OpForms.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/BoxPages.dom.test.tsx", "pages/manage/OpForms.dom.test.tsx"]
       },
       "pages/manage/BoxMergePage.tsx": {
         "kind": "direct",
@@ -531,10 +429,7 @@
       },
       "pages/manage/OpCancelSalePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.saveNotice.dom.test.tsx",
-          "pages/manage/OpWindows.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.saveNotice.dom.test.tsx", "pages/manage/OpWindows.dom.test.tsx"]
       },
       "pages/manage/OpCollectPage.tsx": {
         "kind": "direct",
@@ -567,17 +462,11 @@
       },
       "pages/manage/OpOwnerPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.dom.test.tsx",
-          "pages/manage/OpForms.saveNotice.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.dom.test.tsx", "pages/manage/OpForms.saveNotice.dom.test.tsx"]
       },
       "pages/manage/OpPrepaymentPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.dom.test.tsx",
-          "pages/manage/OpForms.saveNotice.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.dom.test.tsx", "pages/manage/OpForms.saveNotice.dom.test.tsx"]
       },
       "pages/manage/OpPriceCorrectionPage.tsx": {
         "kind": "direct",
@@ -597,10 +486,7 @@
       },
       "pages/manage/OpSaleDeliveryPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.dom.test.tsx",
-          "pages/manage/OpForms.saveNotice.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.dom.test.tsx", "pages/manage/OpForms.saveNotice.dom.test.tsx"]
       },
       "pages/manage/OpSalePage.tsx": {
         "kind": "direct",
@@ -613,24 +499,15 @@
       },
       "pages/manage/OpTrackerHidePage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.saveNotice.dom.test.tsx",
-          "pages/manage/OpWindows.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.saveNotice.dom.test.tsx", "pages/manage/OpWindows.dom.test.tsx"]
       },
       "pages/manage/OpTransferPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.dom.test.tsx",
-          "pages/manage/OpForms.saveNotice.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.dom.test.tsx", "pages/manage/OpForms.saveNotice.dom.test.tsx"]
       },
       "pages/manage/OpUndoDeliveryPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/OpForms.saveNotice.dom.test.tsx",
-          "pages/manage/OpWindows.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/OpForms.saveNotice.dom.test.tsx", "pages/manage/OpWindows.dom.test.tsx"]
       },
       "pages/manage/OpWriteOffPage.tsx": {
         "kind": "direct",
@@ -642,9 +519,7 @@
       },
       "pages/manage/PaymentDatesPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/PaymentDatesPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/PaymentDatesPage.dom.test.tsx"]
       },
       "pages/manage/PositionPage.tsx": {
         "kind": "direct",
@@ -662,9 +537,7 @@
       },
       "pages/manage/ProductsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ProductsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ProductsPage.dom.test.tsx"]
       },
       "pages/manage/ReconcilePage.tsx": {
         "kind": "direct",
@@ -677,21 +550,15 @@
       },
       "pages/manage/ReturnBalancesPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ReturnFlow.dom.test.tsx"]
       },
       "pages/manage/ReturnConfirmPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ReturnFlow.dom.test.tsx"]
       },
       "pages/manage/ReturnOrdersPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ReturnFlow.dom.test.tsx"]
       },
       "pages/manage/SaleDetailPage.tsx": {
         "kind": "direct",
@@ -702,15 +569,11 @@
       },
       "pages/manage/SavedComponentsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/SavedComponentsPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/SavedComponentsPage.dom.test.tsx"]
       },
       "pages/manage/SettingsPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/ReturnFlow.dom.test.tsx"]
       },
       "pages/manage/SourcesPage.tsx": {
         "kind": "direct",
@@ -721,27 +584,19 @@
       },
       "pages/manage/StartPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/StartPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/StartPage.dom.test.tsx"]
       },
       "pages/manage/TrackerPage.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/manage/TrackerPage.dom.test.tsx"
-        ]
+        "evidence": ["pages/manage/TrackerPage.dom.test.tsx"]
       },
       "pages/market/MarketCategories.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.pages.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.pages.dom.test.tsx"]
       },
       "pages/market/MarketCategory.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.pages.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.pages.dom.test.tsx"]
       },
       "pages/market/MarketEditor.tsx": {
         "kind": "direct",
@@ -762,9 +617,7 @@
       },
       "pages/market/MarketListing.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.pages.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.pages.dom.test.tsx"]
       },
       "pages/market/MarketMyListings.tsx": {
         "kind": "direct",
@@ -784,15 +637,11 @@
       },
       "pages/market/MarketSaved.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.wave6.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.wave6.dom.test.tsx"]
       },
       "pages/market/MarketSearchPanel.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.pages.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.pages.dom.test.tsx"]
       },
       "pages/market/MarketSearchResults.tsx": {
         "kind": "direct",
@@ -812,9 +661,7 @@
       },
       "pages/market/marketEditorPreview.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/marketEditorPreview.test.tsx"
-        ]
+        "evidence": ["pages/market/marketEditorPreview.test.tsx"]
       },
       "pages/market/marketEditorPricing.tsx": {
         "kind": "direct",
@@ -822,9 +669,7 @@
       },
       "pages/market/marketEditorProfile.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.phase1b.silentFailures.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.phase1b.silentFailures.dom.test.tsx"]
       },
       "pages/market/marketEditorSheets.tsx": {
         "kind": "direct",
@@ -836,9 +681,7 @@
       },
       "pages/market/marketInstallInviteSheet.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.wave6.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.wave6.dom.test.tsx"]
       },
       "pages/market/marketListingParts.tsx": {
         "kind": "direct",
@@ -854,9 +697,7 @@
       },
       "pages/market/marketMyListingsQuick.tsx": {
         "kind": "direct",
-        "evidence": [
-          "pages/market/market.phase1b.silentFailures.dom.test.tsx"
-        ]
+        "evidence": ["pages/market/market.phase1b.silentFailures.dom.test.tsx"]
       },
       "pages/market/marketMyListingsSheets.tsx": {
         "kind": "direct",
@@ -1111,18 +952,14 @@
         ]
       },
       "39-export-envelope-integrity-contract.md": {
-        "citations": [
-          "apps/prototype-web/client/src/group6Docs.test.ts"
-        ],
+        "citations": ["apps/prototype-web/client/src/group6Docs.test.ts"],
         "curated": [
           "apps/prototype-web/client/src/application/transfers/transferEnvelope.characterization.test.ts",
           "apps/prototype-web/client/src/group6Docs.test.ts"
         ]
       },
       "40-technical-ownership-map-contract.md": {
-        "citations": [
-          "apps/prototype-web/client/src/group6Docs.test.ts"
-        ],
+        "citations": ["apps/prototype-web/client/src/group6Docs.test.ts"],
         "curated": [
           "apps/prototype-web/client/src/app/ownershipBoundaries.exe017.test.ts",
           "apps/prototype-web/client/src/group6Docs.test.ts"

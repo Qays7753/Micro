@@ -61,7 +61,10 @@ function fakeHistory(): AskHistoryPort & { store: Map<string, AskHistoryEntry[]>
     async deleteEntry(id: string, account: string) {
       const own = fake.store.get(account) ?? [];
       if (!own.some(entry => entry.id === id)) return false;
-      fake.store.set(account, own.filter(entry => entry.id !== id));
+      fake.store.set(
+        account,
+        own.filter(entry => entry.id !== id),
+      );
       return true;
     },
     async clearAll(account: string) {
@@ -116,25 +119,29 @@ beforeEach(() => {
   fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/api/ask/names") return jsonResponse(NAMES);
     if (path === "/api/ask/assistant")
-      return jsonResponse({ enabled: false, voiceEnabled: false, consent: "never", adviceUsed: 0, adviceLimit: 5 });
+      return jsonResponse({
+        enabled: false,
+        voiceEnabled: false,
+        consent: "never",
+        adviceUsed: 0,
+        adviceLimit: 5,
+      });
     if (path === "/api/ask/figures") {
       const requests = (JSON.parse(String(init?.body)) as { requests: unknown[] }).requests;
       figuresCalls.push(requests);
       return jsonResponse({
         today: "2027-01-15",
-        answers: requests.map(
-          (): AskFigureAnswer => ({
-            status: "ok",
-            period: { kind: "month", from: "2027-01-01", to: "2027-01-31" },
-            value: { unit: "fils", amount: requests.length === 1 ? profit : 0 },
-            rows: [],
-            rowsTotal: 0,
-            operations: [],
-            operationsTotal: 0,
-            facts: {},
-            gaps: [],
-          }),
-        ),
+        answers: requests.map((): AskFigureAnswer => ({
+          status: "ok",
+          period: { kind: "month", from: "2027-01-01", to: "2027-01-31" },
+          value: { unit: "fils", amount: requests.length === 1 ? profit : 0 },
+          rows: [],
+          rowsTotal: 0,
+          operations: [],
+          operationsTotal: 0,
+          facts: {},
+          gaps: [],
+        })),
       });
     }
     return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
@@ -188,7 +195,9 @@ describe("ح7 — المحادثات", () => {
     await send("كم صافي الربح هذا الشهر؟");
     await screen.findByText("صافي ربحك هذا الشهر 235.000.");
     fireEvent.click(toggle());
-    fireEvent.click(within(await screen.findByTestId("ask-history-item")).getByRole("button", { name: "افتح" }));
+    fireEvent.click(
+      within(await screen.findByTestId("ask-history-item")).getByRole("button", { name: "افتح" }),
+    );
     expect(screen.queryByTestId("ask-history")).toBeNull();
     expect(screen.getAllByTestId("ask-turn-user")).toHaveLength(1);
     expect(screen.getAllByTestId("ask-answer-text")).toHaveLength(1);
@@ -223,7 +232,9 @@ describe("ح7 — المحادثات", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "إلغاء" }));
     expect(screen.getAllByTestId("ask-history-item")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("ask-history-delete-all"));
-    fireEvent.click(within(await screen.findByTestId("ask-history-confirm")).getByRole("button", { name: "تأكيد" }));
+    fireEvent.click(
+      within(await screen.findByTestId("ask-history-confirm")).getByRole("button", { name: "تأكيد" }),
+    );
     await screen.findByText("لا توجد محادثات بعد.");
     expect(history.store.get("first@example.com")).toBeUndefined();
   });
@@ -236,7 +247,13 @@ describe("ح7 — المحادثات", () => {
         question: "سؤال قديم",
         answer: "جواب قديم",
       },
-      { id: "f1", askedAt: Date.UTC(2027, 0, 15, 7, 0), account: "first@example.com", question: "سؤال الأول", answer: "جواب" },
+      {
+        id: "f1",
+        askedAt: Date.UTC(2027, 0, 15, 7, 0),
+        account: "first@example.com",
+        question: "سؤال الأول",
+        answer: "جواب",
+      },
     ]);
     sessionState.session.identity.email = "second@example.com";
     await ready();

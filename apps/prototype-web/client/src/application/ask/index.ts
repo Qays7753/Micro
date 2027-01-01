@@ -22,7 +22,10 @@ export { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
 /* الصوت (ح6): باب تسجيل المتصفح تحقنه الصفحة في المتحكّم. */
 export { browserVoicePort, type AskVoicePort } from "./askVoicePort";
 /* المحادثات (ح7): نصوصها المعتمدة تصل المكوّنات جاهزة من بيت التطبيق. */
-export { HISTORY, type AskHistoryItem, type AskHistoryState } from "./askHistoryTexts";
+export { HISTORY, type AskHistoryState } from "./askHistoryTexts";
+/* الإعدادات (ح7): قسم «المساعد الذكي» — منسّقه ونصوصه المعتمدة. */
+export { AskSettings, type AskSettingsState } from "./askSettings";
+export { SETTINGS } from "./askSettingsTexts";
 /* البداية و«كل الأسئلة» (ح3): نصوص القسم 8 وشكل الحالة — بالمكوّنات حرفياً. */
 export {
   ALL_QUESTIONS,

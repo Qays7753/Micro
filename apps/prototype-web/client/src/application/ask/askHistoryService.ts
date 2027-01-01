@@ -26,7 +26,7 @@ import type { AskHistoryAnswerPart, AskHistoryEntry, PrototypeLocalStore } from 
 import { systemClock, type Clock } from "@/application/time/clock";
 import { ASK_HISTORY_ANSWER_MAX_CHARS, ASK_HISTORY_QUESTION_MAX_CHARS } from "@/storage/local/askHistory";
 
-export type { AskHistoryAnswerPart, AskHistoryEntry };
+export type { AskHistoryEntry };
 
 /** The storage seam this service owns — the writes ride the guarded verbs at the boundary. */
 export type AskHistoryServiceStore = Pick<
@@ -54,8 +54,8 @@ export interface AskHistoryPort {
 }
 
 /* Bounded parts per entry (defense in depth at the boundary of the record). */
-export const ASK_HISTORY_MAX_PARTS = 6;
-export const ASK_HISTORY_MAX_REQUESTS = 12;
+const ASK_HISTORY_MAX_PARTS = 6;
+const ASK_HISTORY_MAX_REQUESTS = 12;
 
 /** A fresh history id — derived from the explicit asked-at moment (no ambient clock). */
 function askHistoryId(askedAt: number): string {
