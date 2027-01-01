@@ -61,17 +61,19 @@ function RestoreRow({
         <div>
           <h2>{RESTORE_ROW_TITLE}</h2>
           <p>{RESTORE_ROW_TEXT}</p>
+          {/* الزر تحت النص لا بجانبه (نمط صف «تقرير الأعطال» نفسه): بجانبه ضاق
+           * عمود النص إلى 46 بكسل عند عرض 360، فصار كلمة في كل سطر. */}
+          <Button
+            action="secondary"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+            aria-label={RESTORE_ROW_ACTION}
+          >
+            <CloudUpload aria-hidden="true" />
+            {RESTORE_ROW_ACTION}
+          </Button>
           {note !== null ? <FeedbackNote kind="error" word={note} /> : null}
         </div>
-        <Button
-          action="secondary"
-          disabled={disabled}
-          onClick={() => inputRef.current?.click()}
-          aria-label={RESTORE_ROW_ACTION}
-        >
-          <CloudUpload aria-hidden="true" />
-          {RESTORE_ROW_ACTION}
-        </Button>
       </article>
       <input
         ref={inputRef}
