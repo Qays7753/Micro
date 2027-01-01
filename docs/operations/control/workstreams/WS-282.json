@@ -1,0 +1,64 @@
+{
+  "id": "WS-282",
+  "title": "أمر «مركز التحكم» 2/1/2027 — صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها ويكتب رسالة للمستخدمين ويغيّر الحدود المهمة ويسترجع أي تغيير، على feat/control-center",
+  "status": "CLAIMED",
+  "items": [
+    "DOC-084"
+  ],
+  "branch": "feat/control-center",
+  "base_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
+  "areas": [
+    "apps/prototype-web/worker/application/controlCenter/",
+    "apps/prototype-web/worker/api/system.ts",
+    "apps/prototype-web/worker/api/accountDelete.ts",
+    "apps/prototype-web/worker/api/adminPanel.ts",
+    "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/worker/application/delivery/settings.ts",
+    "apps/prototype-web/worker/application/account/adminDelete.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/router.ts",
+    "apps/prototype-web/worker/http.ts",
+    "apps/prototype-web/worker/tests/controlCenter.*.test.ts",
+    "apps/prototype-web/worker/tests/adminAccountDelete.test.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
+    "apps/prototype-web/client/src/application/admin/controlCenterService.ts",
+    "apps/prototype-web/client/src/application/admin/index.ts",
+    "apps/prototype-web/client/src/application/network/sessionService.ts",
+    "apps/prototype-web/client/src/application/controlCenter/",
+    "apps/prototype-web/client/src/components/controlCenter/",
+    "apps/prototype-web/client/src/app/AdminRouter.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/useNetworkSession.ts",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/SignInGate.tsx",
+    "docs/system/reports/control-center-2027-01-02.md",
+    "docs/operations/control/items/DOC-084.json",
+    "docs/operations/control/workstreams/WS-282.json"
+  ],
+  "contracts": [],
+  "agent": "ZAI Agent 2 — control-center (senior full-stack engineer: admin tools safe on a live system)",
+  "pr": null,
+  "started_at": "2027-01-02",
+  "updated_at": "2027-01-02",
+  "next_action": "البند 1: اختبار القبول (إعداد مصطنع في القائمة يظهر ويتحقق ويُحفظ ويدخل السجل)، ثم البنود 2–8 واحداً بعد واحد.",
+  "notes": [
+    "الملكية حسب أمر الوكيل 2: القائمة الواحدة للإعدادات في ملفات جديدة (application/controlCenter/)، وفي الملفات المشتركة (system.ts وroutes.ts وrouter.ts وhttp.ts وauth.ts وadminPanel.ts وaccountDelete.ts وإعدادات التوصيل) أسطر الاستدعاء وحدها.",
+    "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
+    "بلا ترحيل (كل قيمة جديدة في network_settings أو mk_settings القائمة) وبلا اعتماد جديد وبلا لمس الإنتاج.",
+    "بلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
+    "قائمة العقود أُفرغت: القواعد المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "أمر «مركز التحكم» 2/1/2027: مطالبة WS-282 وبند DOC-084 قبل أول سطر كود، كما في AGENTS.md §14."
+    }
+  ],
+  "migration_baseline": false
+}
