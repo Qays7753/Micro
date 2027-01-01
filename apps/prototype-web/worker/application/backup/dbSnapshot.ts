@@ -89,9 +89,11 @@ export interface NumericTotal {
   count: number;
 }
 
-/** مجموع صندوق واحد: مجموع delta_minor في جدول حركات الأرصدة حسب الصندوق. */
+/** مجموع صندوق واحد: مجموع قيود الصناديق (ledger_posting بحساب BOX) حسب الصندوق. */
 export interface BoxTotal {
   boxId: string;
+  /** نوع الصندوق من جدول box (cash/account) أو null إن تعذّر. */
+  kind: string | null;
   deltaMinor: string;
   lines: number;
 }
@@ -343,20 +345,26 @@ export async function readNumericTotals(
   return totals;
 }
 
-/** مجموع كل صندوق من حركات الأرصدة إن وُجد الجدول والعمودان. */
+/** مجموع كل صندوق من قيود الصناديق إن وُجد الجدول والأعمدة — كما يحسبه الدومين. */
 export async function readBoxTotals(
   tx: postgres.TransactionSql,
   tables: SnapshotTable[],
 ): Promise<BoxTotal[]> {
-  const table = tables.find(candidate => candidate.name === "balance_line");
-  if (!table) return [];
-  const names = new Set(table.columns.map(column => column.name));
-  if (!names.has("box_id") || !names.has("delta_minor")) return [];
+  const postings = tables.find(candidate => candidate.name === "ledger_posting");
+  if (!postings) return [];
+  const names = new Set(postings.columns.map(column => column.name));
+  if (!["account", "ref_id", "delta_minor"].every(name => names.has(name))) return [];
   const rows = await tx`
-    SELECT box_id::text AS box_id, sum(delta_minor)::text AS delta_minor, count(*)::int AS lines
-    FROM balance_line GROUP BY box_id ORDER BY box_id`;
+    SELECT p.ref_id::text AS box_id, b.kind::text AS kind, sum(p.delta_minor)::text AS delta_minor,
+           count(*)::int AS lines
+    FROM ledger_posting p
+    LEFT JOIN box b ON b.id = p.ref_id
+    WHERE p.account = 'BOX' AND p.ref_id IS NOT NULL
+    GROUP BY p.ref_id, b.kind
+    ORDER BY b.kind, p.ref_id`;
   return rows.map(row => ({
     boxId: String(row.box_id),
+    kind: row.kind === null ? null : String(row.kind),
     deltaMinor: String(row.delta_minor),
     lines: Number(row.lines),
   }));
