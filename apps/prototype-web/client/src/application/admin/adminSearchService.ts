@@ -174,6 +174,25 @@ export async function suspendAdminIdentity(identityId: string, reason: string): 
   });
 }
 
+/** كلمتا التأكيد المكتوبتان لحذف الإدارة (غير كلمتي صاحب الحساب). */
+export const ADMIN_DELETE_CONFIRM_WORDS = "حذف الحساب";
+
+/**
+ * مركز التحكم (أمر 2/1/2027 — البند 7): حذف حساب موقوف بطلب من صاحبه —
+ * المدير وحده، بسبب، وبكلمة «حذف الحساب»، وبالتأكيد الصريح أن صاحب الحساب
+ * لا يريد نسخة من بياناته المالية أو استلمها. المدير لا يرى ولا ينزّل
+ * تلك البيانات أبداً؛ الخادم يحذف بالكود والعوائق نفسها.
+ */
+export async function adminDeleteIdentity(
+  identityId: string,
+  input: { reason: string; confirm: string; financialDataConfirmed: boolean },
+): Promise<void> {
+  await apiFetch(`/api/admin/panel/identities/${encodeURIComponent(identityId)}/delete`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function liftAdminIdentitySuspension(identityId: string, reason: string): Promise<void> {
   await apiFetch(`/api/admin/panel/identities/${encodeURIComponent(identityId)}/lift-suspension`, {
     method: "POST",

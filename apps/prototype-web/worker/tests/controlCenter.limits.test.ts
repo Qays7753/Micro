@@ -159,7 +159,7 @@ describe("مركز التحكم — البند 6: الحدود", () => {
     const seeds = seededMarketSettings();
     for (const setting of exposedControlSettings(CONTROL_SETTINGS).filter(s => s.store === "mk")) {
       /* القيمة تُخزَّن بوحدة الكود (الملي ثانية للمهلة) وتُعرض بوحدة المالك (الثواني). */
-      expect(Number(seeds.get(setting.key)), setting.key).toBe(setting.default * (setting.scale ?? 1));
+      expect(Number(seeds.get(setting.key)), setting.key).toBe(Number(setting.default) * (setting.scale ?? 1));
     }
   });
 
