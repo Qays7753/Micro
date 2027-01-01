@@ -24,15 +24,15 @@ import { t } from "@/application/market/strings";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { Button, Notice } from "@/components/primitives";
 import {
+  ammanWallTimeToMs,
   changedValueOf,
   confirmationRequiredOf,
   controlValueText,
   fetchControlCenter,
   msToAmmanWallTime,
-  ammanWallTimeToMs,
   saveControlSetting,
   type ControlSettingView,
-} from "@/application/admin/controlCenterService";
+} from "@/application/admin";
 
 /** أقل طول للسبب بعد التقليم — القيمة الموحّدة في شاشات الإدارة والخادم. */
 const REASON_MIN = 3;
