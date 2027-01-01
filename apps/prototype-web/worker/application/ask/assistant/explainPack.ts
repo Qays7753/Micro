@@ -14,13 +14,23 @@ import type {
   AskValue,
 } from "../../../../../../src/domain/ask/contract.js";
 import type { AskExplainBody, AskTopic } from "../../../../../../src/domain/ask/conversation.js";
+import { jodTextFromFils } from "../../../../../../src/domain/manage/money/fils.js";
 import {
   localDateMonthEnd,
   localDatePlusDays,
   localDatePlusMonthsClamped,
 } from "../../../../../../src/domain/shared/index.js";
 import { validateRequest } from "../figures/askValidate.js";
-import { formatAskValue, factLabelOf, figureLabelOf, gapText, periodText, rowLabelOf } from "./packLabels.ts";
+import {
+  DIRECTION_TEXT,
+  FACT_UNITS,
+  formatAskValue,
+  factLabelOf,
+  figureLabelOf,
+  gapText,
+  periodText,
+  rowLabelOf,
+} from "./packLabels.ts";
 import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
 
 /** مصدر الأرقام: الطلبات بالترتيب ← الأجوبة بالترتيب. المساعد لا يصل إلى SQL. */
@@ -92,12 +102,6 @@ function directionOf(delta: number | null | undefined): PackFigure["direction"] 
   if (delta === null || delta === undefined || delta === 0) return delta === 0 ? "flat" : null;
   return delta > 0 ? "up" : "down";
 }
-
-const DIRECTION_TEXT: Record<NonNullable<PackFigure["direction"]>, string> = {
-  up: "ارتفع",
-  down: "انخفض",
-  flat: "لم يتغير",
-};
 
 const measure = (name: MeasureName, extra: Partial<MeasureRequest> = {}): MeasureRequest => ({
   type: "measure",
@@ -346,13 +350,6 @@ function addFigure(
   );
   return token;
 }
-
-const FACT_UNITS: ReadonlyArray<[RegExp, AskValue["unit"]]> = [
-  [/Fils$/, "fils"],
-  [/Count$/, "count"],
-  [/Milli$/, "milli"],
-  [/Centi$/, "centi"],
-];
 
 /** حقائق التقرير أرقاماً بأسمائها. يعيد false إن لم يكن فيه حقيقة معروفة. */
 function addReportFacts(pack: AskPack, label: string, facts: AskFigureAnswer["facts"]): boolean {

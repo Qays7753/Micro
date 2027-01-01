@@ -14,6 +14,7 @@ import type {
   AskValue,
 } from "../../../../../../src/domain/ask/contract.js";
 import { jodTextFromFils } from "../../../../../../src/domain/manage/money/fils.js";
+import type { PackFigure } from "./explainPack.ts";
 
 const MEASURE_LABELS: Record<AskMeasure, string> = {
   sales: "المبيعات",
@@ -277,3 +278,17 @@ export function formatAskValue(value: AskValue): string {
   const percent = value.amount / 100;
   return `${Number.isInteger(percent) ? percent.toFixed(0) : percent.toFixed(1)}%`;
 }
+
+/** وحدة الحقيقة من نهاية اسمها. */
+export const FACT_UNITS: ReadonlyArray<[RegExp, AskValue["unit"]]> = [
+  [/Fils$/, "fils"],
+  [/Count$/, "count"],
+  [/Milli$/, "milli"],
+  [/Centi$/, "centi"],
+];
+
+export const DIRECTION_TEXT: Record<NonNullable<PackFigure["direction"]>, string> = {
+  up: "ارتفع",
+  down: "انخفض",
+  flat: "لم يتغير",
+};
