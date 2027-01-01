@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "19d45a0c0bc4c4edcf091f20fe794513d850e90d",
+  "head": "882f615e09c6bd670a496b7f8236f8168e59ca0c",
   "pages": {
-    "total": 134,
+    "total": 136,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -98,6 +98,16 @@
           "ToolsCleanup.w42.dom.test.tsx",
           "pages/PlanningTools.s10.dom.test.tsx"
         ]
+      },
+      "pages/admin/AdminAskPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminAskPage.dom.test.tsx"
+        ]
+      },
+      "pages/admin/AdminAskSections.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/admin/AdminAuditPage.tsx": {
         "kind": "direct",
@@ -860,6 +870,7 @@
     },
     "withoutDirectEvidence": [
       "pages/SurfaceRootPage.tsx",
+      "pages/admin/AdminAskSections.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
       "pages/admin/adminMarketListingPreview.tsx",

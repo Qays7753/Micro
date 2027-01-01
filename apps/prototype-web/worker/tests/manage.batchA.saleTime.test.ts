@@ -263,6 +263,9 @@ describe("نق1 (أمر المالك 28/12/2026 — manage-batch-a) — وقت �
             paymentOccurrences: e.paymentOccurrences,
             /* أمر «المكونات المحفوظة» 31/12/2026: العائلة الرابعة عشرة في مظروف النسخة 4. */
             savedComponents: e.savedComponents,
+            /* أمر «اسأل مايكرو: خادم المساعد الذكي» 31/12/2026 (DOC-078): العائلة
+             * الخامسة عشرة في مظروف النسخة 5 — ذاكرة المساعد. */
+            askMemory: e.askMemory,
           },
         },
         { ownerAccountId: targetOwner },

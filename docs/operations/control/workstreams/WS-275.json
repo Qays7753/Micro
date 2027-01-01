@@ -1,7 +1,7 @@
 {
   "id": "WS-275",
   "title": "أمر «اسأل مايكرو» 31/12/2026 — فهم الكلام وصياغة الجواب (ف1 إلى ف7) على feat/ask-understanding",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-077"
   ],
@@ -29,7 +29,7 @@
   "pr": 508,
   "started_at": "2027-01-01",
   "updated_at": "2027-01-01",
-  "next_action": "مراجعة المالك للـPR #508 وCI أخضر على آخر commit؛ بعدها الدمج ثم MERGED_UNVERIFIED، وVERIFIED بعد فحص أخضر على main.",
+  "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند 38fec2d8.",
   "notes": [
     "الفرع feat/ask-understanding موجود من main عند b15d4699 وفيه الأمر والعقد المشترك.",
     "الملكية حسب القسم 4 من القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md): understanding وanswers وindex.ts وclient/application/ask/recording وwrites.ts؛ وما ليس في الجدول لا يُلمس.",
@@ -57,7 +57,24 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-2",
       "reason": "ف1 إلى ف7 منتهية كلها باختباراتها والتزاماتها على feat/ask-understanding؛ دُمج origin/main بmerge وحُلّت تعارضاته؛ والفحوص خضراء؛ وPR واحد (#508) إلى main بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "PR #508 مدموج في main عند 38fec2d8."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "CI أخضر على main عند 38fec2d8 والموقع سليم (/api/health)."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "verified_on_main_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "evidence": [
+    "docs/system/reports/ask-understanding-2026-12-31.md"
+  ]
 }

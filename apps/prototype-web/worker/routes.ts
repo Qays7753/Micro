@@ -56,6 +56,8 @@ import {
   removeSupplierRole,
 } from "./api/accountRoles.ts";
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
+import { registerAskAssistantRoutes } from "./api/askAssistant.ts";
+import { registerAskAdminRoutes } from "./api/askAdmin.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
 import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
@@ -362,6 +364,12 @@ export function buildRouter(): ApiRouter {
   // consent — grant and immediate revoke, both audited atomically.
   router.post("api/ask/consent", async ctx => askConsentGrant(ctx));
   router.post("api/ask/consent/revoke", async ctx => askConsentRevoke(ctx));
+  // أمر «اسأل مايكرو» (31/12/2026): مسارات المساعد الذكي الجديدة — الحالة
+  // والفهم والشرح والذاكرة والصوت — مسجّلة كلها في ملف واحد؛ المسار القديم
+  // أعلاه يبقى كما هو لصفحته القديمة.
+  registerAskAssistantRoutes(router);
+  // أمر ذ8: مسارات إدارة «المساعد الذكي» — الإدارة وحدها (نقطة الفحص نفسها).
+  registerAskAdminRoutes(router);
   // Owner supplement §10.1-3 (2026-11-22): the project export-first deletion
   // lifecycle — the export records the owner-accessible bundle; the deletion
   // requires that export + the explicit confirmation token + no ongoing

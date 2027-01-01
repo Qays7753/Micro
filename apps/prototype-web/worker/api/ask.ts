@@ -31,12 +31,13 @@
 import { HttpError, jsonResponse } from "../http.ts";
 import type { Db } from "../db/db.ts";
 import type { RouteContext } from "../router.ts";
-import { readJsonBody } from "../router.ts";
+import { readBodyTextWithin, readJsonBody } from "../router.ts";
 import { driverStatus, listWorkspaceMemberships, requireIdentity, vendorStatus } from "../authorization.ts";
 import { resolveSession } from "../auth/session.ts";
 import { enforceRate, minuteBucket } from "../ratelimit.ts";
 import { nowMs } from "../clock.ts";
 import { applyAskPolicy, type AskContextFact, type AskProviderInput, type AskRole } from "./askPolicy.ts";
+import { isMissingRelationError } from "../application/ask/assistant/settings.ts";
 
 /** The honest provider state: configured ONLY when an approved provider
  * service binding exists in the environment (never in this repository). */
@@ -167,31 +168,94 @@ async function askUsageRow(db: Db, identityId: string, windowStart: number): Pro
     .first<AskUsageRow>();
 }
 
+/** أمر «اسأل مايكرو» (31/12/2026 — ذ2): الجسم `{ version?: number }` فقط —
+ * رقم صحيح ≥ 0، وأي شيء آخر 400. طلب قديم بلا جسم أو بلا `version`
+ * يسجّل النسخة 0 (كما كان قبل الأمر حرفياً). */
+async function readConsentGrantVersion(request: Request): Promise<number> {
+  const raw = await readBodyTextWithin(request, CONSENT_BODY_MAX_BYTES);
+  if (raw.trim().length === 0) return 0;
+  let body: unknown;
+  try {
+    body = JSON.parse(raw) as unknown;
+  } catch {
+    throw new HttpError(400, "bad_request", { reason: "invalid_json" });
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new HttpError(400, "bad_request", { field: "body" });
+  }
+  const version = (body as Record<string, unknown>).version;
+  if (version === undefined) return 0;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 0) {
+    throw new HttpError(400, "bad_request", { field: "version" });
+  }
+  return version;
+}
+
+const CONSENT_BODY_MAX_BYTES = 256;
+
 /** POST /api/ask/consent — grant the per-user consent (§10.2-7-1). Granting
  * is idempotent per active state; re-granting after a revoke re-activates the
  * row (granted_at moves to the new moment) — the full history stays in the
- * audit trail. The change + its audit commit atomically (§10.3-10). */
+ * audit trail. The change + its audit commit atomically (§10.3-10).
+ * أمر «اسأل مايكرو» (31/12/2026 — ذ2): الموافقة تحمل نسخة نصها. منح
+ * الموافقة يحدّث `consent_version` و`granted_at` معاً حين تكون النسخة
+ * المسجّلة أقدم من المرسلة أو الموافقة ملغاة؛ والنسخة الحالية نفسها
+ * مرتين لا تحرك `granted_at`. طلب بلا `version` = 0 (السلوك القديم). */
 export async function askConsentGrant(ctx: RouteContext): Promise<Response> {
   const auth = await resolveSession(ctx.env.DB, sessionToken(ctx.request), nowMs());
   if (!auth) throw new HttpError(401, "unauthorized");
   const identityId = requireIdentity({ identityId: auth.identityId, isAdmin: auth.isAdmin });
   const now = nowMs();
-  const results = await ctx.env.DB.batch([
-    ctx.env.DB.prepare(
-      "INSERT INTO ask_consent (identity_id, granted_at, revoked_at) VALUES (?, ?, NULL) " +
-        "ON CONFLICT (identity_id) DO UPDATE SET granted_at = excluded.granted_at, revoked_at = NULL " +
-        "WHERE ask_consent.revoked_at IS NOT NULL",
-    ).bind(identityId, now),
-    ctx.env.DB.prepare(
-      "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
-        "SELECT ?, 'ask_consent_granted', 'network_identity', ?, 'success', ?, '{}' " +
-        "WHERE EXISTS (SELECT 1 FROM ask_consent WHERE identity_id = ? AND revoked_at IS NULL)",
-    ).bind(identityId, identityId, now, identityId),
-  ]);
+  const version = await readConsentGrantVersion(ctx.request);
+  const results = await consentGrantBatch(ctx, identityId, now, version);
   if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(500, "internal", { reason: "consent_state_unverified" });
   }
   return jsonResponse({ ok: true, consent: "granted" }, 201);
+}
+
+/** المعاملة (المنح + سجل التدقيق) معاً؛ نسخة أحدث بلا عمود النسخة (الترحيل
+ * 0060 لم يُطبَّق) = 503 واضح. */
+async function consentGrantBatch(ctx: RouteContext, identityId: string, now: number, version: number) {
+  try {
+    return await ctx.env.DB.batch([
+      consentGrantStatement(ctx, identityId, now, version),
+      ctx.env.DB.prepare(
+        "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
+          "SELECT ?, 'ask_consent_granted', 'network_identity', ?, 'success', ?, '{}' " +
+          "WHERE EXISTS (SELECT 1 FROM ask_consent WHERE identity_id = ? AND revoked_at IS NULL)",
+      ).bind(identityId, identityId, now, identityId),
+    ]);
+  } catch (error) {
+    if (version > 0 && isMissingRelationError(error)) {
+      throw new HttpError(503, "ask_assistant_unavailable", { reason: "migration_not_applied" });
+    }
+    throw error;
+  }
+}
+
+/** جملة المنح: النسخة 0 = الجملة القديمة حرفياً (بلا عمود النسخة، فتعمل
+ * بلا ترحيل 0060). نسخة أحدث: تحتاج العمود، وغيابه (الترحيل لم يُطبَّق)
+ * رفض واضح 503 لا يقول «تم». */
+function consentGrantStatement(ctx: RouteContext, identityId: string, now: number, version: number) {
+  const db = ctx.env.DB;
+  if (version === 0) {
+    return db
+      .prepare(
+        "INSERT INTO ask_consent (identity_id, granted_at, revoked_at) VALUES (?, ?, NULL) " +
+          "ON CONFLICT (identity_id) DO UPDATE SET granted_at = excluded.granted_at, revoked_at = NULL " +
+          "WHERE ask_consent.revoked_at IS NOT NULL",
+      )
+      .bind(identityId, now);
+  }
+  return db
+    .prepare(
+      "INSERT INTO ask_consent (identity_id, granted_at, revoked_at, consent_version) VALUES (?, ?, NULL, ?) " +
+        "ON CONFLICT (identity_id) DO UPDATE SET granted_at = excluded.granted_at, revoked_at = NULL, " +
+        "consent_version = excluded.consent_version " +
+        "WHERE ask_consent.revoked_at IS NOT NULL OR ask_consent.consent_version < excluded.consent_version",
+    )
+    .bind(identityId, now, version);
 }
 
 /** POST /api/ask/consent/revoke — revoke IMMEDIATELY (§10.2-7-1). The next

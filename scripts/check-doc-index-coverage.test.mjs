@@ -18,8 +18,10 @@ describe("check-doc-index-coverage", () => {
       fs.writeFileSync(path.join(dir, "docs/contracts/99-test-contract.md"), "# test");
       fs.writeFileSync(path.join(dir, "docs/00-document-index.md"), "# catalog\n");
       const findings = checkCoverage({ repoRoot: dir });
-      expect(findings.some((f) => f.kind === "unindexed" && f.path === "docs/contracts/99-test-contract.md")).toBe(true);
-      expect(findings.some((f) => f.kind === "pin")).toBe(true);
+      expect(
+        findings.some(f => f.kind === "unindexed" && f.path === "docs/contracts/99-test-contract.md"),
+      ).toBe(true);
+      expect(findings.some(f => f.kind === "pin")).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -9,10 +9,20 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TYPE_SCC_BASELINE, checkTypeCycles, computeTypeSccs } from "./check-type-cycles.mjs";
 
-const SCRIPT_PATH = fileURLToPath(import.meta.url).replace(/check-type-cycles\.test\.mjs$/, "check-type-cycles.mjs");
+const SCRIPT_PATH = fileURLToPath(import.meta.url).replace(
+  /check-type-cycles\.test\.mjs$/,
+  "check-type-cycles.mjs",
+);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const imp = (file, resolved, kind) => ({ file, layer: "application", specifier: "x", resolved, kind, dynamic: false });
+const imp = (file, resolved, kind) => ({
+  file,
+  layer: "application",
+  specifier: "x",
+  resolved,
+  kind,
+  dynamic: false,
+});
 
 describe("check-type-cycles (Wave H — STR-617 item 1)", () => {
   it("detects a mutual type-only cycle and ignores value-only edges", () => {
@@ -43,11 +53,7 @@ describe("check-type-cycles (Wave H — STR-617 item 1)", () => {
   });
 
   it("a longer type cycle (3 files) is enumerated as one SCC", () => {
-    const imports = [
-      imp("p.ts", "q.ts", "type"),
-      imp("q.ts", "r.ts", "type"),
-      imp("r.ts", "p.ts", "type"),
-    ];
+    const imports = [imp("p.ts", "q.ts", "type"), imp("q.ts", "r.ts", "type"), imp("r.ts", "p.ts", "type")];
     const result = checkTypeCycles(REPO_ROOT, imports);
     expect(result.ok).toBe(false);
     expect(result.live).toEqual(["p.ts <-> q.ts <-> r.ts"]);

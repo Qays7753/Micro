@@ -19,6 +19,7 @@ export {
   planRequests,
   readPeriods,
   sentencePattern,
+  splitByPeriod,
   understandMessage,
   type AskLastAnswer,
   type NumberMention,

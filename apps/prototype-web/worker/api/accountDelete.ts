@@ -127,6 +127,16 @@ async function countChanged(result: { meta?: { changes?: number } } | undefined)
  * الحجوزات والهضم والتدقيق داخلها. أي فشل يتراجع بالكامل: الحساب يعمل
  * وجلسته باقية وبياناته كاملة.
  */
+async function askTableExists(db: Db, table: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT COUNT(*)::int AS n FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?",
+    )
+    .bind(table)
+    .first<{ n: number }>();
+  return Number(row?.n ?? 0) > 0;
+}
+
 export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = (await readJsonBody(ctx.request)) as {
     confirm?: unknown;
@@ -147,6 +157,10 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       ? body.mangeExportDigest
       : null;
 
+  /* أمر «اسأل مايكرو» (31/12/2026): جدول أسئلة التحسين غائب قبل ترحيل 0060. */
+  const askTables = {
+    ask_improvement_question: await askTableExists(database, "ask_improvement_question"),
+  };
   const { counts, retainedRows, photoR2Keys } = await withDbTransaction(database, async txDb => {
     /* M-31: العميل الخام خلف الـDb المعاملة — لجسم حذف مانج الذي يمتلك
      * جسمه على postgres.js الصريح. */
@@ -295,6 +309,12 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       txDb.prepare("DELETE FROM web_push_subscription WHERE identity_id = ?").bind(identityId),
       txDb.prepare("DELETE FROM ask_consent WHERE identity_id = ?").bind(identityId),
       txDb.prepare("DELETE FROM ask_daily_usage WHERE identity_id = ?").bind(identityId),
+      /* أمر «اسأل مايكرو» (31/12/2026 — ذ7): أسئلة التحسين تُحذف مع الحساب
+       * (الذاكرة تُحذف مع المشروع داخل deleteManageProjectInTransaction).
+       * الجدول غائب قبل ترحيل 0060 فالحذف يتخطاه. */
+      ...(askTables.ask_improvement_question
+        ? [txDb.prepare("DELETE FROM ask_improvement_question WHERE identity_id = ?").bind(identityId)]
+        : []),
       /* الموجة 8 الخطوة 2: المحفوظات من mk_saved (الجديد) بدل
        * market_saved_item القديم — المعنى نفسه (خاص بالمحسوب وحده). */
       txDb.prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(identityId),

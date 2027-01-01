@@ -11,7 +11,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { CI_MARKER_KEYS, ciMarkerPresent } from "./check-file-size-ratchet.mjs";
-import { CI_MARKER_KEYS as SURFACES_KEYS, detectEnvironment } from "../apps/prototype-web/scripts/check-bundle-surfaces.mjs";
+import {
+  CI_MARKER_KEYS as SURFACES_KEYS,
+  detectEnvironment,
+} from "../apps/prototype-web/scripts/check-bundle-surfaces.mjs";
 
 /* مصفوفة البيئات — كل حالة واقعية أو عدائية معروفة، بلا افتراضات بيئة
  * التشغيل نفسها (الاختبار يمرر كائنات env صريحة لا process.env). */
