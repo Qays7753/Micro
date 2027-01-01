@@ -33,6 +33,9 @@ const ASK_LABELS: Readonly<Record<string, string>> = {
 
 export default function AskMicro() {
   const { loading: sessionLoading, session, failed: sessionFailed, refresh, signIn } = useNetworkSession();
+  const { askHistory } = usePrototypeServices();
+  const accountRef = useRef<string | null>(null);
+  accountRef.current = session.identity?.email ?? null;
   const returnTo = useReturnPath();
   const [, navigate] = useLocation();
   const visibility = useOptionalMoneyVisibility();
@@ -64,6 +67,9 @@ export default function AskMicro() {
         amountsHidden: () => amountsHiddenRef.current,
         /* الصوت (ح6): تسجيل المتصفح من بابه، فيُختبر المنطق بلا متصفح. */
         voice: browserVoicePort,
+        /* المحادثات (ح7): مخزن «اسأل» المحلي من بابه، والحساب صاحب المحادثات. */
+        history: askHistory,
+        account: () => accountRef.current,
       }),
     [],
   );
@@ -125,6 +131,13 @@ export default function AskMicro() {
     /* الصوت (ح6) */
     voiceToggle: () => controller.dispatch({ type: "voice-toggle" }),
     voiceCancel: () => controller.dispatch({ type: "voice-cancel" }),
+    /* المحادثات (ح7) */
+    historyToggle: () => controller.dispatch({ type: "history-toggle" }),
+    historyOpen: (id: string) => controller.dispatch({ type: "history-open", id }),
+    historyDelete: (id: string) => controller.dispatch({ type: "history-delete", id }),
+    historyDeleteAll: () => controller.dispatch({ type: "history-delete-all" }),
+    historyConfirmAll: () => controller.dispatch({ type: "history-confirm-all" }),
+    historyCancelAll: () => controller.dispatch({ type: "history-cancel-all" }),
     important: () => controller.dispatch({ type: "important" }),
     startAction: () => controller.dispatch({ type: "start-action" }),
   };

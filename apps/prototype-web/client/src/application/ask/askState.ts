@@ -17,6 +17,8 @@ import { groupQuestions, type QuestionGroupView, type StartView } from "./askSta
 import type { DraftWriteKind, WriteOutcome } from "./recording/draftWrites";
 import type { AskTurn } from "./askTurns";
 import type { AskVoicePort, AskVoiceState } from "./askVoicePort";
+import type { AskHistoryPort } from "./askHistoryService";
+import { HISTORY_IDLE, type AskHistoryState } from "./askHistoryTexts";
 
 export interface AskDependencies {
   api: AskApi;
@@ -45,6 +47,10 @@ export interface AskDependencies {
   amountsHidden?: () => boolean;
   /** تسجيل الصوت في المتصفح (ح6): غيابه = لا زر ميكروفون. */
   voice?: AskVoicePort;
+  /* ---------- المحادثات (ح7): مخزن «اسأل» المحلي من بابه، والحساب صاحب المحادثات. ---------- */
+  history?: AskHistoryPort;
+  /** الحساب الداخل الآن (بريده كما في علامة آخر حساب)؛ null = لا قائمة ولا تسجيل. */
+  account?: () => string | null;
 }
 
 /** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
@@ -78,6 +84,8 @@ export interface AskViewState {
   lastRequests: AskFigureRequest[];
   /** الصوت (ح6): ساكن، أو تسجيل بنصّ وقته، أو تحويل، أو ملاحظة معتمدة. */
   voice: AskVoiceState;
+  /** المحادثات (ح7): القائمة مفتوحة؟ ومحادثات الحساب، وتأكيد حذف الكل. */
+  history: AskHistoryState;
 }
 
 const initial: AskViewState = {
@@ -96,6 +104,7 @@ const initial: AskViewState = {
   assistant: null,
   lastRequests: [],
   voice: { phase: "idle" },
+  history: HISTORY_IDLE,
 };
 
 /** مخزن الحالة: قراءة واشتراك وكتابة بدمج جزئي؛ كل كتابة تخبر المشتركين. */

@@ -25,7 +25,9 @@ import {
 } from "./askQuestion";
 import { ALL_QUESTIONS, questionTitle, questionUnderstanding } from "./askStart";
 import { isExplanationRequest, SWITCH_ON } from "./askAssistantRules";
+import { REFRESH_ANSWER } from "./askHistoryTexts";
 import type { AskAssistant } from "./askAssistant";
+import type { AskHistory } from "./askHistory";
 import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
 import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
 import {
@@ -65,6 +67,9 @@ export class AskConversation {
   private waiting: Waiting | null = null;
   /** الرسالة الأخيرة التي تعذرت، لإعادة محاولتها بالنص نفسه. */
   private failedText = "";
+
+  /** محادثات الهاتف (ح7) يسجل عليها جواب الأرقام؛ تضبطه المحادثة بعد إنشائها. */
+  history: AskHistory | null = null;
 
   constructor(
     private readonly store: AskStore,
@@ -246,13 +251,26 @@ export class AskConversation {
       case "answers": {
         const answers = outcome.items.map(answerTurn);
         const last = outcome.items[outcome.items.length - 1];
+        const requests = planQuestion(outcome.understanding, this.deps.today()).requests;
         this.store.set({
           turns: insert(answers),
           trouble: null,
           lastAnswer: last ? this.lastAnswerOf(outcome.items, outcome.understanding) : this.state.lastAnswer,
           /* طلبات الأرقام الظاهرة: يسأل عنها «لماذا؟» من المساعد (ح5). */
-          lastRequests: planQuestion(outcome.understanding, this.deps.today()).requests,
+          lastRequests: requests,
         });
+        /* المحادثات (ح7): كل جواب أرقام يُسجَّل محادثة بأجزائه وطلبات أرقامه. */
+        this.history?.record(
+          this.userTextOf(afterTurnId) ?? "",
+          outcome.items.map(item => item.text).join(" "),
+          outcome.items.map(item => ({
+            questionId: item.questionId,
+            text: item.text,
+            notes: item.notes.map(note => note.text),
+            buttons: item.buttons,
+          })),
+          requests,
+        );
         return;
       }
       case "ask": {
@@ -350,6 +368,11 @@ export class AskConversation {
     }
     if (label === SWITCH_ON) {
       this.assistant.switchOn();
+      return;
+    }
+    /* «حدّث الجواب» على محادثة قديمة (ح7): السؤال يُسأل ثانيةً فيُجاب من أرقام اليوم. */
+    if (label === REFRESH_ANSWER && turn.kind === "answer" && turn.refresh) {
+      await this.sendText(turn.refresh);
       return;
     }
     if (label === "أرسل السؤال لتحسين مايكرو") {

@@ -21,7 +21,7 @@ export interface AskOperationRow {
 
 /** رسالة في خيط المحادثة. */
 export type AskTurn =
-  | { id: string; who: "user"; text: string }
+  | { id: string; who: "user"; text: string; at?: string }
   | {
       id: string;
       who: "micro";
@@ -29,6 +29,9 @@ export type AskTurn =
       item: AskAnswerItem;
       operations: AskOperationRow[];
       operationsOpen: boolean;
+      /** محادثة قديمة فُتحت (ح7): وقتها الظاهر، ونص سؤالها لزر «حدّث الجواب». */
+      at?: string;
+      refresh?: string;
     }
   | { id: string; who: "micro"; kind: "ask"; text: string; buttons: string[] }
   | { id: string; who: "micro"; kind: "line"; line: AskLine }

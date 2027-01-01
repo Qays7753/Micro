@@ -8,16 +8,18 @@
  */
 import { ArrowRight, ChevronDown, ChevronUp, Send } from "lucide-react";
 import { Button, EmptyState, Field, LoadingState, Notice, Row } from "@/components/primitives";
-import { ALL_QUESTIONS, type AskTurn, type AskViewState } from "@/application/ask";
+import { ALL_QUESTIONS, HISTORY, type AskTurn, type AskViewState } from "@/application/ask";
 import { maskAmounts } from "./askMask";
 import { AskAllQuestions, AskStartSection, type AskStartEvents } from "./AskStart";
 import { AskCardView, type AskCardEvents } from "./AskCardView";
 import { AskAssistantView, AskConsentCard, type AskAssistantEvents } from "./AskAssistant";
 import { AskVoiceButton, AskVoiceStatus, type AskVoiceEvents } from "./AskVoice";
+import { AskHistoryList, AskTurnTime, type AskHistoryEvents } from "./AskHistoryList";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
-export interface AskScreenEvents extends AskStartEvents, AskCardEvents, AskAssistantEvents, AskVoiceEvents {
+export interface AskScreenEvents
+  extends AskStartEvents, AskCardEvents, AskAssistantEvents, AskVoiceEvents, AskHistoryEvents {
   back(): void;
   retry(): void;
   refreshSession(): void;
@@ -145,6 +147,14 @@ export function AskScreen({ session, state, amountsHidden, voiceAvailable, on }:
           <div className="micro-ask-catalog-toggle">
             <Button
               action="quiet"
+              data-testid="ask-history-toggle"
+              aria-expanded={state.history.open}
+              onClick={on.historyToggle}
+            >
+              {HISTORY.title}
+            </Button>
+            <Button
+              action="quiet"
               data-testid="ask-all-questions-toggle"
               aria-expanded={state.allQuestionsOpen}
               onClick={on.toggleAllQuestions}
@@ -153,6 +163,9 @@ export function AskScreen({ session, state, amountsHidden, voiceAvailable, on }:
             </Button>
           </div>
           {state.allQuestionsOpen ? <AskAllQuestions state={state} on={startEvents} /> : null}
+          {state.history.open ? (
+            <AskHistoryList history={state.history} amountsHidden={amountsHidden} on={on} />
+          ) : null}
           <div className="micro-ask-thread" data-testid="ask-thread">
             {state.turns.map(turn => (
               <AskTurnView key={turn.id} turn={turn} amountsHidden={amountsHidden} on={on} />
@@ -212,6 +225,7 @@ function AskTurnView({
     return (
       <div className="micro-ask-turn micro-ask-turn--user" data-testid="ask-turn-user">
         <p className="micro-ask-turn__text">{turn.text}</p>
+        <AskTurnTime at={turn.at} />
       </div>
     );
   }
@@ -296,7 +310,18 @@ function AskTurnView({
         </div>
       ) : null}
       {item.todayOnly ? <p className="micro-ask-turn__meta">عن اليوم فقط.</p> : null}
+      <AskTurnTime at={turn.at} />
       <div className="micro-ask-turn__actions">
+        {turn.refresh ? (
+          /* محادثة قديمة (ح7): زر «حدّث الجواب» يسأل السؤال ثانية. */
+          <Button
+            action="secondary"
+            data-testid="ask-refresh-answer"
+            onClick={() => on.button(HISTORY.refresh, turn.id)}
+          >
+            {HISTORY.refresh}
+          </Button>
+        ) : null}
         {item.buttons.map(label => (
           <Button action="secondary" key={label} onClick={() => on.button(label, turn.id)}>
             {label}
