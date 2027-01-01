@@ -1,7 +1,7 @@
 {
   "id": "WS-279",
   "title": "أمر النسخ الليلي المشفّر 1/1/2027 — نسخة مشفّرة من القاعدة والصور كل ليلة في R2 منفصل، مع التشفير والتخزين والتحذير والاستعادة وقياس الكلفة، على feat/nightly-backup",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-081"
   ],
@@ -41,10 +41,10 @@
   ],
   "contracts": [],
   "agent": "ZAI Agent 2 — nightly-backup (senior backend engineer: backups, encryption, Cloudflare Workers)",
-  "pr": null,
+  "pr": 513,
   "started_at": "2027-01-01",
   "updated_at": "2027-01-02",
-  "next_action": "الأمر الثاني (2/1/2027): النسخة بأمر Node على GitHub Actions في مستودع خاص؛ العامل يقرأ الحالة ويرسل التحذير فقط. تنفيذ البنود 1–5 واحداً بعد واحد، ثم PR واحد بديل عن #511.",
+  "next_action": "مراجعة PR #513 (بديل #511) وقرارا المالك المسجّلان في سجل العمل؛ لا دمج من الوكيل. بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED بعد الاختبار على main.",
   "notes": [
     "الملكية حسب أمر الوكيل 2: الكود الجديد في ملفات خاصة (application/backup/ وملفات backup*)، وفي الملفات المشتركة (scheduledRun.ts وenv.ts وindex.ts وroutes.ts وaudit.ts وصفحات الإدارة) أسطر الاستدعاء وحدها؛ وPR #509 (feat/ask-assistant) يعدّل الملفات نفسها، فعند دمجه تُحفظ إضافات الطرفين.",
     "لا ترحيل ما لم يستحل بند دونه؛ فإن لزم فهو 0063 ويُذكر أولاً في التقرير.",
@@ -65,6 +65,12 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-2",
       "reason": "بدء البنود 1 إلى 7 واحداً بعد واحد على الفرع؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush. — 2/1/2027: الأمر الثاني (النسخة بأمر Node خارج العامل) على الفرع النظيف feat/nightly-backup-v2 فوق main@2173ce71، يبدل PR #511 الذي يُترك كما هو."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "الأمر الثاني للنسخ الليلي (2/1/2027): البنود 1–5 منتهية باختباراتها؛ PR #513 بديل عن #511 (بلا دمج)؛ CI يُتابع على آخر التزام."
     }
   ],
   "migration_baseline": false
