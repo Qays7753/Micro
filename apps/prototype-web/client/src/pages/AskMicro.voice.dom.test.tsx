@@ -100,7 +100,7 @@ class FakeMediaRecorder {
 }
 const supportedTypes = new Set<string>(["audio/webm", "audio/mp4"]);
 const tracks: FakeTrack[] = [];
-const getUserMedia = vi.fn(async () => {
+const getUserMedia = vi.fn(async (_constraints: MediaStreamConstraints) => {
   const track = { stop: vi.fn() };
   tracks.push(track);
   return { getTracks: () => [track] };

@@ -6,6 +6,7 @@
 import {
   composeFailure,
   type AskAssistantStatus,
+  type FailureKey,
   type AskFigureRequest,
   type AskLastAnswer,
   type AskTopic,
@@ -13,24 +14,14 @@ import {
   type AskUnderstanding,
 } from "@micro-domain/ask/index.js";
 import type { AskLine } from "./askOutcome";
-import type { AssistantAsk, AssistantRequest, AssistantTurn, MemoryQuestion } from "./askAssistantTurns";
+import type {
+  AssistantAsk,
+  AssistantRequest,
+  AssistantTurn,
+  ConsentCard,
+  MemoryQuestion,
+} from "./askAssistantTurns";
 import { CONSENT, MEMORY, memoryQuestion } from "./askAssistantTexts";
-
-/** بطاقة الإذن (القسم 6) كما تُعرض. */
-export interface ConsentCard {
-  title: string;
-  explanation: string;
-  sent: string;
-  notSent: string;
-  note: string;
-  /** سطر الصوت مع الصوت المفعّل فقط. */
-  voice: string | null;
-  allow: string;
-  later: string;
-  footer: string;
-  /** لمن وافق سابقاً على نسخة أقدم؛ null لغيره. */
-  renewed: string | null;
-}
 
 /** سطر معتمد مع أزراره. */
 export interface ApprovedLine {
@@ -46,7 +37,7 @@ export function unavailableLine(reason: AskUnavailableReason): ApprovedLine {
 }
 
 /** مفتاح نص القسم 5 لكل سبب من أسباب العقد. */
-export function failureKey(reason: AskUnavailableReason): string {
+export function failureKey(reason: AskUnavailableReason): FailureKey {
   return reason === "daily_limit"
     ? "انتهى الحد"
     : reason === "timeout" || reason === "failed"
@@ -141,7 +132,7 @@ export interface ExplainContext {
 export function explainBody(request: AssistantRequest, context: ExplainContext) {
   const { understanding } = request;
   return {
-    mode: request.mode,
+    mode: request.mode as "explain" | "consult",
     text: request.text,
     recent: context.recent,
     topic: (understanding.topic ?? context.lastAnswer?.topic ?? "general") as AskTopic,

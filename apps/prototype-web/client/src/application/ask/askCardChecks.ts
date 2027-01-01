@@ -4,6 +4,7 @@
  * أزرار الملاحظات، وكل ما تحتاجه المكوّنات محسوباً (`cardView`). دوال نقية على
  * نموذج البطاقة (`askCard`)؛ فُصلت عنه التزاماً بحاتم الحجم.
  */
+import type { AskOperationDraft } from "@micro-domain/ask/index.js";
 import { composeRecording, type AskDraftCheck } from "@micro-domain/ask/index.js";
 import {
   ROW_LABELS,
@@ -130,7 +131,7 @@ export function noticeAction(
   }
   if (notice.key === "new_name" && label === "اختر من القائمة") {
     /* يختار اسماً من القائمة: يسأل سؤال الشخص من جديد بأسماء المشروع. */
-    const operations = card.operations.map((draft, index) =>
+    const operations: AskOperationDraft[] = card.operations.map((draft, index) =>
       index === notice.operation
         ? {
             ...draft,

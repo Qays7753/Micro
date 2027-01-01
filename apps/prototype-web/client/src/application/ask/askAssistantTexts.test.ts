@@ -60,7 +60,7 @@ describe("ح5 — نصوص المساعد الذكي", () => {
   });
 
   it("كل سبب من أسباب العقد بنص القسم 5 المعتمد وبأزراره كما يصوغه المحرّك", () => {
-    const expected: Record<AskUnavailableReason, { key: string; text: string; buttons: string[] }> = {
+    const expected: Record<AskUnavailableReason, { key: FailureKey; text: string; buttons: string[] }> = {
       daily_limit: {
         key: "انتهى الحد",
         text: "انتهت أسئلة الشرح والاستشارة لهذا اليوم، وتعود غداً. أسئلة الأرقام والتسجيل تعمل كالمعتاد.",
@@ -84,10 +84,8 @@ describe("ح5 — نصوص المساعد الذكي", () => {
         buttons: [],
       },
     };
-    for (const [reason, want] of Object.entries(expected) as [
-      AskUnavailableReason,
-      (typeof expected)[string],
-    ][]) {
+    for (const reason of Object.keys(expected) as AskUnavailableReason[]) {
+      const want = expected[reason];
       expect(failureKey(reason), reason).toBe(want.key);
       const line = unavailableLine(reason);
       const engine = composeFailure(want.key);

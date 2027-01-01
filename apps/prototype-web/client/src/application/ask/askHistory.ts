@@ -67,7 +67,7 @@ export function restoredTurns(
   return [
     { ...userTurn(entry.question), at: time },
     ...answers.map(turn => ({ ...turn, at: time, refresh: entry.question })),
-  ];
+  ] as AskTurn[];
 }
 
 export class AskHistory {

@@ -220,7 +220,8 @@ export class AskController {
       }
       case "start-action": {
         const start = this.store.getState().start;
-        if (start?.kind === "empty") this.deps.navigate?.(pageForButton(start.button, undefined));
+        const page = start?.kind === "empty" ? pageForButton(start.button, undefined) : undefined;
+        if (page) this.deps.navigate?.(page);
         return;
       }
       /* ---------- بطاقة التسجيل (ح4) ---------- */

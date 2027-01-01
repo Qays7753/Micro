@@ -323,7 +323,7 @@ export class AskRecording {
         ...current,
         phase: field ? "asking" : "review",
         operations: field
-          ? replaceOperation(current, index, { ...current.operations[index]!, missing: [field] })
+          ? replaceOperation(current, index, { ...current.operations[index]!, missing: [field] }).operations
           : current.operations,
       }));
       return;
@@ -338,8 +338,9 @@ export class AskRecording {
     const result = await saveDraftWrites(writes, this.deps.saveRecord);
     if (result.failed === null) {
       this.update(turnId, current => ({ ...current, phase: "saved", failure: null }));
+      /* «تم الحفظ» مع «تراجع» بالآلية الموجودة؛ بلا تراجع ممكن لا وعد به. */
       const undo = undoOf(result.done);
-      this.deps.announceSave?.({ text: "saved", ...(undo ? { undo } : {}) });
+      if (undo) this.deps.announceSave?.({ text: "saved", undo });
       this.onSaved?.();
       return;
     }
@@ -352,7 +353,7 @@ export class AskRecording {
     this.update(turnId, current => ({
       ...current,
       phase: result.done.length === 0 ? "failed" : "partial",
-      failure: result.done.length === 0 ? failureText(result.failed.error, this.deps) : null,
+      failure: result.done.length === 0 && result.failed ? failureText(result.failed.error, this.deps) : null,
       partial: result.done.length === 0 ? null : { saved, remaining },
     }));
   }
