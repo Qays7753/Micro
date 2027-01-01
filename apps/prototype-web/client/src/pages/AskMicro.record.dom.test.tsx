@@ -98,6 +98,8 @@ let writes: WriteCall[] = [];
 let checkOverride: ((index: number) => Partial<AskDraftCheck> | null) | null = null;
 /** خطأ يُرمى عند أول كتابة مالية (انقطاع). */
 let writeFailure: Error | null = null;
+/** موعد الدفع المفتوح الذي يعيده اقتراح المصروف (البند 5)، أو لا شيء. */
+let occurrenceNow: Record<string, unknown> | null = null;
 
 beforeEach(() => {
   navigate.mockReset();
@@ -107,6 +109,7 @@ beforeEach(() => {
   writes = [];
   checkOverride = null;
   writeFailure = null;
+  occurrenceNow = null;
   hiddenNow.value = false;
   vi.stubGlobal("fetch", fetchMock);
   locationState.location = "/ask";
@@ -138,6 +141,9 @@ beforeEach(() => {
         today: "2027-01-15",
         checks: body.operations.map((_, index) => ({ ...NO_CHECK, ...(checkOverride?.(index) ?? {}) })),
       });
+    }
+    if (path === "/api/manage-v2/expense-occurrence-suggestion") {
+      return jsonResponse({ occurrence: occurrenceNow });
     }
     if (path.startsWith("/api/manage")) {
       if (writeFailure) {
@@ -434,6 +440,40 @@ describe("ح4 — بطاقة التسجيل", () => {
     fireEvent.click(within(line).getByRole("button", { name: "افتح الصفحة" }));
     expect(navigate).toHaveBeenCalledWith("/manage/activity");
     expect(writes).toHaveLength(0);
+  });
+
+  it("اقتراح موعد دفع مفتوح لنوع المصروف: خيار غير محدد، والربط باختيار الصاحب وحده", async () => {
+    occurrenceNow = { scheduleId: "s1", name: "اشتراك إنترنت", dueOn: "2027-01-20", amountText: "15.000" };
+    await ready();
+    await send("صرفت 20 كهرباء كاش");
+    await screen.findByTestId("ask-card");
+    const suggestion = await screen.findByTestId("ask-card-occurrence");
+    expect(suggestion.textContent).toContain("اشتراك إنترنت");
+    expect(suggestion.textContent).toContain("2027-01-20");
+    /* قبل الاختيار: «تأكيد» يعمل (رفض الاقتراح لا يمنع الحفظ)، ولا كتابة وحده. */
+    const confirm = await confirmEnabled();
+    expect(confirm.hasAttribute("disabled")).toBe(false);
+    expect(writes).toHaveLength(0);
+    fireEvent.click(within(suggestion).getByRole("button", { name: "اربطه بالموعد" }));
+    expect(screen.queryByTestId("ask-card-occurrence")).toBeNull();
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(cardText()).toContain("تم الحفظ."));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.body.paymentOccurrence).toEqual({ scheduleId: "s1", dueOn: "2027-01-20" });
+  });
+
+  it("اقتراح موعد دفع: «متابعة دون ربط» تحفظ المصروف بلا ربط", async () => {
+    occurrenceNow = { scheduleId: "s1", name: "اشتراك إنترنت", dueOn: "2027-01-20", amountText: "15.000" };
+    await ready();
+    await send("صرفت 20 كهرباء كاش");
+    const suggestion = await screen.findByTestId("ask-card-occurrence");
+    const confirm = await confirmEnabled();
+    fireEvent.click(within(suggestion).getByRole("button", { name: "متابعة دون ربط" }));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(cardText()).toContain("تم الحفظ."));
+    expect(writes).toHaveLength(1);
+    expect("paymentOccurrence" in writes[0]!.body).toBe(false);
+    expect(confirm.hasAttribute("disabled")).toBe(false);
   });
 
   it("بطاقة ببيع ومصروف: «تراجع» يحمل المصروف مع البيع في معاملة واحدة، ويقول ما أعاده", async () => {

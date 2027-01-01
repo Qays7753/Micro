@@ -96,6 +96,9 @@ export function checkNotices(card: AskCard, ctx: AskQuestionContext): CardNotice
 }
 
 /** هل يمكن الضغط على «تأكيد»؟ لا سؤال ناقص، ومراجعة صريحة حيث تلزم، ولا ملاحظة تنتظر جواباً. */
+/** أزرار خيار الموعد المقترح: الربط اختيار صريح، والمتابعة دون ربط لا تمنع الحفظ. */
+export const OCCURRENCE_BUTTONS = ["اربطه بالموعد", "متابعة دون ربط"] as const;
+
 export function canConfirm(card: AskCard, ctx: AskQuestionContext): boolean {
   if (card.phase !== "review") return false;
   /* بلا فحص الخادم لا حفظ: التكرار والموعد المطابق لا يُعرفان بدونه. */
@@ -155,6 +158,8 @@ export interface AskCardView {
   guessedOther: string[];
   /** «هل تسجّل هذه العملية؟» حين يلزم مراجعة صريحة ولم تتم. */
   review: { text: string; buttons: string[] } | null;
+  /** اقتراح ربط المصروف بموعد دفع مفتوح بنوعه: خيار غير محدد، بعد أسئلة البطاقة كلها وقبل «تأكيد». */
+  occurrence: { text: string; buttons: string[] } | null;
   question: CardQuestion | null;
   confirmEnabled: boolean;
   /** «حُفظ جزء» بعد حفظ بعض العمليات. */
@@ -182,6 +187,13 @@ export function cardView(card: AskCard, ctx: AskQuestionContext): AskCardView {
     unread: card.unread,
     guessedOther: card.guessedOther,
     review: needed && !card.reviewed ? reviewQuestion() : null,
+    occurrence:
+      card.occurrence !== null && !card.occurrenceAnswered && card.phase === "review"
+        ? {
+            text: `يوجد موعد دفع مفتوح بنفس النوع: ${card.occurrence.name}، بتاريخ ${card.occurrence.dueOn}، بمبلغ ${card.occurrence.amountText}.`,
+            buttons: [...OCCURRENCE_BUTTONS],
+          }
+        : null,
     question: nextQuestion(card, ctx),
     confirmEnabled: canConfirm(card, ctx),
     partial:
