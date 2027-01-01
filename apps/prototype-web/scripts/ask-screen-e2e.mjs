@@ -139,6 +139,13 @@ const context = await browser.newContext({
 await context.addCookies([app.cookie]);
 page = await context.newPage();
 page.setDefaultTimeout(15000);
+if (process.env.ASK_E2E_DEBUG) {
+  page.on("console", message => console.log(`[console:${message.type()}] ${message.text().slice(0, 200)}`));
+  page.on("pageerror", error => console.log(`[pageerror] ${String(error).slice(0, 200)}`));
+  page.on("response", response => {
+    if (response.url().includes("/api/")) console.log(`[api] ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
+  });
+}
 mkdirSync(OUT_DIR, { recursive: true });
 await open();
 

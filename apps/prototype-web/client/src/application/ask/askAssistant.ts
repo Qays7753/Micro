@@ -18,7 +18,7 @@ import {
   type AskUnderstanding,
 } from "@micro-domain/ask/index.js";
 import { isOfflineError } from "./askApi";
-import { hiddenAmountsLine, unavailableLine, type ApprovedLine, type ConsentCard } from "./askAssistantRules";
+import { hiddenAmountsLine, unavailableLine, type ApprovedLine } from "./askAssistantRules";
 import { MEMORY } from "./askAssistantTexts";
 import { outsideLine } from "./askGuidance";
 import type { AskLine } from "./askQuestion";
@@ -32,7 +32,13 @@ import {
   offLine,
   type StoredAnswer,
 } from "./askAssistantRules";
-import type { AssistantRequest, Assisted, ConsentTurn, MemoryQuestion } from "./askAssistantTurns";
+import type {
+  AssistantRequest,
+  Assisted,
+  ConsentTurn,
+  MemoryQuestion,
+  ConsentCard,
+} from "./askAssistantTurns";
 
 export class AskAssistant {
   /** الجمل التي فهمها المساعد بنمطها: تُفهم بعدها بلا طلب. */

@@ -111,7 +111,7 @@ function serveClient(worker, publicDir, port) {
     if (url.pathname.startsWith("/api/")) {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
-      const headers = Object.fromEntries(request.headers);
+      const headers = { ...request.headers };
       delete headers.host;
       delete headers["content-length"];
       const upstream = await worker.fetch(`${url.pathname}${url.search}`, {
@@ -119,7 +119,11 @@ function serveClient(worker, publicDir, port) {
         headers,
         ...(chunks.length > 0 ? { body: Buffer.concat(chunks) } : {}),
       });
-      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      const responseHeaders = {};
+      upstream.headers.forEach((value, key) => {
+        responseHeaders[key] = value;
+      });
+      response.writeHead(upstream.status, responseHeaders);
       response.end(Buffer.from(await upstream.arrayBuffer()));
       return;
     }

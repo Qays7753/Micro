@@ -13,6 +13,7 @@ import {
   composeFailure,
   type AskAssistantStatus,
   type AskUnavailableReason,
+  type FailureKey,
 } from "@micro-domain/ask/index.js";
 import { consentCardOf } from "./askAssistantRules";
 import {
