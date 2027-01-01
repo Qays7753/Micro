@@ -55,7 +55,14 @@ export interface AskDependencies {
 
 /** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
 export type AskSaveUndo =
-  { type: "operations"; operationIds: string[] } | { type: "sale"; saleId: string; requestIds: string[] };
+  | { type: "operations"; operationIds: string[]; undoneText?: string }
+  | {
+      type: "sale";
+      saleId: string;
+      requestIds: string[];
+      operationIds?: string[];
+      undoneText?: string;
+    };
 
 export type AskPhase = "opening" | "ready" | "no-project" | "failed";
 

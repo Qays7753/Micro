@@ -16,6 +16,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import AskMicro from "@/pages/AskMicro";
+import { clearSaveNotice, readSaveNotice } from "@/application/manage";
 import type {
   AskDraftCheck,
   AskFigureAnswer,
@@ -433,6 +434,32 @@ describe("ح4 — بطاقة التسجيل", () => {
     fireEvent.click(within(line).getByRole("button", { name: "افتح الصفحة" }));
     expect(navigate).toHaveBeenCalledWith("/manage/activity");
     expect(writes).toHaveLength(0);
+  });
+
+  it("بطاقة ببيع ومصروف: «تراجع» يحمل المصروف مع البيع في معاملة واحدة، ويقول ما أعاده", async () => {
+    clearSaveNotice();
+    await ready();
+    await send("بعت كيكة لرنا ب 5 كاش و صرفت 10 كهرباء كاش");
+    await screen.findByTestId("ask-card");
+    const confirm = await confirmEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(cardText()).toContain("تم الحفظ."));
+    expect(writes.map(write => write.path)).toEqual([
+      expect.stringMatching(/sale/u),
+      expect.stringMatching(/expense/u),
+    ]);
+    /* «تراجع» واحد يعيد البيع والمصروف معاً: المصروف عملية مفردة من الحفظ نفسه
+     * فيُرسل مع البيع (ويُعكسان في معاملة واحدة في الخادم — اختبار قاعدة البيانات)،
+     * والرسالة بعد التراجع تسمّي الاثنين. */
+    const notice = readSaveNotice();
+    expect(notice?.undo).toMatchObject({
+      type: "sale",
+      saleId: "sale-1",
+      operationIds: ["op-2"],
+      undoneText: "تم التراجع عن البيع والمصروف",
+    });
+    expect((notice?.undo as { requestIds: string[] }).requestIds).toHaveLength(2);
+    clearSaveNotice();
   });
 
   it("تاريخ قادم: «لا يمكن تسجيل عملية بتاريخ قادم…» بلا بطاقة ولا كتابة", async () => {

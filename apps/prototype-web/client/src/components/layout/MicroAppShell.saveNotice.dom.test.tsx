@@ -301,6 +301,35 @@ describe("ت2 — رسالة «تم الحفظ» في قشرة التطبيق", 
     expect(undoReviewAnswerApi).not.toHaveBeenCalled();
   });
 
+  it("بطاقة «اسأل» ببيع وعملية مفردة (أمر 1/1/2027، البند 4): تُرسل العملية مع البيع، والرسالة تسمّي ما أعاده", async () => {
+    mockShellContexts();
+    undoSaleSaveApi.mockResolvedValue({
+      outcome: "applied",
+      result: { saleId: "sale-1", operations: [], undone: [] },
+    });
+    announceSave({
+      text: "saved",
+      undo: {
+        type: "sale",
+        saleId: "sale-1",
+        requestIds: ["req-sale", "req-collect"],
+        operationIds: ["op-collect"],
+        undoneText: "تم التراجع عن البيع والتحصيل",
+      },
+    });
+    renderShell();
+    fireEvent.click(screen.getByTestId("save-notice-undo"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(undoSaleSaveApi).toHaveBeenCalledTimes(1);
+    expect(undoSaleSaveApi.mock.calls[0]![0].operationIds).toEqual(["op-collect"]);
+    expect(screen.getByTestId("save-notice").textContent).toContain("تم التراجع عن البيع والتحصيل");
+    /* الضغطة الثانية على الزر نفسه: الزر اختفى بعد النجاح فلا إرسال ثانٍ. */
+    expect(screen.queryByTestId("save-notice-undo")).toBeNull();
+    expect(undoSaleSaveApi).toHaveBeenCalledTimes(1);
+  });
+
   it("زر «تراجع» يعمل بلوحة المفاتيح", async () => {
     mockShellContexts();
     undoReviewAnswerApi.mockResolvedValue(appliedUndo());
