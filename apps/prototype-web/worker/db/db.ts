@@ -44,6 +44,72 @@ export interface Db {
 }
 
 /**
+ * Parse a PostgreSQL array literal (`{1,2}`, `{"a,b","c\"d",NULL}`, nested
+ * `{{1,2},{3,4}}`) into a JS array — the same walk postgres.js applies to
+ * array columns (quoted elements with backslash escapes, comma separator,
+ * nested arrays). `item` turns one raw element into its JS value; a NULL
+ * element arrives as the text `NULL` exactly as postgres.js hands it over.
+ */
+function parsePgArray<T>(text: string, item: (raw: string) => T): T[] {
+  let index = 0;
+  let previous: string | null = null;
+  const walk = (): T[] => {
+    const out: T[] = [];
+    let str = "";
+    let quoted = false;
+    let last = index;
+    for (; index < text.length; index += 1) {
+      const char = text[index]!;
+      if (quoted) {
+        if (char === "\\") {
+          index += 1;
+          str += text[index] ?? "";
+        } else if (char === '"') {
+          out.push(item(str));
+          str = "";
+          quoted = text[index + 1] === '"';
+          last = index + 2;
+        } else {
+          str += char;
+        }
+      } else if (char === '"') {
+        quoted = true;
+      } else if (char === "{") {
+        index += 1;
+        last = index;
+        out.push(walk() as T);
+      } else if (char === "}") {
+        quoted = false;
+        if (last < index) out.push(item(text.slice(last, index)));
+        last = index + 1;
+        break;
+      } else if (char === "," && previous !== "}" && previous !== '"') {
+        out.push(item(text.slice(last, index)));
+        last = index + 1;
+      }
+      previous = char;
+    }
+    if (last < index) out.push(item(text.slice(last, index + 1)));
+    return out;
+  };
+  return walk();
+}
+
+/**
+ * أمر «حدود الخطة المجانية» (البند 3): أنواع أعمدة المصفوفات في مخطط مايكرو
+ * — INT[] وTEXT[] فقط (يحرسها freeLimits.dbTypes.test.ts على الترحيلات).
+ * postgres.js كان يجلب مع كل اتصال جديد كل أنواع المصفوفات من pg_type
+ * (استعلام إضافي ونحو 380 صفاً لا يقرأها أحد)، والعامل يفتح اتصالًا لكل
+ * طلب، فكان كل طلب يلامس القاعدة يدفعها معالجًا وصفوفًا. يعطَّل الجلب
+ * (`fetch_types: false`) ويُعطى النوعان المستعملان فعلًا محلّلهما، فتبقى
+ * أجوبة السوق كما هي حرفيًا.
+ */
+const ARRAY_TYPES = {
+  int4Array: { to: 1007, from: [1007], parse: (text: string): number[] => parsePgArray(text, Number) },
+  textArray: { to: 1009, from: [1009], parse: (text: string): string[] => parsePgArray(text, raw => raw) },
+};
+
+/**
  * Resolve a REQUEST-SCOPED Db from the `DB` binding. Production: a Hyperdrive
  * binding (`.connectionString`). The client is created fresh per request and
  * closed by the worker entry after dispatch — workerd forbids reusing
@@ -60,6 +126,7 @@ export function dbOf(env: { DB: PgDatabaseBinding | Db }): Db {
         idle_timeout: 20,
         connect_timeout: 10,
         max_lifetime: 60 * 30,
+        fetch_types: false,
         types: {
           bigint: {
             to: 20,
@@ -67,6 +134,7 @@ export function dbOf(env: { DB: PgDatabaseBinding | Db }): Db {
             parse: (value: string): number => Number(value),
             serialize: (value: number | bigint): string => String(value),
           },
+          ...ARRAY_TYPES,
         },
       }),
     );

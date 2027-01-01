@@ -91,6 +91,10 @@ export interface WorkerInstance {
 
 export interface HarnessOptions {
   bindings?: Record<string, unknown>;
+  /** أمر حدود الخطة المجانية (البندان 1 و7): عنوان اتصال بديل لربط DB —
+   * يمرّ عبر وسيط العدّ (scripts/perf/countingProxy.mjs) ليُعدّ ما يمرّ على
+   * السلك من استعلامات وصفوف؛ حين يغيب يبقى اتصال قاعدة هذا الملف المباشر. */
+  dbConnectionString?: string;
   /** Inject the Ask Micro MOCK provider binding (tests only — §5). */
   askProvider?: AskProviderMock;
   /** Inject the MOCK Workers AI binding named `AI` (tests only). */
@@ -208,7 +212,7 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
     bindings: {
       GOOGLE_CLIENT_ID: "test-client-id",
       GOOGLE_CLIENT_SECRET: "test-client-secret-value",
-      DB: { connectionString: databaseUrl(fileDatabaseName ?? "micro_base") },
+      DB: { connectionString: options.dbConnectionString ?? databaseUrl(fileDatabaseName ?? "micro_base") },
       ...options.bindings,
     },
     serviceBindings: {
@@ -416,4 +420,12 @@ export async function rawDb(worker: WorkerInstance): Promise<Db> {
   void worker;
   const db = await ensureFileDatabase();
   return db;
+}
+
+/** Connection URL of THIS file's isolated database — resolvable before any
+ * worker exists (أمر حدود الخطة المجانية: the counting proxy must point at
+ * the same database the worker will use). */
+export async function fileDatabaseUrl(): Promise<string> {
+  await ensureFileDatabase();
+  return databaseUrl(fileDatabaseName ?? "micro_base");
 }

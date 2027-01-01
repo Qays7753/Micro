@@ -14,9 +14,11 @@
 import net from "node:net";
 
 /**
- * @param {{ host: string, port: number }} target عنوان PostgreSQL الحقيقي
+ * @param {{ host: string, port: number, database: string, user?: string, password?: string }} target
+ *   عنوان PostgreSQL الحقيقي (والاسم وكلمة المرور يعودان في عنوان الوسيط كما هما)
  */
 export async function startCountingProxy(target) {
+  const userInfo = target.user === undefined ? "micro" : `${target.user}${target.password === undefined ? "" : `:${target.password}`}`;
   const server = net.createServer(client => {
     const upstream = net.connect(target.port, target.host);
     /** @type {{ queries: number, rows: number, serverBytes: number }} */
@@ -99,7 +101,7 @@ export async function startCountingProxy(target) {
   return {
     host: "127.0.0.1",
     port: address.port,
-    connectionString: `postgres://micro@127.0.0.1:${address.port}/${target.database}`,
+    connectionString: `postgres://${userInfo}@127.0.0.1:${address.port}/${target.database}`,
     /** مجموع العدّادات الحالية (استعلامات/صفوف/بايت) منذ آخر تصفير. */
     totals() {
       const out = { queries: 0, rows: 0, serverBytes: 0 };

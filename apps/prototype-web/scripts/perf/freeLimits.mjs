@@ -308,7 +308,7 @@ async function main() {
   const seed = resetHappened ? null : savedMarker;
 
   // The worker behind the counting proxy.
-  const proxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: "micro_perf" });
+  const proxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: "micro_perf", user: "micro" });
   const script = await buildWorker();
   const googleMock = { nextPayload: null };
   const mf = new Miniflare({
@@ -497,7 +497,7 @@ async function main() {
       await admin`drop database if exists ${admin(writeDb)}`;
       await admin`create database ${admin(writeDb)} template micro_perf`;
     });
-    const writeProxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: writeDb });
+    const writeProxy = await startCountingProxy({ host: "127.0.0.1", port: Number(new URL(perfUrl).port), database: writeDb, user: "micro" });
     const mfWrite = new Miniflare({ modules: true, script, compatibilityDate: "2024-12-01", compatibilityFlags: ["nodejs_compat"], r2Buckets: ["MEDIA"], bindings: { GOOGLE_CLIENT_ID: "test-client-id", GOOGLE_CLIENT_SECRET: "test-client-secret-value", DB: { connectionString: writeProxy.connectionString } }, serviceBindings: { ASSETS: async () => new Response("not-found", { status: 404 }) } });
     const fetchWrite = (pathAndQuery, init) => mfWrite.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
     for (const size of SIZES) {
