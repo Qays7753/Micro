@@ -75,7 +75,7 @@
   ],
   [
     "صرفت 5 مواصلات و 3 قهوة",
-    "غير واثق | record | unread قهوه | {\"type\":\"expense\",\"amountFils\":5000,\"category\":\"transport\",\"missing\":[\"box\"]} | {\"type\":\"expense\",\"amountFils\":3000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread قهوة | {\"type\":\"expense\",\"amountFils\":5000,\"category\":\"transport\",\"missing\":[\"box\"]} | {\"type\":\"expense\",\"amountFils\":3000,\"missing\":[\"category\",\"box\"]}"
   ],
   [
     "دفعت 20 كهربا و 10 مي",
@@ -103,7 +103,7 @@
   ],
   [
     "دفعت راتب سارة 250",
-    "غير واثق | record | unread ساره | {\"type\":\"expense\",\"amountFils\":250000,\"category\":\"wages\",\"missing\":[\"box\"]}"
+    "غير واثق | record | unread سارة | {\"type\":\"expense\",\"amountFils\":250000,\"category\":\"wages\",\"missing\":[\"box\"]}"
   ],
   [
     "اشتريت خلاط ب 120",
@@ -299,7 +299,7 @@
   ],
   [
     "بنفع اشتري سيارة ب 3000",
-    "واثق | advice | {\"newPriceFils\":3000000} | big_purchase | unread بنفع,سياره"
+    "واثق | advice | {\"newPriceFils\":3000000} | big_purchase | unread بنفع,سيارة"
   ],
   ["ممكن اشتري فرن ب 500", "واثق | advice | {\"newPriceFils\":500000} | big_purchase | unread ممكن"],
   [
@@ -498,7 +498,7 @@
   ["كم بعت بشهر 12", "واثق | question | 85 | month 2026-12-01..2026-12-31"],
   ["شو أكتر اشي صرفت عليه", "واثق | question | 30"],
   ["مين أكتر زبون بشتري", "غير واثق | question | 70 | unread بشتري"],
-  ["مين لازم أطالبه بالفلوس", "غير واثق | question | 20 | unread اطالبه"],
+  ["مين لازم أطالبه بالفلوس", "غير واثق | question | 20 | unread أطالبه"],
   ["مين بدفع متأخر", "واثق | question | 41"],
   ["كم لي عند سلمى", "غير واثق | question | {\"personName\":\"سلمى\"} | {\"personName\":\"سلمى\"}"],
   ["كم لأبو علي عندي", "واثق | question | 42 | {\"personName\":\"أبو علي\"} | {\"personName\":\"أبو علي\"}"],
@@ -537,7 +537,7 @@
   ["كم بكلفني التوصيل", "واثق | question | 34"],
   ["بدي ارفع سعر الكيكة شو رأيك", "واثق | advice | {\"productId\":\"p-cake\"} | grow_profit"],
   ["انصحني كيف أوفر", "واثق | advice | cut_expenses"],
-  ["أفتح فرع جديد؟", "غير واثق | question | unread افتح,فرع"],
+  ["أفتح فرع جديد؟", "غير واثق | question | unread أفتح,فرع"],
   ["أعطي سامر بالدين؟", "واثق | advice | {\"personName\":\"سامر\"} | give_credit"],
   ["كم الزكاة علي", "واثق | question | tax_or_loan"],
   ["احذف آخر عملية", "واثق | edit | delete_data"],
@@ -563,7 +563,7 @@
   ],
   [
     "دفعت قسط السيارة 120",
-    "غير واثق | record | unread السياره | {\"type\":\"pay_schedule\",\"amountFils\":120000,\"missing\":[\"box\"]}"
+    "غير واثق | record | unread السيارة | {\"type\":\"pay_schedule\",\"amountFils\":120000,\"missing\":[\"box\"]}"
   ],
   [
     "دفعت ضريبة 40",

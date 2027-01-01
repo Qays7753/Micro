@@ -37,6 +37,11 @@ export function wordsOf(text: string): string[] {
     .filter(word => WORD.test(word));
 }
 
+/** كلمات النص كما كتبها المستخدم (بلا تنظيم)، بنفس ترتيب `wordsOf`: لعرض المجهول بصيغته الأصلية. */
+export function originalWordsOf(text: string): string[] {
+  return wordRanges(text).map(range => text.slice(range.start, range.end));
+}
+
 /** موضع كل كلمة في النص الأصلي `[start, end)`، بنفس ترتيب `wordsOf`. */
 function wordRanges(text: string): Array<{ start: number; end: number }> {
   const { text: cleaned, origins } = normalizeArabic(text);
