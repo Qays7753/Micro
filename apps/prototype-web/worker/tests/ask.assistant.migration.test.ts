@@ -24,7 +24,9 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
+import { setupManageProject } from "./askAssistant.helpers.ts";
 import { readAskSettings } from "../application/ask/assistant/settings.ts";
+import { sweepStaleAskReservations } from "../application/ask/assistant/limits.ts";
 
 const MIGRATION_FILE = path.join(import.meta.dirname, "..", "db", "migrations-pg", "0060_ask_assistant.sql");
 
@@ -117,6 +119,7 @@ describe("ذ1: الترحيل 0060 والإعدادات", () => {
     const owner = await signInAs(worker, { sub: "ask-m-nomig", email: "ask-m-nomig@example.test" });
     await createWorkspace(worker, owner.cookieHeader, "مشروع بلا ترحيل");
     await grantAskConsent(worker, owner.cookieHeader);
+    await setupManageProject(worker, owner.cookieHeader, "بلا-ترحيل");
     await remove0060(db);
     try {
       const settings = await readAskSettings(db);
@@ -132,6 +135,15 @@ describe("ذ1: الترحيل 0060 والإعدادات", () => {
       expect(question.status).toBe(501);
       const revoke = await apiPost(worker, owner.cookieHeader, "/api/ask/consent/revoke", {});
       expect(revoke.status).toBe(200);
+      // مراجعة الإغلاق 01/01/2027: نبضة تنظيف الحجوزات بلا الجدول لا تفشل،
+      // وحذف سطر ذاكرة بلا الجدول 503 واضح لا خطأ خادم.
+      expect(await sweepStaleAskReservations(db, Date.now())).toBe(0);
+      const del = await worker.fetch("/api/ask/memory?id=abcdef12-0000-4000-8000-000000000000", {
+        method: "DELETE",
+        headers: { cookie: owner.cookieHeader, origin: worker.origin, "x-micro-api": "1" },
+      });
+      expect(del.status).toBe(503);
+      expect(((await del.json()) as { error: { code: string } }).error.code).toBe("ask_memory_unavailable");
     } finally {
       await apply0060Again(db);
     }

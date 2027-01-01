@@ -394,13 +394,16 @@ describe("ذ8: مسارات إدارة المساعد الذكي", () => {
     };
     // الطلبان الناجحان: سطرا نداء «ok». والطلب المرفوض: محاولتان، كل محاولة
     // نداءً «ok» من المزوّد (المزوّد أجاب) وسطر رفض من الفحص — الاحتياطي لا
-    // يُستدعى لأن رفض الفحص ليس خطأ مزوّد. المجموع: 4 «ok» و2 «rejected».
-    expect(body.usage.requests).toBe(6);
-    expect(body.usage.ok).toBe(4);
+    // يُستدعى لأن رفض الفحص ليس خطأ مزوّد. سطور السجل: 4 «ok» و2 «rejected»؛
+    // والعدّ الصادق (مراجعة الإغلاق 01/01/2027): 4 نداءات = 2 قبلها الفحص +
+    // 2 رفضها الفحص + 0 فشل مزوّد، وسطور الرفض ليست نداءات.
+    expect(body.usage.requests).toBe(4);
+    expect(body.usage.ok).toBe(2);
     expect(body.usage.rejected).toBe(2);
     expect(body.usage.failed).toBe(0);
+    expect(body.usage.ok + body.usage.rejected + body.usage.failed).toBe(body.usage.requests);
     expect(body.usage.outcomes).toEqual({ ok: 4, "rejected:number_in_text": 2 });
-    expect(body.usage.tasks).toEqual({ consult: 6 });
+    expect(body.usage.tasks).toEqual({ consult: 4 });
     expect(body.usage.neurons).toBeGreaterThan(0);
     expect(body.usage.days).toBe(30);
     // غير المعالجة أولاً ثم الأحدث، والمعالجة بعدها.

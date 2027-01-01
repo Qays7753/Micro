@@ -233,6 +233,19 @@ describe("ذ9: الرفض والحدود", () => {
     expect(log.map(row => [row.outcome, row.neurons])).toEqual([["timeout", 47]]);
   });
 
+  it("الحجز يتبع حجم الملف: ملف كبير يحجز أكثر من دقيقة فسقف لا يسعه يرفض بلا نداء", async () => {
+    await setAskSettings(await rawDb(worker), { dailyNeuronsCap: 100, voiceEnabled: true });
+    // 300,000 بايت = ثلاث دقائق محجوزة = 3 × 47 = 141 > السقف 100: لا نداء ولا عدّاد.
+    const big = await transcribe({ bytes: new Uint8Array(300_000) });
+    expect(await big.json()).toEqual({ status: "unavailable", reason: "capacity" });
+    expect(aiMock.calls).toHaveLength(0);
+    expect(await counters()).toEqual({ question: 0, understand: 0, voice: 0 });
+    // الملف الصغير: دقيقة محجوزة (47) ≤ 100، والاستهلاك بالمدة الفعلية 30 ثانية:
+    // 46.6 × 30 ÷ 60 = 23.3 وبالزيادة إلى صحيح 24.
+    expect((await (await transcribe({})).json()).status).toBe("ok");
+    expect((await callLog()).map(row => [row.outcome, row.neurons])).toEqual([["ok", 24]]);
+  });
+
   it("سقف الحساب: unavailable/capacity بلا نداء، والرفع يعيد العمل في الطلب التالي", async () => {
     await setAskSettings(await rawDb(worker), { dailyNeuronsCap: 10, voiceEnabled: true });
     // حد الصوت 100% من السقف = 10، والتقدير 47.

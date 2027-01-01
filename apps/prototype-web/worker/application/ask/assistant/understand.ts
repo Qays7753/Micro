@@ -63,15 +63,26 @@ export async function understandAsk(
     return { status: "unavailable", reason: "daily_limit" };
   }
   const release = async (): Promise<void> => releaseAskUserCount(db, identityId, windowStart, counter);
-  const names = createNameTokenizer(await registeredNames(db, gate.projectId));
-  const clean = (text: string): string => names.clean(stripPhones(text));
-  const cleanText = clean(body.text);
-  const cleanRecent = body.recent.map(clean);
-  const messages = understandMessages(JSON.stringify(UNDERSTAND_SCHEMA), {
-    today: ammanDateString(now),
-    recent: cleanRecent,
-    text: cleanText,
-  });
+  /* التحضير (أسماء المشروع والتنظيف) بعد حجز العدّاد: إن فشل يُحرَّر العدّاد
+   * ويعيد سبباً معروفاً لا خطأ خادم (مراجعة الإغلاق 01/01/2027). */
+  let names: ReturnType<typeof createNameTokenizer>;
+  let cleanText: string;
+  let cleanRecent: string[];
+  let messages: ReturnType<typeof understandMessages>;
+  try {
+    names = createNameTokenizer(await registeredNames(db, gate.projectId));
+    const clean = (text: string): string => names.clean(stripPhones(text));
+    cleanText = clean(body.text);
+    cleanRecent = body.recent.map(clean);
+    messages = understandMessages(JSON.stringify(UNDERSTAND_SCHEMA), {
+      today: ammanDateString(now),
+      recent: cleanRecent,
+      text: cleanText,
+    });
+  } catch (error) {
+    await release();
+    return { status: "unavailable", reason: unavailableReasonOf(error) };
+  }
   const inputChars = messages.reduce((sum, message) => sum + message.content.length, 0);
   const model = gate.settings.modelUnderstand;
   let json: unknown;

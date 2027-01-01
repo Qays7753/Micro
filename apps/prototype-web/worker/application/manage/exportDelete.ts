@@ -197,7 +197,8 @@ const ORDER_BY: Record<string, string> = {
  * shared body of the export snapshot and the in-transaction digest check
  * (same serialization, same order, so the digests are comparable). */
 async function tableExists(tx: postgres.TransactionSql, table: string): Promise<boolean> {
-  const rows = (await tx`SELECT to_regclass(${`public.${table}`}) IS NOT NULL AS present`) as Array<{
+  /* بلا اسم مخطط: يُحلّ بمسار البحث كبقية جمل الملف (مراجعة الإغلاق 01/01/2027). */
+  const rows = (await tx`SELECT to_regclass(${table}) IS NOT NULL AS present`) as Array<{
     present: boolean;
   }>;
   return rows[0]?.present === true;

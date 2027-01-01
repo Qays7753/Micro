@@ -34,13 +34,18 @@ export interface AdminAskUsageDay {
 
 export interface AdminAskUsage {
   days: number;
+  /** نداءات النموذج: سطور السجل بلا سطور الرفض (سطر الرفض إضافي بجانب ندائه). */
   requests: number;
+  /** النداءات التي مرّ جوابها الفحص (ok ناقص أجوبة الرفض). */
   ok: number;
+  /** أجوبة رفضها الفحص (كل محاولة رفض سطر). */
   rejected: number;
+  /** نداءات فشلت عند المزوّد أو انقطعت. */
   failed: number;
   neurons: number;
   /** عدد كل نتيجة: ok، أو rejected:<رمز الفحص>، أو سبب فشل المزوّد. */
   outcomes: Record<string, number>;
+  /** النداءات حسب المهمة (بلا سطور الرفض). */
   tasks: Record<string, number>;
   today: { cap: number; used: number; reserved: number };
   series: AdminAskUsageDay[];

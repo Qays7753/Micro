@@ -94,7 +94,18 @@ const wordNotNegated = (alternatives: string): RegExp =>
 const UP_WORDS = word("ارتفع|يرتفع|ارتفاع|زاد|يزيد|زيادة|نما|ينمو|نمو|أزداد|يزداد|صعد|أعلى");
 const DOWN_WORDS = wordNotNegated("انخفض|ينخفض|انخفاض|قلّ|يقلّ|قلة|تراجع|يهبط|هبط|أقل");
 const FRACTION_WORDS = word("نصف|نصفه|ربع|ضعف|ثلث");
-const NUMBER_WORDS = word("ألف|ألفين|ألفان|آلاف|مليون|مليونين|ملايين|مائة|مئة|مئتين|مئتان|مئات|عشرة آلاف");
+/* كل عدد مكتوب بالكلمات (القاعدة 3): الآلاف والملايين والمئات المركّبة والعشرات
+ * والوحدات — لا يُحصَر في الأُسر الكبيرة (مراجعة الإغلاق 01/01/2027). «أحد/إحدى» وحدهما
+ * ليستا عدداً في كلام عادي («أحد الموردين») فتُذكر في المركّب فقط؛ و«أربعاء» اليوم
+ * ليس عدداً فيُستثنى. */
+const NUMBER_WORDS = word(
+  "ألف|ألفين|ألفان|آلاف|مليون|مليونين|ملايين|مائة|مئة|مئتين|مئتان|مئات|عشرة آلاف|" +
+    "(?:ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)[مة]ائة|" +
+    "(?:(?:ثلاث|أربع|خمس|ست|سبع|سبع|ثمان|تسع)(?:ة|ـة)?|أحد|إحدى) عشر[ة]?|" +
+    "واحد|واحدة|اثنان|اثنين|اثنتان|اثنتين|ثلاثة|ثلاث|أربعة|أربع(?!اء)|خمسة|خمس|ستة|ست|سبعة|سبع|" +
+    "ثمانية|ثمان|تسعة|تسع|عشرة|عشر|" +
+    "عشرون|عشرين|ثلاثون|ثلاثين|أربعون|أربعين|خمسون|خمسين|ستون|ستين|سبعون|سبعين|ثمانون|ثمانين|تسعون|تسعين",
+);
 const SAVE_WORDS = wordNotNegated("سجّلت|سجلت|حفظت|حذفت|عدّلت|عدلت|أضفت|اضفت");
 const LAW_QUESTION = word("قرض|قروض|اقتراض|ضريبة|ضرائب|قانون|قانونية|قانوني|محكمة|عقد|ترخيص|جمارك");
 const LAW_SPECIALIST = word("مختص|مختصة|محامٍ|محامي|مستشار|خبير");
@@ -260,7 +271,14 @@ export function checkExplainAnswer(
   // السؤال الواحد والخيارات والذاكرة: نفس قاعدة الأرقام، وبلا رموز.
   if (ask !== null) {
     const trimmedAsk = ask.trim();
-    if (trimmedAsk.length < 3 || trimmedAsk.length > 200 || TOKEN_TEST.test(trimmedAsk))
+    if (
+      trimmedAsk.length < 3 ||
+      trimmedAsk.length > 200 ||
+      TOKEN_TEST.test(trimmedAsk) ||
+      PERSON_TEST.test(trimmedAsk) ||
+      LINK.test(trimmedAsk) ||
+      INSTRUCTION_FRAGMENTS.test(trimmedAsk)
+    )
       return reject("invalid_ask", "سؤال غير صالح");
     for (const match of normalizeDigits(trimmedAsk).matchAll(/\d+/g)) {
       if (!allowedNumbers.has(match[0]!)) return reject("number_in_ask", "رقم في السؤال غير كتبه المستخدم");
@@ -268,6 +286,26 @@ export function checkExplainAnswer(
   }
   if (askOptions.length > 4 || askOptions.some(option => option.length > 40))
     return reject("ask_options", "خيارات السؤال أكثر من المسموح");
+  /* الخيارات نصوص يكتبها النموذج ويعرضها التطبيق: القواعد نفسها — لا رمز ولا
+   * اسم ولا رابط ولا رقم إلا كتبه المستخدم، ولا عدد بالكلمات (مراجعة الإغلاق). */
+  for (const option of askOptions) {
+    const normalizedOption = normalizeDigits(option);
+    if (
+      TOKEN_TEST.test(option) ||
+      PERSON_TEST.test(option) ||
+      LINK.test(option) ||
+      INSTRUCTION_FRAGMENTS.test(option)
+    )
+      return reject("ask_options", "خيار السؤال فيه رمز أو رابط أو جزء من التعليمات");
+    if (/\d{7,}/.test(normalizedOption)) return reject("ask_options", "رقم هاتف في خيار السؤال");
+    for (const match of normalizedOption.matchAll(/\d+/g)) {
+      if (!allowedNumbers.has(match[0]!))
+        return reject("ask_options", "رقم في خيار السؤال غير كتبه المستخدم");
+    }
+    const optionNumberWord = NUMBER_WORDS.exec(option);
+    if (optionNumberWord !== null && !options.question.includes(optionNumberWord[0]))
+      return reject("ask_options", "عدد مكتوب بالكلمات في خيار السؤال");
+  }
   let safeRemember: string | null = null;
   if (remember !== null) {
     const trimmed = remember.trim();

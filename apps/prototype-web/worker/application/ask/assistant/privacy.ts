@@ -9,11 +9,18 @@
  * «شخص N» في النص، ومايكرو يعيد الاسم قبل العرض. أسماء المنتجات تبقى.
  */
 
-/** توحيد الأرقام العربية (٠-٩ و۰-۹) إلى الإنجليزية قبل أي مطابقة. */
+/** توحيد الأرقام إلى الإنجليزية قبل أي مطابقة: العربية (٠-٩ و۰-۹) والكاملة
+ * العرض (０-９) بقيمتها، وأي رقم Unicode آخر (ديوناغارية أو غيرها) يُستبدل
+ * بـ0 حتى يُعامل رقماً ولا يمرّ من فحص الأرقام (مراجعة الإغلاق 01/01/2027). */
 export function normalizeDigits(text: string): string {
-  return text
-    .replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) - 0x06f0));
+  return text.replace(/\p{Nd}/gu, digit => {
+    const code = digit.codePointAt(0) ?? 0;
+    if (code < 0x80) return digit;
+    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
+    if (code >= 0x06f0 && code <= 0x06f9) return String(code - 0x06f0);
+    if (code >= 0xff10 && code <= 0xff19) return String(code - 0xff10);
+    return "0";
+  });
 }
 
 /** رقم لا يجوز حذفه: تاريخ ISO، أو رقم بفاصلة عشرية، أو بفاصلة آلاف، أو يليه «دينار». */

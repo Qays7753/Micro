@@ -207,14 +207,16 @@ export async function readAskAdminUsage(db: Db, now: number, cap: number): Promi
       .all<{ outcome: string; n: number }>();
     const tasks = await db
       .prepare(
-        "SELECT task, COUNT(*)::int AS n FROM ask_call_log WHERE called_at >= ? AND outcome <> 'reserved' GROUP BY task",
+        "SELECT task, COUNT(*)::int AS n FROM ask_call_log WHERE called_at >= ? AND outcome <> 'reserved' " +
+          "AND outcome NOT LIKE 'rejected:%' GROUP BY task",
       )
       .bind(since)
       .all<{ task: string; n: number }>();
     const byDay = await db
       .prepare(
         "SELECT (called_at / ?)::bigint AS day_index, COUNT(*)::int AS n, COALESCE(SUM(neurons), 0)::int AS neurons " +
-          "FROM ask_call_log WHERE called_at >= ? AND outcome <> 'reserved' GROUP BY 1 ORDER BY 1",
+          "FROM ask_call_log WHERE called_at >= ? AND outcome <> 'reserved' AND outcome NOT LIKE 'rejected:%' " +
+          "GROUP BY 1 ORDER BY 1",
       )
       .bind(DAY_MS, since)
       .all<{ day_index: number; n: number; neurons: number }>();
@@ -229,13 +231,23 @@ export async function readAskAdminUsage(db: Db, now: number, cap: number): Promi
     }
     for (const row of outcomes.results) usage.outcomes[row.outcome] = Number(row.n);
     for (const row of tasks.results) usage.tasks[row.task] = Number(row.n);
-    /* الرفض = كل ما بدأ بـrejected: (رمز فحص مغلق)، والنجاح ok، وما عداهما فشل مزوّد. */
+    /* النداء = سطر واحد في السجل؛ والجواب المرفوض سطر إضافي `rejected:<رمز>` بجانب
+     * ندائه الناجح `ok`، فلا يُعدّ نداءً. إذن: النداءات = كل السطور ما عدا
+     * سطور الرفض، والناجحة = ok − المرفوضة، وفشل المزوّد = الباقي؛ ومجموع
+     * النجاح والرفض والفشل يساوي النداءات (مراجعة الإغلاق 01/01/2027). */
+    const rejectedRows = Object.entries(usage.outcomes)
+      .filter(([outcome]) => outcome.startsWith("rejected:"))
+      .reduce((sum, [, count]) => sum + count, 0);
     for (const [outcome, count] of Object.entries(usage.outcomes)) {
+      if (outcome.startsWith("rejected:")) {
+        usage.rejected += count;
+        continue;
+      }
       usage.requests += count;
       if (outcome === "ok") usage.ok += count;
-      else if (outcome.startsWith("rejected:")) usage.rejected += count;
       else usage.failed += count;
     }
+    usage.ok = Math.max(0, usage.ok - rejectedRows);
     const total = await readAskUsageTotal(db, todayStart);
     usage.neurons = series.reduce((sum, item) => sum + item.neurons, 0);
     usage.today = { cap, used: total.used, reserved: total.reserved };

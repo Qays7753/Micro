@@ -178,6 +178,33 @@ export function readExplainBody(raw: Record<string, unknown>): AskExplainBody {
   const params =
     raw.params === undefined || raw.params === null ? undefined : (raw.params as AskExplainBody["params"]);
   if (params !== undefined && (typeof params !== "object" || params === null)) badField("params");
+  /* قيم البارامترات كما في عقد الأرقام (`AskReportParams`): الأسماء نصوص،
+   * والأعداد (مبالغ بالقرش وأعداد وحدات ونسب) أعداد صحيحة غير سالبة، ولا
+   * مفتاح خارج العقد — فلا يصل إلى دالة المال ما يكسرها (مراجعة الإغلاق
+   * 01/01/2027). */
+  const PARAM_STRING_KEYS: ReadonlySet<string> = new Set(["personName", "productId", "componentName"]);
+  const PARAM_NUMBER_KEYS: ReadonlySet<string> = new Set([
+    "orderNumber",
+    "newPriceFils",
+    "amountFils",
+    "quantityMilli",
+    "markupCenti",
+  ]);
+  if (params !== undefined) {
+    for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+      if (value === undefined || value === null) {
+        if (!PARAM_STRING_KEYS.has(key) && !PARAM_NUMBER_KEYS.has(key)) badField("params");
+        continue;
+      }
+      const valid = PARAM_STRING_KEYS.has(key)
+        ? typeof value === "string"
+        : PARAM_NUMBER_KEYS.has(key) &&
+          typeof value === "number" &&
+          Number.isSafeInteger(value) &&
+          value >= 0;
+      if (!valid) badField("params");
+    }
+  }
   const requests = raw.requests === undefined ? undefined : (raw.requests as AskExplainBody["requests"]);
   if (
     requests !== undefined &&
@@ -261,7 +288,13 @@ async function memoryDeleteRoute(ctx: RouteContext, auth: AuthenticatedContext):
   const projectId = await askProjectOf(ctx, auth, ctx.url.searchParams.get("workspaceId") ?? undefined);
   const id = ctx.url.searchParams.get("id") ?? "";
   if (!ASK_MEMORY_ID_PATTERN.test(id)) badField("id");
-  const deleted = await deleteAskMemoryLine(ctx.env.DB, projectId, id.toLowerCase());
+  let deleted: boolean;
+  try {
+    deleted = await deleteAskMemoryLine(ctx.env.DB, projectId, id.toLowerCase());
+  } catch (error) {
+    if (error instanceof AskMemoryUnavailableError) throw new HttpError(503, "ask_memory_unavailable");
+    throw error;
+  }
   if (!deleted) throw new HttpError(404, "not_found", { surface: "ask_manage_project" });
   return jsonResponse({ ok: true });
 }

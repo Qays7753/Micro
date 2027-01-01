@@ -107,6 +107,26 @@ describe("ذ7: الذاكرة", () => {
     expect(missing.status).toBe(404);
   });
 
+  it("معرّف مأخوذ لمشروع آخر: السطر يُحفظ بمعرّف جديد ولا يضيع", async () => {
+    const first = await ownerWithProject("صاحب-المعرّف");
+    const second = await ownerWithProject("الآخذ");
+    expect(
+      (await apiPost(worker, first.cookie, "/api/ask/memory", { id: LINE_ID, text: "لا أعمل يوم الجمعة" }))
+        .status,
+    ).toBe(201);
+    // المشروع الثاني يرسل المعرّف نفسه: لا يُقال «مكرر» ولا يضيع سطره.
+    const taken = await apiPost(worker, second.cookie, "/api/ask/memory", {
+      id: LINE_ID,
+      text: "أستلم البضاعة صباحاً",
+    });
+    expect(taken.status).toBe(201);
+    const secondRows = await memoryRows(second.projectId);
+    expect(secondRows).toEqual([{ id: expect.any(String), line_text: "أستلم البضاعة صباحاً" }]);
+    expect(secondRows[0]!.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(secondRows[0]!.id).not.toBe(LINE_ID);
+    expect(await memoryRows(first.projectId)).toEqual([{ id: LINE_ID, line_text: "لا أعمل يوم الجمعة" }]);
+  });
+
   it("مشروع لا يقرأ ذاكرة غيره ولا يحذفها", async () => {
     const first = await ownerWithProject("الأول");
     const second = await ownerWithProject("الثاني");
@@ -154,6 +174,13 @@ describe("ذ7: الذاكرة", () => {
       reason: "memory_full",
       maxLines: 50,
     });
+    // إعادة إرسال السطر الخمسين المحفوظ: نجاح حتمي (مكرر) لا «ممتلئة» (مراجعة الإغلاق).
+    const retry = await apiPost(worker, owner.cookie, "/api/ask/memory", {
+      id: "00000000-0000-4000-8000-000000000049",
+      text: "سطر 50",
+    });
+    expect(retry.status).toBe(200);
+    expect(await memoryRows(owner.projectId)).toHaveLength(50);
     const badId = await apiPost(worker, owner.cookie, "/api/ask/memory", {
       id: "not-a-uuid",
       text: "نص صالح هنا",
@@ -294,6 +321,20 @@ describe("ذ7: أسئلة التحسين", () => {
       .prepare("SELECT id, question_text FROM ask_improvement_question ORDER BY id")
       .all<{ id: string; question_text: string }>();
     expect(rows.results).toHaveLength(4);
+    // مراجعة الإغلاق: معرّف مأخوذ لحساب آخر لا يُسقط سؤال الحساب الثاني.
+    const other = await ownerWithProject("التحسين-الآخر");
+    const collision = await apiPost(worker, other.cookie, "/api/ask/improve", {
+      id: "improve-a-0",
+      text: "ملاحظة من حساب آخر",
+    });
+    expect(collision.status).toBe(201);
+    const stored = await (
+      await rawDb(worker)
+    )
+      .prepare("SELECT id FROM ask_improvement_question WHERE question_text = ?")
+      .bind("ملاحظة من حساب آخر")
+      .first<{ id: string }>();
+    expect(stored?.id).toMatch(/^imp-/);
     // النص مخزّن كما أُرسل (بموافقة المستخدم عليه) ولا يظهر في أي سجل تدقيق.
     const audit = await (
       await rawDb(worker)
