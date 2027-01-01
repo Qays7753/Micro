@@ -91,7 +91,7 @@ export const RULES_ONE: readonly QuestionRule[] = [
   // «هل الرصيد يغطي دفعات هذا الشهر؟»: التغطية مع الشهر أو الرصيد.
   { id: 48, all: [TOPIC.covers, union(TOPIC.schedule, MONEY.paid), union(MONTH_MARK, MONEY.balance)] },
   // «رصيدي بيكفي لآخر الشهر»: التغطية مع الرصيد والشهر.
-  { id: 48, all: [TOPIC.covers, MONEY.balance, MONTH_MARK], none: [TOPIC.lastOperation] },
+  { id: 48, all: [TOPIC.covers, MONEY.balance, MONTH_MARK] },
 
   /* الربح */
   {

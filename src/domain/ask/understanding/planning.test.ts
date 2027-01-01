@@ -237,5 +237,7 @@ it("كل جملة من الـ200 فُهمت سؤالاً واثقاً بخطط �
     else plannedCount += 1;
   }
   expect(silent, silent.join("\n")).toEqual([]);
-  expect(plannedCount).toBeGreaterThan(100);
+  // 101 كانت الحد؛ والجملتان 44 و91 («قديش ضايل على رنا»، «شو اشترت رنا») صارتا تسألان «أي رنا؟»
+  // بأمر 1/1/2027 (3أ: اسمان متشابهان)، فلم تعودا سؤالاً واحداً واثقاً.
+  expect(plannedCount).toBeGreaterThanOrEqual(99);
 });

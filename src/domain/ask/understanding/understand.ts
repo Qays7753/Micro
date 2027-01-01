@@ -4,7 +4,7 @@
  * كل كلمة مهمة لم تُفهم تجعل النتيجة `confident = false` وتدخل في `unread`.
  * الكود نقي: `today` مدخل، و`names` من الهاتف، ولا شبكة ولا تخزين ولا ساعة.
  */
-import type { AskOperationDraft, AskTopic, AskUnderstanding } from "../conversation.js";
+import type { AskOperationDraft, AskSpecialCase, AskTopic, AskUnderstanding } from "../conversation.js";
 import type { AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "../contract.js";
 import { readAmounts } from "./amounts.js";
 import {
@@ -17,12 +17,15 @@ import {
   smalltalkKind,
   specialCase,
 } from "./intent.js";
-import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, MONEY, OPS, Q, STOP, TOPIC } from "./lexicon.js";
+import { ADVICE_TOPICS, anyIn, EDIT, inGroup, INTENT_WORDS, MONEY, OPS, Q, STOP, TOPIC } from "./lexicon.js";
 import { matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { type AskLastAnswer, type Message, questionPath, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
 import { followupPath, isFollowup, mentionedBox, pointsBack } from "./followup.js";
 import { type Parts, readParts, wordsOf } from "./parts.js";
+import { ASK_QUESTIONS } from "../questions.js";
+import { findNames } from "./names.js";
+import { PAID_VERB } from "./draftParts.js";
 import {
   emptyUnderstanding,
   hasAmountToRecord,
@@ -86,28 +89,97 @@ function adviceTopic(words: readonly string[]): AskTopic | null {
 }
 
 /** تعديل البطاقة: «خليها 8»، «مش 20 قصدي 12» — الصحيح آخر رقم ذُكر، أو الصندوق، أو التاريخ. */
-function editPath(words: readonly string[], openDraft: AskOperationDraft, parts: Parts): AskUnderstanding {
+function editPath(
+  words: readonly string[],
+  openDraft: AskOperationDraft,
+  parts: Parts,
+  names: AskNamesResponse,
+  paidOnly: boolean,
+): AskUnderstanding {
   const amounts = readAmounts(words.join(" ")).filter(
     mention => mention.kind === "amount" && mention.fils !== null,
   );
   const box = mentionedBox(words);
   const day = parts.readings.find(reading => reading.period.kind === "day");
-  // «بنزين» جواباً عن «ما النوع؟»: يملأ النوع الناقص، ولا يبدّل نوعاً موجوداً بلا كلمة تعديل.
-  const category = openDraft.missing.includes("category") ? parts.facts.category : null;
+  // «بنزين» جواباً عن «ما النوع؟» يملأ النوع الناقص؛ و«النوع غاز» أو «خلي النوع غاز» يبدّل نوعاً موجوداً.
+  const saysCategory =
+    parts.facts.category !== null &&
+    (openDraft.missing.includes("category") ||
+      has(words, cleanedGroup("نوع|النوع")) ||
+      anyIn(EDIT.setAmount, words));
+  const category = saysCategory ? parts.facts.category : null;
+  // «لرنا الحسن»، «خليها على ابو محمد»: اسم في رسالة التعديل يبدّل شخص البطاقة.
+  const person =
+    ["sale", "collect", "pay_debt", "credit_purchase", "order"].includes(openDraft.type) &&
+    !has(words, EDIT.notThis)
+      ? (findNames(words, names.people.map(person => person.name))[0]?.name ?? null)
+      : null;
   const resolved = new Set<string>();
   if (category) resolved.add("category");
-  if (amounts.length > 0) resolved.add("amount");
+  if (person) resolved.add("person");
+  if (amounts.length > 0) resolved.add(paidOnly ? "paid" : "amount");
   if (box) resolved.add("box");
   if (day) resolved.add("date");
   const draft: AskOperationDraft = {
     ...openDraft,
-    amountFils: amounts.at(-1)?.fils ?? openDraft.amountFils,
+    amountFils: paidOnly ? openDraft.amountFils : (amounts.at(-1)?.fils ?? openDraft.amountFils),
+    // «دفعلي 5» في بطاقة بيع مفتوحة: المدفوع 5.000 والمبلغ كما هو.
+    paidFils: paidOnly ? (amounts.at(-1)?.fils ?? openDraft.paidFils) : openDraft.paidFils,
+    personName: person ?? openDraft.personName,
     box: box ?? openDraft.box,
     category: category ?? openDraft.category,
     effectiveOn: day?.period.from ?? openDraft.effectiveOn,
     missing: openDraft.missing.filter(field => !resolved.has(field)),
   };
   return { ...emptyUnderstanding("edit"), operations: [draft] };
+}
+
+/** «دفعلي 5»، «دفعت 10» بعد بطاقة بيع أو طلب مفتوحة: المدفوع لا عملية جديدة. */
+function paidOnlyEdit(message: Message, parts: Parts, openDraft: AskOperationDraft): boolean {
+  const { words } = message;
+  return (
+    ["sale", "order", "credit_purchase"].includes(openDraft.type) &&
+    words.length <= 4 &&
+    has(words, PAID_VERB) &&
+    parts.amount !== null &&
+    ![MONEY.sold, MONEY.bought, MONEY.spent, OPS.collected].some(group => has(words, group))
+  );
+}
+
+/** «شو اشترت»، «وهي كم أخذت» بعد جواب عن شخص: السؤال عن مشترياته (س88) باسمه من الجواب السابق. */
+function aboutLastPerson(message: Message, parts: Parts, last: AskLastAnswer): AskUnderstanding | null {
+  const person = last.params.personName ?? last.filter.personName;
+  const { words } = message;
+  const took = cleanedGroup("اشترت|اشترى|اشتري|شريت|شري|اخذت|اخذ|اخدت|جابت|جاب|ياخد|بياخد|باخد|اخذوا");
+  if (person === undefined || words.length > 4 || !has(words, took)) return null;
+  if (!has(words, Q.howMuch) && !has(words, Q.what)) return null;
+  const unread = unreadWords(words, parts.known, []);
+  return {
+    ...emptyUnderstanding("question"),
+    questionIds: [88],
+    filter: { ...parts.filter, personName: person },
+    params: { ...parts.params, personName: person },
+    unread,
+    confident: unread.length === 0,
+  };
+}
+
+/** الأسئلة التي تأخذ فترة؛ سؤال قصير بلا فترة بعد جواب يأخذ فترة الجواب. */
+const PERIOD_QUESTIONS = new Set(
+  ASK_QUESTIONS.filter(question => question.requests.some(request => request.period !== undefined)).map(
+    question => question.id,
+  ),
+);
+
+/** «وكم صرفت»، «والمبيعات» بعد جواب بشهر: الفترة نفسها لا الشهر الجاري. */
+function inheritsPeriod(message: Message, parts: Parts, hits: readonly QuestionHit[], last: AskLastAnswer) {
+  const { words } = message;
+  if (last.period === null || parts.readings.length > 0 || words.length > 5) return null;
+  if (anyIn(INTENT_WORDS.outsideTaste, words)) return null;
+  if (hits.length === 0 || !hits.every(hit => PERIOD_QUESTIONS.has(hit.id))) return null;
+  const asked = questionPath(message, parts, hits);
+  // سؤال غير مفهوم كله («شو أخبار الطقس») يمرّ إلى طريقه العادي.
+  return asked.confident ? { ...asked, period: last.period } : null;
 }
 
 /* ---------- الاستشارة والتسجيل ---------- */
@@ -158,14 +230,18 @@ function recordWithoutAmount(message: Message, parts: Parts): boolean {
 function isOrderSentence(message: Message, parts: Parts): boolean {
   const { words, question } = message;
   const sized = parts.amount !== null || parts.params.quantityMilli !== undefined;
+  // «رنا طلبت كيكة» بلا رقم: طلب جديد يسأل البطاقة عن المبلغ والموعد.
+  const numberless = parts.mentions.length === 0;
   const orderLike = wantsItem(words) || ORDER_NOUNS.has(words[0] ?? "");
-  return !question && orderLike && parts.facts.products.length > 0 && sized;
+  return !question && orderLike && parts.facts.products.length > 0 && (sized || numberless);
 }
 
 /** «كهربا 20»، «مبيعات 5»: نوع أو اسم عملية ومبلغ بلا فعل؛ يسأل: هل تسجّل؟ */
 function isShorthand(message: Message, parts: Parts): boolean {
   const { words, question } = message;
-  const plain = parts.readings.every(reading => reading.period.kind === "day") && words.length <= 5;
+  // الاسم قد يكون من كلمتين («رنا الحسن») فلا يُحسب من طول الجملة.
+  const length = words.length - parts.facts.persons.length;
+  const plain = parts.readings.every(reading => reading.period.kind === "day") && length <= 5;
   const named = parts.facts.category !== null ? parts.facts.persons.length === 0 : looksLikeRecord(words);
   const asks =
     question || [Q.upDown, Q.moreLess, TOPIC.average, TOPIC.profit].some(group => has(words, group));
@@ -198,7 +274,17 @@ function isRecordSentence(message: Message): boolean {
 function recordPath(message: Message, parts: Parts): AskUnderstanding {
   const { text, words, today, names } = message;
   const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
-  const unread = [...outcome.unread, ...unreadWords(words, parts.known, [])];
+  // «دفعت 10 كهربا الشهر الماضي»: فترة لا تشمل اليوم ليست يوماً للعملية، فلا يُختار يوم بصمت؛
+  // و«ايجار الشهر» (هذا الشهر) وصف للمصروف فلا يُعلَّم.
+  const wholePeriods = parts.readings
+    .filter(
+      reading =>
+        reading.period.kind !== "day" &&
+        reading.period.from !== null &&
+        (reading.period.from > message.today || reading.period.to < message.today),
+    )
+    .map(reading => reading.raw);
+  const unread = [...outcome.unread, ...unreadWords(words, parts.known, []), ...wholePeriods];
   return {
     ...emptyUnderstanding("record"),
     ...outcome,
@@ -225,10 +311,14 @@ function messageOf(input: UnderstandInput): Message {
   return { ...input, words, question: isQuestionForm(input.text, words) };
 }
 
+/** «شو أخبارك»، «كيفك»: تحية قصيرة، لا سؤال ملخص ولا سؤال رصيد. */
+const GREETING = cleanedGroup("كيفك|كيفكم|شلونك|شلونكم|اخبارك|اخباركم|عامل ايه|عامل اي");
+
 /** الخطوات التي تسبق قراءة الأجزاء: أول خطوة تعيد نتيجة تفصل الجواب. */
 function beforeParts(message: Message): AskUnderstanding | null {
   const { words, openDraft } = message;
   if (isHowto(words)) return emptyUnderstanding("howto");
+  if (words.length <= 3 && anyIn(GREETING, words)) return emptyUnderstanding("smalltalk");
   const danger = dangerCase(words, message.question, message.names);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
   if (!pressConfirm(words)) return null;
@@ -257,13 +347,25 @@ function standsAlone(message: Message, parts: Parts, hits: readonly QuestionHit[
 /** الخطوات التي تحتاج الأجزاء: تعديل البطاقة، اعتراض، مصطلح، متابعة. */
 function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding | null {
   const { words, openDraft, lastAnswer } = message;
-  if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
+  if (openDraft) {
+    const paidOnly = paidOnlyEdit(message, parts, openDraft);
+    if (isEdit(words, true, looksLikeRecord(words) && !paidOnly)) {
+      return editPath(words, openDraft, parts, message.names, paidOnly);
+    }
+  }
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (isTerm(words, parts.readings.length)) return emptyUnderstanding("term");
+  if (!lastAnswer) return null;
+  const aboutPerson = aboutLastPerson(message, parts, lastAnswer);
+  if (aboutPerson) return aboutPerson;
   // السؤال الجديد والتسجيل والاستشارة بعد جواب رسائل قائمة بذاتها، لا متابعات له.
-  if (!lastAnswer || !isFollowup(words, parts) || standsAlone(message, parts, hits)) return null;
-  return followupPath(words, parts, lastAnswer);
+  if (isFollowup(words, parts) && !standsAlone(message, parts, hits)) return followupPath(words, parts, lastAnswer);
+  if (isRecord(message, parts) || advicePath(message, parts, hits) !== null) return null;
+  return inheritsPeriod(message, parts, hits, lastAnswer);
 }
+
+/** الحالات التي توجّه إلى صفحة أو نص لا رقم لها فيها: تغلب أي سؤال أرقام يشاركها في كلمة. */
+const REDIRECTING = new Set<AskSpecialCase>(["inventory", "competitors", "tax_or_loan", "market_or_delivery"]);
 
 /** الحالة الخاصة من قسم 4 من النصوص: توجيه لا رقماً. */
 function specialPath(words: readonly string[]): AskUnderstanding | null {
@@ -298,6 +400,16 @@ function understandContent(message: Message): AskUnderstanding {
   // سؤال محدد من القائمة أخص من حالة عامة («توقع»، «قلق») تشترك معه في كلمة.
   if (!message.openDraft && returnsProduct(message, parts))
     return { ...emptyUnderstanding("edit"), special: "return", operations: [] };
+  // «قديش ضايل عندي طحين» و«كم ضريبة علي» و«وين السائق»: توجيه، لا سؤال رصيد ولا مستحقات.
+  const redirect = specialCase(message.words);
+  const future =
+    parts.readings[0]?.period.from !== null && parts.readings[0]?.period.from !== undefined &&
+    (parts.readings[0]?.period.from ?? "") > message.today && parts.readings[0]?.period.kind !== "since_start";
+  // «قديش رح اربح الشهر الجاي» و«حاسس حالي عم بخسر»: توقع وقلق نصان معتمدان لا رقم واثق.
+  const mood = redirect === "forecast" || redirect === "concern";
+  if (redirect && !isRecord(message, parts) && (REDIRECTING.has(redirect) || (mood && (hits.length === 0 || future)))) {
+    return specialPath(message.words);
+  }
   return (
     directed(message, parts, hits) ??
     advicePath(message, parts, hits) ??

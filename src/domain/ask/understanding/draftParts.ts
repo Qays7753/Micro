@@ -14,7 +14,7 @@ export const CREDIT = cleanedGroup("بالدين|عالدفتر|لبعدين|ا�
 /** «دفعت 30»، «دفعلي»، «عربون»: رقم المدفوع داخل البيع. */
 export const PAID_VERB = cleanedGroup("دفعت|دفعلي|سددلي|دفعتلي|دفع|مدفوع|عربون|عرابين|مقدم");
 /** «كل المستحق»: المبلغ هو كل ما على الزبون. */
-export const ALL_OUTSTANDING = cleanedGroup("كل|كله|كلها");
+export const ALL_OUTSTANDING = cleanedGroup("كل|كله|كلها|كامل|كامله|كاملين");
 
 export function has(words: readonly string[], group: ReadonlySet<string>): boolean {
   return words.some(word => inGroup(group, word));
@@ -152,12 +152,15 @@ export function boxOf(
   words: readonly string[],
   allowPersonal: boolean,
   genericBoxCounts = true,
+  afterFromCounts = true,
 ): AskBox | "personal" | null {
   if (allowPersonal && has(words, PERSONAL)) return "personal";
   if (has(words, MONEY.account)) return "account";
-  const cashWords = genericBoxCounts
-    ? words
-    : words.filter(word => !inGroup(GENERIC_BOX, word));
+  // «الصندوق» كلمة عامة في الإيداع؛ و«من جيبي» مصدر لا صندوق هدف.
+  const cashWords = words.filter(
+    (word, index) =>
+      (genericBoxCounts || !inGroup(GENERIC_BOX, word)) && (afterFromCounts || words[index - 1] !== "من"),
+  );
   if (has(cashWords, RECORD_CASH)) return "cash";
   return null;
 }
@@ -225,7 +228,7 @@ export function missingFields(
 }
 
 function noAmount(type: AskOperationType, draft: AskOperationDraft, allOutstanding: boolean): boolean {
-  const wholeDue = (type === "collect" && allOutstanding) || type === "pay_schedule";
+  const wholeDue = (is(type, "collect", "pay_debt") && allOutstanding) || type === "pay_schedule";
   return draft.amountFils === null && !wholeDue;
 }
 

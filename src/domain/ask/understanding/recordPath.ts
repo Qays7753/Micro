@@ -16,8 +16,6 @@ import { buildDraft, detectType, receivedFrom, SCHEDULE, type DraftBuild } from 
 import { ALL_OUTSTANDING } from "./draftParts.js";
 import { inGroup, MONEY, OPS } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
-import { currencyOf } from "./currencies.js";
-import { numberWordValue } from "./numberWords.js";
 import { isRecordVerb, splitSegments } from "./segments.js";
 
 const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
@@ -281,6 +279,8 @@ export function recordVerbIn(words: readonly string[]): boolean {
 /** «كل الي عليها»، «قسط الايجار»: مبلغ بلا رقم هو كل المستحق أو الموعد. */
 function dueWithoutNumber(words: readonly string[]): boolean {
   if (has(words, SCHEDULE)) return true;
+  // «سددت دين ابو علي كامل»: كل الدين بلا رقم.
+  if (has(words, ALL_OUTSTANDING) && has(words, cleanedGroup("دين|الدين"))) return true;
   return words.some(
     (word, index) => inGroup(ALL_OUTSTANDING, word) && /^(ال|اللي|الي|دين|حساب)/.test(words[index + 1] ?? ""),
   );
@@ -317,12 +317,8 @@ function unusedNumbers(
     .map(mention => mention.raw);
 }
 
-/** جزء من واو وأرقام وعملات فقط («و 3»، «و 50 قرش»): لا وصف فيه فيكون عملية. */
-function isBareNumber(words: readonly string[]): boolean {
-  return words.every(
-    word => word === "و" || /^\d/u.test(word) || numberWordValue(word) !== null || currencyOf(word) !== null,
-  );
-}
+/** ضمائر الغائب المتصلة بحرف: تعود على شخص في جملة سابقة فلا يُعرف اتجاه المال منها. */
+const PRONOUN_OBJECT = new Set(["منه", "منها", "منهم", "منهن", "لها", "لهم", "لهن"]);
 
 /** صندوق مذكور مرة واحدة في آخر الجملة («3 كهربا و 5 غاز كاش») يصير صندوق كل عملية ناقصته. */
 function shareBox(operations: AskOperationDraft[]): AskOperationDraft[] {
@@ -386,10 +382,9 @@ export function recordOutcome(
   for (const segment of splitSegments(text, products)) {
     const build = buildDraft(segment, today, names, inherited, products);
     if (!build) continue;
-    // «بعت كيكة ب 5 و 3»: جزء من واو ورقم فقط ليس عملية ثانية؛ الرقم لا يُسقط بصمت.
-    const bare = builds.length > 0 && isBareNumber(build.words);
-    if (bare) {
-      bareNumbers.push(...build.words.filter(word => /^\d/u.test(word)));
+    // «بعت كيكة ب 5 واخذت منه 2»: ضمير يعود على شخص العملية السابقة لا يُفهم منه اتجاه المال.
+    if (builds.length > 0 && build.words.some(word => PRONOUN_OBJECT.has(word))) {
+      bareNumbers.push(...build.words.filter(word => PRONOUN_OBJECT.has(word)));
       continue;
     }
     inherited = build.draft.type;

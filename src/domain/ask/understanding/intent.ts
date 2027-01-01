@@ -108,9 +108,12 @@ export function isTerm(words: readonly string[], periodCount: number): boolean {
   return periodCount < 2 && !anyIn(Q.why, words);
 }
 
+/** مواد ومخزون بكلمتها الخاصة؛ «المتوفر» وحدها في «الرصيد المتوفر» ليست مخزوناً. */
+const STOCK = cleanedGroup("مخزون|الكميه|الكمية|كميات|طحين|سكر|زبدة|دقيق|حليب|بضاعه");
+
 /** حالة خاصة من قسم 4 من النصوص. */
 export function specialCase(words: readonly string[]): SpecialCase | null {
-  if (anyIn(INTENT_WORDS.inventory, words) && anyIn(MONEY.balance, words)) return "inventory";
+  if (anyIn(STOCK, words) && anyIn(MONEY.balance, words) && !anyIn(MONEY.money, words)) return "inventory";
   if (anyIn(INTENT_WORDS.competitors, words)) return "competitors";
   if (anyIn(INTENT_WORDS.taxLoan, words)) return "tax_or_loan";
   if (anyIn(INTENT_WORDS.marketDelivery, words) && !anyIn(TOPIC.delivery, words)) return "market_or_delivery";

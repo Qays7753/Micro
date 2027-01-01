@@ -26,7 +26,8 @@ export interface Parts {
   mentions: NumberMention[];
 }
 
-const WORD = /^[\p{Script=Arabic}\d]/u;
+/** كلمة عربية أو رقماً أو رمزاً لاتينياً («jd»): الرمز اللاتيني يبقى ليُعلَم غير مفهوم. */
+const WORD = /^[\p{Script=Arabic}\p{Script=Latin}\d]/u;
 const NEGATION = new Set(["ما", "وما", "لسا", "مو", "مش", "غير", "والغير", "وغير", "لم", "بانتظار", "بلا"]);
 
 /** كلمات النص بعد التنظيف. */
@@ -136,6 +137,8 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
     (word, index) =>
       word === "من" &&
       !periodWords.has(index) &&
+      // «من أول الشهر» و«من أول واحد بلش»: «أول» بعدها ليست سؤالاً عن الشخص.
+      words[index + 1] !== "اول" &&
       words[index + 1] !== undefined &&
       !/^\d/.test(words[index + 1] ?? "") &&
       !inGroup(OPS.customer, words[index + 1] ?? "") &&
@@ -149,9 +152,13 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
 
 /** «رنا عليها كم»، «قديش على سلمى»: «علي» ملاصقة لاسم شخص. */
 function personOwed(words: readonly string[], persons: readonly number[]): number {
-  const ON = new Set(["علي", "عليها", "عليهم"]);
+  // «رنا عليها كم»، و«كم لأبو علي عندي»: المال عندهم.
+  const ON = new Set(["علي", "عليها", "عليهم", "عندي"]);
+  // كلمة «علي» داخل الاسم نفسه («أبو علي») ليست حرف جر.
   return (
-    persons.find(person => [person - 1, person + 1, person + 2].some(at => ON.has(words[at] ?? ""))) ?? -1
+    persons.find(person =>
+      [person - 1, person + 1, person + 2].some(at => !persons.includes(at) && ON.has(words[at] ?? "")),
+    ) ?? -1
   );
 }
 

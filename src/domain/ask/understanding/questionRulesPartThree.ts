@@ -125,7 +125,7 @@ export const RULES_THREE: readonly QuestionRule[] = [
   /* الزبائن والمورد */
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)], none: [OPS.customer] },
   // «مين أكتر واحد باخد منه»: الأخذ ممن يُعطى بضمير المتكلم («منه») سؤال المورد.
-  { id: 74, all: [cleanedGroup("__from_supplier__"), union(Q.moreLess, Q.who)], none: [OPS.customer] },
+  { id: 74, all: [cleanedGroup("__from_supplier__"), Q.moreLess, Q.who], none: [OPS.customer] },
   // «أكثر مورد مصاريف»: المورد مع المصروف.
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid), union(MONEY.spent, MONEY.money)] },
   { id: 88, all: [Q.what, MONEY.bought, cleanedGroup("__person__")] },
@@ -174,8 +174,12 @@ export const RULES_THREE: readonly QuestionRule[] = [
   },
   { id: 70, all: [OPS.customer, Q.moreLess], none: [Q.howMuch] },
   // «من الزبائن مين بيشتري أكثر؟»: الشراء مع الزبون وصيغة «أكثر».
-  // «أكبر طلب كان لمين» أعلى طلب (س28)، لا ترتيب زبائن.
-  { id: 70, all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess], none: [OPS.order] },
+  // «أكبر طلب كان لمين» أعلى طلب (س28) بسؤال «لِمين»؛ وترتيب الزبائن سؤاله «مين».
+  {
+    id: 70,
+    all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess],
+    none: [cleanedGroup("لمين|لمن|لحدي|لحدى|لحدا")],
+  },
   // «اي زبون بياخد مني كتير»: كثرة الشراء بلا صيغة مقارنة.
   { id: 70, all: [OPS.customer, MONEY.bought, A_LOT], none: [Q.howMuch] },
 
@@ -212,7 +216,12 @@ export const RULES_THREE: readonly QuestionRule[] = [
   },
   { id: 92, all: [TOPIC.lastOperation, Q.where] },
   // «آخر عملية كانت ايمتى»: وقت آخر عملية.
-  { id: 92, all: [TOPIC.lastOperation, Q.when], none: [Q.howMuch, TOPIC.reconcile] },
+  {
+    id: 92,
+    all: [TOPIC.lastOperation, Q.when],
+    // «متى آخر مرة دفع سامر»: سؤال عن دفع شخص، لا عن آخر عملية سُجّلت.
+    none: [Q.howMuch, TOPIC.reconcile, cleanedGroup("__person__"), OPS.customer, MONEY.paid, MONEY.received],
+  },
   // «اخر تسجيل عندي»، «اخر عملية بالسجل»، «آخر حركة بالحساب»: الآخر مع الرصيد أو السجل أو الحساب.
   {
     id: 92,

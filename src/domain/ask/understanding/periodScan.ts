@@ -19,6 +19,8 @@ export interface MatchSpan {
   period: AskPeriod;
   approximate?: boolean;
   yearKnown?: boolean;
+  /** «نفس الشهر السنة الماضية»: مقارنة بالفترة نفسها قبل سنة. */
+  sameLastYear?: boolean;
 }
 
 export interface Match {
@@ -27,7 +29,7 @@ export interface Match {
   next: number;
 }
 
-const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "و", "ب", "ل", "ك", "ف"];
+const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "وب", "ول", "فل", "و", "ب", "ل", "ك", "ف"];
 
 export function word(s: Scanner, index: number): string | null {
   return s.tokens[index]?.text ?? null;

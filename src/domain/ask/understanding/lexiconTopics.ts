@@ -59,7 +59,7 @@ export const TOPIC = {
 
   /** المستحقات عليّ ولِ. */
   dueToMe: cleanedGroup(
-    "مستحقات|مستحق|مستحقه|عليه|عليهم|عليها|ذمم|مديون|مديونلي|مديونين|المديونين|عليهن|الناس|الزباين|المستحقات|المستحق|المطلوب|اقبض|اقبضه|اقبضها",
+    "مستحقات|مستحق|مستحقه|عليه|عليهم|عليها|ذمم|مديون|مديونلي|مديونين|المديونين|عليهن|الناس|الزباين|المستحقات|المستحق|المطلوب|اقبض|اقبضه|اقبضها|تحصيل|حصيله|الحصيله",
   ),
   outsideMe: cleanedGroup("برا|خارج"),
   collectFirst: cleanedGroup(
@@ -120,11 +120,11 @@ export const TOPIC = {
 /** أنواع المصروف في مايكرو بكلمات العامية — المواصفة §3 وجمل الاختبار. */
 export const CATEGORIES: ReadonlyArray<{ category: string; words: ReadonlySet<string> }> = [
   { category: "utilities", words: cleanedGroup("كهربا|كهرباء|مي|ماء|مياه|فاتوره|فواتير") },
-  { category: "materials_packaging", words: cleanedGroup("طحين|سكر|زبدة|كرتون|علب|اكياس|بضاعه|مواد") },
+  { category: "materials_packaging", words: cleanedGroup("طحين|سكر|زبدة|كرتون|كرتونه|كراتين|علب|اكياس|بضاعه|مواد") },
   { category: "transport", words: cleanedGroup("بنزين|مواصلات|تكسي|سولار|وقود|تنقل") },
   { category: "wages", words: cleanedGroup("راتب|رواتب|عامل|عامل|موظف|اجره|يوميه|يومية") },
   { category: "subscriptions", words: cleanedGroup("اشتراك|اشتراكات|نت|انترنت|تطبيق") },
-  { category: "ads", words: cleanedGroup("اعلان|اعلانات|فيسبوك|انستا|تمويل|ترويج") },
+  { category: "ads", words: cleanedGroup("اعلان|اعلانات|دعايه|فيسبوك|انستا|تمويل|ترويج") },
   { category: "gas", words: cleanedGroup("غاز") },
   { category: "rent", words: cleanedGroup("ايجار|ايجارات|اجار|اجره المحل") },
   { category: "equipment", words: cleanedGroup("خلاط|فرن|معدات|جهاز|اجهزه|الات|ماكينه") },

@@ -1,11 +1,12 @@
 import { it } from "vitest";
-import { OPS, inGroup } from "./lexicon.js";
-import { normalizeArabic } from "./normalize.js";
-
+import { NAMES, TODAY } from "./sentences.fixture.js";
+import { understandMessage } from "./understand.js";
+import { readParts } from "./parts.js";
+import { wordsOf } from "./parts.js";
 it("debug", () => {
-  for (const w of ["وفيت", "وفي", "رجعت", "دفعت"]) {
-    console.log(w, JSON.stringify(normalizeArabic(w)), [...OPS.paidDebt], inGroup(OPS.paidDebt, w));
+  for (const text of ["دفعت ايجار الشهر 150", "دفعت 10 كهربا الشهر الماضي"]) {
+    const words = wordsOf(text);
+    const parts = readParts(text, words, NAMES, TODAY);
+    console.log(text, JSON.stringify(words), JSON.stringify([...parts.known]), JSON.stringify(parts.readings.map(r => [r.raw, r.start, r.end, r.period.from, r.period.to])), JSON.stringify(understandMessage({ text, today: TODAY, names: NAMES, openDraft: null, lastAnswer: null }).unread));
   }
-  console.log("رجعت" === normalizeArabic("رجعت").text, [...normalizeArabic("رجعت").text].map(c => c.codePointAt(0)?.toString(16)));
-  console.log([...normalizeArabic("وفيت").text].map(c => c.codePointAt(0)?.toString(16)), [...normalizeArabic("دفعت").text].map(c => c.codePointAt(0)?.toString(16)));
 });

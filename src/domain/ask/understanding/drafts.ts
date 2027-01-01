@@ -91,9 +91,15 @@ const SENT_ME = cleanedGroup("بعتلي|بعتتلي|بعثلي|بعثتلي");
 /** «سامر دفع 15»: الشخص قبل الفعل مباشرة وبلا «له»، فهو من دفع. */
 /** «رجعت لابو علي»: ردّ لشخص له عليّ، بلا منتج («رجعت الكيكة»). */
 function paidBackTo(words: readonly string[], iOwe: readonly string[], products: readonly string[]): boolean {
-  if (!has(words, PAID_BACK) || !has(words, cleanedGroup("ل|الي|الى|لل"))) return false;
+  if (!has(words, PAID_BACK)) return false;
   if (findNames(words, products).length > 0) return false;
-  return iOwe.some(name => findNames(words, [name]).length > 0);
+  // الاسم مسبوق بـ«ل» لاصقة («لابو علي») أو بكلمة «ل/الى» قبلها.
+  return iOwe.some(name =>
+    findNames(words, [name]).some(hit => {
+      const first = hit.indexes[0] ?? -1;
+      return /^ل[\p{Script=Arabic}]/u.test(words[first] ?? "") || ["ل", "الى", "الي", "لى", "لل"].includes(words[first - 1] ?? "");
+    }),
+  );
 }
 
 /** المال وصل من شخص بفعل قبض أو دفع. */
@@ -184,7 +190,8 @@ const when =
 const DETECTORS: readonly Detect[] = [
   context => (paidBackTo(context.words, context.iOwe, context.products) ? "pay_debt" : null),
   context => (paidToSomeone(context.words, context.people) ? "expense" : null),
-  when(words => has(words, OPS.transfer), "transfer"),
+  // «بعت مبارح ب 40 حولوها كليك»: التحويل هنا كيف دُفع البيع، لا عملية تحويل.
+  when(words => has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought), "transfer"),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
   when(isWithdrawal, "withdrawal"),
   when(words => has(words, OPS.deposit), "deposit"),
@@ -257,7 +264,7 @@ function namesOnly(word: string, name: string): boolean {
 function boxFor(type: AskOperationType, words: readonly string[], transfer: { box: AskBox | null }) {
   if (type === "transfer") return transfer.box;
   // «حطيت 200 من جيبي بالصندوق»: الصندوق عامة، فيُسأل كاش أم حساب (المواصفة، جملة 144).
-  return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit");
+  return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit", type !== "deposit");
 }
 
 function guessedFields(category: boolean, time: boolean, box: boolean): AskDraftField[] {
@@ -368,6 +375,7 @@ function contextOf(
     persons.length > 0 &&
     detected === "collect" &&
     receivedFrom(words) &&
+    !has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل")) &&
     !has(words, cleanedGroup("اخذت|اخذ|اخدت")) &&
     persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
   const effective = owesNobody ? "sale" : detected;
@@ -385,7 +393,7 @@ function contextOf(
     otherItems,
     category: category?.category ?? null,
     categoryGuessed: category?.guessed === true,
-    allOutstanding: detected === "collect" && has(words, ALL_OUTSTANDING),
+    allOutstanding: (detected === "collect" || detected === "pay_debt") && has(words, ALL_OUTSTANDING),
     paidFils: owesNobody ? money.amount : paidOf(detected, words, money, segmentText),
     transfer: transferBoxes(words),
   };

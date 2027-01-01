@@ -56,8 +56,13 @@ function startsOperation(
   const smaller = isSubUnit(words[index + 2]) && isDinar(words[index - 1]);
   const newNumber = scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber && !smaller;
   // «بعت كيكة ب 5 وكنافة ب 8»: «و» قبل منتج معروف بعد رقم عملية ثانية من النوع نفسه.
+  // الواو ملتصقة بأول كلمة من اسم المنتج («وكنافة»، «وكيك شوكولاتة»).
   const newProduct =
-    scan.verbSeen && scan.hasNumber && word === "و" && products.some(product => findNames([next], [product]).length > 0);
+    scan.verbSeen &&
+    scan.hasNumber &&
+    word.startsWith("و") &&
+    word.length > 1 &&
+    products.some(product => findNames([word], [product]).length > 0);
   return newVerb || newNumber || newProduct;
 }
 
