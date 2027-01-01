@@ -11,11 +11,12 @@
  *    `BACKUP_PUBLIC_KEY`؛ المفتاح الخاص لا يوجد على الخادم أبداً، فهو على
  *    آلة المالك وحدها (سكربت backup-keygen.mjs يولّد الزوج هناك).
  *  - الغلاف المخزّن لكل عنصر: `MBK1` + طول الترويس + الترويس (JSON واضح:
- *    الخوارزميات ومعرّف المفتاح والمفتاح المغلَّف والمتجه ونوع العنصر ورقمه)
- *    + النص المشفّر + وسم GCM. الترويس **بيانات موثّقة (AAD)**: تغيير بايت
- *    واحد فيها أو في النص المشفّر أو في الوسم يُكتشف عند فك التشفير.
- *  - ما يُعرف بدون المفتاح الخاص: أحجام العناصر وأوقاتها ونوع العنصر
- *    (جزء/بيان/صورة) ورقم الجزء. لا اسم جدول ولا قيمة ولا اسم صورة.
+ *    الخوارزميات وبصمة المفتاح العام والمفتاح المغلَّف والمتجه) + النص
+ *    المشفّر + وسم GCM. الترويس **بيانات موثّقة (AAD)**: تغيير بايت واحد
+ *    فيها أو في النص المشفّر أو في الوسم يُكتشف عند فك التشفير.
+ *  - ما يُعرف بدون المفتاح الخاص: أحجام العناصر وأوقاتها وأسماء مواضعها
+ *    في الوعاء (وهي أرقام لا أسماء). لا اسم جدول ولا قيمة ولا اسم صورة
+ *    ولا نوع محتوى؛ ومحتوى كل جزء يُتحقق منه ببصمته في البيان بعد فك التشفير.
  *
  * الضغط بـCompressionStream القياسي (gzip) قبل التشفير؛ والبصمة SHA-256
  * على النص غير المضغوط لتتحقق الاستعادة من المحتوى بعد فك الضغط.
@@ -26,34 +27,29 @@ export const DATA_KEY_BYTES = 32;
 export const IV_BYTES = 12;
 export const TAG_BYTES = 16;
 export const HEADER_MAX_BYTES = 64 * 1024;
+/** طول بصمة الترويس المشفّرة داخل النص — ربط صريح لا يعتمد على AAD. */
+export const HEADER_BINDING_BYTES = 32;
 
-export type BackupObjectKind = "part" | "manifest" | "photo";
-
-/** ترويس العنصر — واضحة النص لكن موثّقة بوسم GCM. */
+/**
+ * ترويس العنصر — واضحة النص لكن موثّقة بوسم GCM. فيها الخوارزميات وبصمة
+ * المفتاح العام والمفتاح المغلَّف ومتجه الابتداء فقط: لا اسم ولا معرّف
+ * محتوى. نوع العنصر (جزء/بيان/صورة) يعرف من موضعه في الوعاء، ومحتوى كل
+ * جزء يُتحقق منه عند الاستعادة ببصمته في البيان، فلا حاجة إلى أي شيء
+ * آخر في الترويس.
+ */
 export interface BackupObjectHeader {
   v: 1;
   alg: "A256GCM";
   wrap: "RSA-OAEP-256";
   /** بصمة المفتاح العام (SHA-256 لـSPKI) — أي مفتاح يفك هذا العنصر. */
   kid: string;
-  /** معرّف النسخة (عشوائي) أو معرّف الصورة المشفّر — لا اسم فيه. */
-  id: string;
-  kind: BackupObjectKind;
-  /** رقم الجزء، وصفر لغير الأجزاء. */
-  n: number;
   /** مفتاح البيانات مغلَّفاً بـRSA-OAEP، base64. */
   wrapped: string;
-  /** متجه الابتداء base64. */
+  /** متجه الابتداء base64 — عشوائي لكل عنصر. */
   iv: string;
 }
 
-export type BackupCryptoErrorCode =
-  | "bad_magic"
-  | "bad_header"
-  | "bad_tag"
-  | "wrong_key"
-  | "bad_format"
-  | "wrong_object";
+export type BackupCryptoErrorCode = "bad_magic" | "bad_header" | "bad_tag" | "wrong_key" | "bad_format";
 
 export class BackupCryptoError extends Error {
   // حقل معلن صراحة (لا خصائص معاملات) لتعمل الوحدة بإزالة الأنواع في Node.
@@ -99,8 +95,12 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
+}
+
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
+  const digest = await sha256(bytes);
   let hex = "";
   for (const byte of digest) hex += byte.toString(16).padStart(2, "0");
   return hex;
@@ -118,7 +118,8 @@ export async function importBackupPublicKey(pem: string): Promise<CryptoKey> {
     "spki",
     base64Decode(body) as BufferSource,
     { name: "RSA-OAEP", hash: "SHA-256" },
-    false,
+    // عام وأصلاً معلَن: قابل للتصدير لنحسب بصمته (kid) منه.
+    true,
     ["encrypt", "wrapKey"],
   );
 }
@@ -133,6 +134,34 @@ export async function importBackupPrivateKey(pem: string): Promise<CryptoKey> {
     false,
     ["decrypt", "unwrapKey"],
   );
+}
+
+function toPem(label: "PUBLIC KEY" | "PRIVATE KEY", der: Uint8Array): string {
+  const body = base64(der).replace(/(.{64})/g, "$1\n");
+  return `-----BEGIN ${label}-----\n${body}\n-----END ${label}-----\n`;
+}
+
+/**
+ * يولّد زوج RSA-OAEP (SHA-256) جديد — **على آلة المالك فقط** (سكربت
+ * backup-keygen.mjs). 4096بت افتراضياً؛ لا يقل عن 3072.
+ */
+export async function generateBackupKeyPair(
+  bits: 3072 | 4096 = 4096,
+): Promise<{ privatePem: string; publicPem: string; kid: string }> {
+  const pair = await crypto.subtle.generateKey(
+    { name: "RSA-OAEP", modulusLength: bits, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["encrypt", "decrypt"],
+  );
+  const publicPem = toPem(
+    "PUBLIC KEY",
+    new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)),
+  );
+  const privatePem = toPem(
+    "PRIVATE KEY",
+    new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey)),
+  );
+  return { privatePem, publicPem, kid: await keyIdOf(await importBackupPublicKey(publicPem)) };
 }
 
 /** بصمة المفتاح العام — تُكتب في كل ترويس ليعرف المستعيد أي مفتاح يلزم. */
@@ -163,19 +192,29 @@ export async function wrapDataKey(publicKey: CryptoKey, dataKey: CryptoKey): Pro
 export async function unwrapDataKey(privateKey: CryptoKey, wrapped: string): Promise<CryptoKey> {
   let plaintext: ArrayBuffer;
   try {
-    plaintext = await crypto.subtle.decrypt({ name: "RSA-OAEP" }, privateKey, base64Decode(wrapped) as BufferSource);
+    plaintext = await crypto.subtle.decrypt(
+      { name: "RSA-OAEP" },
+      privateKey,
+      base64Decode(wrapped) as BufferSource,
+    );
   } catch {
     throw new BackupCryptoError("wrong_key", "wrapped key does not open with this private key");
   }
   const bytes = new Uint8Array(plaintext);
   const prefix = utf8(BACKUP_MAGIC);
-  if (bytes.length !== prefix.length + DATA_KEY_BYTES || !bytes.subarray(0, prefix.length).every((b, i) => b === prefix[i])) {
+  if (
+    bytes.length !== prefix.length + DATA_KEY_BYTES ||
+    !bytes.subarray(0, prefix.length).every((b, i) => b === prefix[i])
+  ) {
     throw new BackupCryptoError("bad_format", "wrapped key shape");
   }
-  return crypto.subtle.importKey("raw", bytes.subarray(prefix.length) as BufferSource, { name: "AES-GCM" }, false, [
-    "encrypt",
-    "decrypt",
-  ]);
+  return crypto.subtle.importKey(
+    "raw",
+    bytes.subarray(prefix.length) as BufferSource,
+    { name: "AES-GCM" },
+    true,
+    ["encrypt", "decrypt"],
+  );
 }
 
 export interface SealInput {
@@ -183,42 +222,37 @@ export interface SealInput {
   /** ناتج wrapDataKey — نفسه في كل عنصر من عناصر النسخة. */
   wrapped: string;
   kid: string;
-  id: string;
-  kind: BackupObjectKind;
-  n: number;
   plaintext: Uint8Array;
 }
 
-/** الترويس كما تُخزّن (JSON) — حقول ثابتة لا مكان فيها لأي نص من المحتوى. */
-export function headerOf(input: Omit<SealInput, "dataKey" | "plaintext">, ivBase64: string): BackupObjectHeader {
-  return {
-    v: 1,
-    alg: "A256GCM",
-    wrap: "RSA-OAEP-256",
-    kid: input.kid,
-    id: input.id,
-    kind: input.kind,
-    n: input.n,
-    wrapped: input.wrapped,
-    iv: ivBase64,
-  };
+/** الترويس كما تُخزّن — حقول ثابتة لا مكان فيها لأي نص من المحتوى. */
+export function headerOf(input: SealInput, ivBase64: string): BackupObjectHeader {
+  return { v: 1, alg: "A256GCM", wrap: "RSA-OAEP-256", kid: input.kid, wrapped: input.wrapped, iv: ivBase64 };
 }
 
 /** يشفّر عنصراً واحداً بالغلاف الكامل. */
 export async function sealObject(input: SealInput): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const header = headerOf(input, base64(iv));
-  const headerBytes = utf8(JSON.stringify(header));
+  const headerBytes = utf8(JSON.stringify(headerOf(input, base64(iv))));
   const lengthBytes = new Uint8Array(4);
   new DataView(lengthBytes.buffer).setUint32(0, headerBytes.length, false);
   const aad = concatBytes(utf8(BACKUP_MAGIC), lengthBytes, headerBytes);
+  // الترويس مربوطة بالنص المشفّر بطريقتين مستقلتين: تمرَّر كبيانات موثّقة
+  // (additionalData) في تشفير GCM، وبصمة SHA-256 لها تُشفَّر مع المحتوى
+  // وتُفحص عند الفتح. فأي بايت متغيّر في الترويس يُكتشف ولو لم يتحقق
+  // وقت التشغيل من البيانات الموثّقة.
+  const bound = concatBytes(await sha256(headerBytes), input.plaintext);
   const ciphertext = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource, aad: aad as BufferSource }, input.dataKey, input.plaintext as BufferSource),
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: iv as BufferSource, additionalData: aad as BufferSource },
+      input.dataKey,
+      bound as BufferSource,
+    ),
   );
-  if (ciphertext.length !== input.plaintext.length + TAG_BYTES) {
+  if (ciphertext.length !== bound.length + TAG_BYTES) {
     throw new BackupCryptoError("bad_format", "ciphertext length");
   }
-  return concatBytes(utf8(BACKUP_MAGIC), lengthBytes, headerBytes, ciphertext);
+  return concatBytes(aad, ciphertext);
 }
 
 export interface OpenedObject {
@@ -229,13 +263,17 @@ export interface OpenedObject {
 /** يقرأ ترويس عنصر دون فك التشفير (ما يُعرف بلا مفتاح). */
 export function readHeader(bytes: Uint8Array): BackupObjectHeader {
   const magic = utf8(BACKUP_MAGIC);
-  if (bytes.length < magic.length + 4 + 1 || !bytes.subarray(0, magic.length).every((b, i) => b === magic[i])) {
+  if (
+    bytes.length < magic.length + 4 + 1 ||
+    !bytes.subarray(0, magic.length).every((b, i) => b === magic[i])
+  ) {
     throw new BackupCryptoError("bad_magic", "object does not start with MBK1");
   }
   const length = new DataView(bytes.buffer, bytes.byteOffset + magic.length, 4).getUint32(0, false);
   if (length === 0 || length > HEADER_MAX_BYTES) throw new BackupCryptoError("bad_header", "header length");
   const start = magic.length + 4;
-  if (bytes.length < start + length + TAG_BYTES) throw new BackupCryptoError("bad_header", "object too short");
+  if (bytes.length < start + length + TAG_BYTES)
+    throw new BackupCryptoError("bad_header", "object too short");
   let header: BackupObjectHeader;
   try {
     header = JSON.parse(decoder.decode(bytes.subarray(start, start + length))) as BackupObjectHeader;
@@ -247,10 +285,8 @@ export function readHeader(bytes: Uint8Array): BackupObjectHeader {
     header.alg !== "A256GCM" ||
     header.wrap !== "RSA-OAEP-256" ||
     typeof header.kid !== "string" ||
-    typeof header.id !== "string" ||
     typeof header.wrapped !== "string" ||
-    typeof header.iv !== "string" ||
-    !["part", "manifest", "photo"].includes(header.kind)
+    typeof header.iv !== "string"
   ) {
     throw new BackupCryptoError("bad_header", "header fields");
   }
@@ -259,25 +295,11 @@ export function readHeader(bytes: Uint8Array): BackupObjectHeader {
 
 /**
  * يفك عنصراً: يتحقق أن المفتاح الخاص هو صاحب بصمة الترويس، ويفك غلاف
- * مفتاح البيانات، ويفك التشفير (فيتحقق الوسم على الترويس والنص معاً).
- * `expect` يقيّد نوع العنصر ومعرّفه ورقمه — فلا يُقرأ جزء مكان آخر.
+ * مفتاح البيانات، ويفك التشفير — فيتحقق الوسم على الترويس والنص معاً،
+ * فيُكتشف أي بايت متغيّر أو أي مفتاح آخر.
  */
-export async function openObject(
-  bytes: Uint8Array,
-  privateKey: CryptoKey,
-  expect: { kid: string; kind?: BackupObjectKind; id?: string; n?: number },
-): Promise<OpenedObject> {
+export async function openObject(bytes: Uint8Array, privateKey: CryptoKey): Promise<OpenedObject> {
   const header = readHeader(bytes);
-  if (header.kid !== expect.kid) throw new BackupCryptoError("wrong_key", "object was wrapped for another key");
-  if (expect.kind !== undefined && header.kind !== expect.kind) {
-    throw new BackupCryptoError("wrong_object", `kind ${header.kind} expected ${expect.kind}`);
-  }
-  if (expect.id !== undefined && header.id !== expect.id) {
-    throw new BackupCryptoError("wrong_object", `id ${header.id} expected ${expect.id}`);
-  }
-  if (expect.n !== undefined && header.n !== expect.n) {
-    throw new BackupCryptoError("wrong_object", `part ${header.n} expected ${expect.n}`);
-  }
   const dataKey = await unwrapDataKey(privateKey, header.wrapped);
   const magic = utf8(BACKUP_MAGIC);
   const start = magic.length + 4;
@@ -290,7 +312,7 @@ export async function openObject(
       {
         name: "AES-GCM",
         iv: base64Decode(header.iv) as BufferSource,
-        aad: aad as BufferSource,
+        additionalData: aad as BufferSource,
         tagLength: TAG_BYTES * 8,
       },
       dataKey,
@@ -299,7 +321,15 @@ export async function openObject(
   } catch {
     throw new BackupCryptoError("bad_tag", "authentication failed — a byte changed or another key was used");
   }
-  return { header, plaintext: new Uint8Array(plaintext) };
+  const opened = new Uint8Array(plaintext);
+  if (opened.length < HEADER_BINDING_BYTES)
+    throw new BackupCryptoError("bad_format", "bound plaintext length");
+  const headerDigest = await sha256(bytes.subarray(start, start + length));
+  const bound = opened.subarray(0, HEADER_BINDING_BYTES);
+  if (!headerDigest.every((byte, index) => byte === bound[index])) {
+    throw new BackupCryptoError("bad_tag", "header binding failed — a header byte changed");
+  }
+  return { header, plaintext: opened.subarray(HEADER_BINDING_BYTES) };
 }
 
 /** gzip بالتيار القياسي. */

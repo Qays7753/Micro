@@ -20,7 +20,11 @@
 import { closeSync, existsSync, mkdirSync, openSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 import process from "node:process";
-import { importBackupPublicKey, keyIdOf } from "../worker/application/backup/backupCrypto.ts";
+import {
+  generateBackupKeyPair,
+  importBackupPublicKey,
+  keyIdOf,
+} from "../worker/application/backup/backupCrypto.ts";
 
 const USAGE =
   "الاستعمال: node scripts/backup-keygen.mjs --out <ملف-المفتاح-الخاص> [--bits 3072|4096]\n" +
@@ -29,27 +33,6 @@ const USAGE =
 function argument(name) {
   const index = process.argv.indexOf(name);
   return index === -1 || process.argv[index + 1] === undefined ? null : process.argv[index + 1];
-}
-
-function toPem(label, der) {
-  const base64 = Buffer.from(der)
-    .toString("base64")
-    .replace(/(.{64})/g, "$1\n");
-  return `-----BEGIN ${label}-----\n${base64}\n-----END ${label}-----\n`;
-}
-
-/** يولّد الزوج ويعيد { privatePem, publicPem, kid } — بلا أي كتابة. */
-export async function generateKeyPair(bits = 4096) {
-  if (bits !== 3072 && bits !== 4096) throw new Error("bits must be 3072 or 4096");
-  const pair = await crypto.subtle.generateKey(
-    { name: "RSA-OAEP", modulusLength: bits, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-    true,
-    ["encrypt", "decrypt"],
-  );
-  const publicPem = toPem("PUBLIC KEY", await crypto.subtle.exportKey("spki", pair.publicKey));
-  const privatePem = toPem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", pair.privateKey));
-  const kid = await keyIdOf(await importBackupPublicKey(publicPem));
-  return { privatePem, publicPem, kid };
 }
 
 /** يكتب الملف بصلاحية 0600 ويرفض الملف الموجود — يعيد false إن كان موجوداً. */
@@ -79,11 +62,11 @@ async function main() {
     return 2;
   }
   const bits = Number(argument("--bits") ?? "4096");
-  if (!Number.isInteger(bits)) {
+  if (bits !== 3072 && bits !== 4096) {
     process.stderr.write("قيمة --bits يجب أن تكون 3072 أو 4096.\n");
     return 2;
   }
-  const pair = await generateKeyPair(bits);
+  const pair = await generateBackupKeyPair(bits);
   if (!writePrivateFile(out, pair.privatePem)) {
     process.stderr.write(`الملف موجود بالفعل ولا يُكتب فوقه: اختر اسماً جديداً.\n`);
     return 1;
@@ -106,7 +89,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   main()
     .then(code => process.exit(code))
     .catch(error => {
-      process.stderr.write(`تعذّر توليد الزوج: ${error instanceof Error ? error.message : "خطأ غير معروف"}\n`);
+      process.stderr.write(
+        `تعذّر توليد الزوج: ${error instanceof Error ? error.message : "خطأ غير معروف"}\n`,
+      );
       process.exit(1);
     });
 }

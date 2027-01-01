@@ -21,6 +21,8 @@ import { purgeStaleClientCrashes } from "./application/clientCrashes.ts";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): استبقاء البلاغات المعالجة (90 يوماً). */
 import { purgeStaleProblemReports } from "./application/problemReports.ts";
 import { sweepMarketLogsWithSettings } from "./application/market/marketLogSweep.ts";
+/* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279): نسخة مشفّرة إلى BACKUPS المنفصل. */
+import { runNightlyBackup } from "./application/backup/backupRun.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -138,6 +140,9 @@ export default {
        * تصحيح ت3 (31/12/2026): نافذة عدّ المشاهدات من قارئ إعدادات السوق —
        * وإن فشلت القراءة حُفظ جدولا المشاهدات هذه الدورة ونُظّف الباقي. */
       await sweepMarketLogsWithSettings(db, Date.now());
+      /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نفس باب
+       * scheduledRun — بلا الربط أو المفتاح العام تعود not_configured بلا أثر. */
+      await runNightlyBackup(runtimeEnv, db, Date.now());
     } finally {
       await endDb(db);
     }
