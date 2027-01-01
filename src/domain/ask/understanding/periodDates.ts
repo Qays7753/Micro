@@ -276,6 +276,17 @@ function matchBareYear(s: Scanner, i: number): Match | null {
   return match(i, i + 1, yearPeriod(year));
 }
 
+/** «يوم 12» و«تاريخ 12»: يوم من هذا الشهر بلا شهر؛ إن كان بعد اليوم فالسنة غير معلومة («تأكّد منه»).
+ *  «يوم 12 دينار» مبلغ لا تاريخ. */
+function matchBareDay(s: Scanner, i: number): Match | null {
+  if (!at(s, i, DAY_HEADS)) return null;
+  const day = numberAt(s, i + 1);
+  const after = word(s, i + 2);
+  if (day === null || day < MIN_DAY || day > MAX_DAY) return null;
+  if (after !== null && currencyOf(after) !== null) return null;
+  return dayMatch(s, i, i + 2, { year: null, month: partsOf(s.today).month, day });
+}
+
 /** التواريخ المفردة، مرتبة من الأخص إلى الأعم. */
 export function matchDate(s: Scanner, i: number): Match | null {
   return (
@@ -285,6 +296,7 @@ export function matchDate(s: Scanner, i: number): Match | null {
     matchDateToken(s, i) ??
     matchMonth(s, i, monthNameAt(s, i)) ??
     matchMonth(s, i, monthNumberAt(s, i)) ??
+    matchBareDay(s, i) ??
     matchWeekday(s, i) ??
     matchBareYear(s, i)
   );

@@ -55,10 +55,19 @@ function isReturn(words: readonly string[]): boolean {
   // «قبضت 60 من طلب رنا» قبض لا إرجاع.
   const received = anyIn(MONEY.received, words) && !anyIn(RETURN_VERBS, words);
   if (anyIn(RETURN_WORDS, words)) return true;
-  // «رجعت لرنا 5»: ردّ المال لزبون بأفعال الإرجاع وحرف «ل»، لا «رجعت له دينه» (تُفحص الأسماء بعدها).
-  const toCustomer =
-    anyIn(RETURN_VERBS, words) && words.some(word => /^ل[\p{Script=Arabic}]{2,}$/u.test(word));
-  return (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) || toCustomer;
+  return (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) || returnedToCustomer(words);
+}
+
+/** «رجعت لرنا 5»: ردّ المال لزبون بفعل إرجاع ماضٍ وحرف «ل»؛ لا «رجعت له دينه» (تُفحص الأسماء بعدها).
+ *  «لسا ما رجعت له» منفي، و«لما برجع لرنا» لم يقع: ليسا أمر إرجاع. */
+const RETURNED_VERBS = cleanedGroup("رجعت|رجعو|رجعوا|استرجعت");
+const NEGATION = cleanedGroup("ما|لسا|مو|مش|لم|لا");
+
+function returnedToCustomer(words: readonly string[]): boolean {
+  const returned = words.some(
+    (word, index) => inGroup(RETURNED_VERBS, word) && !inGroup(NEGATION, words[index - 1] ?? ""),
+  );
+  return returned && words.some(word => /^ل[\p{Script=Arabic}]{2,}$/u.test(word));
 }
 
 /** «رجعت لرنا 5»: أمر إرجاع بفعل أو مبلغ؛ و«الخصومات والمرتجعات» أسماء بلا فعل ولا مبلغ فسؤال عنها. */

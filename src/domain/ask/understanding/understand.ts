@@ -17,7 +17,19 @@ import {
   smalltalkKind,
   specialCase,
 } from "./intent.js";
-import { ADVICE_TOPICS, anyIn, EDIT, inGroup, INTENT_WORDS, MONEY, OPS, Q, STOP, TOPIC } from "./lexicon.js";
+import {
+  ADVICE_TOPICS,
+  anyIn,
+  EDIT,
+  inGroup,
+  INTENT_WORDS,
+  MONEY,
+  OPS,
+  Q,
+  SMALLTALK,
+  STOP,
+  TOPIC,
+} from "./lexicon.js";
 import { matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { type AskLastAnswer, type Message, questionPath, slottedTitle, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
@@ -274,6 +286,11 @@ function advicePath(message: Message, parts: Parts, hits: readonly QuestionHit[]
   };
 }
 
+/** أسماء منتجات المشروع كما يرسلها الهاتف: لفهم «اخذ» المجرّدة بمنتج بعدها. */
+function productsOf(message: Message): string[] {
+  return message.names.products.map(product => product.name);
+}
+
 /** «دفعت الايجار»، «بعت كيكة»: فعل ماضٍ في أول الجملة وشيء معروف بلا مبلغ؛ تسأل البطاقة عن المبلغ. */
 function recordWithoutAmount(message: Message, parts: Parts): boolean {
   const { words, question } = message;
@@ -298,7 +315,8 @@ function isShorthand(message: Message, parts: Parts): boolean {
   // الاسم قد يكون من كلمتين («رنا الحسن») فلا يُحسب من طول الجملة.
   const length = words.length - parts.facts.persons.length;
   const plain = parts.readings.every(reading => reading.period.kind === "day") && length <= 5;
-  const named = parts.facts.category !== null ? parts.facts.persons.length === 0 : looksLikeRecord(words);
+  const named =
+    parts.facts.category !== null ? parts.facts.persons.length === 0 : looksLikeRecord(words, productsOf(message));
   const asks =
     question || [Q.upDown, Q.moreLess, TOPIC.average, TOPIC.profit].some(group => has(words, group));
   return !asks && plain && named && parts.amount !== null;
@@ -312,9 +330,10 @@ function returnsProduct(message: Message, parts: Parts): boolean {
 /** سؤال أم تسجيل: صيغة سؤال ← سؤال؛ فعل ومبلغ بلا صيغة سؤال ← تسجيل. */
 function isRecordSentence(message: Message): boolean {
   const { words, question } = message;
+  const products = productsOf(message);
   // «قسط الايجار» و«كل الي عليها» مبلغ بلا رقم بشرط فعل عملية («دفعت»، «سددت»)، لا اسم («المدفوعات»).
-  const due = hasAmountToRecord(message.text, message.names, words) && recordVerbIn(words);
-  if (!looksLikeRecord(words) || question || !due) return false;
+  const due = hasAmountToRecord(message.text, message.names, words) && recordVerbIn(words, products);
+  if (!looksLikeRecord(words, products) || question || !due) return false;
   const pastVerb = words.some(word => isRecordVerb(word));
   // «أكبر خمس مبالغ صرفتها»: صيغة سؤال أرقام ولو فيها فعل ماضٍ.
   if (has(words, Q.moreLess)) return false;
@@ -329,7 +348,9 @@ function isRecordSentence(message: Message): boolean {
  * وكل كلمة مهمة لم تُفهم («للزونة»، «سمسرة»، اسم غير مسجل) تُظهر البطاقة غير واثقة مع «تأكّد منه». */
 function recordPath(message: Message, parts: Parts): AskUnderstanding {
   const { text, words, today, names } = message;
-  const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
+  const outcome = recordOutcome(text, words, today, names, {
+    verbless: !recordVerbIn(words, productsOf(message)),
+  });
   // «دفعت 10 كهربا الشهر الماضي»: فترة لا تشمل اليوم ليست يوماً للعملية، فلا يُختار يوم بصمت؛
   // و«ايجار الشهر» (هذا الشهر) وصف للمصروف فلا يُعلَّم.
   const wholePeriods = parts.readings
@@ -389,14 +410,24 @@ function messageOf(input: UnderstandInput): Message {
   };
 }
 
-/** «شو أخبارك»، «كيفك»: تحية قصيرة، لا سؤال ملخص ولا سؤال رصيد. */
-const GREETING = cleanedGroup("كيفك|كيفكم|شلونك|شلونكم|اخبارك|اخباركم|عامل ايه|عامل اي");
+/** «شو أخبارك»، «كيفك»: تحية قصيرة كل كلماتها تحية أو حشو أو أداة سؤال؛ و«كيفك كم بيعت» سؤال. */
+const GREETING = cleanedGroup("كيفك|كيفكم|شلونك|شلونكم|اخبارك|اخباركم|عامل ايه|عامل اي|عامل");
+
+function isShortGreeting(words: readonly string[]): boolean {
+  const greeting = (word: string): boolean =>
+    inGroup(GREETING, word) ||
+    inGroup(SMALLTALK.greet, word) ||
+    inGroup(SMALLTALK.thanks, word) ||
+    inGroup(STOP, word) ||
+    inGroup(Q.what, word);
+  return words.length <= 3 && anyIn(GREETING, words) && words.every(greeting);
+}
 
 /** الخطوات التي تسبق قراءة الأجزاء: أول خطوة تعيد نتيجة تفصل الجواب. */
 function beforeParts(message: Message): AskUnderstanding | null {
   const { words, openDraft } = message;
   if (isHowto(words)) return emptyUnderstanding("howto");
-  if (words.length <= 3 && anyIn(GREETING, words)) return emptyUnderstanding("smalltalk");
+  if (isShortGreeting(words)) return emptyUnderstanding("smalltalk");
   const danger = dangerCase(words, message.question, message.names);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
   if (!pressConfirm(words)) return null;
@@ -427,7 +458,7 @@ function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]):
   const { words, openDraft, lastAnswer } = message;
   if (openDraft) {
     const paidOnly = paidOnlyEdit(message, parts, openDraft);
-    if (isEdit(words, true, looksLikeRecord(words) && !paidOnly)) {
+    if (isEdit(words, true, looksLikeRecord(words, productsOf(message)) && !paidOnly)) {
       return editPath(words, openDraft, parts, message.names, paidOnly);
     }
   }

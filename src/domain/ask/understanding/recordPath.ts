@@ -12,7 +12,15 @@ import type {
 } from "../conversation.js";
 import type { AskNamesResponse } from "../contract.js";
 import { readAmounts } from "./amounts.js";
-import { buildDraft, detectType, receivedFrom, SCHEDULE, type DraftBuild } from "./drafts.js";
+import {
+  buildDraft,
+  detectType,
+  receivedFrom,
+  SCHEDULE,
+  tookItem,
+  transferImperative,
+  type DraftBuild,
+} from "./drafts.js";
 import { ALL_OUTSTANDING } from "./draftParts.js";
 import { inGroup, MONEY, OPS } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
@@ -285,9 +293,14 @@ function choiceFor(
     : meaning;
 }
 
-/** هل في الجملة فعل عملية أو اسم عملية؟ */
-export function looksLikeRecord(words: readonly string[]): boolean {
-  return words.some(word => inGroup(RECORD_VERB_SET, word)) || has(words, NO_VERB_NOUNS);
+/** هل في الجملة فعل عملية أو اسم عملية؟ («اخذ» المجرّدة فعل فقط بمنتج يأخذه الزبون.) */
+export function looksLikeRecord(words: readonly string[], products: readonly string[] = []): boolean {
+  return (
+    tookItem(words, products) ||
+    transferImperative(words) ||
+    words.some(word => inGroup(RECORD_VERB_SET, word)) ||
+    has(words, NO_VERB_NOUNS)
+  );
 }
 
 /** «اخذت قرض 1000»، «اعطيت سامر 20 دين»: قرض وسلفة، وليستا من عمليات مايكرو. */
@@ -297,12 +310,16 @@ export function isLoan(words: readonly string[]): boolean {
 }
 
 /** فعل عملية حقيقي («دخل»، «بعت») أو «سجل» الأمر؛ أما «مبيعات 5» فاسم ورقم بلا فعل. */
-export function recordVerbIn(words: readonly string[]): boolean {
-  return words.some(
-    word =>
-      inGroup(RECORD_VERB_SET, word) &&
-      // «سحبت» فعل وإن كانت نواته «سحب» من الأسماء.
-      (isRecordVerb(word) || inGroup(RECORD_IMPERATIVE, word) || !inGroup(NO_VERB_NOUNS, word)),
+export function recordVerbIn(words: readonly string[], products: readonly string[] = []): boolean {
+  return (
+    tookItem(words, products) ||
+    transferImperative(words) ||
+    words.some(
+      word =>
+        inGroup(RECORD_VERB_SET, word) &&
+        // «سحبت» فعل وإن كانت نواته «سحب» من الأسماء.
+        (isRecordVerb(word) || inGroup(RECORD_IMPERATIVE, word) || !inGroup(NO_VERB_NOUNS, word)),
+    )
   );
 }
 

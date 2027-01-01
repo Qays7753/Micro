@@ -32,6 +32,8 @@ export const RULES_TWO: readonly QuestionRule[] = [
   // «شو المصاريف اللي صارت اكتر»: زيادة مع صيغة «أكثر»، أو مع أنواع المصاريف.
   { id: 31, all: [TOPIC.increased, MONEY.spent, Q.moreLess] },
   { id: 31, all: [TOPIC.increased, union(MONEY.spent, TOPIC.categories)] },
+  // «ليش المصاريف أعلى من الشهر الماضي»: سبب الزيادة بصيغة «أعلى» وحدها بلا فعل زيادة.
+  { id: 31, all: [Q.why, union(MONEY.spent, TOPIC.categories), Q.moreLess] },
   { id: 32, all: [TOPIC.average, MONEY.spent, TOPIC.byDay] },
   // «كم صرفي باليوم؟»: المصروف اليومي بلا كلمة «متوسط».
   { id: 32, all: [MONEY.spent, TOPIC.byDay, union(Q.howMuch, Q.what)], none: [MONTH_MARK] },

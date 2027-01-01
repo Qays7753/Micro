@@ -256,7 +256,7 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
 }
 
 /** يفحص مقابل التوقع أو أي بديل منه. يعيد مشاكله إن فشل كل البدائل. */
-function check(got: AskUnderstanding, want: Expect): Problem[] {
+export function check(got: AskUnderstanding, want: Expect): Problem[] {
   if (!want.anyOf) return problemsOf(got, want);
   const attempts = want.anyOf.map(alternative => problemsOf(got, alternative));
   const passed = attempts.find(attempt => attempt.length === 0);

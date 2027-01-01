@@ -187,6 +187,7 @@ export function transferBoxes(words: readonly string[]): {
 } {
   const boxOf = (word: string): AskBox | null =>
     inGroup(MONEY.account, word) ? "account" : inGroup(RECORD_CASH, word) ? "cash" : null;
+  const TO = cleanedGroup("ل|الي|لى|الى|لل|علي|على");
   const mentions = words.flatMap((word, index) => {
     const box = boxOf(word);
     return box === null
@@ -195,14 +196,20 @@ export function transferBoxes(words: readonly string[]): {
           {
             box,
             from: words[index - 1] === "من",
-            to: inGroup(cleanedGroup("ل|الي|لى|الى|لل|علي|على"), words[index - 1] ?? ""),
+            // «للكاش» و«للحساب»: «لل» اللاصقة هدف مثل «ل الكاش».
+            to: inGroup(TO, words[index - 1] ?? "") || word.startsWith("لل"),
           },
         ];
   });
   const boxes = mentions.map(mention => mention.box);
   if (mentions.length >= 2) {
     const source = mentions.find(mention => mention.from)?.box ?? boxes[0] ?? null;
-    const target = mentions.find(mention => mention.to)?.box ?? boxes[1] ?? null;
+    // بلا هدف مكتوب: الصندوق الآخر إن خالف المصدر («للكاش حولت 10 من الحساب»)؛ وإلا يُسأل عن الهدف
+    // ولا يُعرض تحويل من صندوق إلى نفسه.
+    const target =
+      mentions.find(mention => mention.to)?.box ??
+      mentions.find(mention => mention.box !== source)?.box ??
+      null;
     return { box: source, toBox: target, guessed: false };
   }
   if (mentions.length === 1) {
