@@ -27,7 +27,14 @@
 import type postgres from "postgres";
 import type { R2Bucket } from "../../env.ts";
 import { ammanDateString } from "../../clock.ts";
-import { getSetting, putSetting, sqlOf, type Db } from "../../db/db.ts";
+import { sqlOf, type Db } from "../../db/db.ts";
+import {
+  readBackupState,
+  readBackupStateInTx,
+  withStateLock,
+  writeStateInTx,
+  writeBackupState,
+} from "./backupState.ts";
 import { isDataCopied, withSnapshot, type SnapshotCatalog, type SnapshotOptions } from "./dbSnapshot.ts";
 import { encodeRow, iterateTable } from "./dbPaging.ts";
 import {
@@ -52,11 +59,8 @@ import { warnIfBackupStale } from "./backupWarn.ts";
 import {
   BACKUP_ADVISORY_LOCK,
   BACKUP_MANIFEST_FORMAT,
-  BACKUP_STATE_KEY,
-  BACKUP_STATE_LOCK,
   manifestKey,
   newBackupId,
-  parseBackupState,
   partKey,
   type BackupManifest,
   type BackupPartInfo,
@@ -111,62 +115,6 @@ type SnapshotOutcome =
   | { kind: "skipped"; reason: "already_running" | "already_done_today" }
   | { kind: "done"; backupId: string; parts: number; rows: number; bytes: number; finishedAt: number };
 
-/** الميزة مفعلة فقط بربط الوعاء والمفتاح العام معاً. */
-export function backupConfigured(
-  env: BackupEnv,
-): env is BackupEnv & { BACKUPS: R2Bucket; BACKUP_PUBLIC_KEY: string } {
-  return (
-    typeof env.BACKUPS === "object" &&
-    env.BACKUPS !== null &&
-    typeof env.BACKUP_PUBLIC_KEY === "string" &&
-    env.BACKUP_PUBLIC_KEY.length > 0
-  );
-}
-
-/** يقرأ الحالة من القاعدة — الحالة الفارغة إن لم توجد أو تلف نصها. */
-export async function readBackupState(db: Db): Promise<BackupState> {
-  return parseBackupState(await getSetting<unknown>(db, BACKUP_STATE_KEY, null));
-}
-
-export async function writeBackupState(db: Db, state: BackupState, now: number): Promise<void> {
-  await putSetting(db, BACKUP_STATE_KEY, state, "backup", now);
-}
-
-async function readBackupStateInTx(tx: postgres.Sql): Promise<BackupState> {
-  const rows = (await tx.unsafe("SELECT value_json FROM network_settings WHERE key = $1", [
-    BACKUP_STATE_KEY,
-  ])) as Array<{ value_json: string }>;
-  return parseBackupState(rows[0]?.value_json);
-}
-
-async function writeStateInTx(tx: postgres.Sql, state: BackupState, now: number): Promise<void> {
-  await tx.unsafe(
-    "INSERT INTO network_settings (key, value_json, updated_at, updated_by) VALUES ($1, $2, $3, $4) " +
-      "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
-    [BACKUP_STATE_KEY, JSON.stringify(state), now, "backup"],
-  );
-}
-
-/**
- * معاملة قصيرة تحت قفل مرحلة الحالة (قفل معاملة: يُحرَّر تلقائياً بالالتزام
- * أو التراجع). الجسم يستعمل `txDb` وحده — كل استعلاماته على الاتصال نفسه
- * (عميل العامل اتصال واحد: طلب اتصال ثانٍ من المجمّع داخل المعاملة يعلّق).
- * `wait=false` يعيد null إن كان القفل مشغولاً — تشغيل آخر يعدّل الحالة الآن.
- */
-async function withStateLock<T>(db: Db, wait: boolean, work: (txDb: Db) => Promise<T>): Promise<T | null> {
-  return db.begin(async txDb => {
-    const tx = sqlOf(txDb);
-    const rows = (await tx.unsafe(
-      wait
-        ? "SELECT true AS ok, pg_advisory_xact_lock($1::bigint) AS locked"
-        : "SELECT pg_try_advisory_xact_lock($1::bigint) AS ok",
-      [BACKUP_STATE_LOCK],
-    )) as Array<{ ok?: boolean }>;
-    if (!wait && rows[0]?.ok !== true) return null;
-    return work(txDb);
-  });
-}
-
 /** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
 export async function hasManifestOnDay(bucket: Pick<BackupBucket, "list">, day: string): Promise<boolean> {
   let cursor: string | undefined;
@@ -184,7 +132,15 @@ export async function hasManifestOnDay(bucket: Pick<BackupBucket, "list">, day: 
  * runScheduledTask) — لا رسالة خام في السجلات.
  */
 export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Promise<NightlyBackupResult> {
-  if (!backupConfigured(env)) return { status: "not_configured" };
+  // بلا وعاء أو بلا مفتاح لا نسخة: المستدعي (أمر Node) يتحقق من الإعدادات قبلها.
+  if (
+    typeof env.BACKUPS !== "object" ||
+    env.BACKUPS === null ||
+    typeof env.BACKUP_PUBLIC_KEY !== "string" ||
+    env.BACKUP_PUBLIC_KEY.length === 0
+  ) {
+    return { status: "not_configured" };
+  }
   const bucket = env.BACKUPS as unknown as BackupBucket;
   const publicKey = await importBackupPublicKey(env.BACKUP_PUBLIC_KEY);
   const kid = await keyIdOf(publicKey);
@@ -298,7 +254,6 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
       tx,
       {
         ...live,
-        enabledAt: live.enabledAt ?? now,
         lastGood:
           outcome?.kind === "done"
             ? {
@@ -366,3 +321,5 @@ function tableRows(catalog: SnapshotCatalog, parts: BackupPartInfo[]): BackupMan
       rows: parts.filter(part => part.table === table.name).reduce((sum, part) => sum + part.rows, 0),
     }));
 }
+
+export { readBackupState, writeBackupState };

@@ -24,7 +24,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rawDb, signInAs, startWorker } from "../worker/tests/harness.ts";
 import { createTargetDatabase, recordMigrations } from "../worker/tests/backup.helpers.ts";
 import { fileSqlUrl, scopedClient, setupProject } from "../worker/tests/manage.v2.helpers.ts";
-import { generateBackupKeyPair, gunzip, importBackupPrivateKey, openObject, utf8 } from "../worker/application/backup/backupCrypto.ts";
+import { generateBackupKeyPair, gunzip, importBackupPrivateKey, openObject } from "../worker/application/backup/backupCrypto.ts";
 import { isDataCopied, withSnapshot } from "../worker/application/backup/dbSnapshot.ts";
 import { iterateTable } from "../worker/application/backup/dbPaging.ts";
 import { readBackupState } from "../worker/application/backup/backupRun.ts";
@@ -36,6 +36,9 @@ const command = path.join(here, "backup-run.mjs");
 const restore = path.join(here, "backup-restore.mjs");
 const ACCESS = { accessKeyId: "test-key-id", secretAccessKey: "test-secret-not-real" };
 const SECRET_VALUES = [ACCESS.accessKeyId, ACCESS.secretAccessKey];
+
+/** Buffer في Node قد يكون مقطعاً من مخزن أكبر — يُحوَّل بطوله وإزاحته لا بمخزنه كله. */
+const bytesOf = buffer => new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 
 function settingsFor({ dbUrl, endpoint, publicKey }) {
   return {
@@ -177,7 +180,7 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
     for (const key of backupKeys) expect(key).toMatch(KEY_PATTERN);
     expect(fake.manifests()).toHaveLength(1);
     const manifestKey = fake.manifests()[0];
-    const day = manifestKey.split("/")[1];
+    const day = manifestKey.split("/")[2];
     expect([ammanDateString(Date.now() - 60_000), ammanDateString(Date.now() + 60_000)]).toContain(day);
     // البيان آخراً: آخر رفع على بادئة النسخ هو البيان نفسه.
     const puts = fake.requests.filter(request => request.method === "PUT" && request.key.startsWith("b/"));
@@ -190,12 +193,16 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
     const photoKeys = [...fake.store.keys()].filter(name => name.startsWith("backups/ph/")).sort();
     expect(photoKeys).toEqual(photoIds.map(id => `backups/ph/${id}`).sort());
     for (const [index, id] of photoIds.entries()) {
-      const opened = await openObject(new Uint8Array(fake.store.get(`backups/ph/${id}`)), privateKey);
+      const opened = await openObject(bytesOf(fake.store.get(`backups/ph/${id}`)), privateKey);
       const original = fake.store.get(`media/media/project_photo/secret-segment-${index + 1}`);
-      expect(Buffer.from(opened)).toEqual(original);
+      expect(Buffer.from(opened.plaintext)).toEqual(original);
     }
     // البيان يُفتح بالمفتاح الخاص ويحمل أعداد الصفوف.
-    const manifest = JSON.parse(utf8(await gunzip(await openObject(new Uint8Array(fake.store.get(manifestKey)), privateKey))));
+    const manifest = JSON.parse(
+      new TextDecoder().decode(
+        await gunzip((await openObject(bytesOf(fake.store.get(manifestKey)), privateKey)).plaintext),
+      ),
+    );
     expect(manifest.day).toBe(day);
     expect(manifest.parts.length).toBeGreaterThan(0);
     expect(manifest.tables.length).toBeGreaterThan(80);
@@ -205,7 +212,8 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
     const state = await readBackupState(db);
     expect(state.lastGood?.day).toBe(day);
     expect(state.lastGood?.rows).toBeGreaterThan(800);
-    expect(state.lastGood?.photos).toBe(2);
+    // عدد الصور المسجّل مع النسخة هو المنسوخ **قبل** دفعة هذا التشغيل (0 هنا)؛ ومجاميع هذا التشغيل في المخرج.
+    expect(state.lastGood?.photos).toBe(0);
 
     // التنزيل كما يفعل الشخص (m وp/NNNN) ثم الاستعادة في قاعدة ثانية فارغة.
     target = await createTargetDatabase();
@@ -285,18 +293,21 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
     const admin = postgres(process.env.MICRO_TEST_PG_CONNECTION, { max: 1 });
     const role = `micro_backup_${Math.random().toString(36).slice(2, 8)}`;
     // كلمة المرور تُبنى وقت الاختبار ولا تُكتب في الملف.
-    const password = ["pw", Math.random().toString(36).slice(2)].join("-");
-    const dbName = sourceUrl.split("/").pop();
+    const password = ["pw", Math.random().toString(36).slice(2)].join("-").replace(/[^a-z0-9-]/g, "");
     try {
       // جدول يضيفه ترحيل لاحق — قبل منح الصلاحيات الافتراضية.
       await sourceSql`CREATE TABLE backup_later_added (id bigint PRIMARY KEY, note text NOT NULL, amount numeric(12,3))`;
       await sourceSql`INSERT INTO backup_later_added VALUES (1, 'أُضيف لاحقاً', 12.5)`;
-      await admin`CREATE ROLE ${admin(role)} LOGIN PASSWORD ${password}`;
-      await admin`GRANT USAGE ON SCHEMA public TO ${admin(role)}`;
-      await admin`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${admin(role)}`;
-      await admin`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${admin(role)}`;
-      await admin`GRANT SELECT (key, value_json), INSERT (key, value_json, updated_at, updated_by), UPDATE (value_json, updated_at, updated_by)
-        ON public.network_settings TO ${admin(role)}`;
+      // كلمة المرور من أحرف وأرقام وشرطة فقط (لا تحتاج تهريباً) — PASSWORD لا يقبل معاملاً.
+      await admin.unsafe(`CREATE ROLE "${role}" LOGIN PASSWORD '${password}'`);
+      // المنح تُنفَّذ على قاعدة الاختبار نفسها (اتصال المالك) لا على قاعدة إدارة العنقود.
+      await sourceSql`GRANT USAGE ON SCHEMA public TO ${sourceSql(role)}`;
+      await sourceSql`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${sourceSql(role)}`;
+      await sourceSql`GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ${sourceSql(role)}`;
+      await sourceSql`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${sourceSql(role)}`;
+      await sourceSql`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO ${sourceSql(role)}`;
+      await sourceSql`GRANT SELECT (key, value_json), INSERT (key, value_json, updated_at, updated_by), UPDATE (value_json, updated_at, updated_by)
+        ON public.network_settings TO ${sourceSql(role)}`;
     } finally {
       await admin.end();
     }
@@ -309,7 +320,11 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
     expect(run.code, run.stderr).toBe(0);
     expect(fake.manifests()).toHaveLength(1);
     const manifestKey = fake.manifests()[0];
-    const manifest = JSON.parse(utf8(await gunzip(await openObject(new Uint8Array(fake.store.get(manifestKey)), privateKey))));
+    const manifest = JSON.parse(
+      new TextDecoder().decode(
+        await gunzip((await openObject(bytesOf(fake.store.get(manifestKey)), privateKey)).plaintext),
+      ),
+    );
     expect(manifest.tables.find(table => table.name === "backup_later_added")?.rows).toBe(1);
     expect(run.stdout).not.toContain(password);
     expect(run.stdout).not.toContain(role);
@@ -324,9 +339,10 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
       await expect(limited`SELECT value_json FROM network_settings WHERE key = 'backup.state'`).resolves.toBeTruthy();
     } finally {
       await limited.end();
+      // المنح الافتراضية خاصة بقاعدة الاختبار: DROP OWNED يُنفَّذ عليها لا على قاعدة الإدارة.
+      await sourceSql`DROP OWNED BY ${sourceSql(role)}`;
       await sourceSql`DROP TABLE backup_later_added`;
       const cleanup = postgres(process.env.MICRO_TEST_PG_CONNECTION, { max: 1 });
-      await cleanup`DROP OWNED BY ${cleanup(role)}`;
       await cleanup`DROP ROLE ${cleanup(role)}`;
       await cleanup.end();
     }
@@ -350,10 +366,10 @@ describe("بند 2 — أمر النسخ على Node (القبول)", () => {
       expect(run.code, run.stderr).toBe(0);
       const keys = [...old.store.keys()].map(name => name.slice("backups/".length));
       const goodDays = [...new Set(keys.filter(key => key.endsWith("/m")).map(key => key.split("/")[1]))].sort();
-      // آخر 7 جيدة (تشمل 4 قديمة) + نسخة اليوم؛ والقديمة الثلاث غادرت.
-      expect(goodDays).toEqual(["2026-11-15", "2026-11-25", "2026-11-28", "2026-11-30", "2026-12-02", "2026-12-04", "2026-12-06", ammanDateString(Date.now())]);
+      // آخر 7 جيدة تشمل نسخة اليوم، فتبقى 6 قديمة (منها 4 تجاوزت 30 يوماً)؛ والقديمة الأربع الباقية غادرت.
+      expect(goodDays).toEqual(["2026-11-25", "2026-11-28", "2026-11-30", "2026-12-02", "2026-12-04", "2026-12-06", ammanDateString(Date.now())]);
       expect(keys.some(key => key.startsWith("b/2026-12-31/"))).toBe(false);
-      for (const gone of ["2026-10-01", "2026-10-15", "2026-11-01"]) expect(keys.some(key => key.startsWith(`b/${gone}/`))).toBe(false);
+      for (const gone of ["2026-10-01", "2026-10-15", "2026-11-01", "2026-11-15"]) expect(keys.some(key => key.startsWith(`b/${gone}/`))).toBe(false);
     } finally {
       await old.close();
     }

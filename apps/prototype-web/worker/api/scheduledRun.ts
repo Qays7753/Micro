@@ -39,7 +39,7 @@ import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 import { sweepMarketLogsWithSettings } from "../application/market/marketLogSweep.js";
-import { runNightlyBackup } from "../application/backup/backupRun.ts";
+import { runBackupWatch } from "../application/backup/backupWarn.ts";
 import { sweepStaleAskReservations } from "../application/ask/assistant/limits.ts";
 import { sweepAskRetention } from "../application/ask/assistant/improve.ts";
 
@@ -212,11 +212,11 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   });
   taskStatus["ask-sweep"] = askSweep.ok ? "ok" : "error";
   const askSweepSummary = askSweep.ok ? askSweep.value : { error: askSweep.error };
-  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نسخة مشفّرة من
-   * القاعدة إلى ربط BACKUPS المنفصل عن MEDIA؛ بلا الربط أو المفتاح العام
-   * تكون الميزة مطفأة والتشغيل ينجح قائلاً not_configured. */
+  /* أمر النسخ الليلي المشفّر (WS-279 — الأمر الثاني بند 3، 2/1/2027): العامل
+   * يقرأ حالة النسخ ويرسل تحذير الـ26 ساعة فقط؛ النسخ نفسه بأمر Node خارج
+   * العامل. قبل أول نسخة جيدة مسجّلة ينجح التشغيل قائلاً not_configured. */
   const nightlyBackup = await runScheduledTask("nightly-backup", () =>
-    runNightlyBackup(ctx.env, ctx.env.DB, nowMs()),
+    runBackupWatch(ctx.env.DB, nowMs()),
   );
   taskStatus["nightly-backup"] = nightlyBackup.ok ? "ok" : "error";
   const nightlyBackupSummary = nightlyBackup.ok
