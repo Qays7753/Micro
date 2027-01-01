@@ -60,6 +60,15 @@ export interface Env {
   DB: PgDatabaseBinding;
   /** Private R2 bucket binding — images + driver evidence. Never public. */
   MEDIA: R2Bucket;
+  /** أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): وعاء R2 **منفصل عن
+   * MEDIA** للنسخ المشفّرة من القاعدة والصور. غيابه = الميزة مطفأة (التشغيل
+   * المجدول ينجح ويقول not_configured). الربط ينشئه المالك أو مساعده في
+   * Cloudflare — لا قيمة ولا عنوان هنا. */
+  BACKUPS?: R2Bucket;
+  /** المفتاح العام RSA-OAEP (PEM) الذي يُغلَّف به مفتاح كل نسخة (بند 2) —
+   * عام لا سري، يولّده backup-keygen.mjs على آلة المالك؛ المفتاح الخاص لا
+   * يوجد على الخادم أبداً ولا في هذا المستودع. */
+  BACKUP_PUBLIC_KEY?: string;
   /** Cloudflare Pages static assets (provided by the platform). */
   ASSETS: AssetFetcher;
   /** Google OAuth client id (plain var; not secret). */
@@ -133,6 +142,7 @@ export type AskAiBinding =
 
 export const DB_BINDING_NAME = "DB";
 export const MEDIA_BINDING_NAME = "MEDIA";
+export const BACKUPS_BINDING_NAME = "BACKUPS";
 
 /** Required bindings for the API to operate (health reporting). Accepts the
  * raw binding env or the wrapped RuntimeEnv (DB resolved into a Db). */
