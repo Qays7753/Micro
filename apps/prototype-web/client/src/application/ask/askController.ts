@@ -9,6 +9,7 @@
  * التسجيل (ح4) والمساعد (ح5) والصوت (ح6) والمحادثات (ح7) تبني على هذا الملف.
  */
 import {
+  ASK_QUESTIONS,
   composeFailure,
   understandMessage,
   type AskLastAnswer,
@@ -30,6 +31,17 @@ import {
 } from "./askQuestion";
 import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
 import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
+import {
+  EXAMPLE_ADVICE,
+  EXAMPLE_FIGURE,
+  EXAMPLE_RECORD,
+  groupQuestions,
+  questionUnderstanding,
+  startRequests,
+  startView,
+  type QuestionGroupView,
+  type StartView,
+} from "./askStart";
 import {
   answerTurn,
   askTurn,
@@ -73,6 +85,12 @@ export interface AskViewState {
   trouble: { kind: "offline" | "failed"; text: string } | null;
   /** آخر فهم واثق، للمتابعة («والشهر الماضي؟»). */
   lastAnswer: AskLastAnswer | null;
+  /** البداية (ح3): نص «لا بيانات أبداً» للمشروع الفارغ، وإلا السطر المهم إن وُجد. */
+  start: StartView | null;
+  /** «كل الأسئلة» مفتوح، ونص بحثه، وأسئلته بأقسامها بعد البحث. */
+  allQuestionsOpen: boolean;
+  search: string;
+  questions: QuestionGroupView[];
 }
 
 export type AskEvent =
@@ -87,7 +105,18 @@ export type AskEvent =
   /** زر في جواب أو سطر: نصّه المعتمد كما ظهر. */
   | { type: "button"; label: string; turnId: string }
   /** فتح عملية من «كيف حُسب؟». */
-  | { type: "open-operation"; operationId: string };
+  | { type: "open-operation"; operationId: string }
+  /* ---------- البداية وكل الأسئلة (ح3) ---------- */
+  | { type: "toggle-all-questions" }
+  | { type: "search-change"; value: string }
+  /** مثال من أمثلة البداية، بنصّه المعتمد. */
+  | { type: "example"; key: "figure" | "record" | "advice" }
+  /** عنوان مختار من «كل الأسئلة»: يُجاب عن سؤاله برقمه. */
+  | { type: "ask-question"; questionId: number }
+  /** ضغط السطر المهم: يفتح صفحته. */
+  | { type: "important" }
+  /** زر نص المشروع الفارغ («سجّل أول عملية»). */
+  | { type: "start-action" };
 
 const initial: AskViewState = {
   phase: "opening",
@@ -98,9 +127,16 @@ const initial: AskViewState = {
   busy: false,
   trouble: null,
   lastAnswer: null,
+  start: null,
+  allQuestionsOpen: false,
+  search: "",
+  questions: groupQuestions(""),
 };
 
 const OFFLINE_TEXT = composeFailure("لا إنترنت").text;
+
+/** أمثلة البداية الثلاثة (القسم 8) بنصّها المعتمد. */
+const EXAMPLES = { figure: EXAMPLE_FIGURE, record: EXAMPLE_RECORD, advice: EXAMPLE_ADVICE } as const;
 
 const EMPTY_NAMES: AskNamesResponse = {
   people: [],
@@ -151,7 +187,7 @@ export class AskController {
     try {
       const names = await this.deps.api.getNames();
       if (token !== this.openToken) return;
-      this.set({ phase: "ready", names });
+      await this.applyNames(names, token);
     } catch (error) {
       if (token !== this.openToken) return;
       if (isNoProjectError(error)) {
@@ -167,13 +203,31 @@ export class AskController {
     }
   }
 
-  /** الأسماء تُحدَّث بعد كل حفظ (أمر الشاشة ح2)؛ الفشل يبقي القديمة. */
+  /** الأسماء تُحدَّث بعد كل حفظ (أمر الشاشة ح2)؛ الفشل يبقي القديمة. وإن
+   * صار المشروع فيه عمليات (أو لم يعد) تُعاد البداية معه. */
   async refreshNames(): Promise<void> {
     try {
       const names = await this.deps.api.getNames();
-      if (this.state.phase === "ready") this.set({ names });
+      if (this.state.phase !== "ready") return;
+      const wasEmpty = this.state.names?.firstOperationOn === null;
+      if (wasEmpty !== (names.firstOperationOn === null)) await this.applyNames(names, this.openToken);
+      else this.set({ names });
     } catch {
       /* الأسماء القديمة تبقى صالحة حتى الفتح القادم. */
+    }
+  }
+
+  /** الأسماء تحدد البداية: المشروع الفارغ بنصّه المعتمد بلا أي رقم؛ وإلا
+   * يُطلب السطر المهم من الخادم بنداء واحد، وإن تعذّرت أرقامه فبلا سطر. */
+  private async applyNames(names: AskNamesResponse, token: number): Promise<void> {
+    const today = this.deps.today();
+    this.set({ phase: "ready", names, start: startView(names, [], today) });
+    if (names.firstOperationOn === null) return;
+    try {
+      const { answers } = await this.deps.api.postFigures(startRequests(today));
+      if (token === this.openToken) this.set({ start: startView(names, answers, today) });
+    } catch {
+      /* السطر المهم زيادة عن الأسماء: تعذّره لا يفتح صفحة الفشل. */
     }
   }
 
@@ -209,6 +263,28 @@ export class AskController {
       case "open-operation":
         this.deps.navigate?.(`/manage/activity/${encodeURIComponent(event.operationId)}`);
         return;
+      case "toggle-all-questions":
+        this.set({ allQuestionsOpen: !this.state.allQuestionsOpen });
+        return;
+      case "search-change":
+        this.set({ search: event.value, questions: groupQuestions(event.value) });
+        return;
+      case "example":
+        void this.sendText(EXAMPLES[event.key]);
+        return;
+      case "ask-question":
+        void this.askQuestion(event.questionId);
+        return;
+      case "important": {
+        const start = this.state.start;
+        if (start?.kind === "start" && start.important) this.deps.navigate?.(start.important.page);
+        return;
+      }
+      case "start-action": {
+        const start = this.state.start;
+        if (start?.kind === "empty") this.deps.navigate?.(pageForButton(start.button, undefined));
+        return;
+      }
       case "back":
       case "create-project":
         /* التنقل ملك الصفحة (تعرف وجهة الرجوع والمسارات)؛ لا شيء هنا. */
@@ -234,10 +310,29 @@ export class AskController {
         return;
       }
     }
+    await this.sendText(text);
+  }
+
+  /** رسالة جديدة (مكتوبة أو مثال): تُضاف إلى الخيط ويُجاب عنها، وتلغي ما كان ينتظر جواباً. */
+  private async sendText(text: string): Promise<void> {
+    if (this.state.phase !== "ready") return;
     this.waiting = null;
     const user = userTurn(text);
     this.set({ turns: [...this.state.turns, user], trouble: null });
     await this.run(text, user.id);
+  }
+
+  /* ---------- البداية وكل الأسئلة (ح3) ---------- */
+
+  /** عنوان مختار من القائمة: رسالة المستخدم عنوانه، والفهم سؤاله برقمه —
+   * فلا يعتمد على فهم نصّه (بعض العناوين لا تُفهم منه كنص). */
+  private async askQuestion(questionId: number): Promise<void> {
+    const question = ASK_QUESTIONS.find(item => item.id === questionId);
+    if (!question || this.state.phase !== "ready") return;
+    this.waiting = null;
+    const user = userTurn(question.title);
+    this.set({ turns: [...this.state.turns, user], trouble: null });
+    await this.run(questionUnderstanding(question.id), user.id);
   }
 
   /** ضغط زر في سؤال ناقص أو خيار: يملأ الخانة في الفهم ويكمل بلا إعادة كتابة. */

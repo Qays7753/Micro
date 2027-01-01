@@ -1,0 +1,84 @@
+/**
+ * حالة «اسأل مايكرو» ومخزنها وتبعياتها (أمر الشاشة 31/12/2026 — DOC-079/WS-277).
+ *
+ * المتحكّم (`askController`) يوزّع الأحداث على أجزاء الشاشة (المحادثة، البداية،
+ * والتسجيل والمساعد والصوت لاحقاً)، وكل جزء يعمل على هذا المخزن الواحد بحقن
+ * التبعيات نفسها — فتبقى الشاشة حالة واحدة يشترك فيها الصفحة (subscribe/getState).
+ * بلا React ولا DOM.
+ */
+import type { AskLastAnswer, AskNamesResponse } from "@micro-domain/ask/index.js";
+import type { AskApi } from "./askApi";
+import { groupQuestions, type QuestionGroupView, type StartView } from "./askStart";
+import type { AskTurn } from "./askTurns";
+
+export interface AskDependencies {
+  api: AskApi;
+  /** اليوم بتوقيت عمّان YYYY-MM-DD — مدخل لا ساعة داخل المنطق. */
+  today: () => string;
+  /** 401: الجلسة انتهت — الصفحة تخبر مزوّد الجلسة لتظهر بوابة الدخول. */
+  onSignedOut?: () => void;
+  /** أسماء بالعربية لمفاتيح الخادم (أنواع المصروف والصناديق) — من كتالوج مايكرو. */
+  labels?: Readonly<Record<string, string>>;
+  /** تنقل داخل التطبيق (أزرار الجواب و«افتح الصفحة»). */
+  navigate?: (to: string) => void;
+  /** إظهار المبالغ (زر «أظهر المبالغ»). */
+  showAmounts?: () => void;
+}
+
+export type AskPhase = "opening" | "ready" | "no-project" | "failed";
+
+export interface AskViewState {
+  phase: AskPhase;
+  /** فشل الفتح: offline = انقطاع اتصال، other = خطأ آخر. */
+  failure: "offline" | "other" | null;
+  names: AskNamesResponse | null;
+  turns: readonly AskTurn[];
+  composer: string;
+  /** ينتظر جواب الخادم عن رسالة. */
+  busy: boolean;
+  /** الرسالة الأخيرة تعذّرت: نصها المعتمد مع «أعد المحاولة»، ونص الرسالة محفوظ لإعادتها. */
+  trouble: { kind: "offline" | "failed"; text: string } | null;
+  /** آخر فهم واثق، للمتابعة («والشهر الماضي؟»). */
+  lastAnswer: AskLastAnswer | null;
+  /** البداية (ح3): نص «لا بيانات أبداً» للمشروع الفارغ، وإلا السطر المهم إن وُجد. */
+  start: StartView | null;
+  /** «كل الأسئلة» مفتوح، ونص بحثه، وأسئلته بأقسامها بعد البحث. */
+  allQuestionsOpen: boolean;
+  search: string;
+  questions: QuestionGroupView[];
+}
+
+const initial: AskViewState = {
+  phase: "opening",
+  failure: null,
+  names: null,
+  turns: [],
+  composer: "",
+  busy: false,
+  trouble: null,
+  lastAnswer: null,
+  start: null,
+  allQuestionsOpen: false,
+  search: "",
+  questions: groupQuestions(""),
+};
+
+/** مخزن الحالة: قراءة واشتراك وكتابة بدمج جزئي؛ كل كتابة تخبر المشتركين. */
+export class AskStore {
+  private state: AskViewState = initial;
+  private readonly listeners = new Set<() => void>();
+
+  getState = (): AskViewState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  set = (patch: Partial<AskViewState>): void => {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) listener();
+  };
+}
