@@ -26800,6 +26800,101 @@
         "trigger": "السؤال 4 في تقرير الأمر: نص تنبيه سقف الحساب",
         "ocRef": "DOC-078"
       }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-2027-01-01-01",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1559,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "نصّان في الملف: إشعار الإدارة «لم تُنشأ نسخة مشفّرة جيدة منذ 26 ساعة» وسطر مصدر إشعارات التشغيل «النظام» (بند 5) — أربعة أسطر",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — مفتاحا نصّين جديدين لإشعار التشغيل وسطر مصدره",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-2027-01-01-02",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1503,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مفتاحا نصّين: إشعار الإدارة عن غياب النسخة وسطر مصدر إشعارات التشغيل (بند 5) — أربعة أسطر",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — مفتاحا نصّين جديدين لإشعار التشغيل وسطر مصدره",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-2027-01-01-03",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 313,
+        "band": "NORMAL"
+      },
+      "reason": "فرع عرض واحد لنوع الإشعار الجديد ops_backup_stale (بند 5)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — فرع عرض لنص جديد",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-2027-01-01-04",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 642,
+        "band": "WATCH"
+      },
+      "reason": "تسجيل مسار واحد GET /api/admin/backup-status (بند 5) — أسطر استدعاء فقط والمعالج في ملف خاص",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
+        "trigger": "within-band-growth rule — تسجيل مسار واحد",
+        "ocRef": "DOC-081"
+      }
+    },
+    {
+      "id": "NIGHTLY-BACKUP-2027-01-01-05",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 633,
+        "band": "WATCH"
+      },
+      "reason": "سطران لتسجيل ملف قراءة واحد (admin/backupService.ts) في جسم القراءة المحروس — سطر تعليق وسطر مسار (بند 5)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — تسجيل ملف قراءة جديد في الجسم المحروس",
+        "ocRef": "DOC-081"
+      }
     }
   ]
 }
