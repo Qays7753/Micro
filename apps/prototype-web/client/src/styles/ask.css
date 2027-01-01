@@ -1,0 +1,141 @@
+/*
+ * «اسأل مايكرو» — أمر الشاشة 31/12/2026 (DOC-079/WS-277).
+ * الشكل بسيط بمكونات مايكرو الموجودة: هذا الملف يحمل وضع الصفحة وحده
+ * (سطر الترويسة، وخيوط الرسائل)، ولا يحمل أي قاعدة مال ولا حساب.
+ * الاستبدال لاحقاً بمكونات المكتبة يلمس المكوّنات لا المنطق تحتها.
+ */
+
+/* ح1: زر «اسأل مايكرو» في آخر سطر الترويسة (على اليسار من اليمين إلى اليسار) —
+ * في السطر نفسه بلا تثبيت، وبأقل 44×44 كما بقية أزرار الترويسة. */
+.micro-ask-entry {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vf-radius-control);
+  background: transparent;
+  color: var(--color-text-strong);
+  transition:
+    transform 160ms var(--motion-out),
+    background 160ms var(--motion-out);
+}
+.micro-ask-entry img {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .micro-ask-entry:hover {
+    background: var(--color-bg-well);
+  }
+}
+.micro-ask-entry:active {
+  transform: scale(0.98);
+}
+.micro-ask-entry:focus-visible {
+  outline: 2px solid var(--color-text-strong);
+  outline-offset: 2px;
+}
+
+/* الصفحة: عمود واحد بعرض الهاتف، والمحتوى لا يتجاوز عرضه (بلا تمرير أفقي). */
+.micro-ask-page {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+  margin-inline: auto;
+  padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.micro-ask-page__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.micro-ask-page__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.micro-ask-thread {
+  display: grid;
+  gap: var(--space-3);
+}
+.micro-ask-turn {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-turn__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* رسالة المستخدم: فقاعة على جهة البداية بلون بئر خلفي هادئ. */
+.micro-ask-turn--user .micro-ask-turn__text {
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--vf-radius-control);
+  background: var(--color-bg-well);
+  font-weight: 600;
+}
+/* جواب مايكرو: سطح أبيض بحد، والنص الأساسي أكبر قليلاً. */
+.micro-ask-turn--micro .micro-ask-turn__text {
+  max-width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.micro-ask-turn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.micro-ask-turn__meta {
+  margin: 0;
+  color: var(--color-accent-text);
+  font-size: 0.8125rem;
+}
+.micro-ask-composer {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.micro-ask-composer__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.micro-ask-composer textarea {
+  width: 100%;
+  min-height: 44px;
+  resize: vertical;
+}
+.micro-ask-operations {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.micro-ask-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

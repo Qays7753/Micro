@@ -44,6 +44,23 @@ export const primaryNavigation: readonly NavigationItem[] = [
   { href: "/market", label: "السوق", icon: Store },
 ];
 
+/** اسم المساعد في كل مكان (أمر الشاشة 31/12/2026: «اسأل مايكرو»). */
+export const ASK_NAME = "اسأل مايكرو";
+
+/** صفحات المالية التي تحمل زر «اسأل مايكرو» أعلى يسار الترويسة (أمر الشاشة
+ * 31/12/2026 — ح1): الرئيسية ومانج والمالية والطلبات؛ ولا يظهر في السوق ولا
+ * التوصيل ولا الإدارة ولا في «اسأل مايكرو» نفسها. القاعدة مسارً مجردًا فقط. */
+export function showsAskEntry(location: string): boolean {
+  const pathname = pathnameOnly(location);
+  return (
+    pathname === "/" ||
+    pathname === "/orders" ||
+    pathname === "/review" ||
+    pathname.startsWith("/manage/") ||
+    pathname.startsWith("/finance")
+  );
+}
+
 export function getNavigationLabel(pathname: string) {
   /* M6.1 (المرحلة ٦ — جرد الحذف): تسميات مسارات مانج المالية القديمة
    * (المواعيد/النقد/المخزون/الموردون/الأطراف/الأصول/القروض/التحصيل/البيع
@@ -54,9 +71,10 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/settings")) return "الإعدادات";
   /* المجموعة ١: ملف المالك — تسمية سياقية للترويسة بلا مقعد تنقل جديد. */
   if (pathname.startsWith("/profile")) return "ملف المالك";
-  /* EX-D21 (Phase B): مدخل Ask Micro الشامل — سطح عمق واحد بلا شريط سفلي،
-   * يُدخل من القائمة (سياق المالك) أو من ترويسة بوابة السائق (سياق السائق). */
-  if (pathname === "/ask" || pathname.startsWith("/ask/")) return "اسأل Micro";
+  /* EX-D21 (Phase B): مدخل «اسأل مايكرو» — سطح عمق واحد بلا شريط سفلي.
+   * أمر «شاشة اسأل مايكرو» 31/12/2026 (DOC-079/WS-277): الاسم في كل مكان
+   * «اسأل مايكرو»، ومدخله زر بشعار مايكرو أعلى صفحات المالية (showsAskEntry). */
+  if (pathname === "/ask" || pathname.startsWith("/ask/")) return ASK_NAME;
   /* EX-D18 (عقد 26 §8): تسميات سياقية لمسارات السوق فوق مقعد الشريط نفسه. */
   if (pathname === "/market/vendor" || pathname.startsWith("/market/vendor/")) return "مساحة المورد";
   if (pathname.startsWith("/market/listing/")) return "تفاصيل الإعلان";
