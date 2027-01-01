@@ -76,6 +76,7 @@ export async function startCountingProxy(target) {
         const length = frontBuffer.readInt32BE(offset + 1);
         if (length < 4 || offset + 1 + length > frontBuffer.length) break;
         if (type === 0x51 /* Q */ || type === 0x42 /* B */) counters.queries += 1;
+        if (process.env.MICRO_PROXY_DEBUG === "1" && type === 0x42) console.error("[proxy] Bind:", JSON.stringify(frontBuffer.subarray(offset + 1, offset + 1 + length).toString("utf8").replace(/\0/g, "␀")));
         offset += 1 + length;
       }
       if (offset > 0) frontBuffer = frontBuffer.subarray(offset);

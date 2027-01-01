@@ -16,7 +16,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dbOf, endDb } from "../db/db.ts";
-import { apiGet } from "./harness.ts";
+import { apiGet, fileDatabaseUrl } from "./harness.ts";
 import { startCountedWorker, type CountedWorker } from "./freeLimits.helpers.ts";
 
 const workerRoot = path.join(import.meta.dirname, "..");
@@ -70,6 +70,29 @@ describe("free-limits: no per-request pg_type fetch", () => {
       expect(Number.isNaN((row.f as number[])[0])).toBe(true);
       expect(row.g).toEqual(["a\\b", "c d"]);
       expect(row.h).toEqual([2, 1]);
+    } finally {
+      await endDb(db);
+    }
+  });
+
+  it("array parameters (ANY($n)) serialize as PostgreSQL array literals", async () => {
+    // The same shape as correct.ts / saleDraftRead.ts: `id = ANY(${ids})`
+    // with a one-element JS array — postgres.js serialized it through the
+    // array types it used to fetch; the explicit serializers keep that.
+    const db = dbOf({ DB: { connectionString: await fileDatabaseUrl() } });
+    const sql = (db as unknown as { sqlClient: () => import("postgres").Sql }).sqlClient();
+    try {
+      const rows = await sql`
+        SELECT ${[crypto.randomUUID()]}::uuid[] AS one,
+               ${["a,b", 'c"d', null]}::text[] AS texts,
+               ${[1, 2]}::int[] AS ints,
+               ${[]}::int[] AS empty,
+               (SELECT count(*)::int AS n FROM operation WHERE id = ANY(${[crypto.randomUUID()]})) AS none`;
+      expect(rows[0]!.one).toHaveLength(1);
+      expect(rows[0]!.texts).toEqual(["a,b", 'c"d', "NULL"]);
+      expect(rows[0]!.ints).toEqual([1, 2]);
+      expect(rows[0]!.empty).toEqual([]);
+      expect(rows[0]!.none).toBe(0);
     } finally {
       await endDb(db);
     }

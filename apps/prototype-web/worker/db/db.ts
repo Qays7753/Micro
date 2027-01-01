@@ -97,23 +97,48 @@ function parsePgArray<T>(text: string, item: (raw: string) => T): T[] {
 
 /**
  * أمر «حدود الخطة المجانية» (البند 3): أنواع أعمدة المصفوفات في مخطط مايكرو
- * — INT[] وTEXT[] فقط (يحرسها freeLimits.dbTypes.test.ts على الترحيلات).
+ * — INT[] وTEXT[] في الأعمدة (يحرسها freeLimits.dbTypes.test.ts على
+ * الترحيلات) وUUID[] في معاملات ANY($n)؛ ومعها مُسلسِل المصفوفة لأن
+ * postgres.js كان يعتمد على ما يجلبه لتسلسل معاملات المصفوفات.
  * postgres.js كان يجلب مع كل اتصال جديد كل أنواع المصفوفات من pg_type
  * (استعلام إضافي ونحو 380 صفاً لا يقرأها أحد)، والعامل يفتح اتصالًا لكل
  * طلب، فكان كل طلب يلامس القاعدة يدفعها معالجًا وصفوفًا. يعطَّل الجلب
  * (`fetch_types: false`) ويُعطى النوعان المستعملان فعلًا محلّلهما، فتبقى
  * أجوبة السوق كما هي حرفيًا.
  */
+/** Serialize a JS array as a PostgreSQL array literal — the same shape
+ * postgres.js produces for array parameters (`{"a","b"}`, `{1,2}`, `null`
+ * for a NULL element). `item` turns one element into its text form. */
+function serializePgArray<T>(xs: T[], item: (value: T) => string): string {
+  if (xs.length === 0) return "{}";
+  const quoted = xs.map(x => {
+    if (x === null || x === undefined) return "null";
+    return `"${item(x).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  });
+  return `{${quoted.join(",")}}`;
+}
+
 const ARRAY_TYPES = {
+  /* int4[] — عمودا INT[] في السوق ومعامل int[] في استعلاماتها. */
   int4Array: {
     to: 1007,
     from: [1007],
     parse: (text: string): number[] => parsePgArray(text.slice(1), Number),
+    serialize: (xs: number[]): string => serializePgArray(xs, String),
   },
+  /* text[] — عمود payment_methods ومعامل text[] في استعلامات السوق. */
   textArray: {
     to: 1009,
     from: [1009],
     parse: (text: string): string[] => parsePgArray(text.slice(1), raw => raw),
+    serialize: (xs: string[]): string => serializePgArray(xs, raw => raw),
+  },
+  /* uuid[] — معامل ANY($n) في التصحيح ومسودة البيع وتفاصيل الطلب. */
+  uuidArray: {
+    to: 2951,
+    from: [2951],
+    parse: (text: string): string[] => parsePgArray(text.slice(1), raw => raw),
+    serialize: (xs: string[]): string => serializePgArray(xs, raw => raw),
   },
 };
 
