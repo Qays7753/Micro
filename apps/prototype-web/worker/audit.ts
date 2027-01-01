@@ -137,16 +137,22 @@ export const DELIVERY_V2_NOTIFICATION_TYPES = [
  * مؤرخة كما يشترط عقد 19 المغلق. */
 export const SECURITY_NOTIFICATION_TYPES = ["security_new_device_signin"] as const;
 
+/* المساعد الذكي (أمر 31/12/2026، مراجعة 01/01/2027): تنبيه المدير عند 80%
+ * من الحد اليومي. إضافة نوع مؤرخة كما يشترط عقد 19 المغلق. */
+export const ASK_NOTIFICATION_TYPES = ["ask_capacity_warning"] as const;
+
 export type NotificationType =
   | (typeof MARKET_NOTIFICATION_TYPES)[number]
   | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number]
-  | (typeof SECURITY_NOTIFICATION_TYPES)[number];
+  | (typeof SECURITY_NOTIFICATION_TYPES)[number]
+  | (typeof ASK_NOTIFICATION_TYPES)[number];
 
 export function isNotificationType(value: string): value is NotificationType {
   return (
     (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
     (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
-    (SECURITY_NOTIFICATION_TYPES as readonly string[]).includes(value)
+    (SECURITY_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
+    (ASK_NOTIFICATION_TYPES as readonly string[]).includes(value)
   );
 }
 

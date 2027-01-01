@@ -133,7 +133,27 @@ export interface AskUnderstanding {
   /** ما استنتجه المساعد خارج حقول البطاقة (مثل "period" أو "compare")، فيظهر
    * معه «تأكّد منه». حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026). */
   guessedOther?: string[];
+  /** حالة خاصة من القسم 4 من النصوص، تحتاج توجيهاً لا رقماً. أضافها الوكيل الثاني (أمر الفهم 31/12/2026). */
+  special?: AskSpecialCase | null;
+  /** عدة فترات لسؤال واحد («آخر 3 شهور كل شهر لحاله»). أضافها الوكيل الثاني. */
+  periods?: AskPeriod[];
 }
+
+/** حالات لا يجيب عنها رقم: توجيه إلى صفحة أو نص معتمد. */
+export type AskSpecialCase =
+  | "cancel_order"
+  | "delete_data"
+  | "undo"
+  | "return"
+  | "discount"
+  | "press_confirm"
+  | "future_record"
+  | "inventory"
+  | "competitors"
+  | "forecast"
+  | "market_or_delivery"
+  | "tax_or_loan"
+  | "concern";
 
 /* ---------- المساعد الذكي ---------- */
 

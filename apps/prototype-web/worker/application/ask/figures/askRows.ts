@@ -18,7 +18,16 @@ import {
 import { topProductEntries } from "../../manage/readModel.js";
 import type { AskSort } from "./askValidate.js";
 import type { AskCall } from "./askCall.js";
-import { nameKey, opOf, personMatches, rowOf, type SumBy, type Unit } from "./askUnits.js";
+import {
+  nameKey,
+  opOf,
+  personMatches,
+  rowOf,
+  sumUnits,
+  type Group,
+  type SumBy,
+  type Unit,
+} from "./askUnits.js";
 
 export const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const TIME_GROUPS: ReadonlySet<AskGroupBy> = new Set(["day", "week", "month", "weekday"]);
@@ -26,6 +35,27 @@ const TIME_GROUPS: ReadonlySet<AskGroupBy> = new Set(["day", "week", "month", "w
 export interface Keyed {
   key: string | null;
   label: string | null;
+}
+
+/** آخر نسخة من العملية: المعدَّلة ومعها أصلها صف واحد بمبلغها الحالي. */
+function lastVersionOf(call: AskCall, operationId: string): string {
+  const seen = new Set<string>();
+  let id = operationId;
+  while (!seen.has(id)) {
+    seen.add(id);
+    id = call.d.reversedBy.get(id) ?? id;
+  }
+  return id;
+}
+
+/** صفوف العمليات: الملغاة (مجموعها صفر) ليست صفاً، ولكل صف نوع مصروفه. */
+export function operationGroups(groups: readonly Group[], by: SumBy): Group[] {
+  return groups.filter(g => sumUnits(g.units, by) !== 0);
+}
+
+/** نوع المصروف في صف عملية، من أحدث وحداتها. */
+export function categoryOfGroup(g: Group): string | null {
+  return g.units.reduce<string | null>((last, u) => u.category ?? last, null);
 }
 
 /** مفتاح الوحدة في تقسيمها — null بلا مفتاح (بلا تاريخ، أو بلا اسم). */
@@ -56,7 +86,7 @@ export function keyOf(call: AskCall, groupBy: AskGroupBy, u: Unit): Keyed {
     case "box":
       return { key: u.box, label: null };
     case "operation":
-      return { key: u.operationId, label: u.title };
+      return { key: u.operationId === null ? null : lastVersionOf(call, u.operationId), label: u.title };
     case "order":
       return { key: u.saleId, label: u.title };
     case "schedule":

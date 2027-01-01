@@ -40,28 +40,42 @@ describe("M1.8 (§10/§11/§14.2/D-7) — check-manage-literal-text", () => {
     write(root, "apps/prototype-web/client/src/pages/manage/Now.tsx", 'export const label = "الكمية";\n');
     const result = checkManageLiteralText(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.rule === "literal-arabic-text" && v.key.includes("pages/manage/Now.tsx"))).toBe(true);
+    expect(
+      result.violations.some(v => v.rule === "literal-arabic-text" && v.key.includes("pages/manage/Now.tsx")),
+    ).toBe(true);
   });
 
   it("flags Arabic JSX text inside client/src/components/manage/**", () => {
     const root = makeTempDir();
-    write(root, "apps/prototype-web/client/src/components/manage/Card.tsx", "export const Card = () => <span>مجموع الطلبات</span>;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/components/manage/Card.tsx",
+      "export const Card = () => <span>مجموع الطلبات</span>;\n",
+    );
     const result = checkManageLiteralText(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.key.includes("components/manage/Card.tsx"))).toBe(true);
+    expect(result.violations.some(v => v.key.includes("components/manage/Card.tsx"))).toBe(true);
   });
 
   it("flags Arabic template-literal text inside client/src/application/manage/** (outside the catalog)", () => {
     const root = makeTempDir();
-    write(root, "apps/prototype-web/client/src/application/manage/api/someClient.ts", "export const msg = `حدث خطأ`;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/application/manage/api/someClient.ts",
+      "export const msg = `حدث خطأ`;\n",
+    );
     const result = checkManageLiteralText(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.key.includes("application/manage/api/someClient.ts"))).toBe(true);
+    expect(result.violations.some(v => v.key.includes("application/manage/api/someClient.ts"))).toBe(true);
   });
 
   it("exempts strings/ar.ts — the catalog is the one Arabic source", () => {
     const root = makeTempDir();
-    write(root, "apps/prototype-web/client/src/application/manage/strings/ar.ts", 'export const AR = { "f.quantity": "الكمية" };\n');
+    write(
+      root,
+      "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      'export const AR = { "f.quantity": "الكمية" };\n',
+    );
     const result = checkManageLiteralText(root);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);

@@ -3,7 +3,7 @@
  * موثوق، ومايكرو يفحصه قبل أن يراه أحد (القسم 5 «في الفهم» من
  * 4-AI-INSTRUCTIONS.md):
  *  - القصد والنوع والصندوق من القوائم المعروفة، وما خرج عنها يُسقط.
- *  - كل مبلغ له أصل في نص المستخدم (قارئ `amounts.ts`)، وما لا أصل له يبقى
+ *  - كل مبلغ له أصل في نص المستخدم (قارئ فهم الكلام نفسه)، وما لا أصل له يبقى
  *    مع «تأكّد منه» (`guessed`) و`confident = false`.
  *  - التاريخ ليس قادماً في التسجيل.
  *  - الاسم يُطابق المسجّل (برمزه أو بنصه)، وما عدّ ذلك يُسقط ويُسأل عنه.
@@ -19,7 +19,9 @@ import { ASK_QUESTIONS } from "../../../../../../src/domain/ask/questions.js";
 import type { AskPeriod, AskCompare } from "../../../../../../src/domain/ask/contract.js";
 import { EXPENSE_CATEGORIES } from "../../../../../../src/domain/manage/ledger/accounts.js";
 import { parseDateOnly } from "../../../clock.ts";
-import { normalizeDecimal, readAmountsInText } from "./amounts.ts";
+import { readAmounts } from "../../../../../../src/domain/ask/understanding/amounts.js";
+import { missingFields } from "../../../../../../src/domain/ask/understanding/draftParts.js";
+import { decimalToFils } from "./amounts.ts";
 import { ASK_OPERATION_TYPES, ASK_INTENT_KINDS } from "./schemas.ts";
 import type { NameTokenizer } from "./privacy.ts";
 
@@ -38,19 +40,20 @@ const TOPICS = new Set<string>(ASK_TOPICS);
 const BOXES = new Set(["cash", "account", "personal"]);
 const TO_BOXES = new Set(["cash", "account"]);
 
-/** الحقول الواجبة لكل نوع عملية — ما نقص منها يدخل `missing`. */
-const REQUIRED: Record<(typeof ASK_OPERATION_TYPES)[number], AskDraftField[]> = {
-  expense: ["amount", "category"],
-  credit_purchase: ["amount", "category"],
-  sale: ["amount"],
-  order: ["item"],
-  collect: ["amount", "person"],
-  pay_debt: ["amount", "person"],
-  pay_schedule: ["person"],
-  withdrawal: ["amount"],
-  deposit: ["amount"],
-  transfer: ["amount", "box", "to_box"],
-};
+const DRAFT_FIELDS: ReadonlySet<string> = new Set<AskDraftField>([
+  "amount",
+  "category",
+  "person",
+  "item",
+  "quantity",
+  "box",
+  "to_box",
+  "date",
+  "time",
+  "paid",
+]);
+/** أقصى عدد عمليات في رسالة واحدة. */
+const MAX_OPERATIONS = 10;
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
@@ -71,13 +74,23 @@ function timeMinutesOrNull(value: unknown): number | null {
   return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
 }
 
-/** مبلغ من النموذج: نصاً → فلس، ومعه هل له أصل في النص. */
-function moneyOrNull(value: unknown, origins: Set<string>): { fils: number | null; hasOrigin: boolean } {
-  const text = stringOrNull(value);
-  if (text === null) return { fils: null, hasOrigin: false };
-  const normalized = normalizeDecimal(text);
-  if (normalized === null) return { fils: null, hasOrigin: false };
-  return { fils: Math.round(Number(normalized) * 1000), hasOrigin: origins.has(normalized) };
+/** كل مبلغ وكمية في كلام المستخدم (بالأرقام أو بالكلمات)، بقارئ فهم الكلام نفسه.
+ * الرقم الغامض ورقم الطلب والتاريخ والوقت ليست أصلاً لمبلغ. */
+function originsIn(texts: readonly string[]): Set<number> {
+  const found = new Set<number>();
+  for (const mention of texts.flatMap(text => readAmounts(text))) {
+    if (mention.fils !== null && !mention.ambiguous) found.add(mention.fils);
+    if (mention.kind === "quantity" && mention.value !== null) found.add(mention.value);
+  }
+  return found;
+}
+
+/** عدد من النموذج: نصاً أو رقماً → بالألف (فلس أو كمية)، ومعه هل له أصل في النص. */
+function numberOrNull(value: unknown, origins: Set<number>): { milli: number | null; hasOrigin: boolean } {
+  const text = typeof value === "number" ? String(value) : stringOrNull(value);
+  const milli = text === null ? null : decimalToFils(text);
+  if (milli === null || !Number.isSafeInteger(milli)) return { milli: null, hasOrigin: false };
+  return { milli, hasOrigin: origins.has(milli) };
 }
 
 /** الاسم: رمز «شخص N» يُعاد إلى اسمه، أو نص يطابق مسجلاً؛ ما عدّه يُسقط. */
@@ -88,6 +101,20 @@ function personOrNull(value: unknown, names: NameTokenizer): string | null {
   return names.names.some(name => name === restored) ? restored : null;
 }
 
+const isFilled = (draft: AskOperationDraft, field: AskDraftField): boolean =>
+  ({
+    amount: draft.amountFils ?? draft.unitPriceFils,
+    category: draft.category,
+    person: draft.personName,
+    item: draft.itemName,
+    quantity: draft.quantityMilli,
+    box: draft.box,
+    to_box: draft.toBox,
+    date: draft.effectiveOn,
+    time: draft.timeMinutes,
+    paid: draft.paidFils,
+  })[field] !== null;
+
 /**
  * فحص جواب الفهم وبناء `AskUnderstanding`. ما فشل في الفحص لا يُمرّ بثقة:
  * يُسقط أو يُعلَّم تخميناً، و`confident` تصير false.
@@ -97,9 +124,8 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     typeof json === "object" && json !== null && !Array.isArray(json)
       ? (json as Record<string, unknown>)
       : {};
-  const origins = new Set(
-    [context.cleanText, ...context.cleanRecent].flatMap(text => [...readAmountsInText(text)]),
-  );
+  const origins = originsIn([context.cleanText, ...context.cleanRecent]);
+  const unread: string[] = [];
   let confident = record.confidence === "high";
   const guessed = new Set<AskDraftField>();
   const guessedOther = new Set<string>();
@@ -123,9 +149,11 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     const raw = record.period as Record<string, unknown>;
     const from = isoDateOrNull(raw.from);
     const to = isoDateOrNull(raw.to);
-    if (to !== null) {
+    if (from !== null && to !== null && from <= to) {
       period = { kind: "range", from, to };
-    } else {
+    } else if (from === null && to !== null && to >= context.today) {
+      period = { kind: "since_start", from: null, to: context.today };
+    } else if (stringOrNull(raw.from) !== null || stringOrNull(raw.to) !== null) {
       fail();
     }
   }
@@ -143,10 +171,20 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
   if (categoryRaw !== null && category === undefined) fail();
 
   const person = personOrNull(record.person, context.names);
-  if (stringOrNull(record.person) !== null && person === null) fail();
+  if (stringOrNull(record.person) !== null && person === null) {
+    unread.push(stringOrNull(record.person)!);
+    fail();
+  }
+  /* اسم المنتج يُطابق على الهاتف بمنتجات المشروع: بلا مطابقة لا يُجاب عن كل المنتجات بصمت. */
+  const product = stringOrNull(record.product);
+  if (product !== null) {
+    unread.push(product);
+    fail();
+  }
+  const component = stringOrNull(record.component);
 
   const boxRaw = stringOrNull(record.box);
-  const box = boxRaw !== null && BOXES.has(boxRaw) ? boxRaw : undefined;
+  const box = boxRaw === "cash" || boxRaw === "account" ? boxRaw : undefined;
   if (boxRaw !== null && box === undefined) fail();
 
   const orderNumber =
@@ -156,34 +194,19 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
   const topic = typeof record.topic === "string" && TOPICS.has(record.topic) ? record.topic : null;
   if (stringOrNull(record.topic) !== null && topic === null) fail();
 
+  const hasOperations = Array.isArray(record.operations) && record.operations.length > 0;
   if (Array.isArray(record.guessed)) {
     for (const field of record.guessed) {
       if (typeof field !== "string") continue;
-      if (
-        (REQUIRED.expense as string[]).includes(field) ||
-        [
-          "amount",
-          "category",
-          "person",
-          "item",
-          "quantity",
-          "box",
-          "to_box",
-          "date",
-          "time",
-          "paid",
-        ].includes(field)
-      ) {
-        guessed.add(field as AskDraftField);
-      } else {
-        guessedOther.add(field);
-      }
+      if (hasOperations && DRAFT_FIELDS.has(field)) guessed.add(field as AskDraftField);
+      else guessedOther.add(field);
     }
   }
 
   const operations: AskOperationDraft[] = [];
   if (Array.isArray(record.operations)) {
-    for (const rawOperation of record.operations) {
+    if (record.operations.length > MAX_OPERATIONS) fail();
+    for (const rawOperation of record.operations.slice(0, MAX_OPERATIONS)) {
       const operation =
         typeof rawOperation === "object" && rawOperation !== null
           ? (rawOperation as Record<string, unknown>)
@@ -209,18 +232,19 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
         missing: [],
         guessed: [],
       };
-      const amount = moneyOrNull(operation.amount, origins);
-      draft.amountFils = amount.fils;
-      if (amount.fils !== null && !amount.hasOrigin) draft.guessed.push("amount");
-      const paid = moneyOrNull(operation.paid, origins);
-      draft.paidFils = paid.fils;
-      if (paid.fils !== null && !paid.hasOrigin) draft.guessed.push("paid");
-      const unitPrice = moneyOrNull(operation.unit_price, origins);
-      draft.unitPriceFils = unitPrice.fils;
-      if (unitPrice.fils !== null && !unitPrice.hasOrigin) draft.guessed.push("amount");
-      const quantity = moneyOrNull(operation.quantity, origins);
-      draft.quantityMilli = quantity.fils;
-      if (quantity.fils !== null && !quantity.hasOrigin) draft.guessed.push("quantity");
+      const amount = numberOrNull(operation.amount, origins);
+      /* مبلغ صفر ليس عملية: يُترك ناقصاً فيُسأل عنه. */
+      draft.amountFils = amount.milli === 0 ? null : amount.milli;
+      if (draft.amountFils !== null && !amount.hasOrigin) draft.guessed.push("amount");
+      const paid = numberOrNull(operation.paid, origins);
+      draft.paidFils = paid.milli;
+      if (paid.milli !== null && !paid.hasOrigin) draft.guessed.push("paid");
+      const unitPrice = numberOrNull(operation.unit_price, origins);
+      draft.unitPriceFils = unitPrice.milli === 0 ? null : unitPrice.milli;
+      if (draft.unitPriceFils !== null && !unitPrice.hasOrigin) draft.guessed.push("amount");
+      const quantity = numberOrNull(operation.quantity, origins);
+      draft.quantityMilli = quantity.milli === 0 ? null : quantity.milli;
+      if (draft.quantityMilli !== null && !quantity.hasOrigin) draft.guessed.push("quantity");
       const operationCategory = stringOrNull(operation.category);
       if (
         operationCategory !== null &&
@@ -243,7 +267,8 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
       else if (toBox !== null) draft.guessed.push("to_box");
       const date = isoDateOrNull(operation.date);
       if (date !== null) {
-        if (parseDateOnly(date)! > parseDateOnly(context.today)!) draft.guessed.push("date");
+        /* موعد الطلب يكون قادماً؛ وغيره تسجيل لما حدث فلا يكون قادماً. */
+        if (draft.type !== "order" && date > context.today) draft.guessed.push("date");
         else draft.effectiveOn = date;
       } else if (stringOrNull(operation.date) !== null) {
         draft.guessed.push("date");
@@ -251,19 +276,16 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
       draft.timeMinutes = timeMinutesOrNull(operation.time);
       if (draft.timeMinutes === null && stringOrNull(operation.time) !== null) draft.guessed.push("time");
       if (draft.guessed.length > 0) fail();
-      draft.missing = REQUIRED[draft.type].filter(
-        field =>
-          (field === "amount" && draft.amountFils === null) ||
-          (field === "category" && draft.category === null) ||
-          (field === "person" && draft.personName === null) ||
-          (field === "item" && draft.itemName === null) ||
-          (field === "box" && draft.box === null) ||
-          (field === "to_box" && draft.toBox === null),
-      );
+      for (const field of guessed) if (isFilled(draft, field)) draft.guessed.push(field);
+      draft.guessed = [...new Set(draft.guessed)];
+      /* شروط النقص نفسها التي يطبقها فهم مايكرو: شكل واحد للبطاقة من المصدرين. */
+      draft.missing = missingFields(draft.type, draft, false);
       operations.push(draft);
     }
   }
-  if (record.confidence !== "high") fail();
+  /* سؤال بلا رقم سؤال، أو تسجيل بلا عملية: لا شيء يُعرض بثقة. */
+  if (kind === "question" && questionIds.length === 0) fail();
+  if (kind === "record" && operations.length === 0) fail();
 
   return {
     kind: kind as AskUnderstanding["kind"],
@@ -275,14 +297,14 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     filter: {
       ...(person === null ? {} : { personName: person }),
       ...(category === undefined ? {} : { category }),
-      ...(box === undefined ? {} : { box: box as "cash" | "account" }),
+      ...(box === undefined ? {} : { box }),
       ...(orderNumber === undefined ? {} : { orderNumber }),
     },
-    params: {},
+    params: component === null ? {} : { componentName: component },
     operations,
-    topic: topic as AskUnderstanding["topic"],
+    topic: (topic ?? (kind === "advice" ? "general" : null)) as AskUnderstanding["topic"],
     choice: null,
-    unread: [],
+    unread,
     ...(guessedOther.size === 0 ? {} : { guessedOther: [...guessedOther] }),
   };
 }

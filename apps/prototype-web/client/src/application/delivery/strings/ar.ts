@@ -152,6 +152,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "notify.test.title": "إشعار تجربة",
   /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — داخل التطبيق
    * فقط (بلا أي إرسال بريدي). */
+  "notify.admin.ask_capacity": "بلغ استهلاك المساعد الذكي 80% من الحد اليومي.",
   "notify.security.new_device":
     "دخول جديد إلى حسابك من {الجهاز}. إن لم تكن أنت، راجع جلسات الأجهزة في ملف حسابك.",
   "notify.test.body": "هذا إشعار تجربة من Micro. إن وصلك، فالإشعارات تعمل.",

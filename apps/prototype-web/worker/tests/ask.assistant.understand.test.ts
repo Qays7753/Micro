@@ -10,7 +10,7 @@ import { apiPost, rawDb, signInAs, startWorker, type AskAiMock, type WorkerInsta
 import { aiEnv, identityIdOf, setAskSettings, setupManageProject } from "./askAssistant.helpers.ts";
 import { createNameTokenizer, hasPhone, stripPhones } from "../application/ask/assistant/privacy.ts";
 import { checkUnderstanding } from "../application/ask/assistant/understandCheck.ts";
-import { normalizeDecimal, readAmountsInText } from "../application/ask/assistant/amounts.ts";
+import { normalizeDecimal } from "../application/ask/assistant/amounts.ts";
 import { ASK_CONSENT_VERSION } from "../../../../src/domain/ask/conversation.js";
 
 let worker: WorkerInstance;
@@ -99,12 +99,7 @@ describe("ذ5: تنظيف الخصوصية", () => {
     expect(names.tokenOf("ليلى")).toBe("شخص 3");
   });
 
-  it("قارئ المبالغ البسيط: الأرقام المكتوبة فقط، مطبَّعة", () => {
-    expect([...readAmountsInText("بسبعة ونص و ١٥.٥ و 20.50 و1500000 دينار")]).toEqual([
-      "15.5",
-      "20.5",
-      "1500000",
-    ]);
+  it("تطبيع العدد الذي يعيده النموذج نصاً", () => {
     expect(normalizeDecimal("١٢")).toBe("12");
     expect(normalizeDecimal("1,500.00")).toBe("1500");
     expect(normalizeDecimal("abc")).toBeNull();

@@ -51,7 +51,9 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
     const { ok, stats } = checkLabelVocabulary(ROOT);
     expect(ok).toBe(true);
     expect(stats.domainLabels).toBe(45);
-    expect(stats.pinnedEntries).toBe(Object.values(PINNED_LABEL_LITERALS).reduce((s, m) => s + Object.keys(m).length, 0));
+    expect(stats.pinnedEntries).toBe(
+      Object.values(PINNED_LABEL_LITERALS).reduce((s, m) => s + Object.keys(m).length, 0),
+    );
     expect(stats.pinnedLive).toBeGreaterThanOrEqual(stats.pinnedEntries);
   });
 
@@ -68,12 +70,15 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
       "probe.tsx",
       [
         "export function P() {",
-        "  const a = \"الكمية\";",
+        '  const a = "الكمية";',
         "  return <span>السعر المتفق عليه</span>;",
         "}",
         "",
       ].join("\n"),
-      new Map([["الكمية", ["quantity"]], ["السعر المتفق عليه", ["agreedPriceMinor"]]]),
+      new Map([
+        ["الكمية", ["quantity"]],
+        ["السعر المتفق عليه", ["agreedPriceMinor"]],
+      ]),
     );
     expect(hits).toHaveLength(2);
     expect(hits.filter(h => h.kind === "string-literal")).toHaveLength(1);
@@ -82,37 +87,37 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
 
   it("rejects a NEW unclassified domain-label literal in a page (ratchet)", () => {
     const dir = tempRepoWithLiveDomain();
-    writeClientFile(
-      dir,
-      "pages/Probe.tsx",
-      'export const label = "اسم الزبون";\n',
-    );
+    writeClientFile(dir, "pages/Probe.tsx", 'export const label = "اسم الزبون";\n');
     const { ok, violations } = checkLabelVocabulary(dir);
     expect(ok).toBe(false);
-    expect(violations.some(v => v.rule === "unclassified-domain-label-literal" && v.key.includes("pages/Probe.tsx") && v.key.includes("اسم الزبون"))).toBe(true);
+    expect(
+      violations.some(
+        v =>
+          v.rule === "unclassified-domain-label-literal" &&
+          v.key.includes("pages/Probe.tsx") &&
+          v.key.includes("اسم الزبون"),
+      ),
+    ).toBe(true);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it("rejects a NEW unclassified domain-label JSX text in a component (ratchet)", () => {
     const dir = tempRepoWithLiveDomain();
-    writeClientFile(
-      dir,
-      "components/Probe.tsx",
-      "export const P = () => <span>تاريخ الشراء</span>;\n",
-    );
+    writeClientFile(dir, "components/Probe.tsx", "export const P = () => <span>تاريخ الشراء</span>;\n");
     const { ok, violations } = checkLabelVocabulary(dir);
     expect(ok).toBe(false);
-    expect(violations.some(v => v.rule === "unclassified-domain-label-literal" && v.key.includes("components/Probe.tsx"))).toBe(true);
+    expect(
+      violations.some(
+        v => v.rule === "unclassified-domain-label-literal" && v.key.includes("components/Probe.tsx"),
+      ),
+    ).toBe(true);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it("does not count prose that merely contains a label inside a longer sentence (documented limit)", () => {
     const hits = labelLiteralsIn(
       "probe.tsx",
-      [
-        "export const note = \"أدخل الكمية بالأرقام قبل الحفظ — المبلغ إلزامي.\";",
-        "",
-      ].join("\n"),
+      ['export const note = "أدخل الكمية بالأرقام قبل الحفظ — المبلغ إلزامي.";', ""].join("\n"),
       new Map([["الكمية", ["quantity"]]]),
     );
     expect(hits).toHaveLength(0);
@@ -146,11 +151,7 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
     const dir = tempRepoWithLiveDomain();
     /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): Collect.tsx ومثبتها حُذفا —
      * التمرين على تثبيت حي (CostCalculator.tsx و«أجر الساعة"). */
-    writeClientFile(
-      dir,
-      "pages/CostCalculator.tsx",
-      'export const hourlyRateLabel = "أجر الساعة";\n',
-    );
+    writeClientFile(dir, "pages/CostCalculator.tsx", 'export const hourlyRateLabel = "أجر الساعة";\n');
     const { violations } = checkLabelVocabulary(dir);
     expect(violations.some(v => v.key.includes("pages/CostCalculator.tsx"))).toBe(false);
     fs.rmSync(dir, { recursive: true, force: true });

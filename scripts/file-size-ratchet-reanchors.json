@@ -26593,6 +26593,44 @@
       }
     },
     {
+      "id": "WS275-2027-01-01-writes-planned-time",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 816,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275، المواصفة 3-CALCULATIONS.md القسم 6): دالة createSale لا ترسل وقت الموعد الذي يقبله الخادم (plannedTimeMinutes)، وtransferBetweenBoxes لا ترسل يوم التحويل الذي يقبله (effectiveOn) — أُضيف المدخلان الاختياريان وتمريرهما فقط.",
+      "authorization": {
+        "ownerReview": "أمر المالك «اسأل مايكرو» 31/12/2026 (WS-275/DOC-077) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند ف7 من أمر 31/12/2026: «طلب بوقت: الخادم يقبل وقت الموعد (plannedTimeMinutes)، ودالة createSale في writes.ts لا ترسله. يُضاف إليها» (3-CALCULATIONS.md §6).",
+        "ocRef": "WS-275"
+      }
+    },
+    {
+      "id": "WS275-2027-01-01-readwrite-corpus-recording-door",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 631,
+        "band": "WATCH"
+      },
+      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275): باب بيت التسجيل الجديد ask/recording/index.ts (برميل إعادة تصدير قارئ حصراً) دخل جسم القراءة المحروس بتصنيف موثق في READ_LIKE_CORPUS_BASELINE نفس-الـPR، وهو ما يفرضه الحارس (D-04/R10A-F-019: ملف قراءة جديد يُرفض حتى يُصنف في نفس الـPR). النمو تعليق التصنيف المؤرخ ومفتاح الملف وحدهما؛ لا تغيير في منطق الحارس. ودمج PR #508 مع «خادم المساعد الذكي» (DOC-078) أضاف معه admin/askAdminService.ts بتصنيف مؤرخ: 624→631.",
+      "authorization": {
+        "ownerReview": "أمر المالك «اسأل مايكرو» 31/12/2026 (WS-275/DOC-077) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند ف7 من أمر 31/12/2026: بيت التسجيل الجديد تحت application/ask/recording/؛ حارس قراءة/كتابة التطبيق يرفض ملف القراءة الجديد غير المصنف.",
+        "ocRef": "WS-275"
+      }
+    },
+    {
       "id": "ASK-ASSISTANT-2027-01-01-01",
       "date": "2027-01-01",
       "path": "apps/prototype-web/worker/api/accountDelete.ts",
@@ -26709,19 +26747,57 @@
     {
       "id": "ASK-ASSISTANT-2027-01-01-07",
       "date": "2027-01-01",
-      "path": "scripts/check-application-readwrite.mjs",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
       "from": {
-        "nbLoc": 557,
-        "band": "WATCH"
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
       },
       "to": {
-        "nbLoc": 622,
-        "band": "WATCH"
+        "nbLoc": 1553,
+        "band": "SPLIT_NOW"
       },
-      "reason": "أمر «اسأل مايكرو: خادم المساعد الذكي وقاعدة بياناته» (DOC-078): ملف قراءة جديد دخل جسم القراءة (admin/askAdminService.ts — خدمة صفحة إدارة المساعد الذكي: قراءة وأمران عبر باب الشبكة بلا كتابة تخزين محلي) فصُنّف في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ في نفس الـPR بقاعدة الحارس D-04/R10A-F-019 — نمو 7 أسطر فوق قيمة آخر إرساء (615).",
+      "reason": "نص واحد لإشعار المدير «بلغ استهلاك المساعد الذكي 80% من الحد اليومي» (سطر واحد في الملف) — كان النوع يُخزَّن بلا نص",
       "authorization": {
-        "ownerReview": "أمر المالك 31/12/2026 «اسأل مايكرو: خادم المساعد الذكي وقاعدة بياناته» (DOC-078/WS-276) — هذا الإرساء جزء من diff الـPR نفسه",
-        "trigger": "تصنيف ملف قراءة جديد في جسم القراءة بقاعدة الحارس نفسه (نفس-الـPR) — نمو مسجَّل بمرجع DOC-078",
+        "ownerReview": "مراجعة المنسق قبل الدمج بتفويض المالك (01/01/2027) لأمر «خادم المساعد الذكي» (DOC-078/WS-276)",
+        "trigger": "السؤال 4 في تقرير الأمر: نص تنبيه سقف الحساب",
+        "ocRef": "DOC-078"
+      }
+    },
+    {
+      "id": "ASK-ASSISTANT-2027-01-01-08",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1499,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "نص واحد لإشعار المدير «بلغ استهلاك المساعد الذكي 80% من الحد اليومي» (سطر واحد في الملف) — كان النوع يُخزَّن بلا نص",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق قبل الدمج بتفويض المالك (01/01/2027) لأمر «خادم المساعد الذكي» (DOC-078/WS-276)",
+        "trigger": "السؤال 4 في تقرير الأمر: نص تنبيه سقف الحساب",
+        "ocRef": "DOC-078"
+      }
+    },
+    {
+      "id": "ASK-ASSISTANT-2027-01-01-09",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 310,
+        "band": "NORMAL"
+      },
+      "reason": "نص واحد لإشعار المدير «بلغ استهلاك المساعد الذكي 80% من الحد اليومي» (سطر واحد في الملف) — كان النوع يُخزَّن بلا نص",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق قبل الدمج بتفويض المالك (01/01/2027) لأمر «خادم المساعد الذكي» (DOC-078/WS-276)",
+        "trigger": "السؤال 4 في تقرير الأمر: نص تنبيه سقف الحساب",
         "ocRef": "DOC-078"
       }
     }

@@ -9,6 +9,12 @@
  * «شخص N» في النص، ومايكرو يعيد الاسم قبل العرض. أسماء المنتجات تبقى.
  */
 
+import {
+  normalizeArabic,
+  tokenizeArabic,
+  type Token,
+} from "../../../../../../src/domain/ask/understanding/normalize.js";
+
 /** توحيد الأرقام إلى الإنجليزية قبل أي مطابقة: العربية (٠-٩ و۰-۹) والكاملة
  * العرض (０-９) بقيمتها، وأي رقم Unicode آخر (ديوناغارية أو غيرها) يُستبدل
  * بـ0 حتى يُعامل رقماً ولا يمرّ من فحص الأرقام (مراجعة الإغلاق 01/01/2027). */
@@ -63,24 +69,72 @@ export interface NameTokenizer {
   readonly names: readonly string[];
 }
 
+const foldedWords = (text: string): Token[] => {
+  const folded = normalizeArabic(text);
+  return tokenizeArabic(folded.text).map(token => ({
+    text: token.text.toLowerCase(),
+    start: folded.origins[token.start] ?? 0,
+    end: (folded.origins[token.end - 1] ?? 0) + 1,
+  }));
+};
+
+/** بادئة لاصقة قبل الاسم («لرنا»، «ولرنا»، «وبرنا») أو null إن لم تكن الكلمة هي الاسم. */
+function prefixBefore(word: string, name: string): string | null {
+  if (word === name) return "";
+  /* «للحسن» = ل + الحسن. */
+  if (name.startsWith("ال") && /^[وف]?لل/u.test(word) && word.replace(/^[وف]?لل/u, "") === name.slice(2))
+    return word.startsWith("لل") ? "ل" : `${word.charAt(0)}ل`;
+  if (name.length < 2 || !word.endsWith(name)) return null;
+  const prefix = word.slice(0, word.length - name.length);
+  return /^[وف]?[بلك]?$/u.test(prefix) ? prefix : null;
+}
+
 /**
  * رموز الأسماء: «شخص 1» للأول… الأطول أولاً كي لا يبتلع اسم قصير جزءاً من
- * اسم أطول («محمد» داخل «أبو محمد»). المطابقة على الكلمة كاملة.
+ * اسم أطول («محمد» داخل «أبو محمد»). المطابقة على الكلمة كاملة، بعد توحيد
+ * الإملاء («هبه» و«هبة»)، ومع البادئة اللاصقة («لرنا» ← «لشخص 1») — حتى لا
+ * يخرج الاسم بأي كتابة منها (مراجعة PR #509، 01/01/2027).
  */
 export function createNameTokenizer(registeredNames: readonly string[]): NameTokenizer {
   const names = [...new Set(registeredNames.map(name => name.trim()).filter(name => name.length > 0))].sort(
     (a, b) => b.length - a.length,
   );
   const tokenOfName = new Map(names.map((name, index) => [name, `شخص ${index + 1}`] as const));
-  const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern =
-    names.length === 0
-      ? null
-      : new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(escape).join("|")})(?![\\p{L}\\p{N}])`, "gu");
+  const entries = names
+    .map((name, index) => ({ token: `شخص ${index + 1}`, words: foldedWords(name).map(word => word.text) }))
+    .filter(entry => entry.words.length > 0)
+    .sort((a, b) => b.words.length - a.words.length);
+
+  const matchAt = (words: readonly Token[], start: number) => {
+    for (const { token, words: expected } of entries) {
+      const prefix = prefixBefore(words[start]?.text ?? "", expected[0] ?? "");
+      if (prefix === null) continue;
+      if (expected.every((part, offset) => offset === 0 || words[start + offset]?.text === part))
+        return { token, length: expected.length, prefix };
+    }
+    return null;
+  };
+
   return {
     names,
-    clean: (text: string) =>
-      pattern === null ? text : text.replace(pattern, match => tokenOfName.get(match) ?? match),
+    clean: (text: string) => {
+      if (entries.length === 0) return text;
+      const words = foldedWords(text);
+      let out = "";
+      let copied = 0;
+      for (let index = 0; index < words.length; index += 1) {
+        const hit = matchAt(words, index);
+        const first = words[index];
+        const last = hit === null ? undefined : words[index + hit.length - 1];
+        if (hit === null || first === undefined || last === undefined) continue;
+        out += text.slice(copied, first.start) + hit.prefix + hit.token;
+        copied = last.end;
+        /* التشكيل اللاحق («رنا\u064B») جزء من الاسم. */
+        while (/\p{M}/u.test(text.charAt(copied))) copied += 1;
+        index += hit.length - 1;
+      }
+      return out + text.slice(copied);
+    },
     restore: (text: string) =>
       text.replace(
         /شخص (\d{1,3})(?![\p{L}\p{N}])/gu,

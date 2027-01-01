@@ -26,8 +26,15 @@ import {
   type AskReportName,
 } from "../../../../../../src/domain/ask/contract.js";
 import { askGate } from "./gate.ts";
-import { createNameTokenizer, stripPhones } from "./privacy.ts";
-import { appendAnswerToPack, buildAskPack, type AskFigureSource, type AskPack } from "./explainPack.ts";
+import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
+import {
+  appendAnswerToPack,
+  buildAskPack,
+  requestAccepted,
+  type AskFigureSource,
+  type AskPack,
+} from "./explainPack.ts";
+import { HttpError } from "../../../http.ts";
 import { rawSqlOf } from "../../../db/db.ts";
 import { answerAskRequests } from "../figures/askFigures.js";
 import { explainMessages } from "./messages.ts";
@@ -36,7 +43,7 @@ import { EXPLAIN_PROMPT_VERSION } from "./prompts/explain.ts";
 import { runAskModelWithFallback } from "./call.ts";
 import { askUserCounterOf, recordAskRejection, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
 import { ammanDayStartMs } from "./clock.ts";
-import { checkExplainAnswer, type ExplainCheckResult } from "./explainCheck.ts";
+import { checkExplainAnswer, type ExplainCheckOptions, type ExplainCheckResult } from "./explainCheck.ts";
 import { registeredNames, unavailableReasonOf } from "./understand.ts";
 import { listAskMemory } from "./memory.ts";
 
@@ -84,27 +91,37 @@ const KNOWN_MEASURES: ReadonlySet<string> = new Set<string>([
 ]);
 const KNOWN_REPORTS: ReadonlySet<string> = new Set<string>(Object.keys(ASK_REPORT_FACTS));
 
-/** طلب رقم من `need` إلى طلب عقد (بفترة السؤال إن ذُكرت). الاسم الذي يخترعه
- * النموذج وليس في قوائم العقد يُسقط — فيُجاب بما توفر، ولا يُرفض الطلب. */
+/** طلب رقم من `need` إلى طلب عقد (بفترة السؤال إن ذُكرت، وباسم الشخص إن طُلب).
+ * الاسم الذي يخترعه النموذج وليس في قوائم العقد يُسقط — فيُجاب بما توفر، ولا
+ * يُرفض الطلب. والرصيد وأمثاله بلا فترة: تُحذف الفترة بدل أن يُرفض الطلب كله. */
 export function needRequestsOf(
-  needs: Array<{ measure: string | null; report: string | null }>,
+  needs: Array<{ measure: string | null; report: string | null; person?: string | null }>,
   body: AskExplainBody,
+  personNameOf: (token: string) => string | null = () => null,
 ): AskFigureRequest[] {
   const out: AskFigureRequest[] = [];
   for (const need of needs) {
+    const person = need.person ?? null;
+    const personName = person === null ? null : personNameOf(person);
+    /* شخص غير معروف: رقم الجميع ليس رقمه، فلا يُطلب. */
+    if (person !== null && personName === null) continue;
+    let base: AskFigureRequest;
     if (need.measure !== null && KNOWN_MEASURES.has(need.measure)) {
-      out.push({
+      base = {
         type: "measure",
         measure: need.measure as AskMeasure,
-        ...(body.period ? { period: body.period } : {}),
-      });
+        ...(personName === null ? {} : { filter: { personName } }),
+      };
     } else if (need.measure === null && need.report !== null && KNOWN_REPORTS.has(need.report)) {
-      out.push({
+      base = {
         type: "report",
         report: need.report as AskReportName,
-        ...(body.period ? { period: body.period } : {}),
-      });
-    }
+        ...(personName === null ? {} : { params: { personName } }),
+      };
+    } else continue;
+    const dated = body.period ? { ...base, period: body.period } : base;
+    const accepted = [dated, base].find(requestAccepted);
+    if (accepted !== undefined) out.push(accepted);
   }
   return out;
 }
@@ -114,6 +131,33 @@ export function needRequestsOf(
 export function projectFigureSource(db: Db, projectId: string, today: string): AskFigureSource {
   const sql = rawSqlOf({ DB: db });
   return requests => answerAskRequests(sql, projectId, today, requests);
+}
+
+interface Prepared {
+  names: NameTokenizer;
+  text: string;
+  recent: string[];
+  memory: string[];
+  pack: AskPack;
+}
+
+/** كل ما يُرسل، منظّفاً: النص والرسالتان والذاكرة والحزمة. قبل حجز العدّاد. */
+async function prepare(
+  db: Db,
+  projectId: string,
+  body: AskExplainBody,
+  figures: AskFigureSource,
+  today: string,
+): Promise<Prepared> {
+  const names = createNameTokenizer(await registeredNames(db, projectId));
+  const clean = (value: string): string => names.clean(stripPhones(value));
+  return {
+    names,
+    text: clean(body.text),
+    recent: body.recent.map(clean),
+    memory: (await listAskMemory(db, projectId)).map(line => clean(line.text)),
+    pack: await buildAskPack(body.topic, body, names.names, figures, today),
+  };
 }
 
 /**
@@ -132,12 +176,15 @@ export async function explainAsk(
   if (!gate.ok) return { status: "unavailable", reason: gate.reason };
   const today = ammanDateString(now);
   const figures = source ?? projectFigureSource(db, gate.projectId, today);
-  const names = createNameTokenizer(await registeredNames(db, gate.projectId));
-  const clean = (text: string): string => names.clean(stripPhones(text));
-  const text = clean(body.text);
-  const recent = body.recent.map(clean);
-  const memory = (await listAskMemory(db, gate.projectId)).map(line => clean(line.text));
-  const pack = await buildAskPack(body.topic, body, names.names, figures, today);
+  let prepared: Prepared;
+  try {
+    prepared = await prepare(db, gate.projectId, body, figures, today);
+  } catch (error) {
+    /* طلب أرقام خاطئ من الشاشة يبقى خطأً واضحاً؛ وغيره تعذّر بلا خصم. */
+    if (error instanceof HttpError) throw error;
+    return { status: "unavailable", reason: "failed" };
+  }
+  const { names, text, recent, memory, pack } = prepared;
   const period = body.period ? `${body.period.kind}:${body.period.from ?? ""}:${body.period.to}` : "";
   const packHash = await askPackHash({
     text,
@@ -196,34 +243,33 @@ export async function explainAsk(
       durationMs: 0,
     });
 
+  const checkOptions = (): ExplainCheckOptions => ({
+    mode: body.mode,
+    question: text,
+    maxSentences: body.mode === "explain" ? 4 : 6,
+    sent: [text, ...recent, ...memory, ...pack.lines, ...pack.notes, ...pack.gaps].join("\n"),
+  });
+
   try {
     let json = await call(null);
     // need: حتى طلبين إضافيين للأرقام، ثم جواب بما توفر.
     for (let round = 0; round < ASK_NEED_ROUNDS_MAX; round++) {
-      const probe = checkExplainAnswer(json, pack, {
-        mode: body.mode,
-        question: text,
-        maxSentences: body.mode === "explain" ? 4 : 6,
-      });
+      const probe = checkExplainAnswer(json, pack, checkOptions());
       if (!probe.ok || probe.need.length === 0) break;
-      const requests = needRequestsOf(probe.need, body);
+      const requests = needRequestsOf(probe.need, body, token => {
+        const name = names.restore(token.trim());
+        return names.names.includes(name) ? name : null;
+      });
+      if (requests.length === 0) break;
       const answers = await figures(requests);
       requests.forEach((request, index) => appendAnswerToPack(pack, request, answers[index]!, names));
       json = await call(null);
     }
-    let checked: ExplainCheckResult = checkExplainAnswer(json, pack, {
-      mode: body.mode,
-      question: text,
-      maxSentences: body.mode === "explain" ? 4 : 6,
-    });
+    let checked: ExplainCheckResult = checkExplainAnswer(json, pack, checkOptions());
     if (!checked.ok) {
       await logRejection(checked);
       json = await call(checked.reason);
-      checked = checkExplainAnswer(json, pack, {
-        mode: body.mode,
-        question: text,
-        maxSentences: body.mode === "explain" ? 4 : 6,
-      });
+      checked = checkExplainAnswer(json, pack, checkOptions());
     }
     if (!checked.ok) {
       await logRejection(checked);

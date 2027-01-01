@@ -11,12 +11,16 @@ import type {
   AskFigureAnswer,
   AskFigureRequest,
   AskPeriod,
-  AskRow,
   AskValue,
 } from "../../../../../../src/domain/ask/contract.js";
 import type { AskExplainBody, AskTopic } from "../../../../../../src/domain/ask/conversation.js";
-import { jodTextFromFils } from "../../../../../../src/domain/manage/money/fils.js";
-import { utcDatePlusDays } from "../../../clock.ts";
+import {
+  localDateMonthEnd,
+  localDatePlusDays,
+  localDatePlusMonthsClamped,
+} from "../../../../../../src/domain/shared/index.js";
+import { validateRequest } from "../figures/askValidate.js";
+import { formatAskValue, factLabelOf, figureLabelOf, gapText, periodText, rowLabelOf } from "./packLabels.ts";
 import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
 
 /** مصدر الأرقام: الطلبات بالترتيب ← الأجوبة بالترتيب. المساعد لا يصل إلى SQL. */
@@ -55,69 +59,33 @@ export interface AskPack {
   gaps: string[];
 }
 
-/** أسماء عربية للمقاييس المستعملة في الحزم — عرض فقط، لا قاعدة. */
-const MEASURE_LABELS: Record<string, string> = {
-  balance: "الرصيد",
-  receivables: "المستحق لك",
-  payables: "ما عليك",
-  net_profit: "صافي الربح",
-  sales: "المبيعات",
-  expenses: "المصاريف",
-  collected: "ما حصّلته",
-  product_sales: "مبيعات المنتج",
-  product_profit: "ربح المنتج",
-  unit_price: "سعر الوحدة",
-  unit_cost: "تكلفة الوحدة",
-  orders_count: "عدد الطلبات",
-  average_order_value: "متوسط الطلب",
-  fixed_monthly_payments: "الدفعات الشهرية الثابتة",
-};
-
-const REPORT_LABELS: Record<string, string> = {
-  remaining_after_payments: "المتبقي بعد دفعات الشهر",
-  inactive_customers: "الزبائن الذين توقفوا",
-  priorities: "الأولويات",
-};
-
-const GROUP_LABELS: Record<string, string> = {
-  month: "الشهر",
-  week: "الأسبوع",
-  day: "اليوم",
-  category: "نوع المصروف",
-  product: "المنتج",
-  person: "الاسم",
-  box: "الصندوق",
-};
-
 type MeasureRequest = Extract<AskFigureRequest, { type: "measure" }>;
 type MeasureName = MeasureRequest["measure"];
 
+const MAX_PACK_ROWS = 10;
+/** دالة الأرقام تقبل 6 طلبات في النداء الواحد. */
+export const PACK_MAX_REQUESTS = 6;
+
 /** فترة نسبية بتاريخين محسوبين من اليوم (العقد: كل فترة تصل بتاريخين). */
-function periodOf(kind: "month" | "last_30_days" | "last_90_days", today: string): AskPeriod {
-  if (kind === "month") return { kind: "month", from: `${today.slice(0, 7)}-01`, to: today };
-  const days = kind === "last_30_days" ? 29 : 89;
-  return { kind: "last_days", from: utcDatePlusDays(today, -days) ?? today, to: today };
-}
-
-/** تسمية طلب الرقم بالعربي قدر ما تسمح القائمة. */
-export function figureLabelOf(request: AskFigureRequest): string {
-  if (request.type === "measure") {
-    const parts = [MEASURE_LABELS[request.measure] ?? request.measure];
-    if (request.groupBy !== undefined) parts.push(`حسب ${GROUP_LABELS[request.groupBy] ?? request.groupBy}`);
-    if (request.compare !== undefined) parts.push("مقارنة بالفترة السابقة");
-    if (request.filter?.personName !== undefined) parts.push(`لـ«${request.filter.personName}»`);
-    return parts.join(" ");
+function periodOf(kind: "month" | "last_90_days", today: string): AskPeriod {
+  if (kind === "month") {
+    return {
+      kind: "month",
+      from: localDateMonthStart(today),
+      to: localDateMonthEnd(today.slice(0, 7)) ?? today,
+    };
   }
-  return REPORT_LABELS[request.report] ?? request.report;
+  return { kind: "last_days", from: localDatePlusDays(today, -89) ?? today, to: today };
 }
 
-/** نص الرقم كما يُعرض: المال بالدينار، والعدد، والكمية، والنسبة. */
-export function formatAskValue(value: AskValue): string {
-  if (value.unit === "fils") return `${jodTextFromFils(value.amount)} د`;
-  if (value.unit === "count") return new Intl.NumberFormat("en-US").format(value.amount);
-  if (value.unit === "milli") return (value.amount / 1000).toFixed(3);
-  const percent = value.amount / 100;
-  return `${Number.isInteger(percent) ? percent.toFixed(0) : percent.toFixed(1)}%`;
+/** آخر 3 أشهر كاملة ومعها الشهر الحالي حتى اليوم (4 صفوف عند التقسيم بالشهر). */
+function recentMonths(today: string): AskPeriod {
+  const month = localDateMonthStart(today);
+  return { kind: "range", from: localDatePlusMonthsClamped(month, -3) ?? month, to: today };
+}
+
+function localDateMonthStart(today: string): string {
+  return `${today.slice(0, 7)}-01`;
 }
 
 function directionOf(delta: number | null | undefined): PackFigure["direction"] {
@@ -137,102 +105,194 @@ const measure = (name: MeasureName, extra: Partial<MeasureRequest> = {}): Measur
   ...extra,
 });
 
+/** هل يقبل الحساب هذا الطلب؟ التحقق نفسه الذي ترفض به دالة الأرقام. */
+export function requestAccepted(request: AskFigureRequest): boolean {
+  try {
+    validateRequest(request, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** الرقم مع مقارنته بالفترة السابقة حيث لها معنى (رصيد اليوم بلا فترة سابقة). */
+function withCompare(request: AskFigureRequest): AskFigureRequest {
+  if (request.type !== "measure" || request.compare !== undefined) return request;
+  const compared = { ...request, compare: "previous" as const };
+  return requestAccepted(compared) ? compared : request;
+}
+
+/** تقسيم الرقم الذي تغيّر: منه «أكبر 5 تغيّرات». */
+function breakdownOf(request: AskFigureRequest): AskFigureRequest[] {
+  if (request.type !== "measure" || request.groupBy !== undefined) return [];
+  const period = request.period === undefined ? {} : { period: request.period };
+  const compare = { ...period, compare: request.compare ?? ("previous" as const) };
+  const expenses = measure("expenses", { ...compare, groupBy: "category", sort: "largest", limit: 20 });
+  switch (request.measure) {
+    case "net_profit":
+      return [measure("net_sales", compare), expenses];
+    case "expenses":
+      return request.filter?.category === undefined ? [expenses] : [];
+    case "sales":
+    case "net_sales":
+      return [
+        measure("orders_count", compare),
+        measure("average_order_value", compare),
+        measure("product_sales", { ...period, groupBy: "product", sort: "largest", limit: 5 }),
+      ];
+    default:
+      return [];
+  }
+}
+
 /** طلبات الحزمة حسب الموضوع (جدول القسم 2 من المواصفة). */
 export function packRequestsOf(topic: AskTopic, body: AskExplainBody, today: string): AskFigureRequest[] {
-  const productFilter =
-    body.params?.productId === undefined ? {} : { filter: { productId: body.params.productId } };
-  const personFilter =
-    body.params?.personName === undefined ? {} : { filter: { personName: body.params.personName } };
+  const { productId, amountFils, newPriceFils, quantityMilli } = body.params ?? {};
+  const personName = body.params?.personName ?? body.filter?.personName;
+  const productFilter = productId === undefined ? {} : { filter: { productId } };
+  const personFilter = personName === undefined ? {} : { filter: { personName } };
+  const month = periodOf("month", today);
+  const quarter = periodOf("last_90_days", today);
+  const profitByMonth = measure("net_profit", { period: recentMonths(today), groupBy: "month", limit: 4 });
   switch (topic) {
     case "number_change": {
-      const shown = body.requests ?? [];
-      return [
-        ...shown,
-        ...shown
-          .filter((request): request is MeasureRequest => request.type === "measure")
-          .map(request => ({ ...request, compare: "previous" as const })),
-      ];
+      const shown = (body.requests ?? []).map(withCompare);
+      const all = [...shown, ...shown.flatMap(breakdownOf)];
+      const seen = new Set<string>();
+      return all
+        .filter(request => {
+          const key = JSON.stringify(request);
+          return seen.has(key) ? false : (seen.add(key), true);
+        })
+        .slice(0, PACK_MAX_REQUESTS);
     }
     case "grow_profit":
       return [
-        measure("net_profit", { period: periodOf("last_90_days", today), groupBy: "month", limit: 3 }),
-        measure("product_sales", { groupBy: "product", sort: "largest", limit: 5 }),
-        measure("unit_price", { groupBy: "product", limit: 5 }),
-        measure("unit_cost", { groupBy: "product", limit: 5 }),
-        measure("expenses", { groupBy: "category", compare: "previous", sort: "largest", limit: 5 }),
+        profitByMonth,
+        measure("product_sales", { period: quarter, groupBy: "product", sort: "largest", limit: 5 }),
+        measure("expenses", {
+          period: quarter,
+          groupBy: "category",
+          compare: "previous",
+          sort: "largest",
+          limit: 5,
+        }),
       ];
     case "cut_expenses":
       return [
-        measure("expenses", { period: periodOf("last_90_days", today), groupBy: "category" }),
-        measure("expenses", { period: periodOf("last_90_days", today), sort: "largest", limit: 10 }),
-        measure("fixed_monthly_payments"),
+        measure("expenses", { period: quarter, groupBy: "category", sort: "largest", limit: 20 }),
+        measure("expenses", { period: quarter, groupBy: "operation", sort: "largest", limit: 10 }),
+        measure("fixed_monthly_payments", { limit: 10 }),
       ];
     case "big_purchase":
     case "recurring_cost":
       return [
-        measure("balance", { groupBy: "box" }),
-        { type: "report", report: "remaining_after_payments", period: periodOf("month", today) },
-        measure("net_profit", { period: periodOf("last_90_days", today), groupBy: "month", limit: 3 }),
+        measure("balance"),
+        { type: "report", report: "remaining_after_payments" },
+        profitByMonth,
+        ...(amountFils === undefined
+          ? []
+          : [
+              topic === "big_purchase"
+                ? ({ type: "report", report: "big_purchase", params: { amountFils } } as const)
+                : ({ type: "report", report: "recurring_cost", params: { amountFils } } as const),
+            ]),
       ];
     case "bulk_or_price":
       return [
         measure("unit_price", productFilter),
         measure("unit_cost", productFilter),
-        measure("product_profit", productFilter),
+        measure("unit_profit", productFilter),
+        measure("units_sold", { ...productFilter, period: quarter }),
+        ...(productId === undefined || newPriceFils === undefined
+          ? []
+          : [
+              quantityMilli === undefined
+                ? ({ type: "report", report: "what_if_price", params: { productId, newPriceFils } } as const)
+                : ({
+                    type: "report",
+                    report: "bulk_sale",
+                    params: { productId, newPriceFils, quantityMilli },
+                  } as const),
+            ]),
       ];
     case "stop_product":
       return [
-        measure("product_sales", { ...productFilter, period: periodOf("last_90_days", today) }),
-        measure("product_profit", { ...productFilter, period: periodOf("last_90_days", today) }),
-        measure("product_sales", { groupBy: "product", sort: "largest", limit: 100 }),
+        measure("product_sales", { ...productFilter, period: quarter }),
+        measure("product_profit", { ...productFilter, period: quarter }),
+        measure("units_sold", { ...productFilter, period: quarter }),
+        measure("product_sales", { period: quarter, groupBy: "product", sort: "largest", limit: 100 }),
       ];
     case "give_credit":
     case "collect_debts":
       return [
-        measure("receivables", personFilter),
-        measure("collected", personFilter),
-        measure("balance", { groupBy: "box" }),
+        measure("receivables", { ...personFilter, sort: "oldest", limit: 10 }),
+        measure("customer_payments", {
+          ...personFilter,
+          period: personName === undefined ? quarter : { kind: "since_start", from: null, to: today },
+        }),
+        measure("balance"),
       ];
     case "weak_sales":
       return [
-        measure("sales", { period: periodOf("last_30_days", today), groupBy: "week" }),
-        measure("sales", { period: periodOf("last_30_days", today), groupBy: "day" }),
-        measure("orders_count"),
-        measure("average_order_value"),
-        { type: "report", report: "inactive_customers", period: periodOf("last_90_days", today) },
+        measure("sales", { period: quarter, groupBy: "month", compare: "previous", limit: 4 }),
+        measure("sales", { period: quarter, groupBy: "week", sort: "newest", limit: 6 }),
+        measure("sales", { period: quarter, groupBy: "weekday", average: "day", limit: 7 }),
+        measure("orders_count", { period: month, compare: "previous" }),
+        measure("average_order_value", { period: month, compare: "previous" }),
+        { type: "report", report: "inactive_customers" },
       ];
     case "general":
     default:
       return [
-        measure("balance", { groupBy: "box" }),
-        measure("receivables"),
-        measure("payables"),
-        measure("net_profit", { period: periodOf("month", today) }),
+        measure("balance"),
+        measure("receivables", { limit: 5 }),
+        measure("payables", { limit: 5 }),
+        measure("net_profit", { period: month, compare: "previous" }),
         { type: "report", report: "priorities" },
       ];
   }
 }
 
-function gapText(gap: AskFigureAnswer["gaps"][number]): string {
-  switch (gap.kind) {
-    case "opening_balance_unknown":
-      return "الرصيد الافتتاحي غير معروف";
-    case "absence":
-      return `غياب من ${gap.from} إلى ${gap.to}`;
-    case "products_without_cost":
-      return `${gap.count} منتجات بلا تكلفة`;
-    case "reconciliation_due":
-      return gap.lastOn === null ? "لم تُجرَ أي مطابقة" : `المطابقة مستحقة (آخرها ${gap.lastOn})`;
-    case "no_monthly_payments":
-      return "لا دفعات شهرية مسجّلة";
-    case "no_data_in_period":
-      return gap.firstOn === null ? "لا بيانات في الفترة" : `لا بيانات في الفترة (أول تسجيل ${gap.firstOn})`;
-    case "unnamed_operations":
-      return `${gap.count} عمليات بلا اسم`;
-    case "orders_without_price":
-      return `${gap.count} طلبات بلا سعر`;
-    case "too_few_days":
-      return `أيام قليلة (${gap.days})`;
+/** سعر أكثر المنتجات مبيعاً وتكلفتها: طلب لكل منتج، فلا تقسيم للسعر في العقد. */
+async function addProductPrices(pack: AskPack, sales: AskFigureAnswer, source: AskFigureSource) {
+  const products = sales.rows.filter(row => row.open?.kind === "product").slice(0, 5);
+  const asked = products.flatMap(row =>
+    (["unit_price", "unit_cost"] as const).map(name => ({
+      request: measure(name, { filter: { productId: row.key } }),
+      suffix: ` — ${rowLabelOf(row)}`,
+    })),
+  );
+  for (let start = 0; start < asked.length; start += PACK_MAX_REQUESTS) {
+    const chunk = asked.slice(start, start + PACK_MAX_REQUESTS);
+    const answers = await source(chunk.map(item => item.request));
+    chunk.forEach((item, index) => {
+      const answer = answers[index];
+      if (answer?.status === "ok" && answer.value !== null)
+        addFigure(pack, `${figureLabelOf(item.request)}${item.suffix}`, answer.value, null);
+    });
+  }
+}
+
+/** أكبر 5 تغيّرات في التقسيم، بمقدارها لا بقيمتها فقط. */
+function addLargestChanges(pack: AskPack, answers: readonly AskFigureAnswer[]): void {
+  const changes = answers
+    .flatMap(answer => answer.rows)
+    .flatMap(row =>
+      row.previous === undefined || row.previous === null
+        ? []
+        : [{ row, delta: row.value.amount - row.previous.amount }],
+    )
+    .filter(change => change.delta !== 0)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, 5);
+  for (const { row, delta } of changes) {
+    addFigure(
+      pack,
+      `مقدار التغيّر — ${pack.names.clean(rowLabelOf(row))}`,
+      { unit: row.value.unit, amount: Math.abs(delta) },
+      directionOf(delta),
+    );
   }
 }
 
@@ -248,33 +308,26 @@ export async function buildAskPack(
   today: string,
 ): Promise<AskPack> {
   const requests = packRequestsOf(topic, body, today);
-  const answers = await source(requests);
+  const answers = requests.length === 0 ? [] : await source(requests);
   const names = createNameTokenizer(registeredNames);
   const pack: AskPack = { lines: [], figures: new Map(), names, notes: [], gaps: [] };
   answers.forEach((answer, index) => appendAnswerToPack(pack, requests[index]!, answer, names));
-  if (topic === "number_change") {
-    const changes = answers
-      .flatMap(answer => answer.rows)
-      .filter(
-        (row): row is AskRow & { previous: AskValue } => row.previous !== undefined && row.previous !== null,
-      )
-      .sort(
-        (a, b) => Math.abs(b.value.amount - b.previous.amount) - Math.abs(a.value.amount - a.previous.amount),
-      )
-      .slice(0, 5);
-    for (const row of changes) {
-      addFigure(
-        pack,
-        `أكبر تغيّر — ${row.label === null ? row.key : names.clean(row.label)}`,
-        row.value,
-        directionOf(row.value.amount - row.previous.amount),
-      );
-    }
+  if (topic === "number_change") addLargestChanges(pack, answers);
+  if (topic === "grow_profit" && answers[1] !== undefined) await addProductPrices(pack, answers[1], source);
+  const productId = body.params?.productId;
+  if (topic === "stop_product" && productId !== undefined) {
+    const rank = (answers.at(-1)?.rows ?? []).findIndex(row => row.key === productId);
+    if (rank >= 0) addFigure(pack, "ترتيب المنتج حسب المبيعات", { unit: "count", amount: rank + 1 }, null);
   }
   if (body.params?.amountFils !== undefined)
     pack.lines.push(`المبلغ الذي ذكره المستخدم: ${jodTextFromFils(body.params.amountFils)} د`);
   if (body.params?.newPriceFils !== undefined) {
     pack.lines.push(`السعر المعروض الذي ذكره المستخدم: ${jodTextFromFils(body.params.newPriceFils)} د`);
+  }
+  if (body.params?.quantityMilli !== undefined) {
+    pack.lines.push(
+      `الكمية التي ذكرها المستخدم: ${formatAskValue({ unit: "milli", amount: body.params.quantityMilli })}`,
+    );
   }
   return pack;
 }
@@ -294,6 +347,54 @@ function addFigure(
   return token;
 }
 
+const FACT_UNITS: ReadonlyArray<[RegExp, AskValue["unit"]]> = [
+  [/Fils$/, "fils"],
+  [/Count$/, "count"],
+  [/Milli$/, "milli"],
+  [/Centi$/, "centi"],
+];
+
+/** حقائق التقرير أرقاماً بأسمائها. يعيد false إن لم يكن فيه حقيقة معروفة. */
+function addReportFacts(pack: AskPack, label: string, facts: AskFigureAnswer["facts"]): boolean {
+  let added = false;
+  for (const [name, amount] of Object.entries(facts)) {
+    const unit = FACT_UNITS.find(([suffix]) => suffix.test(name))?.[1];
+    const factLabel = factLabelOf(name);
+    if (typeof amount !== "number" || unit === undefined || factLabel === null) continue;
+    addFigure(pack, `${label} — ${factLabel}`, { unit, amount }, null);
+    added = true;
+  }
+  return added;
+}
+
+/** الرقم الأساسي: وإن قورن، فمعه رقم الفترة السابقة ونسبة التغيّر. */
+function addMainValue(pack: AskPack, label: string, answer: AskFigureAnswer): void {
+  if (answer.value === null) return;
+  const before = answer.compare ?? null;
+  const direction = before === null ? null : directionOf(answer.value.amount - before.value.amount);
+  addFigure(pack, `${label}${periodText(answer.period)}`, answer.value, direction);
+  if (before === null) return;
+  addFigure(pack, `${label} في الفترة السابقة${periodText(before.period)}`, before.value, null);
+  if (before.changeCenti !== null && before.changeCenti !== 0) {
+    addFigure(
+      pack,
+      `نسبة تغيّر ${label}`,
+      { unit: "centi", amount: Math.abs(before.changeCenti) },
+      directionOf(before.changeCenti),
+    );
+  }
+}
+
+/** ملاحظات العمليات: من عمليات الحزمة ومن صفوف العمليات فيها. */
+function addNotes(pack: AskPack, answer: AskFigureAnswer): void {
+  for (const operation of answer.operations.slice(0, MAX_PACK_ROWS)) {
+    if (operation.title !== null && operation.title.trim().length > 0) {
+      pack.notes.push(pack.names.clean(stripPhones(operation.title)).slice(0, 200));
+    }
+  }
+  pack.notes = [...new Set(pack.notes)];
+}
+
 /** إضافة جواب رقم (قيمته وأسطره ونقصه وملاحظاته) إلى الحزمة — يُستعمل في جولات `need` أيضاً. */
 export function appendAnswerToPack(
   pack: AskPack,
@@ -301,28 +402,24 @@ export function appendAnswerToPack(
   answer: AskFigureAnswer,
   names: NameTokenizer,
 ): void {
-  const label = figureLabelOf(request);
+  const label = names.clean(figureLabelOf(request));
   for (const gap of answer.gaps) pack.gaps.push(gapText(gap));
-  for (const operation of answer.operations.slice(0, 10)) {
-    if (operation.title !== null && operation.title.trim().length > 0) {
-      pack.notes.push(names.clean(stripPhones(operation.title)).slice(0, 200));
-    }
-  }
-  if (answer.status === "ok" && answer.value !== null) {
-    addFigure(pack, label, answer.value, directionOf(answer.compare?.changeCenti ?? null));
+  addNotes(pack, answer);
+  if (answer.status === "ok") {
+    const factsShown = request.type === "report" && addReportFacts(pack, label, answer.facts);
+    if (!factsShown) addMainValue(pack, label, answer);
   }
   if (answer.status === "needs_input" || answer.status === "unknown") pack.gaps.push(`${label}: غير متاح`);
-  const limit = request.type === "measure" && request.groupBy !== undefined ? (request.limit ?? 8) : 5;
-  for (const row of answer.rows.slice(0, limit)) {
-    const rowLabel = row.label === null ? row.key : names.clean(row.label);
+  const dated = request.type === "measure" && request.groupBy === undefined;
+  for (const row of answer.rows.slice(0, MAX_PACK_ROWS)) {
     const previous = row.previous === undefined || row.previous === null ? null : row.previous.amount;
+    const since = dated && row.on !== undefined && row.on !== null ? ` (بتاريخ ${row.on})` : "";
     addFigure(
       pack,
-      `${label} — ${rowLabel}`,
+      `${label} — ${names.clean(stripPhones(rowLabelOf(row)))}${since}`,
       row.value,
       previous === null ? null : directionOf(row.value.amount - previous),
     );
   }
   pack.gaps = [...new Set(pack.gaps)];
-  pack.notes = [...new Set(pack.notes)];
 }

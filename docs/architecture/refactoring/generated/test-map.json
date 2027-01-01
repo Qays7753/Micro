@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "fcd75cda41226bace1e635945241b97a2debbe35",
+  "head": "fc8de057fc1dbcf9676eb1eac3bd854552e9dc5c",
   "pages": {
     "total": 136,
     "map": {
@@ -1149,6 +1149,15 @@
     ],
     "tests/ (root)": [],
     "src/domain/ (colocated)": [
+      "src/domain/ask/answers/compose.test.ts",
+      "src/domain/ask/understanding/amounts.test.ts",
+      "src/domain/ask/understanding/independent.test.ts",
+      "src/domain/ask/understanding/normalize.test.ts",
+      "src/domain/ask/understanding/numberWords.test.ts",
+      "src/domain/ask/understanding/periods.test.ts",
+      "src/domain/ask/understanding/planning.test.ts",
+      "src/domain/ask/understanding/questionForms.test.ts",
+      "src/domain/ask/understanding/understand.test.ts",
       "src/domain/shared/periodSummary.test.ts"
     ]
   }

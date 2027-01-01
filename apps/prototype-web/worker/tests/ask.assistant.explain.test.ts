@@ -94,7 +94,6 @@ async function fixedPack(gaps: AskGap[] = []): Promise<AskPack> {
 }
 
 const options = { mode: "explain" as const, question: "لماذا؟", maxSentences: 4 };
-const await0 = () => fixedPack([{ kind: "no_data_in_period", firstOn: null }]);
 const sound = (answer: string, extra: Record<string, unknown> = {}) => ({
   answer,
   used: ["f1"],
@@ -109,21 +108,6 @@ const sound = (answer: string, extra: Record<string, unknown> = {}) => ({
 describe("ذ6: الفحوص الأحد عشر", () => {
   it("جواب سليم يُقبل، وتُوضع الأرقام والأسماء مكان رموزها", async () => {
     const pack = await fixedPack();
-    const { writeFileSync } = await import("node:fs");
-    writeFileSync(
-      "/tmp/dbg6.json",
-      JSON.stringify({
-        a: checkExplainAnswer(sound("الربح {{f1}} انخفض. لا بأس بنصف يوم راحة."), pack, options),
-        b: checkExplainAnswer(sound("لم أسجّل شيئاً؛ الربح {{f1}} انخفض."), pack, options),
-        c: checkExplainAnswer(sound("انصحك بسؤال مختص مالي قبل القرار."), pack, {
-          ...options,
-          question: "آخذ قرضاً؟",
-        }),
-        d: checkExplainAnswer(sound("في الفترة نقص بيانات. انخفض الربح {{f1}}."), await await0(), options),
-        e: checkExplainAnswer(sound("1. راجع المصاريف.\n2. انظر الربح {{f1}}."), pack, options),
-        f1: pack.figures.get("{{f1}}"),
-      }),
-    );
     const result = checkExplainAnswer(
       sound(
         "انخفض الربح {{f1}} لأن المصاريف ارتفعت. راجع فواتير هذا الشهر، فقد تكون مشتريات تكفي لأشهر قادمة.",
@@ -396,11 +380,10 @@ describe("ذ6: الحزمة وطلباتها", () => {
     expect(grow.map(request => (request.type === "measure" ? request.measure : request.report))).toEqual([
       "net_profit",
       "product_sales",
-      "unit_price",
-      "unit_cost",
       "expenses",
     ]);
-    expect(grow[0]?.period).toEqual({ kind: "last_days", from: "2026-10-03", to: "2026-12-31" });
+    expect(grow[0]?.period).toEqual({ kind: "range", from: "2026-09-01", to: "2026-12-31" });
+    expect(grow[1]?.period).toEqual({ kind: "last_days", from: "2026-10-03", to: "2026-12-31" });
     const general = packRequestsOf(
       "general",
       { mode: "consult", text: "رأيك؟", recent: [], topic: "general" },
@@ -420,8 +403,10 @@ describe("ذ6: الحزمة وطلباتها", () => {
       okSource,
       today,
     );
-    expect(pack.lines).toHaveLength(5);
-    expect(pack.lines[0]).toBe("{{f1}} الرصيد حسب الصندوق: 1,250.000 د (ارتفع)");
+    // الرقم المقارَن معه رقم الفترة السابقة بتاريخيها ونسبة التغيّر، لكل واحد رمزه.
+    expect(pack.lines[0]).toBe("{{f1}} الرصيد: 1,250.000 د (ارتفع)");
+    expect(pack.lines[1]).toBe("{{f2}} الرصيد في الفترة السابقة منذ البداية: 1,116.000 د");
+    expect(pack.lines[2]).toBe("{{f3}} نسبة تغيّر الرصيد: 12% (ارتفع)");
     expect(pack.figures.get("{{f1}}")).toMatchObject({
       direction: "up",
       value: { unit: "fils", amount: 1_250_000 },
@@ -457,7 +442,6 @@ describe("ذ6: الحزمة وطلباتها", () => {
       {
         type: "measure",
         measure: "balance",
-        period: { kind: "month", from: "2026-12-01", to: "2026-12-31" },
       },
       {
         type: "report",
@@ -607,7 +591,7 @@ describe("ذ6: مسار الشرح", () => {
     );
     // المرجع: دالة الأرقام الواحدة من مسارها، لنفس الطلب الأول في حزمة الوضع العام.
     const reference = await apiPost(worker, cookie, "/api/ask/figures", {
-      requests: [{ type: "measure", measure: "balance", groupBy: "box" }],
+      requests: [{ type: "measure", measure: "balance" }],
     });
     expect(reference.status).toBe(200);
     const answers = ((await reference.json()) as { answers: Array<{ value: { amount: number } | null }> })
@@ -635,7 +619,7 @@ describe("ذ6: مسار الشرح", () => {
     const variable = (aiMock.calls.at(-1)!.inputs as { messages: Array<{ content: string }> }).messages.at(
       -1,
     )!.content;
-    expect(variable).toContain(`{{f1}} الرصيد حسب الصندوق: ${expected}`);
+    expect(variable).toContain(`{{f1}} الرصيد: ${expected}`);
   });
 
   it("فشل الفحص مرتين: محاولة ثانية يُذكر فيها سبب الرفض، ثم failed، والعدّاد يُحرَّر", async () => {
