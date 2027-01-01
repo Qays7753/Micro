@@ -9,7 +9,7 @@
  * زائد عن اللزوم).
  */
 import { describe, expect, it } from "vitest";
-import type { AskUnderstanding } from "../conversation.js";
+import type { AskOperationDraft, AskUnderstanding } from "../conversation.js";
 import recordJson from "./hardening.record.json" with { type: "json" };
 import questionJson from "./hardening.question.json" with { type: "json" };
 import followupJson from "./hardening.followup.json" with { type: "json" };
@@ -80,7 +80,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 
 function checkPeriod(
   label: string,
-  got: AskUnderstanding["period"],
+  got: { kind: string; from?: string | null; to?: string | null } | null,
   want: NonNullable<Expect["period"]>,
 ): Problem[] {
   if (
@@ -156,7 +156,9 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
     const ok =
       want.compare === true
         ? got.compare !== null
-        : got.compare !== null && checkPeriod("compare", got.compare, want.compare).length === 0;
+        : typeof got.compare === "object" &&
+          got.compare !== null &&
+          checkPeriod("compare", got.compare, want.compare).length === 0;
     if (!ok)
       problems.push({
         critical: true,
@@ -233,7 +235,7 @@ export function score(sentences: readonly Sentence[]): Scored[] {
       text: sentence.text,
       today: TODAY,
       names: NAMES,
-      openDraft: sentence.open ? { ...OPENS[sentence.open] } : null,
+      openDraft: sentence.open ? ({ ...OPENS[sentence.open] } as AskOperationDraft) : null,
       lastAnswer: sentence.last ? (LASTS[sentence.last] ?? null) : null,
     });
     const problems = check(got, sentence.expect);

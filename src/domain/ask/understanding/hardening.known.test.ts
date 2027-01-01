@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { ASK_QUESTIONS } from "../questions.js";
 import { NAMES, OPENS, TODAY } from "./hardeningNames.fixture.js";
+import type { AskOperationDraft } from "../conversation.js";
 import { understandMessage } from "./understand.js";
 
 function understand(text: string, lastAnswer: Parameters<typeof understandMessage>[0]["lastAnswer"] = null) {
@@ -146,7 +147,7 @@ describe("البطاقة المفتوحة في هذا الملف", () => {
       text: "صرفت 10 كهرباء كاش",
       today: TODAY,
       names: NAMES,
-      openDraft: OPENS.expense_no_amount,
+      openDraft: { ...OPENS.expense_no_amount } as AskOperationDraft,
       lastAnswer: null,
     });
     const draft = got.operations[0];
