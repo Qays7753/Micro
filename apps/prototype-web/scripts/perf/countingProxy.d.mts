@@ -5,6 +5,7 @@ export interface CountingProxy {
   port: number;
   connectionString: string;
   totals(): { queries: number; rows: number; serverBytes: number };
+  lastError(): string | null;
   reset(): void;
   close(): Promise<void>;
 }
