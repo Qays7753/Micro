@@ -94,33 +94,64 @@ function aboutPerson(last: AskLastAnswer): Partial<AskUnderstanding> {
 }
 
 /** الجواب السابق بعد تغيير ما ذكرته المتابعة: الفترة أو الصندوق أو الاسم، أو بمقارنته. */
+/** «قارنها بشهر 9»، «وبنفس الشهر السنة الماضية»: الفترة المذكورة للمقارنة لا للسؤال. */
+function comparedPeriod(parts: Parts, bare: readonly string[]): AskUnderstanding["period"] {
+  const mentioned = parts.readings[0]?.period ?? null;
+  const sameLastYear = parts.readings.some(reading => reading.sameLastYear);
+  return sameLastYear ? mentioned : has(bare, Q.compare) ? mentioned : null;
+}
+
+/** «والمبلغ الكلي» بعد قائمة الذمم: سؤال المبلغ (س38)؛ و«كم مجموع» بعد رصيد: الرصيد (س1). */
+function summedIds(bare: readonly string[], last: AskLastAnswer): number[] | null {
+  const family = last.questionIds.every(id => [38, 39, 40, 41].includes(id));
+  return has(bare, TOTAL) ? (family ? [38] : [1]) : null;
+}
+
+/** «والشهر اللي قبله»: فترة الجواب السابق وحدة قبلها («والشهر» وحدها تُقرأ هذا الشهر). */
+function isOneBefore(bare: readonly string[], last: AskLastAnswer): boolean {
+  const monthly = last.period?.kind === "month" || last.period?.kind === "week";
+  return anyIn(ONE_BEFORE, bare) && monthly;
+}
+
+/** «وآخر 3 شهور كل شهر لحاله»: فترات متعددة من نوع واحد للسؤال نفسه، أو لا شيء. */
+function splitPeriods(parts: Parts, compared: AskUnderstanding["period"]): AskUnderstanding["periods"] {
+  const periods = parts.readings.map(reading => reading.period);
+  const many = !compared && periods.length > 1 && new Set(periods.map(period => period.kind)).size === 1;
+  return many ? periods : undefined;
+}
+
+/** فترة المتابعة: فترة المقارنة لا تغيّرها؛ و«اللي قبله» وحدة قبل فترة الجواب؛ وإلا المذكورة أو فترة الجواب. */
+function resolvedPeriod(
+  parts: Parts,
+  bare: readonly string[],
+  last: AskLastAnswer,
+  compared: AskUnderstanding["period"],
+  mentioned: AskUnderstanding["period"],
+): AskUnderstanding["period"] {
+  if (compared) return last.period;
+  if (isOneBefore(bare, last)) return periodBefore(last.period);
+  return mentioned ?? last.period;
+}
+
 export function followupPath(words: readonly string[], parts: Parts, last: AskLastAnswer): AskUnderstanding {
   const mentioned = parts.readings[0]?.period ?? null;
   const bare = withoutAnd(words);
   const box = mentionedBox(bare);
-  // «وبنفس الشهر السنة الماضية»: الفترة المذكورة للمقارنة لا للسؤال.
-  const sameLastYear = parts.readings.some(reading => reading.sameLastYear);
-  const compared = sameLastYear ? mentioned : has(bare, Q.compare) ? mentioned : null;
+  const compared = comparedPeriod(parts, bare);
   // «وآخر 3 شهور كل شهر لحاله»: فترات متعددة للسؤال نفسه.
-  const periods = parts.readings.map(reading => reading.period);
-  const many = !compared && periods.length > 1 && new Set(periods.map(period => period.kind)).size === 1;
+  const periods = splitPeriods(parts, compared);
   // «والأقدم منهم» بعد قائمة من عليه مستحق: ممن أبدأ (س40).
   const restart = has(bare, TOPIC.collectFirst) && last.questionIds.some(id => id === 38 || id === 39);
   const ids = restart ? [40] : last.questionIds;
-  // «والمبلغ الكلي» بعد قائمة الذمم: سؤال المبلغ (س38)؛ و«كم مجموع» بعد رصيد: الرصيد (س1).
-  const family = last.questionIds.every(id => [38, 39, 40, 41].includes(id));
-  const summed = has(bare, TOTAL) ? (family ? [38] : [1]) : null;
-  // «والشهر اللي قبله»: فترة الجواب السابق وحدة قبلها.
-  // («والشهر» وحدها تُقرأ هذا الشهر؛ مع «اللي قبله» فهي الفترة السابقة لفترة الجواب.)
-  const before = anyIn(ONE_BEFORE, bare) && (last.period?.kind === "month" || last.period?.kind === "week");
+  const summed = summedIds(bare, last);
   // «قارنها بشهر 9»: السؤال المقارن لآخر جواب؛ وما لا نص مقارنة له لا يُجاب بثقة.
   const comparing = compared ? comparingIds(ids) : ids;
   return {
     ...emptyUnderstanding("followup"),
-    ...(many ? { periods } : {}),
+    ...(periods ? { periods } : {}),
     confident: comparing !== null,
     questionIds: summed ?? comparing ?? ids,
-    period: compared ? last.period : before ? periodBefore(last.period) : (mentioned ?? last.period),
+    period: resolvedPeriod(parts, bare, last, compared, mentioned),
     compare: compared,
     filter: { ...last.filter, ...(box ? { box } : {}), ...parts.filter },
     params: { ...last.params, ...parts.params },

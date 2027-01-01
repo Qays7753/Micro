@@ -317,6 +317,52 @@ function personNameOf(
   return type === "pay_schedule" ? schedule : null;
 }
 
+/** «رنا الحسن عطتني 20» و«اخذت من مازن 20» ممن ليس عليه لي شيء: المال بيع مسدَّد، لا تحصيلاً. */
+function owesNobodyOf(
+  detected: AskOperationType,
+  persons: readonly string[],
+  words: readonly string[],
+  names: AskNamesResponse,
+  people: readonly string[],
+): boolean {
+  if (persons.length === 0 || detected !== "collect") return false;
+  if (!receivedFrom(words) && !tookFromPerson(words, people)) return false;
+  if (has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل"))) return false;
+  return persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
+}
+
+/** «رنا اخذت كيكة عربون 10»: رقم واحد مع «عربون» ومنتج = طلب بمدفوع، والمبلغ الكلي غير مذكور. */
+function isDepositOrder(
+  detected: AskOperationType,
+  words: readonly string[],
+  money: Money,
+  paidSale: number | null,
+  itemName: string | null,
+): boolean {
+  return (
+    ["collect", "sale", "order"].includes(detected) &&
+    has(words, OPS.prepayment) &&
+    money.amount !== null &&
+    paidSale === null &&
+    itemName !== null
+  );
+}
+
+/** «سامر دفع 5 من 12»: المال الذي وصل 5، والمبلغ الكلي 12؛ التحصيل يأخذ المدفوع. */
+function paidNowOf(
+  effective: AskOperationType,
+  words: readonly string[],
+  money: Money,
+  segmentText: string,
+): number | null {
+  if (effective !== "collect" || !has(words, MONEY.paid) || money.amount === null) return null;
+  return (
+    readAmounts(segmentText).find(
+      mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount,
+    )?.fils ?? null
+  );
+}
+
 /** سياق الجزء: الأرقام والتاريخ والأسماء والنوع والصندوق. */
 interface Context {
   type: AskOperationType;
@@ -352,6 +398,29 @@ function itemsOf(words: readonly string[], names: AskNamesResponse) {
   };
 }
 
+/** «دفعت الايجار كاش» بلا مبلغ، وله موعد بهذا الاسم: المبلغ مبلغ الموعد (دفع موعد لا مصروف). */
+function detectedType(
+  verbType: AskOperationType,
+  schedule: string | null,
+  money: Money,
+  words: readonly string[],
+): AskOperationType {
+  const dueByName = schedule !== null && money.amount === null && has(words, MONEY.paid);
+  return verbType === "expense" && dueByName ? "pay_schedule" : verbType;
+}
+
+/** «صرفت 10 كهرباء» وفي المشروع مورد اسمه «كهرباء»: نوع المصروف لا اسم المورد. */
+function personsOf(
+  named: { persons: string[] },
+  detected: AskOperationType,
+  category: ReturnType<typeof findCategory>,
+  words: readonly string[],
+): string[] {
+  return named.persons.filter(
+    name => detected !== "expense" || !category || !namesOnly(words[category.index] ?? "", name),
+  );
+}
+
 function contextOf(
   segment: Segment,
   today: string,
@@ -375,42 +444,17 @@ function contextOf(
   const category = findCategory(words);
   const named = namesOf(words, names);
   const schedule = named.schedule;
-  // «دفعت الايجار كاش» بلا مبلغ، وله موعد بهذا الاسم: المبلغ مبلغ الموعد.
-  const dueByName = schedule !== null && money.amount === null && has(words, MONEY.paid);
-  const detected = verbType === "expense" && dueByName ? "pay_schedule" : verbType;
-  // «صرفت 10 كهرباء» وفي المشروع مورد اسمه «كهرباء»: نوع المصروف لا اسم المورد.
-  const persons = named.persons.filter(
-    name => detected !== "expense" || !category || !namesOnly(words[category.index] ?? "", name),
-  );
-  // «رنا الحسن عطتني 20» ممن ليس عليه لي شيء: المال بيع مسدَّد، لا تحصيلاً.
-  const owesNobody =
-    persons.length > 0 &&
-    detected === "collect" &&
-    (receivedFrom(words) || tookFromPerson(words, people)) &&
-    !has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل")) &&
-    persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
+  const detected = detectedType(verbType, schedule, money, words);
+  const persons = personsOf(named, detected, category, words);
+  const owesNobody = owesNobodyOf(detected, persons, words, names, people);
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
-  // «سامر عطاني 50 عربون كيكة»: العربون مدفوع لطلب جديد لا تحصيل دين؛ والمبلغ الكلي غير مذكور.
-  // «قبضت 50 عربون من سامر» بلا منتج: تحصيل أم طلب؟ يُسأل (collect_or_sale) ولا يُخمَّن.
-  const paidSale = owesNobody ? money.amount : paidOf(detected, words, money, segmentText);
-  // «رنا اخذت كيكة عربون 10»: رقم واحد مع «عربون» هو المدفوع لا المبلغ الكلي.
-  const deposit =
-    ["collect", "sale", "order"].includes(detected) &&
-    has(words, OPS.prepayment) &&
-    money.amount !== null &&
-    paidSale === null;
-  const orderDeposit = deposit && itemName !== null;
-  const effective = owesNobody ? "sale" : orderDeposit ? "order" : detected;
+  const reading = readingOf({ detected, owesNobody, words, money, segmentText, itemName });
+  const { paidSale, orderDeposit, effective, type, paidInFull } = reading;
   // «سامر دفع 5 من 12»: المال الذي وصل 5، والمبلغ الكلي 12؛ التحصيل يأخذ المدفوع.
-  const paidNow =
-    effective === "collect" && has(words, MONEY.paid) && money.amount !== null
-      ? (readAmounts(segmentText).find(
-          mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount,
-        )?.fils ?? null)
-      : null;
+  const paidNow = paidNowOf(effective, words, money, segmentText);
   return {
-    type: owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText),
+    type,
     detected: effective,
     day: dayOf(segmentText, detected, today),
     persons,
@@ -424,9 +468,36 @@ function contextOf(
     // الطلب بالعربون: المبلغ الكلي مجهول فيسأل عنه؛ والمدفوع هو العربون.
     money: orderDeposit ? { ...money, amount: null } : money,
     paidNow,
-    paidFils: owesNobody || orderDeposit ? money.amount : paidSale,
+    paidFils: paidInFull ? money.amount : paidSale,
     transfer: transferBoxes(words),
   };
+}
+
+interface ReadingInput {
+  detected: AskOperationType;
+  owesNobody: boolean;
+  words: readonly string[];
+  money: Money;
+  segmentText: string;
+  itemName: string | null;
+}
+
+/** كيف قُرئ الجزء: المال بيع مسدَّد (ممن ليس عليه لي) أو طلب بعربون أو النوع المكتشف. */
+function readingOf(input: ReadingInput): {
+  paidSale: number | null;
+  orderDeposit: boolean;
+  effective: AskOperationType;
+  type: AskOperationType;
+  paidInFull: boolean;
+} {
+  const { detected, owesNobody, words, money, segmentText, itemName } = input;
+  // «سامر عطاني 50 عربون كيكة»: العربون مدفوع لطلب جديد لا تحصيل دين؛ والمبلغ الكلي غير مذكور.
+  // «قبضت 50 عربون من سامر» بلا منتج: تحصيل أم طلب؟ يُسأل (collect_or_sale) ولا يُخمَّن.
+  const paidSale = owesNobody ? money.amount : paidOf(detected, words, money, segmentText);
+  const orderDeposit = isDepositOrder(detected, words, money, paidSale, itemName);
+  const effective = owesNobody ? "sale" : orderDeposit ? "order" : detected;
+  const type = owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText);
+  return { paidSale, orderDeposit, effective, type, paidInFull: owesNobody || orderDeposit };
 }
 
 /** «بدي ادفع 50»، «لازم اشتري»: نية لم تقع بعد. «بدي اسجل مصروف» أمر تسجيل. */

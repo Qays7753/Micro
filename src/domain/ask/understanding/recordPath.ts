@@ -227,6 +227,33 @@ function onAccount(words: readonly string[]): boolean {
   return has(words, ON_ACCOUNT) && has(words, cleanedGroup("علي|على"));
 }
 
+/** «قبضت من رنا 20»، «سامر دفعلي 15»، «سامر دفع 15»: المال وصل من شخص عليه لي، فتحصيل أم بيع جديد؟
+ * «سلمى دفعت كل اللي عليها»: كل المستحق تحصيل مؤكد لا يُسأل عنه. */
+function receivedChoice(
+  draft: AskOperationDraft,
+  words: readonly string[],
+  understanding: AskUnderstanding,
+  build: DraftBuild,
+): AskChoice | null {
+  const wholeDue = draft.type === "collect" && draft.amountFils === null;
+  const collectFrom =
+    draft.type === "collect" &&
+    draft.personName !== null &&
+    !wholeDue &&
+    (has(words, COLLECT_FROM) || receivedFrom(words));
+  return collectFrom ? collectOrSale(draft, understanding, build.paidTotal) : null;
+}
+
+/** «دفعت لابو علي 50»: سداد دين أم مصروف؟ */
+function paidToSomeoneChoice(
+  draft: AskOperationDraft,
+  words: readonly string[],
+  understanding: AskUnderstanding,
+): AskChoice | null {
+  const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
+  return paidTo && has(words, PAID_TO) ? debtOrExpense(draft, understanding) : null;
+}
+
 /** الغموض في المعنى: الحساب أم الدين، المستحق أم بيع، سداد أم مصروف، سلفة أم أجر. */
 function meaningChoice(
   draft: AskOperationDraft,
@@ -235,17 +262,10 @@ function meaningChoice(
   build: DraftBuild,
 ): AskChoice | null {
   if (draft.type === "sale" && onAccount(words)) return accountOrCredit(draft, understanding);
-  // «قبضت من رنا 20»، «سامر دفعلي 15»، «سامر دفع 15»: المال وصل من شخص عليه لي، فتحصيل أم بيع جديد؟
-  // «سلمى دفعت كل اللي عليها»: كل المستحق تحصيل مؤكد لا يُسأل عنه.
-  const wholeDue = draft.type === "collect" && draft.amountFils === null;
-  const collectFrom =
-    draft.type === "collect" &&
-    draft.personName !== null &&
-    !wholeDue &&
-    (has(words, COLLECT_FROM) || receivedFrom(words));
-  if (collectFrom) return collectOrSale(draft, understanding, build.paidTotal);
-  const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
-  if (paidTo && has(words, PAID_TO)) return debtOrExpense(draft, understanding);
+  const received = receivedChoice(draft, words, understanding, build);
+  if (received) return received;
+  const paid = paidToSomeoneChoice(draft, words, understanding);
+  if (paid) return paid;
   // «الموظف سحب 20 سلفة»: مصروف رواتب، أم مبلغ سيرده؟
   if (draft.type === "withdrawal" && has(words, ADVANCE)) return advanceChoice(draft, understanding);
   return null;

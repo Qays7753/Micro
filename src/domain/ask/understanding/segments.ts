@@ -39,6 +39,46 @@ interface Scan {
   hasNumber: boolean;
 }
 
+/** «3 دنانير و 50 قرش»: مبلغ واحد بعملتين، لا رقم عملية جديدة. */
+function smallerUnitAfter(words: readonly string[], index: number): boolean {
+  return isSubUnit(words[index + 2]) && isDinar(words[index - 1]);
+}
+
+/** «ب 7 و نص»، «ب 12 والنص»: نصف المبلغ السابق لا رقم عملية جديدة. */
+function halfAfter(word: string, next: string): boolean {
+  return (word === "و" && /^نص/u.test(next)) || /^ونص/u.test(word) || /^والنص/u.test(word);
+}
+
+/** «و 5» بعد رقم: رقم عملية جديدة من النوع نفسه. */
+function newNumber(words: readonly string[], index: number, next: string, scan: Scan): boolean {
+  return (
+    scan.verbSeen &&
+    words[index] === "و" &&
+    isNumber(next) &&
+    scan.hasNumber &&
+    !smallerUnitAfter(words, index) &&
+    !halfAfter(words[index] ?? "", next)
+  );
+}
+
+/** «بعت كيكة ب 5 وكنافة ب 8»: «و» قبل منتج معروف بعد رقم عملية ثانية من النوع نفسه. */
+function newProduct(word: string, scan: Scan, products: readonly string[]): boolean {
+  return (
+    scan.verbSeen &&
+    scan.hasNumber &&
+    word.startsWith("و") &&
+    word.length > 1 &&
+    products.some(product => findNames([word], [product]).length > 0)
+  );
+}
+
+/** فعل الدفع داخل بيع أو شراء («دفعتلي 30 كاش») مدفوع لا عملية جديدة، إلا إن تبعه نوع مصروف. */
+function newVerb(word: string, words: readonly string[], index: number, scan: Scan): boolean {
+  const paidVerb = inGroup(PAID_VERBS, word);
+  const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
+  return scan.verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater);
+}
+
 /** هل تبدأ هنا عملية جديدة؟ فعل بعد فعل، أو «و» قبل رقم بعد رقم، أو «و» قبل منتج بعد رقم. */
 function startsOperation(
   word: string,
@@ -48,25 +88,11 @@ function startsOperation(
   scan: Scan,
   products: readonly string[],
 ): boolean {
-  // فعل الدفع داخل بيع أو شراء («دفعتلي 30 كاش») مدفوع لا عملية جديدة، إلا إن تبعه نوع مصروف.
-  const paidVerb = inGroup(PAID_VERBS, word);
-  const categoryLater = words.slice(index + 1).some(later => findCategory([later]) !== null);
-  const newVerb = scan.verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater);
-  // «3 دنانير و 50 قرش»: مبلغ واحد بعملتين.
-  const smaller = isSubUnit(words[index + 2]) && isDinar(words[index - 1]);
-  // «ب 7 و نص»، «ب 12 والنص»: نصف المبلغ السابق لا رقم عملية جديدة.
-  const halfAfter = (word === "و" && /^نص/u.test(next)) || /^ونص/u.test(word) || /^والنص/u.test(word);
-  const newNumber =
-    scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber && !smaller && !halfAfter;
-  // «بعت كيكة ب 5 وكنافة ب 8»: «و» قبل منتج معروف بعد رقم عملية ثانية من النوع نفسه.
-  // الواو ملتصقة بأول كلمة من اسم المنتج («وكنافة»، «وكيك شوكولاتة»).
-  const newProduct =
-    scan.verbSeen &&
-    scan.hasNumber &&
-    word.startsWith("و") &&
-    word.length > 1 &&
-    products.some(product => findNames([word], [product]).length > 0);
-  return newVerb || newNumber || newProduct;
+  return (
+    newVerb(word, words, index, scan) ||
+    newNumber(words, index, next, scan) ||
+    newProduct(word, scan, products)
+  );
 }
 
 /** أجزاء الجملة، كل جزء عملية. الجزء الأول يشمل ما قبل الفعل الأول (سياق مشترك). */
