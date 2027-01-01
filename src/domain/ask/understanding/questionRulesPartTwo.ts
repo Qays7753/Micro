@@ -161,7 +161,7 @@ export const RULES_TWO: readonly QuestionRule[] = [
   },
   {
     id: 38,
-    all: [union(TOPIC.dueToMe, TOPIC.outsideMe, OPS.customer), union(AMOUNT_WORD, Q.what)],
+    all: [union(TOPIC.dueToMe, TOPIC.outsideMe), union(AMOUNT_WORD, Q.what)],
     none: [
       Q.who,
       cleanedGroup("__person__"),
@@ -254,6 +254,12 @@ export const RULES_TWO: readonly QuestionRule[] = [
     id: 38,
     all: [union(TOPIC.dueToMe, TOPIC.outsideMe), MONEY.balance],
     none: [cleanedGroup("__i_owe__"), TOPIC.refund],
+  },
+  // «قديش المبلغ اللي على الزباين»: الزبون مع كلمة مبلغ؛ و«كم زبون» عدداً لا مبلغاً فلا يُجاب بسؤال المبلغ.
+  {
+    id: 38,
+    all: [OPS.customer, MONEY.money],
+    none: [Q.who, cleanedGroup("__person__"), MONEY.spent, TOPIC.collectFirst],
   },
   // «المبالغ اللي لسا ما جاتني»: المستحق بمعنى ما لم يصلني بعد.
   {

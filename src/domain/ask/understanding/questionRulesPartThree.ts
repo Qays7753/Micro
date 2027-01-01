@@ -141,7 +141,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
   { id: 72, all: [OPS.customer, cleanedGroup("__not_ordered__")] },
   // «مين قطعني؟»: من توقف بلا كلمة «زبائن».
   { id: 72, all: [Q.who, TOPIC.stoppedBuying] },
-  { id: 73, all: [OPS.customer, union(TOPIC.repeated, Q.howMuch)] },
+  // «كم زبون؟» عدداً بلا معنى التكرار لا يُجاب بسؤال العائدين.
+  { id: 73, all: [OPS.customer, TOPIC.repeated] },
   // «كم زبون طلب أكتر من مرة؟»: التكرار مع الطلبات.
   { id: 73, all: [OPS.customer, OPS.order, Q.moreLess, cleanedGroup("مره|مرة|مرات")] },
   // «كم زبون رجع اشترى؟»: العودة مع الشراء.

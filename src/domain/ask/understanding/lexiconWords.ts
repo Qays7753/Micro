@@ -75,7 +75,7 @@ export const OPS = {
   paidDebt: cleanedGroup("وفيت|وفي"),
   withdrawal: cleanedGroup("سحبت|سحب|لنفسي|لالي|ليا|سحوبات|اخذت|اخدت|البيت|بيت|الدار|دار"),
   deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس|راس مال|وديعه|زرعت|زرع|ايداعات|الايداعات"),
-  transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت|حولوها|حولها|حولني|حوالي"),
+  transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت|حولوها|حولها|حولني|حوالي|حوليت"),
 } as const;
 
 const CLITIC_PREFIXES = [

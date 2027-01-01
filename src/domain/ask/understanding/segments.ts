@@ -54,7 +54,10 @@ function startsOperation(
   const newVerb = scan.verbSeen && isRecordVerb(word) && !(paidVerb && !categoryLater);
   // «3 دنانير و 50 قرش»: مبلغ واحد بعملتين.
   const smaller = isSubUnit(words[index + 2]) && isDinar(words[index - 1]);
-  const newNumber = scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber && !smaller;
+  // «ب 7 و نص»، «ب 12 والنص»: نصف المبلغ السابق لا رقم عملية جديدة.
+  const halfAfter = (word === "و" && /^نص/u.test(next)) || /^ونص/u.test(word) || /^والنص/u.test(word);
+  const newNumber =
+    scan.verbSeen && word === "و" && isNumber(next) && scan.hasNumber && !smaller && !halfAfter;
   // «بعت كيكة ب 5 وكنافة ب 8»: «و» قبل منتج معروف بعد رقم عملية ثانية من النوع نفسه.
   // الواو ملتصقة بأول كلمة من اسم المنتج («وكنافة»، «وكيك شوكولاتة»).
   const newProduct =

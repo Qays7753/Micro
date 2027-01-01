@@ -5,7 +5,9 @@
  */
 import type { AskBox } from "../contract.js";
 import type { AskUnderstanding } from "../conversation.js";
+import { monthShifted } from "./calendar.js";
 import { comparingIds } from "./comparison.js";
+import { localDatePlusDays } from "../../shared/index.js";
 import { anyIn, inGroup, MONEY, Q, TOPIC } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import type { Parts } from "./parts.js";
@@ -19,6 +21,24 @@ const PERSON_OWES = 42;
 const CONTINUES = cleanedGroup(
   "كمان|وبعدين|غيره|غيرهم|عليه|عليها|عليهم|اشرح|اشرحلي|اشرحها|وضح|وضحلي|فسر|فسرلي|فسرها|علل|حسبتها|حسبته|حسبتوها|حسب|حسبت|تفاصيل|التفاصيل|بالتفصيل",
 );
+
+/** «والمبلغ الكلي؟»، «يعني كم مجموع؟»: مجموع الجواب السابق بلا تفصيل. */
+const TOTAL = cleanedGroup("مجموع|المجموع|الاجمالي|اجمالي|الاجماليه|اجماليه|الكلي|الكليه");
+/** «والشهر اللي قبله؟»: الفترة نفسها قبل فترة الجواب السابق. */
+const ONE_BEFORE = cleanedGroup("قبله|قبلها|قبلهم");
+
+/** الفترة نفسها وحدة واحدة قبل فترة الجواب (شهر قبل شهر، أسبوع قبل أسبوع). */
+function periodBefore(period: AskUnderstanding["period"]): AskUnderstanding["period"] {
+  if (period === null || period.from === null || period.to === null) return period;
+  if (period.kind === "month") return monthShifted(period.from, -1);
+  if (period.kind === "week")
+    return {
+      kind: "week",
+      from: localDatePlusDays(period.from, -7) ?? period.from,
+      to: localDatePlusDays(period.to, -7) ?? period.to,
+    };
+  return period;
+}
 
 /** «وهو قديش عليه؟»: ضمير أول الجملة يعود على اسم من الجواب السابق. */
 const PRONOUN = new Set(["هو", "هي", "هم", "وهو", "وهي", "وهم"]);
@@ -44,8 +64,8 @@ function buildsOnAnswer(words: readonly string[], parts: Parts): boolean {
   const mentioned = parts.readings.length > 0 || entity || facts.category !== null;
   return (
     mentioned ||
-    [MONEY.account, MONEY.cash, Q.compare, Q.why, Q.moreLess, TOPIC.collectFirst, CONTINUES].some(group =>
-      anyIn(group, words),
+    [MONEY.account, MONEY.cash, Q.compare, Q.why, Q.moreLess, TOPIC.collectFirst, TOTAL, CONTINUES].some(
+      group => anyIn(group, words),
     )
   );
 }
@@ -87,14 +107,20 @@ export function followupPath(words: readonly string[], parts: Parts, last: AskLa
   // «والأقدم منهم» بعد قائمة من عليه مستحق: ممن أبدأ (س40).
   const restart = has(bare, TOPIC.collectFirst) && last.questionIds.some(id => id === 38 || id === 39);
   const ids = restart ? [40] : last.questionIds;
+  // «والمبلغ الكلي» بعد قائمة الذمم: سؤال المبلغ (س38)؛ و«كم مجموع» بعد رصيد: الرصيد (س1).
+  const family = last.questionIds.every(id => [38, 39, 40, 41].includes(id));
+  const summed = has(bare, TOTAL) ? (family ? [38] : [1]) : null;
+  // «والشهر اللي قبله»: فترة الجواب السابق وحدة قبلها.
+  // («والشهر» وحدها تُقرأ هذا الشهر؛ مع «اللي قبله» فهي الفترة السابقة لفترة الجواب.)
+  const before = anyIn(ONE_BEFORE, bare) && (last.period?.kind === "month" || last.period?.kind === "week");
   // «قارنها بشهر 9»: السؤال المقارن لآخر جواب؛ وما لا نص مقارنة له لا يُجاب بثقة.
   const comparing = compared ? comparingIds(ids) : ids;
   return {
     ...emptyUnderstanding("followup"),
     ...(many ? { periods } : {}),
     confident: comparing !== null,
-    questionIds: comparing ?? ids,
-    period: compared ? last.period : (mentioned ?? last.period),
+    questionIds: summed ?? comparing ?? ids,
+    period: compared ? last.period : before ? periodBefore(last.period) : (mentioned ?? last.period),
     compare: compared,
     filter: { ...last.filter, ...(box ? { box } : {}), ...parts.filter },
     params: { ...last.params, ...parts.params },

@@ -117,17 +117,23 @@ function editPath(
           names.people.map(person => person.name),
         )[0]?.name ?? null)
       : null;
+  // «دفع نصفه»: المدفوع نصف مبلغ البطاقة.
+  const half = paidOnly && openDraft.amountFils !== null && anyIn(RELATIVE_HALF, words);
   const resolved = new Set<string>();
   if (category) resolved.add("category");
   if (person) resolved.add("person");
-  if (amounts.length > 0) resolved.add(paidOnly ? "paid" : "amount");
+  if (amounts.length > 0 || half) resolved.add(paidOnly ? "paid" : "amount");
   if (box) resolved.add("box");
   if (day) resolved.add("date");
   const draft: AskOperationDraft = {
     ...openDraft,
     amountFils: paidOnly ? openDraft.amountFils : (amounts.at(-1)?.fils ?? openDraft.amountFils),
     // «دفعلي 5» في بطاقة بيع مفتوحة: المدفوع 5.000 والمبلغ كما هو.
-    paidFils: paidOnly ? (amounts.at(-1)?.fils ?? openDraft.paidFils) : openDraft.paidFils,
+    paidFils: paidOnly
+      ? half
+        ? (openDraft.amountFils ?? 0) / 2
+        : (amounts.at(-1)?.fils ?? openDraft.paidFils)
+      : openDraft.paidFils,
     personName: person ?? openDraft.personName,
     box: box ?? openDraft.box,
     category: category ?? openDraft.category,
@@ -137,6 +143,9 @@ function editPath(
   return { ...emptyUnderstanding("edit"), operations: [draft] };
 }
 
+/** «نصفه»، «نصه»: نصف مبلغ البطاقة المفتوحة. */
+const RELATIVE_HALF = cleanedGroup("نصفه|نصه|نصفها|نصها|نصهم|نصفهم");
+
 /** «دفعلي 5»، «دفعت 10» بعد بطاقة بيع أو طلب مفتوحة: المدفوع لا عملية جديدة. */
 function paidOnlyEdit(message: Message, parts: Parts, openDraft: AskOperationDraft): boolean {
   const { words } = message;
@@ -144,7 +153,7 @@ function paidOnlyEdit(message: Message, parts: Parts, openDraft: AskOperationDra
     ["sale", "order", "credit_purchase"].includes(openDraft.type) &&
     words.length <= 4 &&
     has(words, PAID_VERB) &&
-    parts.amount !== null &&
+    (parts.amount !== null || anyIn(RELATIVE_HALF, words)) &&
     ![MONEY.sold, MONEY.bought, MONEY.spent, OPS.collected].some(group => has(words, group))
   );
 }

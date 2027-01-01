@@ -110,6 +110,11 @@ export function receivedFrom(words: readonly string[]): boolean {
   return words.some(word => RECEIVED_FROM.has(word));
 }
 
+/** «حولتلي» و«دفعلي» بالضبط (بلا صيغة «حوليت» التي يلحقها الضمير بـ«حولي»). */
+function paidToMe(words: readonly string[]): boolean {
+  return words.some(word => PAID_ME.has(word));
+}
+
 function personPaid(words: readonly string[], people: readonly string[]): boolean {
   return findNames(words, people).some(hit => {
     const verb = words[(hit.indexes.at(-1) ?? -1) + 1];
@@ -192,9 +197,15 @@ const when =
 /** ترتيب الفحص مهم: الفعل الأخص قبل الأعم. */
 const DETECTORS: readonly Detect[] = [
   context => (paidBackTo(context.words, context.iOwe, context.products) ? "pay_debt" : null),
-  context => (paidToSomeone(context.words, context.people) ? "expense" : null),
+  // «سلمى حولتلي 12»: المال وصلني من سلمى، فليس دفعاً له.
+  context => (paidToSomeone(context.words, context.people) && !paidToMe(context.words) ? "expense" : null),
   // «بعت مبارح ب 40 حولوها كليك»: التحويل هنا كيف دُفع البيع، لا عملية تحويل.
-  when(words => has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought), "transfer"),
+  // «سلمى حولتلي 12»: المال وصلني فلا تحويل؛ و«حولي 50» أمر تحويل.
+  when(
+    words =>
+      has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought) && !paidToMe(words),
+    "transfer",
+  ),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
   when(isWithdrawal, "withdrawal"),
   when(words => has(words, OPS.deposit), "deposit"),
@@ -375,9 +386,8 @@ function contextOf(
   const owesNobody =
     persons.length > 0 &&
     detected === "collect" &&
-    receivedFrom(words) &&
+    (receivedFrom(words) || tookFromPerson(words, people)) &&
     !has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل")) &&
-    !has(words, cleanedGroup("اخذت|اخذ|اخدت")) &&
     persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
