@@ -42,6 +42,8 @@ export interface AskCard {
   checks: Array<AskDraftCheck | null>;
   /** كلمات لم يقرأها الفهم: تُعرض، و«تأكيد» لا يعمل قبل «نعم» على «هل تسجّل هذه العملية؟». */
   unread: string[];
+  /** ما استنتجه المساعد خارج حقول البطاقة (ح5): يظهر بجانبه «تأكّد منه» مثل الحقول المستنتَجة. */
+  guessedOther: string[];
   /** الفهم غير واثق: يطلب المراجعة الصريحة كالكلمات غير المقروءة. */
   notConfident: boolean;
   reviewed: boolean;
@@ -111,12 +113,14 @@ export function newCard(
   operations: readonly AskOperationDraft[],
   unread: readonly string[],
   confident: boolean,
+  guessedOther: readonly string[] = [],
 ): AskCard {
   return {
     id,
     operations: operations.map(draft => ({ ...draft })),
     checks: operations.map(() => null),
     unread: [...unread],
+    guessedOther: [...guessedOther],
     notConfident: !confident,
     reviewed: false,
     phase: "asking",

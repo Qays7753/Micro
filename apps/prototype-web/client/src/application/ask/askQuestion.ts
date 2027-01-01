@@ -111,7 +111,14 @@ export type AskOutcome =
   | { kind: "ask"; ask: AskAsk }
   | { kind: "line"; line: AskLine }
   /** فهم تسجيل (ح4): بطاقة عملياته عند المتحكّم، مع ما لم يُقرأ وثقة الفهم. */
-  | { kind: "record"; operations: AskOperationDraft[]; unread: string[]; confident: boolean }
+  | {
+      kind: "record";
+      operations: AskOperationDraft[];
+      unread: string[];
+      confident: boolean;
+      /** ما استنتجه المساعد خارج حقول البطاقة (ح5): يظهر بجانبه «تأكّد منه». */
+      guessedOther: readonly string[];
+    }
   /** تعديل بالكلام على عملية مفتوحة (ح4). */
   | { kind: "edit"; draft: AskOperationDraft }
   /** سؤال رأي أو استشارة (ح5): جوابه من المساعد الذكي. */
@@ -396,6 +403,7 @@ export async function routeUnderstanding(
       operations: understanding.operations,
       unread: understanding.unread,
       confident: understanding.confident,
+      guessedOther: understanding.guessedOther ?? [],
     };
   }
   if (kind === "edit") {

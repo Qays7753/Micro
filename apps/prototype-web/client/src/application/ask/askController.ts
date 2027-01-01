@@ -11,6 +11,7 @@
 import type { AskNamesResponse } from "@micro-domain/ask/index.js";
 import { isNoProjectError, isOfflineError, isSignedOutError } from "./askApi";
 import { pageForButton } from "./askButtons";
+import { AskAssistant } from "./askAssistant";
 import { AskConversation } from "./askConversation";
 import { AskRecording } from "./askRecording";
 import {
@@ -53,6 +54,13 @@ export type AskEvent =
   | { type: "card-retry"; turnId: string }
   | { type: "card-recheck"; turnId: string }
   | { type: "card-cancel"; turnId: string }
+  /* ---------- المساعد الذكي (ح5) ---------- */
+  /** [أسمح] أو [ليس الآن] في بطاقة الإذن: نصّ الزر كما ظهر. */
+  | { type: "assistant-consent"; turnId: string; label: string }
+  /** زر من أزرار سؤال المساعد: الخيار يُرسل رسالةً من المستخدم. */
+  | { type: "assistant-ask"; turnId: string; option: string }
+  /** [نعم] أو [لا] على «هل أتذكّر هذا؟»: نصّ الزر كما ظهر. */
+  | { type: "assistant-remember"; turnId: string; label: string }
   /** مثال من أمثلة البداية، بنصّه المعتمد. */
   | { type: "example"; key: "figure" | "record" | "advice" }
   /** عنوان مختار من «كل الأسئلة»: يُجاب عن سؤاله برقمه. */
@@ -69,12 +77,17 @@ export class AskController {
   private readonly store = new AskStore();
   private readonly conversation: AskConversation;
   private readonly recording: AskRecording;
+  private readonly assistant: AskAssistant;
   private openToken = 0;
 
   constructor(private readonly deps: AskDependencies) {
     this.recording = new AskRecording(this.store, deps);
     this.recording.onSaved = () => void this.refreshNames();
-    this.conversation = new AskConversation(this.store, deps, this.recording);
+    this.assistant = new AskAssistant(this.store, deps);
+    this.conversation = new AskConversation(this.store, deps, this.recording, this.assistant);
+    /* فهم المساعد يُوجَّه كرسالة مايكرو، وانقطاع الاتصال في طلبه بطريق الشاشة الموحّد. */
+    this.assistant.route = (understanding, afterTurnId) => this.conversation.runUnderstanding(understanding, afterTurnId);
+    this.assistant.offline = afterTurnId => this.conversation.presentOffline(afterTurnId);
   }
 
   getState = (): AskViewState => this.store.getState();
@@ -89,6 +102,8 @@ export class AskController {
       const names = await this.deps.api.getNames();
       if (token !== this.openToken) return;
       await this.applyNames(names, token);
+      /* حالة المساعد الذكي عند الفتح (ح5): تعذّرها = مطفأ، ولا تؤخر الشاشة. */
+      void this.assistant.load();
     } catch (error) {
       if (token !== this.openToken) return;
       if (isNoProjectError(error)) {
@@ -204,6 +219,16 @@ export class AskController {
         return;
       case "card-cancel":
         this.recording.cancel(event.turnId);
+        return;
+      /* ---------- المساعد الذكي (ح5) ---------- */
+      case "assistant-consent":
+        void this.assistant.consentAnswer(event.turnId, event.label);
+        return;
+      case "assistant-ask":
+        void this.assistant.followUp(event.turnId, event.option);
+        return;
+      case "assistant-remember":
+        void this.assistant.rememberAnswer(event.turnId, event.label);
         return;
       case "back":
       case "create-project":

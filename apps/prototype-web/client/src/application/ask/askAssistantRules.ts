@@ -14,31 +14,45 @@ export interface ConsentCard {
   note: string;
   /** سطر الصوت مع الصوت المفعّل فقط. */
   voice: string | null;
-  buttons: string[];
+  allow: string;
+  later: string;
   footer: string;
   /** لمن وافق سابقاً على نسخة أقدم؛ null لغيره. */
   renewed: string | null;
 }
 
+/** سطر معتمد مع أزراره. */
+export interface ApprovedLine {
+  text: string;
+  buttons: string[];
+}
+
 /** نص التعذّر المعتمد لكل سبب (القسم 5). */
-export function unavailableLine(reason: AskUnavailableReason): { text: string; buttons: string[] } {
-  const key =
-    reason === "daily_limit"
-      ? "انتهى الحد"
-      : reason === "timeout" || reason === "failed"
-        ? "لم يصل الشرح"
-        : reason === "consent_needed"
-          ? "رُفض الإذن"
-          : "توقف الذكاء عند الجميع";
+export function unavailableLine(reason: AskUnavailableReason): ApprovedLine {
+  const key = failureKey(reason);
   const line = composeFailure(key);
   return { text: line.text, buttons: line.buttons };
 }
 
+/** مفتاح نص القسم 5 لكل سبب من أسباب العقد. */
+export function failureKey(reason: AskUnavailableReason): string {
+  return reason === "daily_limit"
+    ? "انتهى الحد"
+    : reason === "timeout" || reason === "failed"
+      ? "لم يصل الشرح"
+      : reason === "consent_needed"
+        ? "رُفض الإذن"
+        : "توقف الذكاء عند الجميع";
+}
+
 /** «المبالغ مخفية والسؤال استشارة». */
-export function hiddenAmountsLine(): { text: string; buttons: string[] } {
+export function hiddenAmountsLine(): ApprovedLine {
   const line = composeFailure("المبالغ مخفية والسؤال استشارة");
   return { text: line.text, buttons: line.buttons };
 }
+
+/** زر «رُفض الإذن» الذي يعيد بطاقة الإذن؛ نصّه من المحرّك ويُثبت في الاختبار. */
+export const SWITCH_ON = "شغّله";
 
 /** طلب شرح تحت رقم ظاهر: يبدأ بكلام يطلب السبب أو الشرح («لماذا؟»، «اشرح»، «ما السبب؟»). */
 const EXPLANATION_OPENINGS = [

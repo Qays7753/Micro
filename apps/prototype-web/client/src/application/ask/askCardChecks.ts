@@ -150,6 +150,8 @@ export interface AskCardView {
   /** صفوف كل عملية، وملاحظات فحصها بترقيمها في قائمة ملاحظات البطاقة (لأحداث الأزرار). */
   operations: Array<{ rows: CardRow[]; notices: Array<CardNotice & { index: number }> }>;
   unread: string[];
+  /** ما استنتجه المساعد خارج حقول البطاقة (ح5). */
+  guessedOther: string[];
   /** «هل تسجّل هذه العملية؟» حين يلزم مراجعة صريحة ولم تتم. */
   review: { text: string; buttons: string[] } | null;
   question: CardQuestion | null;
@@ -177,6 +179,7 @@ export function cardView(card: AskCard, ctx: AskQuestionContext): AskCardView {
       ),
     })),
     unread: card.unread,
+    guessedOther: card.guessedOther,
     review: needed && !card.reviewed ? reviewQuestion() : null,
     question: nextQuestion(card, ctx),
     confirmEnabled: canConfirm(card, ctx),

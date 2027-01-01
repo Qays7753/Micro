@@ -206,6 +206,20 @@ export function AskCardView({
         </p>
       ) : null}
 
+      {view.guessedOther.length > 0 ? (
+        /* ما استنتجه المساعد خارج حقول البطاقة: بجانبه «تأكّد منه» كالحقول المستنتَجة. */
+        <p className="micro-ask-card__unread" data-testid="ask-card-guessed-other">
+          {view.guessedOther.map(entry => (
+            <span key={entry}>
+              {entry}{" "}
+              <span className="micro-ask-card__tag" data-testid="ask-card-guessed-other-entry">
+                {CHECK_IT}
+              </span>{" "}
+            </span>
+          ))}
+        </p>
+      ) : null}
+
       {view.review ? (
         <div className="micro-ask-card__review" data-testid="ask-card-review">
           <p className="micro-ask-turn__text">{view.review.text}</p>
