@@ -7,10 +7,12 @@
  * الملف نفسه الذي تنزّله الشاشة)، ثم يمسح بياناته بالمسار الحقيقي
  * (POST /api/account/mange/reset)، ثم يسترجع الملف.
  */
+import { appendFileSync } from "node:fs";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, scopedClient } from "./manage.v2.helpers.ts";
+import { RESTORE_FILE_MAX_BYTES } from "../application/manage/restoreTransfer.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -348,5 +350,219 @@ describe("استرجاع المشروع — مسار الاسترجاع", () => 
     expect(Number(cRows[0]!.n)).toBe(2);
     // A's old rows are still A's (B's restore did not touch another project).
     expect(await operationCount(a.projectId)).toBe(2);
+  });
+});
+
+/* ── 4. الرفوض وحد الحجم ───────────────────────────────────────────────── */
+
+/** مشروع كبير بالقياس المطلوب في الأمر: 5000 عملية (مصروف كاش لكل منها)،
+ * مع 5000 قيد و10000 حركة و5000 سطر تكرار و1000 منتج و500 طلب — أقرب إلى
+ * مشروع حقيقي كبير. يُزرع مباشرة في القاعدة لأن المسار الحقيقي أبطأ من
+ * أن يُستدعى 5000 مرة، والصفوف بشكل ما يكتبه هو. */
+async function seedLargeProject(owner: Owner, clones = 5000): Promise<void> {
+  await withSql(async sql => {
+    await sql.begin(async tx => {
+      const createdAt = "2026-06-01T08:00:00.000Z";
+      const products = Array.from({ length: 1000 }, (_, index) => ({
+        id: crypto.randomUUID(),
+        project_id: owner.projectId,
+        name: `منتج ${index + 1}`,
+        unit_label: "قطعة",
+        unit_price_minor: 10_000 + index,
+        archived: false,
+        created_at: createdAt,
+        updated_at: null,
+      }));
+      await tx`INSERT INTO product ${tx(products)}`;
+      const sales = Array.from({ length: 500 }, (_, index) => ({
+        id: crypto.randomUUID(),
+        project_id: owner.projectId,
+        order_no: 1001 + index,
+        customer_name: `عميل ${index + 1}`,
+        title: null,
+        registered_on: "2026-06-01T00:00:00.000Z",
+        planned_delivery_on: "2026-06-10T00:00:00.000Z",
+        final_price_minor: 50_000,
+        cancelled_on: null,
+        tracked: true,
+        hidden_from_tracker: false,
+        note: null,
+        planned_time_minutes: null,
+        planned_duration_minutes: null,
+        created_at: createdAt,
+        updated_at: null,
+      }));
+      await tx`INSERT INTO sale ${tx(sales)}`;
+      // المصروف الحقيقي (OP-EXPENSE) الذي كتبه المسار في ownerWithProject يُستنسخ
+      // 4999 مرة بمعرّفات جديدة: شكل الدفتر نفسه الذي تكتبه مايكرو، فتنجح
+      // فحوص INV على الملف كما في مشروع حقيقي.
+      const cashBox = (
+        await tx`SELECT id FROM box WHERE project_id = ${owner.projectId} AND kind = 'cash'`
+      )[0]!.id;
+      const template = (
+        await tx`SELECT * FROM operation WHERE project_id = ${owner.projectId} AND kind = 'OP-EXPENSE'`
+      )[0]!;
+      const templateEntries = await tx`SELECT * FROM ledger_entry WHERE operation_id = ${template.id}`;
+      const templatePostings =
+        await tx`SELECT * FROM ledger_posting WHERE entry_id IN ${tx(templateEntries.map(e => e.id))}`;
+      const operations: Array<Record<string, unknown>> = [];
+      const entries: Array<Record<string, unknown>> = [];
+      const postings: Array<Record<string, unknown>> = [];
+      const idempotency: Array<Record<string, unknown>> = [];
+      for (let index = 0; index < clones; index += 1) {
+        const operationId = crypto.randomUUID();
+        const entryIds = new Map(templateEntries.map(e => [String(e.id), crypto.randomUUID()]));
+        operations.push({ ...template, id: operationId });
+        for (const entry of templateEntries) {
+          entries.push({ ...entry, id: entryIds.get(String(entry.id)), operation_id: operationId });
+        }
+        for (const posting of templatePostings) {
+          postings.push({
+            ...posting,
+            id: crypto.randomUUID(),
+            entry_id: entryIds.get(String(posting.entry_id)),
+          });
+        }
+        idempotency.push({
+          project_id: owner.projectId,
+          request_id: `large-${index}`,
+          request_hash: "0".repeat(64),
+          response_status: 200,
+          response_body: JSON.stringify({ operationId, kind: template.kind, effectiveOn: "2026-06-01" }),
+          created_at: 1_780_000_000_000 + index,
+          reserved_at: 1_780_000_000_000 + index,
+        });
+      }
+      for (const [table, rows] of [
+        ["operation", operations],
+        ["ledger_entry", entries],
+        ["ledger_posting", postings],
+        ["manage_v2_idempotency", idempotency],
+      ] as const) {
+        for (let start = 0; start < rows.length; start += 1000) {
+          await tx`INSERT INTO ${tx(table)} ${tx(rows.slice(start, start + 1000))}`;
+        }
+      }
+    });
+  });
+}
+
+describe("استرجاع المشروع — الرفوض وحد الحجم", () => {
+  it("ملف مشروع بـ5000 عملية داخل الحد، ويُسترجع كاملاً بالمسار الحقيقي", async () => {
+    const owner = await ownerWithProject();
+    const clones = Number(process.env.RESTORE_MEASURE_CLONES ?? "5000");
+    await seedLargeProject(owner, clones);
+    // القياس بالمسار الحقيقي: التنزيل (HTTP) ثم المسح ثم الاسترجاع (HTTP).
+    const file = await downloadedFile(owner.cookie);
+    const text = JSON.stringify(file);
+    const bytes = Buffer.byteLength(text, "utf8");
+    const operationsInFile = (file["operations"] as unknown[]).length;
+    await wipeProject(owner, file);
+    const started = Date.now();
+    const response = await restore(owner.cookie, file, `restore-${suffix()}`);
+    const restoreMs = Date.now() - started;
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { counts: Record<string, number> };
+    const again = await downloadedFile(owner.cookie);
+    // القياس يُكتب في التقرير؛ الحد مشتق منه (راجع RESTORE_FILE_MAX_BYTES).
+    appendFileSync(
+      "/tmp/restore-measure.txt",
+      JSON.stringify({
+        bytes,
+        operationsInFile,
+        restoreMs,
+        counts: body.counts,
+        sameDigest: again["digest"] === file["digest"],
+      }) + "\n",
+    );
+    expect(again["digest"]).toBe(file["digest"]);
+    expect(operationsInFile).toBe(clones + 2);
+    expect(body.counts["operation"]).toBe(clones + 2);
+    expect(body.counts["ledger_posting"]).toBeGreaterThan(10_000);
+    expect(bytes).toBeLessThan(RESTORE_FILE_MAX_BYTES);
+    expect(restoreMs).toBeLessThan(60_000);
+  });
+
+  it("ليس ملف Micro، أو ملف تغيّر، أو ملف مقطوع، أو نسخة أحدث: رفض برمز سبب ولا تغيير", async () => {
+    const owner = await ownerWithProject();
+    const file = await downloadedFile(owner.cookie);
+    await wipeProject(owner, file);
+    const before = await withSql(sql => databaseFingerprint(sql));
+    const cases: Array<[string, string, string]> = [
+      ["not_micro_file", "JSON آخر", JSON.stringify({ hello: "world" })],
+      ["not_micro_file", "نص ليس JSON", "هذا ليس ملفاً"],
+      [
+        "not_micro_file",
+        "مغلف النسخة 1 القديم",
+        JSON.stringify({
+          format: "micro-project-export",
+          version: 1,
+          digest: "x",
+          data: { project: {}, boxes: [] },
+        }),
+      ],
+      [
+        "file_cut",
+        "ملف مقطوع من آخره",
+        JSON.stringify(file).slice(0, Math.floor(JSON.stringify(file).length / 2)),
+      ],
+      [
+        "file_changed",
+        "مبلغ غُيّر بعد التصدير",
+        (() => {
+          const changed = structuredClone(file) as { operations: Array<Record<string, unknown>> };
+          changed.operations[0]!.amount_minor = 999_999;
+          return JSON.stringify(changed);
+        })(),
+      ],
+      ["newer_version", "نسخة أحدث", JSON.stringify({ ...file, version: 99 })],
+    ];
+    for (const [reason, label, text] of cases) {
+      for (const path of ["preview", "restore"] as const) {
+        const headers: Record<string, string> = {
+          cookie: owner.cookie,
+          "content-type": "application/json",
+          "x-micro-api": "1",
+          "idempotency-key": `restore-${suffix()}`,
+        };
+        const response = await worker.fetch(
+          `/api/account/mange/restore${path === "restore" ? "" : "/preview"}`,
+          {
+            method: "POST",
+            headers,
+            body: text,
+          },
+        );
+        expect(response.status, `${label} (${path})`).toBe(400);
+        const body = (await response.json()) as ReasonBody;
+        expect(body.error.details?.reason, `${label} (${path})`).toBe(reason);
+      }
+    }
+    expect(await withSql(sql => databaseFingerprint(sql))).toBe(before);
+  });
+
+  it("ملف أكبر من حد الخادم يُرفض قبل تحليله ولا يغيّر شيئاً", async () => {
+    const owner = await ownerWithProject();
+    const before = await withSql(sql => databaseFingerprint(sql));
+    const oversized = JSON.stringify({ padding: "x".repeat(RESTORE_FILE_MAX_BYTES) });
+    expect(Buffer.byteLength(oversized)).toBeGreaterThan(RESTORE_FILE_MAX_BYTES);
+    for (const path of ["preview", "restore"] as const) {
+      const response = await worker.fetch(
+        `/api/account/mange/restore${path === "restore" ? "" : "/preview"}`,
+        {
+          method: "POST",
+          headers: {
+            cookie: owner.cookie,
+            "content-type": "application/json",
+            "x-micro-api": "1",
+            "idempotency-key": `restore-${suffix()}`,
+          },
+          body: oversized,
+        },
+      );
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as ReasonBody).error.details?.reason).toBe("file_too_large");
+    }
+    expect(await withSql(sql => databaseFingerprint(sql))).toBe(before);
   });
 });

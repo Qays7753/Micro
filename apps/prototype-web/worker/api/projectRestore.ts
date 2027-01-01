@@ -108,11 +108,17 @@ export async function restoreProject(ctx: RouteContext, auth: AuthenticatedConte
 
 export function registerProjectRestoreRoutes(router: ApiRouter): void {
   router.post("api/account/mange/restore/preview", authedRoute(previewProjectRestore));
-  router.post(
-    "api/account/mange/restore",
-    command("project-restore", authedRoute(restoreProject), {
-      requireIdempotencyKey: true,
-      maxBodyBytes: RESTORE_FILE_MAX_BYTES,
-    }),
-  );
+  const restoreCommand = command("project-restore", authedRoute(restoreProject), {
+    requireIdempotencyKey: true,
+    maxBodyBytes: RESTORE_FILE_MAX_BYTES,
+  });
+  // الملف الأكبر من الحد يرفضه غلاف التكرار قبل معالج المسار (يقرأ الجسم
+  // للهضم)؛ فيُترجم سببه هنا إلى سبب الاسترجاع نفسه في المسارين.
+  router.post("api/account/mange/restore", async ctx => {
+    try {
+      return await restoreCommand(ctx);
+    } catch (error) {
+      restoreHttpError(error);
+    }
+  });
 }
