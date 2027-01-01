@@ -250,7 +250,8 @@ OD16), and all timing values are documented operational engineering choices
 
 ## Free-tier guard
 
-The build fails if the bundled worker exceeds 1 MB. No paid service is
+The build fails if the bundled worker exceeds 2 MB (our own growth guard;
+Cloudflare allows 64 MiB uncompressed on every plan since 2026-09-04). No paid service is
 required by this code; if a required behavior cannot run within the free
 tier, the exact quota/feature and options are surfaced to the owner instead
 of an automatic upgrade.

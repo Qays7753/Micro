@@ -94,7 +94,7 @@ export interface RestoreReport {
   };
   boxes: {
     equal: boolean;
-    rows: Array<{ boxId: string; manifest: string; restored: string | null }>;
+    rows: Array<{ boxId: string; kind: string | null; manifest: string; restored: string | null }>;
   };
   sequences: Array<{
     name: string;
@@ -445,7 +445,12 @@ function compareTotals(manifest: SnapshotCatalog, restoredTotals: NumericTotal[]
 function compareBoxes(manifest: SnapshotCatalog, restoredBoxes: BoxTotal[]): RestoreReport["boxes"] {
   const rows = manifest.boxes.map(box => {
     const restored = restoredBoxes.find(candidate => candidate.boxId === box.boxId);
-    return { boxId: box.boxId, manifest: box.deltaMinor, restored: restored?.deltaMinor ?? null };
+    return {
+      boxId: box.boxId,
+      kind: box.kind,
+      manifest: box.deltaMinor,
+      restored: restored?.deltaMinor ?? null,
+    };
   });
   const equal = rows.length === restoredBoxes.length && rows.every(row => row.manifest === row.restored);
   return { equal, rows };

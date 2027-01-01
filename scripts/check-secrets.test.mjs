@@ -237,10 +237,7 @@ describe("check-secrets — CLI behavior", () => {
 
   it("F-027: CLI reports every occurrence in one file (multi-hit inventory)", () => {
     const root = makeTempDir();
-    fs.writeFileSync(
-      path.join(root, "multi.md"),
-      `a\n${FAKE_GITHUB_CLASSIC}\nb\n${FAKE_GITHUB_CLASSIC}\n`,
-    );
+    fs.writeFileSync(path.join(root, "multi.md"), `a\n${FAKE_GITHUB_CLASSIC}\nb\n${FAKE_GITHUB_CLASSIC}\n`);
     const result = runCli(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("2 hit(s)");

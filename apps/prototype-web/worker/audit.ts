@@ -140,19 +140,24 @@ export const SECURITY_NOTIFICATION_TYPES = ["security_new_device_signin"] as con
 /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): تحذير الإدارة مرة
  * يومياً عند غياب نسخة جيدة 26 ساعة — عبر مركز الإشعارات القائم. */
 export const OPS_NOTIFICATION_TYPES = ["ops_backup_stale"] as const;
+/* المساعد الذكي (أمر 31/12/2026، مراجعة 01/01/2027): تنبيه المدير عند 80%
+ * من الحد اليومي. إضافة نوع مؤرخة كما يشترط عقد 19 المغلق. */
+export const ASK_NOTIFICATION_TYPES = ["ask_capacity_warning"] as const;
 
 export type NotificationType =
   | (typeof MARKET_NOTIFICATION_TYPES)[number]
   | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number]
   | (typeof SECURITY_NOTIFICATION_TYPES)[number]
-  | (typeof OPS_NOTIFICATION_TYPES)[number];
+  | (typeof OPS_NOTIFICATION_TYPES)[number]
+  | (typeof ASK_NOTIFICATION_TYPES)[number];
 
 export function isNotificationType(value: string): value is NotificationType {
   return (
     (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
     (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
     (SECURITY_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
-    (OPS_NOTIFICATION_TYPES as readonly string[]).includes(value)
+    (OPS_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
+    (ASK_NOTIFICATION_TYPES as readonly string[]).includes(value)
   );
 }
 

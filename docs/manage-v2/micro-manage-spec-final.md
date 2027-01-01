@@ -307,6 +307,19 @@ Outstanding amount is **not stored**; it is Σ postings on account `AR`/`AP` ref
 
 Box balance, balance-line outstanding, prepayment per sale, sale status, all report figures. Caching is allowed only if a full recomputation yields identical results (`INV-3`).
 
+### 3.12 `ask_memory` (Ask Micro memory — optional)
+
+> Added (31/12/2026 — owner order «خادم المساعد الذكي وقاعدة بياناته», DOC-078): lines the owner writes about the project for the assistant («لا أعمل يوم الجمعة»). Text only — never an amount, a name from the ledger, or anything the assistant wrote. A pure addition (migration `0060`, additive only); the code runs before the migration is applied to production — the list is empty and saving returns a clear error that never says «تم». Applying `0060` to production is the owner's step alone, before the PR is merged.
+
+| `ask_memory` | Type                                                   |
+| ------------ | ------------------------------------------------------ |
+| id           | UUID PK (from the client — a resend does not duplicate) |
+| project_id   | UUID FK → `project`                                    |
+| line_text    | TEXT (3–200 characters)                                |
+| created_at   | TIMESTAMPTZ                                            |
+
+Limits: at most 50 lines per project. The assistant reads these lines as data inside a marked block, never as instructions.
+
 ---
 
 ## 4. Ledger entry types (the only way numbers change)
@@ -647,6 +660,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 > Corrected (31/12/2026 — PR #501 review, ت1): the product-draft read matches the save exactly — the editor sends the edited product's id, so the server prices an EXISTING bound row at its STORED unit cost and a newly added row at the component's current cost; a row freshly picked in this session (delete-then-repick before saving) carries a boolean fresh-choice flag (never an amount) and is priced at the CURRENT cost by both the draft read and the save, through ONE shared choice function. The unit cost shown in the row comes from the server's own answer (unitCostText). A product id from another project discloses nothing: the project-scoped query finds no rows, exactly like an unknown id. A picker-list load failure shows an error with a retry — never a fake «no components» (ت3).
 3. When the price of a component in use changes, the save asks first: «هذا المكوّن مستعمل في {N} منتجات.» with two live options and no preselected one — [عدّل المكوّن وحده] and [عدّله وحدّث المنتجات]; changing the name or the unit alone does not ask. «وحدّث المنتجات» recomputes `unit_cost_minor` and `cost_minor` for every bound row (archived products included) by `mulFilsByQuantityMilli` alone, inside the same transaction as the component's save — a failure mid-way rolls everything back (the component included). The row name inside the product follows the component in both cases. A component changed from another device meanwhile is an explicit refusal `E-SAVED-COMPONENT-CHANGED` inside the row lock — a clear message and a sheet reload from the server, never writing over it.
 4. Transfer and deletion: export and import carry the table and the new columns (envelope version 4 with the `savedComponents` family and the row bindings' three columns); a version-3 file without the table imports as today by the owner's explicit command (its digest is computed on version 3's own families — `MANAGE_DATA_TABLES_V3`). «امسح بيانات المشروع» and account deletion delete saved components in a key-safe order (`saved_component` after product rows and before the project, and in the empty-tables check).
+
+> Added (31/12/2026 — DOC-078): the export file version is now **5**; its envelope carries the assistant memory as the `askMemory` family (the owner's own lines, imported with new ids, at most 50 lines of 3–200 characters each). Versions 3 and 4 still import exactly as before (each digested on its own families — `MANAGE_DATA_TABLES_V3` and `MANAGE_DATA_TABLES_V4`). «امسح بيانات المشروع» deletes the project's memory lines; account deletion leaves no row in the memory, the improvement questions, the daily counter or the consent.
 
 **Acceptance (exact numbers):** an old product without the new columns — cost, list and order creation as before, in fils. 0.250 × 3 = 0.750 in the row, the unit cost and a new order's cost. 0.250 → 0.300 with the update: a product holding 3 becomes 0.900; without the update it stays 0.750. An order created before the change keeps its cost and profit in both cases. A mid-update failure changes neither the component nor any product. Export then import restores the same links, quantities and costs; after a wipe no row remains in the table. A project never sees — or links to its products — another project's components.
 

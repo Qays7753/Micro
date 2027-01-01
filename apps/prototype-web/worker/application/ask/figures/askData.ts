@@ -57,6 +57,8 @@ export interface AskData {
   s: Snapshot;
   operations: AskOperationRow[];
   opById: Map<string, AskOperationRow>;
+  /** العملية ← التي عكست قيودها (إلغاء أو تعديل): النسختان عملية واحدة في التقسيم. */
+  reversedBy: Map<string, string>;
   paymentDates: PaymentDatesData;
   products: AskProductRow[];
   /** آخر مطابقة (يومها) أو null قبل أي مطابقة. */
@@ -84,6 +86,13 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
     FROM operation o WHERE o.project_id = ${projectId}
     ORDER BY o.created_at, o.id`) as unknown as AskOperationRow[];
   const opById = new Map(operations.map(o => [String(o.id), o]));
+  const reversals = (await sql`
+    SELECT DISTINCT original.operation_id::text AS id, reversal.operation_id::text AS by_id
+    FROM ledger_entry reversal
+    JOIN ledger_entry original ON original.id = reversal.reverses_entry_id AND original.project_id = reversal.project_id
+    WHERE reversal.project_id = ${projectId} AND reversal.operation_id <> original.operation_id
+    ORDER BY 1, 2`) as unknown as Array<{ id: string; by_id: string }>;
+  const reversedBy = new Map(reversals.map(r => [r.id, r.by_id]));
   const paymentDates = await loadPaymentDatesData(sql, projectId);
   const productRows = (await sql`
     SELECT p.id::text AS id, p.name, p.unit_label, p.unit_price_minor, p.archived,
@@ -165,6 +174,7 @@ export async function loadAskData(sql: postgres.Sql, projectId: string, today: s
     s,
     operations,
     opById,
+    reversedBy,
     paymentDates,
     products,
     lastReconciliationOn: anchored[0] === undefined ? null : String(anchored[0].performed_on),

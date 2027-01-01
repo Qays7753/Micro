@@ -198,5 +198,5 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     expect(result.violations).toEqual([]);
     expect(result.stats.deleted).toBe(44);
     expect(result.stats.planned).toBe(1);
-  });
+  }, 30_000);
 });

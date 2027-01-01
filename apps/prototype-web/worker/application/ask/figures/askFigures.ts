@@ -32,7 +32,16 @@ import { commonGaps } from "./askGaps.js";
 import { measureOutcome, MEASURE_KIND, type MeasureKind } from "./askMeasures.js";
 import { askPeriodEcho, askRangeOf, badRequest, compareRangeOf } from "./askPeriods.js";
 import { answerReport } from "./askReports.js";
-import { averageByDay, keyOf, listRow, openOf, productRows, sortRows } from "./askRows.js";
+import {
+  averageByDay,
+  categoryOfGroup,
+  keyOf,
+  operationGroups,
+  listRow,
+  openOf,
+  productRows,
+  sortRows,
+} from "./askRows.js";
 import { LIST_MEASURES, validateRequest } from "./askValidate.js";
 import { groupUnits, groupRow, operationsOf, personMatches, type Outcome, type SumBy } from "./askUnits.js";
 
@@ -162,8 +171,13 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
       (_u, i) => keys[i]!.label,
     );
     unnamed = grouped.unkeyed;
-    rowsTotal = grouped.groups.length;
-    rows = grouped.groups.map(g => groupRow(g, by, openOf(groupBy, g.key)));
+    const groups = groupBy === "operation" ? operationGroups(grouped.groups, by) : grouped.groups;
+    rowsTotal = groups.length;
+    rows = groups.map(g => {
+      const row = groupRow(g, by, openOf(groupBy, g.key));
+      const category = groupBy === "operation" ? categoryOfGroup(g) : null;
+      return category === null ? row : { ...row, category };
+    });
   } else if (LIST_MEASURES.has(measure)) {
     rows = outcome.units.map(u => listRow(measure, u, by));
     rowsTotal = rows.length;

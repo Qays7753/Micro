@@ -120,7 +120,25 @@ export interface Env {
    * binding only; the worker sends it nothing but the bounded per-role fact
    * set (no identity, no raw records). */
   ASK_PROVIDER?: OutboundFetcher;
+  /** ربط Cloudflare Workers AI (أمر «اسأل مايكرو» 31/12/2026): اختياري،
+   * وغيابه يعني أن المساعد والصوت مطفأان مهما كان المفتاح. الشكل الحقيقي
+   * للربط هو `run(model, inputs, options)`؛ ويقبل العامل شكلًا ثانيًا
+   * بـ`fetch` يتكلم بروتوكول REST نفسه، وتستعمله الاختبارات وحدها لحقن
+   * مزوّد وهمي خلف اسم الربط نفسه — لا نموذج حقيقي ولا مفتاح في هذا
+   * المستودع أبدًا. */
+  AI?: AskAiBinding;
 }
+
+/** ربط Workers AI: الدالة `run` كما في الإنتاج، أو `fetch` (الاختبارات). */
+export type AskAiBinding =
+  | {
+      run(
+        model: string,
+        inputs: Record<string, unknown>,
+        options?: Record<string, unknown>,
+      ): Promise<unknown>;
+    }
+  | { fetch(input: Request | string, init?: RequestInit): Promise<Response> };
 
 export const DB_BINDING_NAME = "DB";
 export const MEDIA_BINDING_NAME = "MEDIA";

@@ -34,8 +34,12 @@ export const MANAGE_EXPORT_FORMAT = "micro-manage-export";
  * الثلاثة في product_component تدخلان المظروف — والنسخة ترتفع إلى 4.
  * ملف النسخة 3 (بلا الجدول) يبقى مقبولاً عند الاستيراد بأمر المالك
  * الصريح («ملف قديم بلا الجدول يُستورد كما اليوم») — والهضم للنسخة 3
- * يُحسب على عائلات النسخة 3 نفسها (MANAGE_DATA_TABLES_V3) فلا يختل. */
-export const MANAGE_EXPORT_VERSION = 4;
+ * يُحسب على عائلات النسخة 3 نفسها (MANAGE_DATA_TABLES_V3) فلا يختل.
+ * أمر «اسأل مايكرو» — خادم المساعد الذكي (31/12/2026): عائلة ask_memory
+ * (0060) تدخل المظروف — والنسخة ترتفع إلى 5؛ والنسختان 3 و4 تبقيان
+ * مقبولتين، وهضم كل منهما على عائلاتها وحدها. والجدول غائب (الترحيل لم
+ * يُطبَّق على الإنتاج) = عائلة فارغة، فالتصدير والمسح يعملان كما كانا. */
+export const MANAGE_EXPORT_VERSION = 5;
 
 /** The §3 tables in the envelope (a stable, documented family order) —
  * M-30: payment_schedule وpayment_occurrence (0040) أُضيفا آخر القائمة
@@ -60,7 +64,14 @@ export const MANAGE_DATA_TABLES = [
   "payment_schedule",
   "payment_occurrence",
   "saved_component",
+  /* أمر «اسأل مايكرو» (31/12/2026): ask_memory (0060) آخر القائمة كذلك. */
+  "ask_memory",
 ] as const;
+
+/** عائلات النسخة 4 (قبل ask_memory) — هضم ملف النسخة 4 يُحسب عليها وحدها. */
+export const MANAGE_DATA_TABLES_V4 = MANAGE_DATA_TABLES.filter(
+  table => table !== "ask_memory",
+) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "ask_memory">[];
 
 /** عائلات النسخة 3 (قبل saved_component) — هضم مظروف النسخة 3 يُحسب
  * عليها وحدها فتبقى ملفات اليوم القديمة مستوردة كما هي (أمر المالك
@@ -96,6 +107,8 @@ export const MANAGE_DELETE_ORDER = [
   /* أمر «المكونات المحفوظة» (31/12/2026): بعد صفوف المنتجات وقبل
    * المشروع — الأبناء قبل الآباء (product_component يشير إليها). */
   "saved_component",
+  /* أمر «اسأل مايكرو» (31/12/2026): ذاكرة المساعد قبل المشروع. */
+  "ask_memory",
   "product",
   "box",
   "payment_schedule",
@@ -127,6 +140,8 @@ export interface ManageExportEnvelope {
   paymentOccurrences: Array<Record<string, unknown>>;
   /* أمر «المكونات المحفوظة» (31/12/2026): عائلة الجدول الجديد. */
   savedComponents: Array<Record<string, unknown>>;
+  /* أمر «اسأل مايكرو» (31/12/2026): سطور ذاكرة المساعد — العائلة المضافة في النسخة 5. */
+  askMemory: Array<Record<string, unknown>>;
   /* M-12 (أمر 27/12/2026): إعدادات الحساب (الأدوار والبيانات الأساسية
    * والخطوة — جدول account_setup) داخل مظروف نسخة الحساب — خارج الهضم
    * (هضم المظروف المالي لعائلاته حصراً كما هو). */
@@ -151,7 +166,12 @@ const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExpor
   payment_schedule: "paymentSchedules",
   payment_occurrence: "paymentOccurrences",
   saved_component: "savedComponents",
+  ask_memory: "askMemory",
 };
+
+/** جدول قد يكون غائباً قبل تطبيق ترحيله على الإنتاج (0060): يُقرأ فارغاً
+ * ولا يُحذف منه — فالتصدير والمسح يعملان قبل الترحيل وبعده. */
+const OPTIONAL_TABLES: ReadonlySet<string> = new Set(["ask_memory"]);
 
 /** SHA-256 hex of a UTF-8 serialization. */
 async function sha256Hex(text: string): Promise<string> {
@@ -176,12 +196,25 @@ const ORDER_BY: Record<string, string> = {
 /** One consistent read of every §3 table's rows for the project — the
  * shared body of the export snapshot and the in-transaction digest check
  * (same serialization, same order, so the digests are comparable). */
+async function tableExists(tx: postgres.TransactionSql, table: string): Promise<boolean> {
+  /* بلا اسم مخطط: يُحلّ بمسار البحث كبقية جمل الملف (مراجعة الإغلاق 01/01/2027). */
+  const rows = (await tx`SELECT to_regclass(${table}) IS NOT NULL AS present`) as Array<{
+    present: boolean;
+  }>;
+  return rows[0]?.present === true;
+}
+
 async function readProjectSnapshot(
   tx: postgres.TransactionSql,
   projectId: string,
 ): Promise<Record<string, Array<Record<string, unknown>>>> {
   const families: Record<string, Array<Record<string, unknown>>> = {};
   for (const table of MANAGE_DATA_TABLES) {
+    /* الجدول الاختياري الغائب (قبل ترحيله): عائلة فارغة. */
+    if (OPTIONAL_TABLES.has(table) && !(await tableExists(tx, table))) {
+      families[table] = [];
+      continue;
+    }
     const order = ORDER_BY[table] ?? "id";
     const rows = (await tx.unsafe(`SELECT * FROM ${table} WHERE project_id = $1 ORDER BY ${order}`, [
       projectId,
@@ -273,6 +306,7 @@ export async function exportManageProject(
       paymentSchedules: families.payment_schedule!,
       paymentOccurrences: families.payment_occurrence!,
       savedComponents: families.saved_component!,
+      askMemory: families.ask_memory ?? [],
       accountSetup: setupRows[0] ?? null,
     } as ManageExportEnvelope;
     return { envelope, digest };
@@ -321,6 +355,7 @@ function normalizeProjectName(name: string): string {
  * بيانات — المشروع واسمه يبقيان بعد المسح.) */
 async function projectDataEmpty(tx: postgres.TransactionSql, projectId: string): Promise<boolean> {
   for (const table of MANAGE_DATA_TABLES) {
+    if (OPTIONAL_TABLES.has(table) && !(await tableExists(tx, table))) continue;
     const rows = (await tx.unsafe(`SELECT 1 FROM ${table} WHERE project_id = $1 LIMIT 1`, [
       projectId,
     ])) as unknown[];
@@ -387,6 +422,7 @@ export async function deleteManageProjectInTransaction(
     /* س1 (قرار المالك: المشروع واسمه يبقيان): مسح البيانات يتخطى صف
      * المشروع — لا مسار حذف ثانٍ، نفس الجسم بخيار. */
     if (table === "project" && options.keepProjectRow === true) continue;
+    if (OPTIONAL_TABLES.has(table) && !(await tableExists(tx, table))) continue;
     /* الترحيل 0061: قيود المشروع تُحذف بدالة القاعدة manage_purge_ledger
      * وحدها. دور التطبيق في الإنتاج لا يملك الجداول، فلا يستطيع تعطيل حارسي
      * الإلحاق بنفسه. الدالة تحذف القيود وحركاتها معاً، والحارسان يبقيان

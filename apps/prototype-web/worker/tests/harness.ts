@@ -67,6 +67,19 @@ export interface AskProviderMock {
   }[];
 }
 
+/** مزوّد Workers AI الوهمي لاختبارات «اسأل مايكرو» (أمر المساعد الذكي
+ * 31/12/2026): يُحقن خلف اسم الربط نفسه `AI`، ولا يكون نموذجاً حقيقياً أبداً.
+ * يتكلم بروتوكول REST نفسه الذي يقبلها العامل: طلب {model, inputs, options}
+ * وجواب {result} أو {error}. */
+export interface AskAiMock {
+  /** ما يعيده المزوّد في النداء التالي (شكل أ أو ب كما يريد الاختبار). */
+  nextResult: unknown | null;
+  /** نص خطأ يرميه المزوّد في النداء التالي وحده (حصة/شبكة…) بدل النتيجة. */
+  throwError?: string | null;
+  /** كل نداء وصل المزوّد، بترتيبه. */
+  calls: Array<{ model: string; inputs: unknown; options: unknown }>;
+}
+
 export interface WorkerInstance {
   origin: string;
   mf: Miniflare;
@@ -83,6 +96,8 @@ export interface HarnessOptions {
   /** أمر النسخ الليلي 1/1/2027: أوعية R2 إضافية للعامل (مثل BACKUPS) —
    * الافتراضي MEDIA وحدها، فتبقى الميزة مطفأة في كل اختبار آخر. */
   r2Buckets?: string[];
+  /** Inject the MOCK Workers AI binding named `AI` (tests only). */
+  ai?: AskAiMock;
 }
 
 /* ── Per-file isolated database ─────────────────────────────────────────── */
@@ -183,6 +198,7 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
   const script = await workerScript();
   const googleMock: GoogleMock = { nextPayload: null };
   const askMock: AskProviderMock = options.askProvider ?? { nextResult: null, received: [] };
+  const aiMock: AskAiMock | null = options.ai ?? null;
   const mf = new Miniflare({
     modules: true,
     script,
@@ -243,6 +259,30 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
                 return Response.json({ error: "mock_not_configured" }, { status: 500 });
               }
               return Response.json(askMock.nextResult);
+            },
+          }),
+      /* أمر «اسأل مايكرو» (31/12/2026): الربط الوهمي `AI` — يوجد فقط حين
+       * يمرره الاختبار، وإلا فالمساعد مطفأ كما في الإنتاج بلا ربط. */
+      ...(aiMock === null
+        ? {}
+        : {
+            AI: async (request: Request) => {
+              const call = (await request.json()) as { model: string; inputs: unknown; options: unknown };
+              aiMock.calls.push(call);
+              /* بروتوكول REST نفسه: نتيجة خام، أو { success: false, errors }. الخطأ
+               * المضبوط يُرمى في النداء التالي وحده ثم يُلغى (فيُختبر الاحتياطي). */
+              if (aiMock.throwError) {
+                const message = aiMock.throwError;
+                aiMock.throwError = null;
+                return Response.json({ success: false, errors: [{ code: 1000, message }] }, { status: 500 });
+              }
+              if (aiMock.nextResult === null) {
+                return Response.json(
+                  { success: false, errors: [{ code: 1000, message: "mock_not_configured" }] },
+                  { status: 500 },
+                );
+              }
+              return Response.json(aiMock.nextResult);
             },
           }),
     },

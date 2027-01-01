@@ -33,7 +33,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 import { importManageProject, type ManageImportEnvelope } from "../application/manage/importTransfer.js";
-import { digestOfEnvelopeData, MANAGE_DATA_TABLES_V3 } from "../application/manage/exportDelete.js";
+import {
+  digestOfEnvelopeData,
+  MANAGE_DATA_TABLES_V3,
+  MANAGE_EXPORT_VERSION,
+} from "../application/manage/exportDelete.js";
 import { saveSavedComponent } from "../application/manage/savedComponents.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
@@ -533,7 +537,7 @@ describe("النقل — المكوّنات المحفوظة (أمر المكو�
     const sourceOwner = `sc2-exp-${suffix()}`;
     const { projectId } = await savedComponentsSource(sourceOwner);
     const envelope = await exportArtifact(projectId, sourceOwner);
-    expect(envelope.version).toBe(4);
+    expect(envelope.version).toBe(MANAGE_EXPORT_VERSION);
     const savedComponents = envelope.data.savedComponents as Array<Record<string, unknown>>;
     expect(savedComponents).toHaveLength(1);
     const component = savedComponents[0]!;
