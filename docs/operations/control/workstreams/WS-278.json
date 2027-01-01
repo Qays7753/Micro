@@ -1,0 +1,58 @@
+{
+ "id": "WS-278",
+ "title": "أمر «استرجاع المشروع» 1/1/2027 — معاينة نسخة الخادم واسترجاعها على feat/project-restore",
+ "status": "IN_PROGRESS",
+ "items": [
+  "DOC-080"
+ ],
+ "branch": "feat/project-restore",
+ "base_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+ "areas": [
+  "apps/prototype-web/worker/application/manage/importTransfer.ts",
+  "apps/prototype-web/worker/application/manage/exportDelete.ts",
+  "apps/prototype-web/worker/api/projectRestore.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/tests/project.restore.test.ts",
+  "apps/prototype-web/worker/tests/project.restore.gap.test.ts",
+  "apps/prototype-web/client/src/application/network/accountMangeService.ts",
+  "apps/prototype-web/client/src/application/network/projectRestoreService.ts",
+  "apps/prototype-web/client/src/pages/Settings.tsx",
+  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+  "apps/prototype-web/client/src/Settings.projectRestore.dom.test.tsx",
+  "docs/system/reports/project-restore-2027-01-01.md",
+  "docs/operations/current-state.md",
+  "docs/operations/control/items/DOC-080.json",
+  "docs/operations/control/workstreams/WS-278.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/contracts/04-limited-sync-contract.md"
+ ],
+ "agent": "ZAI Agent 1 — project-restore (sole implementer of the restore order under the round rules 31/12/2026)",
+ "pr": null,
+ "started_at": "2027-01-01",
+ "updated_at": "2027-01-01",
+ "next_action": "تنفيذ البنود الستة واحداً بعد واحد على الفرع؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush. بعدها merge من main والفحوص وPR واحد بلا دمج.",
+ "notes": [
+  "الفرع feat/project-restore من origin/main عند 38fec2d8.",
+  "مطالبة WS-278 وبند DOC-080 قبل أول سطر كود كما في القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md القسم 5).",
+  "PR #509 (feat/ask-assistant) يعدّل importTransfer.ts وexportDelete.ts وworker/routes.ts أيضاً: تعديلات هذا الأمر فيها صغيرة، وعند دمجه تُحفظ الزيادتان.",
+  "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
+  "الTRACKERان (docs/manage-v2/TRACKER.md وdocs/system/TRACKER.md) ليسا في المساحات الآن لأن WS-275 النشط يحوزهما؛ يُحدَّثان عند الإغلاق بعد زوال التداخل، أو يُذكران في التقرير."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أمر استرجاع المشروع 1/1/2027: مطالبة WS-278 وبند المتابعة DOC-080 قبل أول سطر كود."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "بدء البنود الستة واحداً بعد واحد على الفرع؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند."
+  }
+ ],
+ "migration_baseline": false
+}
