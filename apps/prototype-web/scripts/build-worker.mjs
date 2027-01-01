@@ -28,6 +28,12 @@ const result = await build({
   conditions: ["workerd"],
   external: ["cloudflare:sockets", "node:*"],
   minify: true,
+  /* أمر «اسأل مايكرو: خادم المساعد الذكي وقاعدة بياناته» (01/01/2027، DOC-078/WS-276):
+   * الخرج UTF-8 خالصاً بدل تهريب كل محرف غير اللاتيني إلى \uXXXX (الافتراضي
+   * ascii): النص العربي في العامل كان يشغل 6 بايت للحرف بدل 2 — تهريب بلا
+   * معنى في ملف يُقرأ UTF-8 دائماً (وحدة ES تُحمَّل نصاً). الدلالة لا تتغير
+   * بايتاً؛ الحجم 1078083 ← 1009989 بايت، وحارس الميغابايت كما هو بلا رفع. */
+  charset: "utf8",
   legalComments: "none",
   sourcemap: false,
   metafile: true,
