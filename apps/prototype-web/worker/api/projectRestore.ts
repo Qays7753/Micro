@@ -15,7 +15,8 @@
  * كل رفض برمز سبب مغلق (reason) يترجمه العميل إلى جملة؛ ولا نص من الملف
  * يعود إلى العميل أبداً (MNG-LOCAL-05).
  */
-import { command, authedRoute } from "../routes.ts";
+import { command } from "../commands.ts";
+import { authedRoute } from "../routes.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readBodyTextWithin, type ApiRouter, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -58,7 +59,10 @@ async function restoreFileText(request: Request): Promise<string> {
 }
 
 /** الملف مفحوصاً كله (الشكل والهضم والبنية والأنواع) — الفحص نفسه في المسارين. */
-async function checkedFile(ctx: RouteContext, text: string): Promise<Parameters<typeof assertRestoreTypes>[0]> {
+async function checkedFile(
+  ctx: RouteContext,
+  text: string,
+): Promise<Parameters<typeof assertRestoreTypes>[0]> {
   const file = await parseRestoreFile(text);
   assertRestoreTypes(file, await manageColumnTypes(rawSqlOf(ctx.env)));
   return file;
@@ -88,9 +92,14 @@ export async function previewProjectRestore(
 export async function restoreProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   try {
     const file = await checkedFile(ctx, await restoreFileText(ctx.request));
-    const result = await restoreManageProject(rawSqlOf(ctx.env), file, await manageColumnTypes(rawSqlOf(ctx.env)), {
-      ownerAccountId: auth.identityId,
-    });
+    const result = await restoreManageProject(
+      rawSqlOf(ctx.env),
+      file,
+      await manageColumnTypes(rawSqlOf(ctx.env)),
+      {
+        ownerAccountId: auth.identityId,
+      },
+    );
     return jsonResponse({ ok: true, ...result, restoredAt: nowMs() });
   } catch (error) {
     restoreHttpError(error);
@@ -99,11 +108,17 @@ export async function restoreProject(ctx: RouteContext, auth: AuthenticatedConte
 
 export function registerProjectRestoreRoutes(router: ApiRouter): void {
   router.post("api/account/mange/restore/preview", authedRoute(previewProjectRestore));
-  router.post(
-    "api/account/mange/restore",
-    command("project-restore", authedRoute(restoreProject), {
-      requireIdempotencyKey: true,
-      maxBodyBytes: RESTORE_FILE_MAX_BYTES,
-    }),
-  );
+  const restoreCommand = command("project-restore", authedRoute(restoreProject), {
+    requireIdempotencyKey: true,
+    maxBodyBytes: RESTORE_FILE_MAX_BYTES,
+  });
+  // الملف الأكبر من الحد يرفضه غلاف التكرار قبل معالج المسار (يقرأ الجسم
+  // للهضم)؛ فيُترجم سببه هنا إلى سبب الاسترجاع نفسه في المسارين.
+  router.post("api/account/mange/restore", async ctx => {
+    try {
+      return await restoreCommand(ctx);
+    } catch (error) {
+      restoreHttpError(error);
+    }
+  });
 }

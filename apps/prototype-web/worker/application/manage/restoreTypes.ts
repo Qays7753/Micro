@@ -6,10 +6,7 @@
  * عند إضافة عمود: عمود جديد يعامل بقاعدته العامة هذه.
  */
 import type postgres from "postgres";
-import {
-  FAMILY_KEYS,
-  MANAGE_DATA_TABLES,
-} from "./exportDelete.js";
+import { FAMILY_KEYS, MANAGE_DATA_TABLES } from "./exportDelete.js";
 import { RestoreRefused, rowsOf, tablesOf, type RestoreFile } from "./restoreTransfer.js";
 
 type ManageTable = (typeof MANAGE_DATA_TABLES)[number];
@@ -121,4 +118,3 @@ export function assertRestoreTypes(file: RestoreFile, types: ManageColumnTypes):
     }
   }
 }
-

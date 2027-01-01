@@ -121,7 +121,9 @@ function mapRestoreDbError(error: unknown): never {
   if (error instanceof RestoreRefused) throw error;
   const text = String(error);
   if (/unique constraint|duplicate key/i.test(text)) {
-    throw new RestoreRefused(/manage_v2_project_owner_unique/.test(text) ? "project_not_empty" : "ids_in_use");
+    throw new RestoreRefused(
+      /manage_v2_project_owner_unique/.test(text) ? "project_not_empty" : "ids_in_use",
+    );
   }
   if (/violates .*constraint|invalid input syntax|invalid text representation|out of range/i.test(text)) {
     throw new RestoreRefused("file_broken");
@@ -145,7 +147,8 @@ export async function restoreManageProject(
   const tables = tablesOf(file.envelope.version);
   return sql
     .begin(async tx => {
-      const own = await tx`SELECT id FROM project WHERE owner_account_id = ${options.ownerAccountId} FOR UPDATE`;
+      const own =
+        await tx`SELECT id FROM project WHERE owner_account_id = ${options.ownerAccountId} FOR UPDATE`;
       let projectId: string;
       if (own.length === 0) {
         projectId = String(project.id);
