@@ -13,7 +13,7 @@
  */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
@@ -136,6 +136,9 @@ async function ready() {
     </ThemeProvider>,
   );
   await screen.findByTestId("ask-composer");
+  /* عند الفتح نداء البداية للسطر المهم (ح3)؛ ما يُفحص هنا نداءات الرسائل بعده. */
+  await waitFor(() => expect(figuresCalls).toHaveLength(1));
+  figuresCalls = [];
 }
 
 async function send(text: string) {
@@ -230,7 +233,9 @@ describe("ح2 — السؤال والجواب", () => {
 
   it("رسالة جديدة أثناء الانتظار لا تخلط الأجوبة: كل جواب تحت سؤاله", async () => {
     let call = 0;
-    figuresHandler = () => {
+    figuresHandler = requests => {
+      /* نداء البداية (تقرير الأولويات أولاً) ليس رسالة. */
+      if (requests[0]?.type === "report") return requests.map(() => answer(0));
       call += 1;
       return [answer(call === 1 ? 111_000 : 222_000)];
     };
@@ -271,8 +276,11 @@ describe("ح2 — السؤال والجواب", () => {
     await send("كم المتبقي عليها؟");
     const line = await screen.findByTestId("ask-line");
     expect(line.textContent).toContain("لم أفهم السؤال. اكتبه بطريقة أخرى، أو اختر من الأسئلة.");
-    expect(screen.getByRole("button", { name: "كل الأسئلة" })).toBeTruthy();
+    /* [كل الأسئلة] في السطر يفتح قائمة الأسئلة (ح3). */
+    expect(within(line).getByRole("button", { name: "كل الأسئلة" })).toBeTruthy();
     expect(figuresCalls).toHaveLength(0);
+    fireEvent.click(within(line).getByRole("button", { name: "كل الأسئلة" }));
+    expect(screen.getByTestId("ask-all-questions")).toBeTruthy();
   });
 
   it("سؤال وضع اليوم ذُكر معه فترة: يُجاب عن اليوم فقط ولا يُرسل بفترة", async () => {

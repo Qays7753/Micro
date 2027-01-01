@@ -84,6 +84,13 @@ export default function AskMicro() {
     showAmounts: () => {
       if (amountsHidden) toggleAmountsHidden?.();
     },
+    /* البداية و«كل الأسئلة» (ح3) */
+    toggleAllQuestions: () => controller.dispatch({ type: "toggle-all-questions" }),
+    searchChange: (value: string) => controller.dispatch({ type: "search-change", value }),
+    example: (key: "figure" | "record" | "advice") => controller.dispatch({ type: "example", key }),
+    askQuestion: (questionId: number) => controller.dispatch({ type: "ask-question", questionId }),
+    important: () => controller.dispatch({ type: "important" }),
+    startAction: () => controller.dispatch({ type: "start-action" }),
   };
 
   return <AskScreen session={sessionState} state={state} amountsHidden={amountsHidden} on={on} />;

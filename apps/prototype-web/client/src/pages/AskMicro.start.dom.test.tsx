@@ -14,7 +14,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import AskMicro from "@/pages/AskMicro";
-import { ASK_QUESTIONS, type AskFigureAnswer, type AskFigureRequest, type AskNamesResponse } from "@micro-domain/ask/index.js";
+import {
+  ASK_QUESTIONS,
+  type AskFigureAnswer,
+  type AskFigureRequest,
+  type AskNamesResponse,
+} from "@micro-domain/ask/index.js";
 
 const navigate = vi.fn();
 const locationState = { location: "/ask" as string, search: "" as string };
@@ -91,6 +96,32 @@ function priorities(keys: string[]): AskFigureAnswer {
 
 type FiguresHandler = (requests: AskFigureRequest[]) => AskFigureAnswer[];
 
+/** أجوبة نداء البداية بترتيب طلباته: الأولويات، وصف تفصيل لكل مقياس بالاسم. */
+function startAnswers(
+  requests: AskFigureRequest[],
+  prioritiesKeys: string[],
+  rows: Partial<Record<string, AskFigureAnswer["rows"][number]>> = {},
+): AskFigureAnswer[] {
+  return requests.map((request, index) => {
+    if (index === 0) return priorities(prioritiesKeys);
+    const measure = request.type === "measure" ? request.measure : "";
+    const row = rows[measure];
+    return answer(row ? row.value.amount : 0, row ? { rows: [row] } : {});
+  });
+}
+
+const detailRow = (
+  key: string,
+  label: string,
+  on: string,
+  fils: number,
+): AskFigureAnswer["rows"][number] => ({
+  key,
+  label,
+  on,
+  value: { unit: "fils", amount: fils },
+});
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
@@ -154,13 +185,14 @@ describe("ح3 — البداية", () => {
     expect(figuresCalls).toHaveLength(1);
     const [requests] = figuresCalls;
     expect(requests).toHaveLength(6);
-    expect(requests![0]).toEqual({ type: "report", report: "priorities", period: { kind: "day", from: "2027-01-15", to: "2027-01-15" } });
-    expect(requests!.slice(1, 5).map(request => (request.type === "measure" ? request.measure : request.type))).toEqual([
-      "overdue_payments",
-      "due_payments",
-      "orders_value",
-      "receivables",
-    ]);
+    expect(requests![0]).toEqual({
+      type: "report",
+      report: "priorities",
+      period: { kind: "day", from: "2027-01-15", to: "2027-01-15" },
+    });
+    expect(
+      requests!.slice(1, 5).map(request => (request.type === "measure" ? request.measure : request.type)),
+    ).toEqual(["overdue_payments", "due_payments", "orders_value", "receivables"]);
     expect(requests!.at(-1)).toEqual({ type: "measure", measure: "balance" });
   });
 
@@ -180,42 +212,28 @@ describe("ح3 — البداية", () => {
   });
 
   it("السطر المهم: أول أولوية لها نص معتمد، بتسمية الموعد ومبلغه من صفوف الخادم، وضغطه يفتح صفحة المواعيد", async () => {
-    figuresHandler = requests => {
-      const measure = requests[0]?.type === "measure" ? requests[0].measure : "";
-      if (requests[0]?.type === "report") return [priorities(["payment_overdue"])];
-      if (measure === "overdue_payments") {
-        return [
-          answer(100_000, {
-            rows: [{ key: "s1", label: "اشتراك إنترنت", on: "2027-01-10", value: { unit: "fils", amount: 100_000 } }],
-          }),
-        ];
-      }
-      return [answer(0)];
-    };
+    figuresHandler = requests =>
+      startAnswers(requests, ["payment_overdue"], {
+        overdue_payments: detailRow("s1", "اشتراك إنترنت", "2027-01-10", 100_000),
+      });
     await ready();
     const line = await screen.findByTestId("ask-important");
     /* نص القسم 8 «سطر مهم: دفعة متأخرة» حرفياً بقالبه: {وصف} متأخرة منذ {مدة}: {مبلغ}. */
-    expect(line.textContent).toBe("اشتراك إنترنت متأخرة منذ 5 أيام: 1.000.");
+    expect(line.textContent).toBe("اشتراك إنترنت متأخرة منذ 5 أيام: 100.000.");
     fireEvent.click(line);
     expect(navigate).toHaveBeenCalledWith("/manage/payment-dates");
   });
 
   it("أولوية بلا نص معتمد (طلب اليوم) تُتجاوز إلى التي بعدها: دين قديم يفتح صفحة «لك»", async () => {
-    figuresHandler = requests => {
-      if (requests[0]?.type === "report") return [priorities(["order_today", "receivable_old"])];
-      if (requests[0]?.type === "measure" && requests[0].measure === "receivables") {
-        return [
-          answer(1_500_000, {
-            rows: [{ key: "رنا", label: "رنا", on: "2026-12-16", value: { unit: "fils", amount: 1_500_000 } }],
-          }),
-        ];
-      }
-      return [answer(0)];
-    };
+    figuresHandler = requests =>
+      startAnswers(requests, ["order_today", "receivable_old"], {
+        receivables: detailRow("رنا", "رنا", "2026-11-11", 2_000_000),
+      });
     await ready();
     const line = await screen.findByTestId("ask-important");
-    /* {مدة} بصيغة المحرّك: 30 يوماً شهر. */
-    expect(line.textContent).toBe("على رنا 1.500.000 منذ شهر.");
+    /* {مدة} بصيغة المحرّك: ما يكتمل شهوراً يُكتب شهوراً (65 يوماً = شهران). */
+    /* المال بصيغة المحرّك نفسها (فواصل الآلاف بفاصلة) — لا صياغة مال في الشاشة. */
+    expect(line.textContent).toBe("على رنا 2,000.000 منذ شهران.");
     fireEvent.click(line);
     expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me");
   });
@@ -230,7 +248,7 @@ describe("ح3 — البداية", () => {
     expect(screen.queryByTestId("ask-important")).toBeNull();
   });
 
-  it("مثال الرقم يُرسل نصه كما لو كُتب، فيُجاب عنه؛ ومثال التسجيل يُرسل نصه رسالة", async () => {
+  it("مثال الرقم يُرسل نصه المعتمد كما لو كُتب، فيُجاب عنه", async () => {
     figuresHandler = requests =>
       requests.map(request =>
         request.type === "measure" && request.measure === "net_profit" ? answer(235_000) : answer(0),
@@ -238,13 +256,17 @@ describe("ح3 — البداية", () => {
     await ready();
     fireEvent.click(screen.getAllByTestId("ask-example")[0]!);
     expect((await screen.findByTestId("ask-answer-text")).textContent).toBe("صافي ربحك هذا الشهر 235.000.");
-    expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual(["كم صافي الربح هذا الشهر؟"]);
+    expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual([
+      "كم صافي الربح هذا الشهر؟",
+    ]);
+  });
+
+  it("مثال التسجيل يُرسل نصه المعتمد رسالة من المستخدم", async () => {
+    figuresHandler = () => [priorities([]), answer(0), answer(0), answer(0), answer(0), answer(0)];
+    await ready();
     fireEvent.click(screen.getAllByTestId("ask-example")[1]!);
     await waitFor(() =>
-      expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual([
-        "كم صافي الربح هذا الشهر؟",
-        "سجّل مصروفاً",
-      ]),
+      expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual(["سجّل مصروفاً"]),
     );
   });
 
@@ -262,17 +284,10 @@ describe("ح3 — البداية", () => {
 
   it("المبالغ المخفية: السطر المهم بلا مبلغ ظاهر", async () => {
     hiddenNow.value = true;
-    figuresHandler = requests => {
-      if (requests[0]?.type === "report") return [priorities(["payment_overdue"])];
-      if (requests[0]?.type === "measure" && requests[0].measure === "overdue_payments") {
-        return [
-          answer(100_000, {
-            rows: [{ key: "s1", label: "اشتراك إنترنت", on: "2027-01-10", value: { unit: "fils", amount: 100_000 } }],
-          }),
-        ];
-      }
-      return [answer(0)];
-    };
+    figuresHandler = requests =>
+      startAnswers(requests, ["payment_overdue"], {
+        overdue_payments: detailRow("s1", "اشتراك إنترنت", "2027-01-10", 100_000),
+      });
     await ready();
     const line = await screen.findByTestId("ask-important");
     expect(line.textContent).toBe("اشتراك إنترنت متأخرة منذ 5 أيام: •••.");
@@ -287,7 +302,7 @@ describe("ح3 — البداية", () => {
     expect(screen.queryByTestId("ask-important")).toBeNull();
     expect(start.textContent).toContain("لم تُسجَّل عمليات بعد. ابدأ بأول عملية، وستظهر الأجوبة من بياناتك.");
     /* لا رقم ولا مبلغ في البداية كلها. */
-    expect(start.textContent?.match(/[0-9٠-٩]/u) ?? []).toBeNull();
+    expect(start.textContent ?? "").not.toMatch(/[0-9٠-٩]/u);
     fireEvent.click(screen.getByRole("button", { name: "سجّل أول عملية" }));
     expect(navigate).toHaveBeenCalledWith("/manage/op/sale");
   });
@@ -311,6 +326,7 @@ describe("ح3 — كل الأسئلة", () => {
       "ما المنتجات الأكثر مبيعاً والأقل ربحاً؟",
       "ما المنتجات التي لم تُبع منذ شهر؟",
       "ما المنتجات التي لم تُحدَّد تكلفتها؟",
+      "ما المنتجات التي تستخدم [مكوّن]؟",
     ]);
     /* التطبيع: البحث بلا تشكيل يجد العنوان المشكَّل («مكوّن»). */
     fireEvent.change(screen.getByTestId("ask-search"), { target: { value: "مكون" } });
@@ -332,7 +348,9 @@ describe("ح3 — كل الأسئلة", () => {
   it("ضغط عنوان يجيب عن سؤاله برقمه لا بنصّه المكتوب (س26 «كم طلباً سُلّم هذا الشهر؟»)", async () => {
     figuresHandler = requests =>
       requests.map(request =>
-        request.type === "measure" && request.measure === "orders_count" ? answer(4, { value: { unit: "count", amount: 4 } }) : answer(0),
+        request.type === "measure" && request.measure === "orders_count"
+          ? answer(4, { value: { unit: "count", amount: 4 } })
+          : answer(0),
       );
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "كل الأسئلة" }));
@@ -344,7 +362,9 @@ describe("ح3 — كل الأسئلة", () => {
     expect(sent.map(request => (request.type === "measure" ? request.measure : request.type))).toEqual(
       catalog.map(request => (request.type === "measure" ? request.measure : request.type)),
     );
-    expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual(["كم طلباً سُلّم هذا الشهر؟"]);
+    expect(screen.getAllByTestId("ask-turn-user").map(turn => turn.textContent)).toEqual([
+      "كم طلباً سُلّم هذا الشهر؟",
+    ]);
   });
 
   it("سؤال ناقصه اسم يسأل «ممن؟» بأزرار الأسماء، والضغط يجيب عن الاسم نفسه", async () => {
@@ -354,10 +374,11 @@ describe("ح3 — كل الأسئلة", () => {
     fireEvent.click(screen.getByRole("button", { name: "كم المتبقي على [اسم]؟" }));
     const ask = await screen.findByTestId("ask-ask");
     expect(ask.textContent).toContain("ممن؟");
-    expect(within(screen.getByTestId("ask-ask-buttons")).getAllByRole("button").map(button => button.textContent)).toEqual([
-      "رنا",
-      "سارة",
-    ]);
+    expect(
+      within(screen.getByTestId("ask-ask-buttons"))
+        .getAllByRole("button")
+        .map(button => button.textContent),
+    ).toEqual(["رنا", "سارة"]);
     fireEvent.click(screen.getByRole("button", { name: "سارة" }));
     await screen.findByTestId("ask-answer-text");
     const request = figuresCalls.at(-1)!.at(-1);
@@ -371,7 +392,9 @@ describe("ح3 — كل الأسئلة", () => {
     fireEvent.click(screen.getByRole("button", { name: "كم ربح الوحدة من [منتج]؟" }));
     const ask = await screen.findByTestId("ask-ask");
     expect(ask.textContent).toContain("أي منتج؟");
-    fireEvent.click(within(screen.getByTestId("ask-ask-buttons")).getByRole("button", { name: "كيك فانيليا" }));
+    fireEvent.click(
+      within(screen.getByTestId("ask-ask-buttons")).getByRole("button", { name: "كيك فانيليا" }),
+    );
     await screen.findByTestId("ask-answer-text");
     const request = figuresCalls.at(-1)!.at(-1);
     expect(request?.type === "measure" && request.filter?.productId).toBe("p2");

@@ -61,7 +61,14 @@ export function startRequests(today: string): AskFigureRequest[] {
       period: { kind: "range", from: today, to: localDatePlusDays(today, 7) ?? today },
       ...oldest,
     },
-    { type: "measure", measure: "orders_value", filter: { orderStatus: "late" }, groupBy: "order", sort: "oldest", limit: 1 },
+    {
+      type: "measure",
+      measure: "orders_value",
+      filter: { orderStatus: "late" },
+      groupBy: "order",
+      sort: "oldest",
+      limit: 1,
+    },
     { type: "measure", measure: "receivables", groupBy: "person", sort: "oldest", limit: 1 },
     { type: "measure", measure: "balance" },
   ];
@@ -74,8 +81,7 @@ export interface ImportantLine {
 }
 
 export type StartView =
-  | { kind: "empty"; text: string; button: string }
-  | { kind: "start"; important: ImportantLine | null };
+  { kind: "empty"; text: string; button: string } | { kind: "start"; important: ImportantLine | null };
 
 /** مدة بالأيام منذ تاريخ حتى اليوم: نص عربي كما في جمل المحرّك («5 أيام»، «شهران»). */
 function durationSince(day: string, today: string): string | null {
@@ -85,8 +91,7 @@ function durationSince(day: string, today: string): string | null {
   return formatDuration(now - from);
 }
 
-const moneyOf = (row: AskRow | undefined): string | null =>
-  row ? formatMoney(row.value.amount) : null;
+const moneyOf = (row: AskRow | undefined): string | null => (row ? formatMoney(row.value.amount) : null);
 
 /** أولوية تقرير الأولويات لها سطر معتمد، بالترتيب نفسه؛ ما لا نص له يُتجاوز. */
 const LINE_PAGES = {
@@ -106,16 +111,21 @@ export function importantLine(answers: readonly AskFigureAnswer[], today: string
     (key): key is LinedPriority => present.has(key) && key in LINE_PAGES,
   );
   if (!first) return null;
-  const detail = { payment_overdue: overdue, payment_not_covered: due, order_late: lateOrders, receivable_old: oldDebts }[
-    first
-  ]?.rows[0];
+  const detail = {
+    payment_overdue: overdue,
+    payment_not_covered: due,
+    order_late: lateOrders,
+    receivable_old: oldDebts,
+  }[first]?.rows[0];
   const label = detail?.label;
   if (!detail || !label) return null;
   switch (first) {
     case "payment_overdue": {
       const since = detail.on ? durationSince(detail.on, today) : null;
       const money = moneyOf(detail);
-      return since && money ? { text: `${label} متأخرة منذ ${since}: ${money}.`, page: LINE_PAGES[first] } : null;
+      return since && money
+        ? { text: `${label} متأخرة منذ ${since}: ${money}.`, page: LINE_PAGES[first] }
+        : null;
     }
     case "payment_not_covered": {
       const money = moneyOf(detail);
@@ -138,7 +148,11 @@ export function importantLine(answers: readonly AskFigureAnswer[], today: string
 }
 
 /** المشروع بلا عمليات: نص القسم 4 المعتمد وزرّه؛ وإلا البداية بسطرها المهم. */
-export function startView(names: AskNamesResponse, answers: readonly AskFigureAnswer[], today: string): StartView {
+export function startView(
+  names: AskNamesResponse,
+  answers: readonly AskFigureAnswer[],
+  today: string,
+): StartView {
   if (names.firstOperationOn === null) {
     const line = composeSpecial("لا بيانات أبداً");
     return { kind: "empty", text: line?.text ?? "", button: line?.buttons[0] ?? "" };
@@ -146,7 +160,12 @@ export function startView(names: AskNamesResponse, answers: readonly AskFigureAn
   return { kind: "start", important: importantLine(answers, today) };
 }
 
-/** فهم سؤال مختار من «كل الأسئلة» أو من مثال: السؤال برقمه لا بنصّه. */
+/** عنوان سؤال من القائمة برقمه: يُعرض رسالة المستخدم حين يُختار عنوانه. */
+export function questionTitle(id: number): string | undefined {
+  return ASK_QUESTIONS.find(question => question.id === id)?.title;
+}
+
+/** فهم سؤال مختار من «كل الأسئلة»: السؤال برقمه لا بنصّه. */
 export function questionUnderstanding(id: number): AskUnderstanding {
   return {
     kind: "question",
@@ -176,7 +195,10 @@ export function groupQuestions(search: string): QuestionGroupView[] {
   const groups = new Map<AskQuestionGroup, Array<{ id: number; title: string }>>();
   for (const question of ASK_QUESTIONS) {
     if (needle && !normalize(question.title).includes(needle)) continue;
-    groups.set(question.group, [...(groups.get(question.group) ?? []), { id: question.id, title: question.title }]);
+    groups.set(question.group, [
+      ...(groups.get(question.group) ?? []),
+      { id: question.id, title: question.title },
+    ]);
   }
   return [...groups].map(([group, items]) => ({ group, title: GROUP_TITLES[group], items }));
 }

@@ -91,8 +91,8 @@ export interface AskLine {
   text: string;
   buttons: string[];
   steps?: string[];
-  /** أسئلة قريبة لسؤال لم يُفهم. */
-  questionTitles?: string[];
+  /** أسئلة قريبة لسؤال لم يُفهم: يُجاب عنها برقمها لا بنصّها. */
+  nearQuestions?: Array<{ id: number; title: string }>;
   /** صفحة يفتحها الزر (حالة السوق أو التوصيل). */
   page?: string;
 }
@@ -306,10 +306,10 @@ export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): 
 }
 
 /** أسئلة قريبة لسؤال لم يُفهم: عناوين أرقامه المفهومة إن وُجدت. */
-export function nearQuestions(understanding: AskUnderstanding): string[] {
+export function nearQuestions(understanding: AskUnderstanding): NonNullable<AskLine["nearQuestions"]> {
   return understanding.questionIds
-    .map(id => QUESTION_OF.get(id)?.title ?? "")
-    .filter(title => title.length > 0)
+    .map(id => ({ id, title: QUESTION_OF.get(id)?.title ?? "" }))
+    .filter(question => question.title.length > 0)
     .slice(0, 3);
 }
 
@@ -320,7 +320,7 @@ function notUnderstood(understanding: AskUnderstanding): AskOutcome {
     line: {
       text: line?.text ?? "",
       buttons: line?.buttons ?? [],
-      questionTitles: nearQuestions(understanding),
+      nearQuestions: nearQuestions(understanding),
     },
   };
 }

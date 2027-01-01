@@ -18,14 +18,13 @@ import {
   readNeedValue,
   routeUnderstanding,
   type AskAnswerItem,
-  type AskLine,
   type AskOutcome,
   type AskPending,
   type AskQuestionContext,
 } from "./askQuestion";
+import { ALL_QUESTIONS, questionTitle, questionUnderstanding } from "./askStart";
 import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
 import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
-import { questionUnderstanding } from "./askStart";
 import {
   answerTurn,
   askTurn,
@@ -105,7 +104,7 @@ export class AskConversation {
    * برقمه — فلا يعتمد على فهم نصّه (بعض العناوين لا تُفهم منه كنص). */
   async sendQuestion(questionId: number): Promise<void> {
     if (this.state.phase !== "ready") return;
-    const title = this.state.questions.flatMap(group => group.items).find(item => item.id === questionId)?.title;
+    const title = questionTitle(questionId);
     if (!title) return;
     this.waiting = null;
     const user = userTurn(title);
@@ -145,7 +144,10 @@ export class AskConversation {
     });
   }
 
-  private async resolveMissing(pending: Extract<AskPending, { kind: "missing" }>, value: string): Promise<void> {
+  private async resolveMissing(
+    pending: Extract<AskPending, { kind: "missing" }>,
+    value: string,
+  ): Promise<void> {
     await this.run(fillNeed(pending.understanding, pending.need, value), lastUserTurnId(this.state.turns));
   }
 
@@ -201,7 +203,11 @@ export class AskConversation {
       }
       case "ask": {
         const turn = askTurn(outcome.ask.text, outcome.ask.buttons);
-        this.waiting = { pending: outcome.ask.pending, values: outcome.ask.values, afterTurnId: afterTurnId ?? turn.id };
+        this.waiting = {
+          pending: outcome.ask.pending,
+          values: outcome.ask.values,
+          afterTurnId: afterTurnId ?? turn.id,
+        };
         this.store.set({ turns: insert([turn]) });
         return;
       }
@@ -257,6 +263,11 @@ export class AskConversation {
     }
     if (label === ACTION_LABELS.showAmounts) {
       this.deps.showAmounts?.();
+      return;
+    }
+    /* [كل الأسئلة] في سطر «لم يُفهم»: يفتح قائمة الأسئلة (ح3). */
+    if (label === ALL_QUESTIONS) {
+      this.store.set({ allQuestionsOpen: true });
       return;
     }
     if (label === "أعد المحاولة") {

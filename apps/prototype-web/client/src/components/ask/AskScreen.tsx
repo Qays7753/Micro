@@ -8,12 +8,13 @@
  */
 import { ArrowRight, ChevronDown, ChevronUp, Send } from "lucide-react";
 import { Button, EmptyState, Field, LoadingState, Notice, Row } from "@/components/primitives";
-import { HIDDEN_AMOUNT_DISPLAY } from "@/lib/moneyVisibility";
-import type { AskTurn, AskViewState } from "@/application/ask";
+import { ALL_QUESTIONS, type AskTurn, type AskViewState } from "@/application/ask";
+import { maskAmounts } from "./askMask";
+import { AskAllQuestions, AskStartSection, type AskStartEvents } from "./AskStart";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
-export interface AskScreenEvents {
+export interface AskScreenEvents extends AskStartEvents {
   back(): void;
   retry(): void;
   refreshSession(): void;
@@ -41,13 +42,6 @@ export const ASK_TITLE = "اسأل مايكرو";
 const NO_PROJECT_TEXT = "اسأل مايكرو لأصحاب المشاريع في المالية. أنشئ مشروعك لتبدأ.";
 const HOW_COMPUTED = "كيف حُسب؟";
 const SHOW_AMOUNTS = "أظهر المبالغ";
-
-/** المبلغ بصيغة المحرّك (ثلاث منازل) — شكل صرف: يستبدل بشكل الإخفاء الواحد في مايكرو. */
-const MONEY = /-?\d{1,3}(?:,\d{3})*\.\d{3}/gu;
-
-export function maskAmounts(text: string, hidden: boolean): string {
-  return hidden ? text.replace(MONEY, HIDDEN_AMOUNT_DISPLAY) : text;
-}
 
 export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps) {
   if (session === "loading") {
@@ -86,6 +80,9 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
     );
   }
   const hasAnswer = state.turns.some(turn => turn.who === "micro" && turn.kind === "answer");
+  /* البداية (ح3) قبل أول رسالة فقط؛ والسطر المهم مبلغ مثل أي جواب عند إخفاء المبالغ. */
+  const hasImportant = state.start?.kind === "start" && state.start.important !== null;
+  const startEvents: AskStartEvents = on;
   return (
     <div className="micro-ask-page" data-testid="ask-surface">
       <div className="micro-ask-page__heading">
@@ -116,7 +113,7 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
       ) : null}
       {state.phase === "ready" ? (
         <>
-          {amountsHidden && hasAnswer ? (
+          {amountsHidden && (hasAnswer || hasImportant) ? (
             <Notice tone="neutral" data-testid="ask-hidden-amounts">
               المبالغ مخفية.{" "}
               <Button action="quiet" data-testid="ask-show-amounts" onClick={on.showAmounts}>
@@ -137,6 +134,20 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
               ) : null}
             </Notice>
           ) : null}
+          {state.turns.length === 0 && state.start ? (
+            <AskStartSection start={state.start} amountsHidden={amountsHidden} on={startEvents} />
+          ) : null}
+          <div className="micro-ask-catalog-toggle">
+            <Button
+              action="quiet"
+              data-testid="ask-all-questions-toggle"
+              aria-expanded={state.allQuestionsOpen}
+              onClick={on.toggleAllQuestions}
+            >
+              {ALL_QUESTIONS}
+            </Button>
+          </div>
+          {state.allQuestionsOpen ? <AskAllQuestions state={state} on={startEvents} /> : null}
           <div className="micro-ask-thread" data-testid="ask-thread">
             {state.turns.map(turn => (
               <AskTurnView key={turn.id} turn={turn} amountsHidden={amountsHidden} on={on} />
@@ -228,11 +239,12 @@ function AskTurnView({
         ) : (
           <p className="micro-ask-turn__text">{maskAmounts(turn.line.text, amountsHidden)}</p>
         )}
-        {turn.line.questionTitles && turn.line.questionTitles.length > 0 ? (
+        {turn.line.nearQuestions && turn.line.nearQuestions.length > 0 ? (
           <div className="micro-ask-turn__actions" data-testid="ask-near-questions">
-            {turn.line.questionTitles.map(title => (
-              <Button action="quiet" key={title} onClick={() => on.composerChange(title)}>
-                {title}
+            {turn.line.nearQuestions.map(question => (
+              /* سؤال قريب: يُجاب برقمه من القائمة، لا بنصّه المكتوب. */
+              <Button action="quiet" key={question.id} onClick={() => on.askQuestion(question.id)}>
+                {question.title}
               </Button>
             ))}
           </div>

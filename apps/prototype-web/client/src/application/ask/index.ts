@@ -19,5 +19,15 @@ export {
   type AskViewState,
 } from "./askController";
 export { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
+/* البداية و«كل الأسئلة» (ح3): نصوص القسم 8 وشكل الحالة — بالمكوّنات حرفياً. */
+export {
+  ALL_QUESTIONS,
+  EXAMPLE_ADVICE,
+  EXAMPLE_FIGURE,
+  EXAMPLE_RECORD,
+  START_TITLE,
+  type QuestionGroupView,
+  type StartView,
+} from "./askStart";
 /* M6.1 (المرحلة ٦): مسودة الحدث المالي القديمة حُذفت مع مجالها (تكملة فصل S3 —
  * بطاقة المسودة أزيلت في M1.3، والآن آخر بقاياها البنيوية). */
