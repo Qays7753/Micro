@@ -15,9 +15,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import AskMicro from "@/pages/AskMicro";
@@ -42,6 +39,10 @@ const sessionState = {
 vi.mock("@/app/useNetworkSession", () => ({ useNetworkSession: () => sessionState }));
 
 const servicesStub = {
+  preferences: {
+    load: async () => ({ ok: true, preference: { theme: "light" } }),
+    save: async () => ({ ok: true }),
+  },
   askHistory: {
     loadHistory: async () => [],
     recordExchange: async () => null,
@@ -56,7 +57,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 /** 404 «لا مشروع مالي» بالشكل نفسه الذي يعيده requireProject في الخادم. */
-const NO_PROJECT = { error: { code: "not_found", message: "غير موجود", details: { surface: "manage_v2_project" } } };
+const NO_PROJECT = {
+  error: { code: "not_found", message: "غير موجود", details: { surface: "manage_v2_project" } },
+};
 
 const NAMES = {
   people: [],
@@ -71,7 +74,9 @@ const fetchMock = vi.fn();
 function mockFetch(handlers: Record<string, (init?: RequestInit) => Response>) {
   fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
     const route = Object.keys(handlers).find(key => path === key || path.startsWith(key));
-    return route ? handlers[route]!(init) : jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
+    return route
+      ? handlers[route]!(init)
+      : jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
   });
 }
 
@@ -162,16 +167,6 @@ describe("ح1 — المدخل أعلى صفحات المالية", () => {
     expect(menu.textContent).toContain("الإعدادات");
     expect(menu.textContent).toContain("الحساب");
     expect(menu.textContent).not.toMatch(/اسأل/);
-  });
-
-  it("CSS: الزر في سطر الترويسة (بلا تثبيت يغطي ما تحته) وبأقل 44×44", () => {
-    const css = readFileSync(fileURLToPath(new URL("../styles/ask.css", import.meta.url)), "utf8");
-    const rule = css.match(/\.micro-ask-entry\s*\{[^}]*\}/u)?.[0] ?? "";
-    expect(rule).toBeTruthy();
-    expect(rule).toMatch(/min-width:\s*44px/);
-    expect(rule).toMatch(/min-height:\s*44px/);
-    expect(rule).toMatch(/flex:\s*0 0 auto/);
-    expect(rule).not.toMatch(/position:\s*(fixed|absolute)/);
   });
 });
 

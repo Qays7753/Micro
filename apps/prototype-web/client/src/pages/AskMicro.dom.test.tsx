@@ -1,9 +1,13 @@
 /** @vitest-environment jsdom */
 /**
- * EX-D21 (Phase B — 2026-11-14): DOM coverage for the universal Ask Micro
- * entry surface — honest unconfigured state, permission-scoped context,
- * guest gate, and the 501 honest answer path. Plus the AppHeader driver
- * context entry (EX-D19) and the StartupGate connected-route exemption.
+ * EX-D21 (Phase B — 2026-11-14): DOM coverage for the Ask Micro entry surface.
+ * تحديث موثّق (أمر «شاشة اسأل مايكرو» 31/12/2026 — DOC-079/WS-277): الصفحة
+ * أُعيدت كتابتها فوق المحرّكات المدموجة، فاختبارات المسار القديم (حالة
+ * «غير مهيأة» والسياق وجواب 501 والمصادر) تحوّلت إلى القاعدة الجديدة: لا
+ * نداء إلى المسار القديم POST /api/ask ولا إلى /api/ask/status، ولا كتلة
+ * سياق ولا مصادر، ولا لغة توصيل لصاحب المشروع (القرار 4 في D-044). وتبقى
+ * بوابة الضيف، ومدخل بوابة السائق في الترويسة (EX-D19)، وإعفاء المسار
+ * المتصل من بوابة الإقلاع.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -74,15 +78,16 @@ const DRIVER_SESSION = {
   },
 };
 
-const UNCONFIGURED_STATUS = {
-  available: true,
-  configured: false,
-  context: {
-    principal: { displayName: "المالك", email: "owner@example.test" },
-    roles: { owner: true, vendor: false, driver: false, admin: false },
-    workspaces: OWNER_SESSION.workspaces,
-    permittedRecordSummary: { ownerPendingDecisions: 0, vendorListings: 0, driverOpenTasks: 0 },
-  },
+const NO_PROJECT = {
+  error: { code: "not_found", message: "غير موجود", details: { surface: "manage_v2_project" } },
+};
+const NAMES = {
+  people: [],
+  products: [],
+  components: [],
+  schedules: [],
+  boxes: ["cash"],
+  firstOperationOn: null,
 };
 
 const mockedUsePrototypeServices = vi.mocked(usePrototypeServices);
@@ -126,181 +131,70 @@ describe("ask micro page (EX-D21)", () => {
     expect(gate.textContent).toContain("يحتاج حسابك");
   });
 
-  it("a signed-in owner sees the honest unconfigured state and the server-scoped context", async () => {
+  it("a signed-in owner with a project sees the composer; no «unconfigured» block, no context block, no consent promise (the assistant is off today)", async () => {
     fetchMock.mockImplementation(async (path: string) => {
       if (path.startsWith("/api/auth/session")) return jsonResponse(OWNER_SESSION);
-      if (path.startsWith("/api/ask/status")) return jsonResponse(UNCONFIGURED_STATUS);
+      if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
       return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
     });
     render(<AskMicro />);
-    const surface = await screen.findByTestId("ask-surface");
-    const unconfigured = await screen.findByTestId("ask-unconfigured");
-    expect(unconfigured.textContent).toContain("غير مهيأة بعد");
-    expect(unconfigured.textContent).toContain("لا تُرسل أي بيانات");
-    const context = await screen.findByTestId("ask-context");
-    expect(context.textContent).toContain("صاحب مشروع");
-    expect(context.textContent).toContain("مشروع المالك");
+    await screen.findByTestId("ask-composer");
+    expect(screen.queryByTestId("ask-unconfigured")).toBeNull();
+    expect(screen.queryByTestId("ask-context")).toBeNull();
+    expect(screen.queryByTestId("ask-consent")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("اسأل مايكرو");
   });
 
-  it("asking without a provider surfaces the server's honest 501 message — no fabricated answer", async () => {
+  it("a signed-in owner without a manage project sees the no-project text and no composer (order 31/12/2026 ح1)", async () => {
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/auth/session")) return jsonResponse(OWNER_SESSION);
+      if (path.startsWith("/api/ask/names")) return jsonResponse(NO_PROJECT, 404);
+      return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
+    });
+    render(<AskMicro />);
+    const empty = await screen.findByTestId("ask-no-project");
+    expect(empty.textContent).toContain("أنشئ مشروعك");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("the page never sends a question to the old POST /api/ask route — the old route stays in the server, the screen rides the merged engines (order 31/12/2026)", async () => {
     fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/api/auth/session")) return jsonResponse(OWNER_SESSION);
-      if (path.startsWith("/api/ask/status")) return jsonResponse(UNCONFIGURED_STATUS);
-      if (path.startsWith("/api/ask")) {
-        posted.push({ path, init });
-        return jsonResponse(
-          {
-            error: {
-              code: "ask_not_configured",
-              message:
-                "Ask Micro غير مهيأة بعد: لا يوجد مزود ذكاء اصطناعي معتمد مرتبط. الإعداد خطوة مالك/Manus لاحقة عبر مزود معتمد.",
-            },
-          },
-          501,
-        );
-      }
+      if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
+      if (init?.method && init.method !== "GET") posted.push({ path, init });
       return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
     });
     render(<AskMicro />);
-    await screen.findByTestId("ask-unconfigured");
-    const textarea = screen.getByRole("textbox");
-    fireEvent.change(textarea, { target: { value: "كم لديّ من قرارات بانتظاري؟" } });
-    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
-    await waitFor(() => expect(screen.getByText(/Ask Micro غير مهيأة بعد/)).toBeTruthy());
-    expect(posted).toHaveLength(1);
-    expect(posted[0]!.init?.body as string).toContain("قرارات بانتظاري");
+    await screen.findByTestId("ask-composer");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "كم المبيعات هذا الشهر؟" } });
+    fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(""));
+    expect(posted.map(call => call.path)).not.toContain("/api/ask");
   });
 
-  /* ── M1.3 (حدود النطاق / IMPACT S3 — أمر تنفيذ المرحلة ١): الإجابة
-   * بمصادرها الموثقة فقط — اقتراح المسودة من الخادم يُهمل ولا يعرض أي
-   * بطاقة ولا يجلب بياناتها ولا يكتب شيئًا حتى يُعاد تصميم المسار على
-   * النظام الجديد. ── */
-
-  const CONFIGURED_STATUS = {
-    ...UNCONFIGURED_STATUS,
-    configured: true,
-  };
-
-  const DRAFT_ANSWER = {
-    answer: "أستطيع تجهيز مسودة حجز توصيل — أكمل التفاصيل بنفسك.",
-    sources: [
-      {
-        id: "owner.confirmed_bookings",
-        label: "حجوزات مؤكدة جارية",
-        value: 1,
-        source: "سجل حجوزاتك في التوصيل",
-      },
-    ],
-    draft: {
-      kind: "delivery-booking",
-      title: "مسودة حجز توصيل",
-      fields: [
-        {
-          name: "needType",
-          label: "نوع الطلب",
-          type: "enum",
-          required: true,
-          value: null,
-          options: ["deliver_to_customer"],
-        },
-        {
-          name: "pickupGovernorate",
-          label: "محافظة الاستلام",
-          type: "governorate",
-          required: true,
-          value: null,
-        },
-        {
-          name: "dropoffGovernorate",
-          label: "محافظة التسليم",
-          type: "governorate",
-          required: true,
-          value: null,
-        },
-        {
-          name: "loadClass",
-          label: "حجم الحمل",
-          type: "enum",
-          required: true,
-          value: null,
-          options: ["small"],
-        },
-        {
-          name: "weightBand",
-          label: "شريحة الوزن",
-          type: "enum",
-          required: true,
-          value: null,
-          options: ["under_10kg"],
-        },
-        { name: "pieceCount", label: "عدد القطع", type: "count", required: true, value: null },
-        { name: "scheduleDate", label: "تاريخ التنفيذ", type: "date", required: false, value: null },
-        {
-          name: "pricingMode",
-          label: "نمط التسعير",
-          type: "enum",
-          required: true,
-          value: null,
-          options: ["quote_request"],
-        },
-        {
-          name: "offeredFareJod",
-          label: "الأجر المعروض (دينار)",
-          type: "decimal",
-          required: true,
-          value: null,
-        },
-      ],
-    },
-  };
-
-  function mockConfiguredAsk() {
+  it("no «sources» block and no delivery/market lookups: «اسأل مايكرو» is for the owner's manage project alone (D-044 decision 4)", async () => {
     fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/api/auth/session")) return jsonResponse(OWNER_SESSION);
-      if (path.startsWith("/api/ask/status")) return jsonResponse(CONFIGURED_STATUS);
-      if (path.startsWith("/api/delivery/drivers")) {
-        return jsonResponse({ drivers: [{ driverProfileId: "drv-1", displayName: "سائق الاختبار" }] });
-      }
-      if (path.startsWith("/api/ask")) {
-        posted.push({ path, init });
-        return jsonResponse(DRAFT_ANSWER);
-      }
+      if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
+      if (init?.method && init.method !== "GET") posted.push({ path, init });
       return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
     });
-  }
-
-  it("the answer renders with its cited sources only (server-computed facts)", async () => {
-    mockConfiguredAsk();
     render(<AskMicro />);
-    await screen.findByTestId("ask-context");
+    await screen.findByTestId("ask-composer");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "سجّل لي حجز توصيلة للزبون غدًا" } });
-    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
-    const answer = await screen.findByTestId("ask-answer");
-    expect(answer.textContent).toContain("مسودة حجز توصيل");
-    const sources = await screen.findByTestId("ask-sources");
-    expect(sources.textContent).toContain("حجوزات مؤكدة جارية");
-    expect(sources.textContent).toContain("سجل حجوزاتك في التوصيل");
-  });
-
-  it("a proposed delivery-booking draft renders NO card — no driver lookup, no write, no false state (M1.3/§5.3–§5.5)", async () => {
-    mockConfiguredAsk();
-    render(<AskMicro />);
-    await screen.findByTestId("ask-context");
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "سجّل لي حجز توصيلة للزبون غدًا" } });
-    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
-    /* الإجابة ومصادرها يُعرضان كما هما — اقتراح المسودة يُهمل كاملًا. */
-    const answer = await screen.findByTestId("ask-answer");
-    expect(answer.textContent).toContain("مسودة حجز توصيل");
-    const sources = await screen.findByTestId("ask-sources");
-    expect(sources.textContent).toContain("حجوزات مؤكدة جارية");
-    await waitFor(() => expect(screen.queryByTestId("ask-draft-card")).toBeNull());
-    expect(screen.queryByTestId("ask-draft-saved")).toBeNull();
-    /* لا جلب لقائمة السائقين ولا أي كتابة إلى مسار الطلبات — البطاقة
-     * وآثارها الشبكية لم تعد موجودة أصلًا. */
-    expect(fetchMock.mock.calls.filter(([path]) => String(path).startsWith("/api/delivery/"))).toHaveLength(
-      0,
-    );
-    expect(posted.filter(call => call.path.startsWith("/api/delivery/requests"))).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(""));
+    expect(screen.queryByTestId("ask-sources")).toBeNull();
+    expect(screen.queryByTestId("ask-context")).toBeNull();
+    const paths = fetchMock.mock.calls.map(([path]) => String(path));
+    expect(
+      paths.filter(
+        path =>
+          path.startsWith("/api/delivery/") ||
+          path.startsWith("/api/market/") ||
+          path.startsWith("/api/delivery/requests"),
+      ),
+    ).toHaveLength(0);
   });
 });
 
