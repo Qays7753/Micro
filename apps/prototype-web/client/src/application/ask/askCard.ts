@@ -124,7 +124,8 @@ export function newCard(
     notConfident: !confident,
     reviewed: false,
     phase: "asking",
-    unitAnswered: operations.map(() => false),
+    /* فهم واثق بمبلغ: حُسم قبل البطاقة أهو للمجموع أم للوحدة، فلا يُسأل مرة ثانية. */
+    unitAnswered: operations.map(draft => confident && draft.amountFils !== null),
     accepted: { second: false, newName: false },
     failure: null,
     partial: null,
@@ -319,12 +320,15 @@ export function setField(
   switch (field) {
     case "amount":
       next.amountFils = amountOf(value);
+      /* سعر الوحدة القديم لا يطابق المبلغ الجديد: يُسأل عنه من جديد. */
+      next.unitPriceFils = null;
       break;
     case "paid":
       next.paidFils = amountOf(value);
       break;
     case "quantity":
       next.quantityMilli = quantityOf(value);
+      next.unitPriceFils = null;
       break;
     case "time":
       next.timeMinutes = timeOf(value);
@@ -361,6 +365,11 @@ export function setField(
   return {
     ...card,
     operations,
+    unitAnswered: card.unitAnswered.map((answered, index) =>
+      index === operation && (field === "amount" || field === "quantity") ? false : answered,
+    ),
+    /* قبول التكرار أو الاسم الجديد كان لما قبل التعديل. */
+    accepted: { second: false, newName: field === "person" ? false : card.accepted.newName },
     checks: card.checks.map((check, index) => (index === operation ? null : check)),
   };
 }

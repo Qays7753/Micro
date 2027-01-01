@@ -357,6 +357,13 @@ export function readAmounts(text: string, options: ReadAmountsOptions = {}): Num
         return name.startsWith("ال") ? [name, name.slice(2)] : [name];
       }),
     ),
+    // «2 كيك شوكولاتة»: الاسم من كلمتين يبدأ بكلمته الأولى.
+    productHeads: new Set(
+      (options.products ?? []).flatMap(product => {
+        const [head = "", ...rest] = normalizeArabic(product).text.split(" ");
+        return rest.length > 0 && head.length > 2 ? [head, head.replace(/^ال/u, "")] : [];
+      }),
+    ),
   };
   const mentions: NumberMention[] = [];
   let previous: NumberKind | null = null;

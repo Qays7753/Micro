@@ -275,7 +275,7 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
 
   it("مبلغ بيع غامض بكمية: «هل 10.000 للمجموع، أم لكل وحدة؟»؛ لكل وحدة يضاعف المبلغ ويحدد سعر الوحدة", () => {
     const sale = draft({ type: "sale", amountFils: 10000, quantityMilli: 2000, missing: [] });
-    let card = newCard("c1", [sale], [], true);
+    const card = newCard("c1", [sale], [], false);
     expect(nextQuestion(card, ctx)).toEqual({
       operation: 0,
       field: "unit",
@@ -287,6 +287,8 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
     expect(nextQuestion(perUnit, ctx)).toBeNull();
     const total = setField(card, 0, "unit", "للمجموع", ctx);
     expect(total.operations[0]).toMatchObject({ amountFils: 10000, unitPriceFils: 5000 });
+    /* فهم واثق حُسم سؤاله قبل البطاقة: لا يُعاد. */
+    expect(nextQuestion(newCard("c1", [sale], [], true), ctx)).toBeNull();
     /* بلا كمية لا سؤال. */
     expect(
       nextQuestion(newCard("c1", [draft({ type: "sale", amountFils: 10000, missing: [] })], [], true), ctx),
@@ -454,6 +456,27 @@ describe("ح4 — فحص ما قبل الحفظ بنصوصه المعتمدة", 
     const edited = setField(card, 0, "amount", "6", ctx);
     expect(edited.checks).toEqual([null]);
     expect(checkNotices(edited, ctx)).toEqual([]);
+  });
+});
+
+describe("مراجعة ما قبل الدمج — التعديل لا يحمل قبولاً ولا سعراً قديماً", () => {
+  it("تعديل المبلغ يلغي قبول التكرار وسعر الوحدة القديم، وتعديل الاسم يلغي قبول الاسم الجديد", () => {
+    const sale = draft({
+      type: "sale",
+      amountFils: 15_000,
+      unitPriceFils: 5_000,
+      quantityMilli: 3000,
+      box: "cash",
+    });
+    const card = {
+      ...reviewedCard([sale], [NO_CHECK]),
+      accepted: { second: true, newName: true },
+    };
+    const amount = setField(card, 0, "amount", "30", ctx);
+    expect(amount.operations[0]).toMatchObject({ amountFils: 30_000, unitPriceFils: null });
+    expect(amount.accepted).toEqual({ second: false, newName: true });
+    expect(nextQuestion(amount, ctx)?.field).toBe("unit");
+    expect(setField(card, 0, "person", "ليلى", ctx).accepted.newName).toBe(false);
   });
 });
 

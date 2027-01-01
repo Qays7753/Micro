@@ -140,3 +140,27 @@ describe("الجملة تُحفظ كما تحفظها شاشتها", () => {
     expect((await moved("دفعت اشتراك إنترنت كاش")).cash).toBe(-1_000);
   });
 });
+
+describe("التكرار بلا تاريخ", () => {
+  it("مصروف مسجّل اليوم ثم مثله بلا ذكر التاريخ: يُنبَّه إلى التكرار", async () => {
+    /* حساب ثانٍ: حد الطلبات في الدقيقة لكل حساب. */
+    const other = await signInAs(worker, { sub: "ask-rec-2", email: "ask-rec-2@example.test" });
+    const [row] = (await sql`
+      SELECT id::text AS id FROM network_identity WHERE google_sub = 'ask-rec-2'`) as Array<{ id: string }>;
+    await seedAskProject(sql, { owner: row!.id });
+    cookie = other.cookieHeader;
+    await record("دفعت 7.250 بنزين كاش");
+    const again = {
+      type: "expense",
+      amountFils: 7_250,
+      paidFils: null,
+      personName: null,
+      itemName: null,
+      box: "cash",
+      effectiveOn: null,
+    };
+    const reply = await apiPost(worker, cookie, "/api/ask/draft-check", { operations: [again] });
+    const { checks } = (await reply.json()) as { checks: AskDraftCheck[] };
+    expect(checks[0]?.duplicateOf).toMatchObject({ operationId: expect.any(String) });
+  });
+});

@@ -18,7 +18,7 @@ import {
   type AskUnderstanding,
 } from "@micro-domain/ask/index.js";
 import { isOfflineError } from "./askApi";
-import { hiddenAmountsLine, unavailableLine, type ApprovedLine } from "./askAssistantRules";
+import { hiddenAmountsLine, learnable, unavailableLine, type ApprovedLine } from "./askAssistantRules";
 import { MEMORY } from "./askAssistantTexts";
 import { outsideLine } from "./askGuidance";
 import type { AskLine } from "./askQuestion";
@@ -315,7 +315,7 @@ export class AskAssistant {
       this.unavailable(response.reason, request);
       return { kind: "shown" };
     }
-    this.patterns.set(pattern, response.understanding);
+    if (learnable(response.understanding)) this.patterns.set(pattern, response.understanding);
     return { kind: "understanding", understanding: response.understanding };
   }
 

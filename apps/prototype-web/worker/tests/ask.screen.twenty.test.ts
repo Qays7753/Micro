@@ -157,8 +157,8 @@ const CASES: readonly Case[] = [
     group: "balance",
     text: "كم الرصيد في الكاش وفي الحساب؟",
     pick: a => a.value?.amount,
-    oracle: { screen: m => m.boxes.find(b => b.kind === "account")?.balanceFils ?? null },
-    calc: "شاشة المالية: رصيد الحساب",
+    oracle: { screen: m => m.boxes.reduce((sum, box) => sum + (box.balanceFils ?? 0), 0) },
+    calc: "شاشة المالية: رصيد الكاش والحساب معاً",
   },
   {
     id: 3,

@@ -116,6 +116,21 @@ export function consentCardOf(status: AskAssistantStatus | null): ConsentCard {
   };
 }
 
+/**
+ * هل يُحفظ نمط الجملة؟ النمط بلا أسماء ولا مبالغ ولا تواريخ، فلا يُحفظ فهم يحمل شيئاً
+ * منها: «مصروف 5 بنزين» لا تعيد مبلغها لجملة «مصروف 10 بنزين».
+ */
+export function learnable(understanding: AskUnderstanding): boolean {
+  const { kind, operations, period, periods, compare, choice, filter, params } = understanding;
+  return (
+    (kind === "question" || kind === "howto" || kind === "term") &&
+    operations.length === 0 &&
+    [period, compare, choice].every(value => value === null) &&
+    (periods ?? []).length === 0 &&
+    Object.keys(filter).length + Object.keys(params).length === 0
+  );
+}
+
 /** ما يحتاجه جسم الشرح من حالة الشاشة. */
 export interface ExplainContext {
   /** آخر رسلتين من المستخدم، الأقدم أولاً — كما يطلب عقد الفهم والشرح. */

@@ -389,12 +389,10 @@ function replaceOperation(card: AskCard, operation: number, draft: AskOperationD
 }
 
 function sameDraft(a: AskOperationDraft, b: AskOperationDraft): boolean {
-  return (
-    a.amountFils === b.amountFils &&
-    a.box === b.box &&
-    a.effectiveOn === b.effectiveOn &&
-    a.missing.join() === b.missing.join()
-  );
+  /* كل قيمة تُحفظ أو تُفحص، لا بعضها؛ وعلامة «تأكّد منه» ليست قيمة. */
+  const values = (draft: AskOperationDraft): string =>
+    JSON.stringify({ ...draft, guessed: [] }, Object.keys(draft).sort());
+  return values(a) === values(b);
 }
 
 function sameOperations(a: readonly AskOperationDraft[], b: readonly AskOperationDraft[]): boolean {

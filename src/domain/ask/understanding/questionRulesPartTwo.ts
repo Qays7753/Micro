@@ -132,16 +132,29 @@ export const RULES_TWO: readonly QuestionRule[] = [
       OPS.collected,
       MONEY.received,
       TOPIC.stoppedBuying,
+      cleanedGroup("__i_owe__"),
     ],
   },
   // «الزبائن اللي ما دفعوا»: من لم يدفع بعد.
   { id: 39, all: [union(WHO, OPS.customer), union(NOT_PAID_MARK, TOPIC.notPaidYet)], none: [TOPIC.onTime] },
+  // «كم ديوني؟»: يحتمل ما لي وما عليّ، فيُسأل أيّهما (`ASK_PAIRS`).
+  ...[38, 45].map(id => ({
+    id,
+    all: [cleanedGroup("ديون|ديوني"), Q.howMuch],
+    none: [
+      OPS.collected,
+      MONEY.paid,
+      Q.who,
+      TOPIC.writtenOff,
+      TOPIC.overdue,
+      IOWE,
+      TOPIC.dueToMe,
+      cleanedGroup("__person__"),
+    ],
+  })),
   {
     id: 43,
-    all: [
-      union(OPS.collected, cleanedGroup("ديون|حصيله|الحصيلات|المحصله")),
-      union(Q.howMuch, Q.what, MONTH_MARK),
-    ],
+    all: [union(OPS.collected, cleanedGroup("حصيله|الحصيلات|المحصله")), union(Q.howMuch, Q.what, MONTH_MARK)],
     // «لمني» (حصّلت لي) ليست «لمن»؛ سؤال «من» بلا «لمن» يحجب.
     none: [MONEY.paid, WHO_ASK, cleanedGroup("__i_owe__")],
   },
@@ -260,6 +273,10 @@ export const RULES_TWO: readonly QuestionRule[] = [
   },
 
   /* المنتجات */
+  {
+    id: 66,
+    all: [TOPIC.component, TOPIC.cost, Q.moreLess],
+  },
   {
     id: 66,
     all: [

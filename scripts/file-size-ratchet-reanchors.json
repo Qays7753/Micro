@@ -27047,6 +27047,63 @@
         "trigger": "ح7 (01/01/2027): ملفا نصوص المحادثات والإعدادات في بيت ask يُصنَّفان في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ",
         "ocRef": "DOC-079"
       }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-30-merge-main",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1079,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع قسم «استرجاع المشروع» من main (#510) وقسم «المساعد الذكي» في الصفحة نفسها؛ الصفحة تركيب فقط.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-31-merge-main",
+      "date": "2027-01-01",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 927,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع باب الاسترجاع (#510) وباب ask في جرد الأسطح؛ بيانات حارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-32-merge-main",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع تصنيف خدمة الاسترجاع (#510) وخدمات ask في أساس العضوية؛ بلا تغيير في منطق الحارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
+      }
     }
   ]
 }

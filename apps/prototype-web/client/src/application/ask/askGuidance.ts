@@ -17,6 +17,7 @@ import {
   type AskSpecialCase,
   type HowToKey,
   type TermKey,
+  formatMoney,
 } from "@micro-domain/ask/index.js";
 import { isOfflineError, isSignedOutError } from "./askApi";
 import type {
@@ -38,6 +39,7 @@ export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): 
     const { understanding } = option;
     return (
       option.understanding.params.personName ??
+      understanding.operations[0]?.personName ??
       understanding.params.productId ??
       understanding.questionIds.map(id => QUESTION_OF.get(id)?.title ?? "").find(title => title.length > 0) ??
       ""
@@ -69,31 +71,48 @@ export function notUnderstood(understanding: AskUnderstanding): AskOutcome {
 /** «نعم» مكتوبة وبطاقة تنتظر التأكيد (نص الأمر ح4 حرفياً). */
 export const PRESS_CONFIRM_TEXT = "اضغط «تأكيد» لحفظها.";
 
-/** تردّد في فهم تسجيل: سؤال القسم 3 المعتمد لسببه، وأزراره خيارات الفهم. */
+type Asked = { text: string; buttons: string[] };
+
+/** «هل المبلغ…؟»: «للمجموع أم لكل وحدة» حين يكون الخياران المبلغ نفسه، وإلا فالمبالغ أزراراً. */
+function amountAsk(choice: AskChoice): Asked | null {
+  const drafts = choice.options.map(option => option.understanding.operations[0]);
+  const [total, unit] = drafts;
+  if (total && unit && total.unitPriceFils === null && unit.unitPriceFils === total.amountFils) {
+    return composeRecording("للمجموع أم للوحدة", [{ value: total.amountFils, unit: "fils" }]);
+  }
+  const buttons = drafts.map(draft =>
+    draft?.amountFils == null ? "" : (formatMoney(draft.amountFils) ?? ""),
+  );
+  return { text: composeSpecial("غير واضح")?.text ?? "", buttons };
+}
+
+/** سؤال القسم 3 المعتمد لسبب التردد، وأزراره المعتمدة بترتيب خيارات الفهم. */
+function choiceAsk(understanding: AskUnderstanding, choice: AskChoice): Asked | null {
+  const name = understanding.params.personName ?? understanding.operations[0]?.personName ?? null;
+  /* «سلفة»: أحد الخيارين ليس عملية، فالسؤال هل تُسجَّل. */
+  const recordOrNot = choice.options.some(option => option.understanding.operations.length === 0);
+  if (recordOrNot) return composeRecording("هل تسجّل");
+  if (choice.reason === "is_amount") return amountAsk(choice);
+  if (choice.reason === "account_or_credit") return composeRecording("«على الحساب»");
+  if (choice.reason === "collect_or_sale" && name) return composeRecording("قبض من شخص عليه دين", [name]);
+  if (choice.reason === "debt_or_expense" && name) return composeRecording("دفع لشخص له دين", [name]);
+  return null;
+}
+
+/** تردّد في فهم تسجيل: سؤاله المعتمد بأزراره؛ وبلا سؤال له «أيها تقصد؟» بأسماء الخيارات. */
 export function recordingChoiceAsk(understanding: AskUnderstanding): AskOutcome {
   const choice = understanding.choice;
   if (!choice) return notUnderstood(understanding);
-  const first = understanding.operations[0];
-  const name = understanding.params.personName ?? first?.personName ?? null;
-  const amount = first?.amountFils ?? null;
-  const line =
-    choice.reason === "is_amount" && amount !== null
-      ? composeRecording("رقمان غير واضحين", [{ value: amount, unit: "fils" }])
-      : choice.reason === "collect_or_sale" && name
-        ? composeRecording("قبض من شخص عليه دين", [name])
-        : choice.reason === "debt_or_expense" && name
-          ? composeRecording("دفع لشخص له دين", [name])
-          : choice.reason === "account_or_credit"
-            ? composeRecording("«على الحساب»")
-            : choice.reason === "is_record"
-              ? composeRecording("هل تسجّل")
-              : composeSpecial("غير واضح");
   const pending: AskPending = { kind: "choice", choice };
+  const line = choiceAsk(understanding, choice) ?? {
+    text: composeSpecial("غير واضح")?.text ?? "",
+    buttons: choiceLabels(pending),
+  };
   return {
     kind: "ask",
     ask: {
-      text: line?.text ?? "",
-      buttons: choiceLabels(pending),
+      text: line.text,
+      buttons: line.buttons,
       values: choice.options.map((_, index) => String(index)),
       pending,
     },

@@ -105,6 +105,8 @@ const MARKERS = [
 export const ASK_PAIRS: ReadonlyArray<readonly [number, number]> = [
   [11, 85],
   [36, 77],
+  // «كم ديوني؟»: ما لي أم ما عليّ؟
+  [38, 45],
 ];
 
 /** العلامة `__x__` تعني «في النص فترة من نوع x»؛ `since` اسمها في العقد `since_start`. */

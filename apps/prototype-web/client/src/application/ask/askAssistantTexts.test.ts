@@ -17,9 +17,11 @@ import {
 } from "@micro-domain/ask/index.js";
 import { consentCardOf } from "./askAssistantRules";
 import {
+  emptyUnderstanding,
   failureKey,
   hiddenAmountsLine,
   isExplanationRequest,
+  learnable,
   SWITCH_ON,
   unavailableLine,
 } from "./askAssistantRules";
@@ -133,5 +135,15 @@ describe("ح5 — نصوص المساعد الذكي", () => {
       expect(consentCardOf({ ...STATUS, consent }).renewed).toBeNull();
     /* المساعد مطفأً أو مجهولاً: لا بطاقة تُطلب أصلاً؛ وإن صيغت فلا وعد صوت ولا تجديد. */
     expect(consentCardOf(null)).toEqual(base);
+  });
+});
+
+describe("حفظ نمط الجملة", () => {
+  it("لا يُحفظ فهم يحمل مبلغاً أو اسماً أو فترة، ويُحفظ السؤال المجرد", () => {
+    const plain = { ...emptyUnderstanding(), kind: "question" as const, questionIds: [1] };
+    expect(learnable(plain)).toBe(true);
+    expect(learnable({ ...plain, kind: "record" })).toBe(false);
+    expect(learnable({ ...plain, filter: { personName: "رنا" } })).toBe(false);
+    expect(learnable({ ...plain, period: { kind: "month", month: "2026-09" } as never })).toBe(false);
   });
 });

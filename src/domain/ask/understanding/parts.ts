@@ -72,6 +72,14 @@ function negationBefore(words: readonly string[], ...groups: ReadonlySet<string>
   );
 }
 
+/** «لم تُبع»: «تبع» بلا نفي حرف لا فعل بيع، فلا تدخل المعجم العام. */
+const NOT_SOLD_VERBS = cleanedGroup("تبع|يبع|تباع|يباع");
+
+/** «المصاريف اليومية»: صفة لما قبلها لا أجرة عامل («دفعت يومية 10»). */
+function isDailyAdjective(words: readonly string[], index: number): boolean {
+  return words[index] === "اليوميه" && (words[index - 1] ?? "").startsWith("ال");
+}
+
 const LONG_AGO = cleanedGroup("زمان|قديم|بدايه|سنين");
 
 /** «من المشروع»: من داخل المشروع إلى الخارج (سحب)، لا عكس «للمشروع». */
@@ -157,7 +165,10 @@ function oweCustomerIndex(words: readonly string[]): number {
   );
 }
 
+/** «في الكاش وفي الحساب»: الصندوقان معاً، فلا تصفية بأحدهما. */
 function boxOf(words: readonly string[]): AskFilter["box"] {
+  const both = [MONEY.account, MONEY.cash].every(group => words.some(word => inGroup(group, word)));
+  if (both) return undefined;
   if (words.some(word => inGroup(MONEY.account, word))) return "account";
   if (words.some(word => inGroup(MONEY.cash, word))) return "cash";
   return undefined;
@@ -193,7 +204,7 @@ function factsOf(
     percentIndex: indexOf(percent),
     amountAfterBaIndex: indexOf(afterBa),
     notPaidIndex: notPaid,
-    notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells),
+    notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells, NOT_SOLD_VERBS),
     notOutIndex: negationBefore(words, Q.upDown),
     notOrderedIndex: negationBefore(words, OPS.order),
     notRecordedIndex: negationBefore(words, cleanedGroup("سجل|سجلت|دخلت|حفظت|سجلنا")),
@@ -289,16 +300,18 @@ export function readParts(
   names: AskNamesResponse,
   today: string,
 ): Parts {
-  const people = findNames(
-    words,
-    names.people.map(person => person.name),
-  );
   const products = findNames(
     words,
     names.products.map(product => product.name),
   );
   const components = findNames(words, names.components);
-  const category = findCategory(words);
+  const found = findCategory(words);
+  const category = found && !isDailyAdjective(words, found.index) ? found : null;
+  // «مصروف الكهرباء» وفي المشروع مورد اسمه «كهرباء»: الكلمة نوع المصروف لا الشخص.
+  const people = findNames(
+    words,
+    names.people.map(person => person.name),
+  ).filter(hit => hit.indexes.length > 1 || hit.indexes[0] !== category?.index);
   const mentions = readAmounts(text, { products: names.products.map(product => product.name) });
   const readings = readPeriods(text, today);
   const ranges = wordRanges(text);

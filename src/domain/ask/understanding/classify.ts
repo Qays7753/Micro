@@ -22,6 +22,8 @@ export type NumberKind = "amount" | "quantity" | "unit_price" | "percent" | "ord
 export interface AmountContext {
   tokens: readonly Token[];
   products: ReadonlySet<string>;
+  /** الكلمة الأولى من أسماء المنتجات ذات الكلمتين فأكثر. */
+  productHeads: ReadonlySet<string>;
 }
 
 /** الكلمة نفسها أو نواتها بعد نزع البادئة اللاصقة: «بدينار»، «بالميه». */
@@ -93,7 +95,7 @@ function timeAround(n: Neighbors): boolean {
 function quantityAfter(context: AmountContext, n: Neighbors, lastWord: string | null): boolean {
   // «نص دينار كيس»: الدينار داخل الرقم، فهو مبلغ لا كمية أكياس.
   if (n.next === null || currencyOf(lastWord ?? "") !== null) return false;
-  return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next);
+  return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next) || context.productHeads.has(n.next);
 }
 
 /** «ب 5»: مبلغ؛ و«كل وحدة بـ3» سعر وحدة؛ وبعد كمية بلا «دينار» («100 علبة ب 2.5») سعر وحدة. */

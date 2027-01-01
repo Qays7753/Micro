@@ -315,14 +315,23 @@ describe("ح4 — بطاقة التسجيل", () => {
     expect(writes).toHaveLength(0);
   });
 
-  it("كلمات لم تُقرأ: تُعرض مع «تأكّد منه»، و«هل تسجّل هذه العملية؟» قبل تفعيل «تأكيد»", async () => {
+  it("كمية ومبلغ: «للمجموع أم لكل وحدة؟» تُسأل مرة واحدة، ولا تعيدها البطاقة", async () => {
     await ready();
     await send("بعت 2 كيك شوكولاتة بـ10");
+    fireEvent.click(await screen.findByRole("button", { name: "للمجموع" }));
     await screen.findByTestId("ask-card");
-    /* الصندوق ناقص أولاً. */
     fireEvent.click(within(card()).getByRole("button", { name: "الكاش" }));
+    expect(within(card()).queryByRole("button", { name: "لكل وحدة" })).toBeNull();
+    fireEvent.click(await confirmEnabled());
+    await waitFor(() => expect(writes).toHaveLength(1));
+  });
+
+  it("كلمات لم تُقرأ: تُعرض مع «تأكّد منه»، و«هل تسجّل هذه العملية؟» قبل تفعيل «تأكيد»", async () => {
+    await ready();
+    await send("صرفت 100 كهرباء من الحساب وباقي دين");
+    await screen.findByTestId("ask-card");
     await within(card()).findByText("هل تسجّل هذه العملية؟");
-    expect(cardText()).toContain("2");
+    expect(cardText()).toContain("دين");
     const confirm = within(card()).getByRole("button", { name: "تأكيد" });
     expect(confirm.hasAttribute("disabled")).toBe(true);
     fireEvent.click(within(card()).getByRole("button", { name: "نعم" }));
