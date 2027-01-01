@@ -14,6 +14,7 @@
  * كل مسار الإعدادات محمي خادميًا (admin فقط)؛ غير المشرف يرى الرفض الصادق.
  */
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { fetchAdminSetting, updateAdminSetting } from "@/application/admin";
 import { ApiError } from "@/application/network";
 import { t } from "@/application/market/strings";
@@ -44,6 +45,7 @@ function parseEmails(text: string): string[] {
 
 export default function AdminSettingsPage() {
   const { session, loading: sessionLoading, failed: sessionFailed } = useNetworkSession();
+  const [, navigate] = useLocation();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -98,7 +100,12 @@ export default function AdminSettingsPage() {
     setError(null);
     setSaved(false);
     try {
-      const value = await updateAdminSetting(SETTING_KEY, parseEmails(text), reason.trim());
+      const value = await updateAdminSetting(
+        SETTING_KEY,
+        parseEmails(text),
+        reason.trim(),
+        beforeValue ?? null,
+      );
       setText(Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").join("\n") : "");
       setBeforeValue(value);
       setBeforeText(
@@ -155,6 +162,16 @@ export default function AdminSettingsPage() {
         <h1>إعدادات الإدارة</h1>
         <p>الحسابات المسموح لها بتجربة التوصيل الجديد قبل إطلاقه للجميع.</p>
       </div>
+      {/* مركز التحكم (أمر 2/1/2027 — البند 1): رابط إلى المركز من هنا. */}
+      <p>
+        <Button
+          action="secondary"
+          data-testid="admin-settings-link-control"
+          onClick={() => navigate("/admin/control")}
+        >
+          مركز التحكم
+        </Button>
+      </p>
 
       {/* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): بطاقة آخر نسخة جيدة. */}
       <AdminBackupCard />

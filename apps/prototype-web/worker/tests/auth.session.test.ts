@@ -311,12 +311,20 @@ describe("foundation: admin settings and guest abuse limits", () => {
       .bind(identity!.id, Date.now())
       .run();
     /* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات — الغلاف يرسله دائماً. */
-    const put = (cookie: string, key: string, value: unknown) =>
-      worker.fetch(`/api/admin/settings/${key}`, {
+    /* مركز التحكم (أمر 2/1/2027 — البند 1): الحفظ يرسل القيمة التي رآها
+     * المدير (expected) — الغلاف يقرأها أولاً كما تفعل الشاشة. */
+    const put = async (cookie: string, key: string, value: unknown) => {
+      const current = (await (
+        await worker.fetch(`/api/admin/settings/${key}`, { headers: { cookie } })
+      ).json()) as {
+        value?: unknown;
+      };
+      return worker.fetch(`/api/admin/settings/${key}`, {
         method: "PUT",
         headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-        body: JSON.stringify({ value, reason: "سبب فحص إعدادات الخطوة 3" }),
+        body: JSON.stringify({ value, expected: current.value ?? null, reason: "سبب فحص إعدادات الخطوة 3" }),
       });
+    };
     // Non-admin is rejected; unknown keys are not settable; a bad value is a 400.
     const plain = await signInAs(worker, { sub: "sub-settings-plain", email: "settings-plain@example.test" });
     expect((await put(plain.cookieHeader, "rate.limits", { guestReadsPerMinute: 5 })).status).toBe(403);

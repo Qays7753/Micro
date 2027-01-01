@@ -115,6 +115,8 @@ describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
         "delivery_v2_testers",
         ["tester@example.test", "second@example.test"],
         "إضافة مختبِر جديد للتجربة",
+        /* مركز التحكم (البند 1): القيمة التي رآها المدير حين فتح القائمة. */
+        ["tester@example.test"],
       ),
     );
     await waitFor(() => expect(screen.getByTestId("admin-testers-saved")).toBeTruthy());

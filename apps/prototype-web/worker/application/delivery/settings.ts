@@ -96,7 +96,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     directoryResultCap,
     testers,
   ] = await Promise.all([
-    getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
+    getSetting<unknown>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<number>(db, "delivery.evidence_expiry_warn_days", DEFAULTS.evidenceExpiryWarnDays),
     getSetting<number>(db, "delivery.max_fare_minor", DEFAULTS.maxFareMinor),
     getSetting<number>(db, "delivery.notify_no_reply_hours", DEFAULTS.notifyNoReplyHours),
@@ -111,7 +111,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
   ]);
   return {
-    enabled,
+    enabled: deliveryModeOf(enabled) === "everyone",
     evidenceExpiryWarnDays,
     maxFareMinor,
     notifyNoReplyHours,
@@ -143,7 +143,7 @@ export function readTesterEmails(raw: unknown): string[] {
 
 /** The feature flag alone (fail-closed default) — kept for the state read. */
 export async function deliveryV2Enabled(db: Db): Promise<boolean> {
-  return getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled);
+  return deliveryModeOf(await getSetting<unknown>(db, "delivery_v2", DEFAULTS.enabled)) === "everyone";
 }
 
 export interface DeliveryV2Access {
@@ -175,11 +175,13 @@ export async function deliveryV2Access(
   email: string | null,
   identityId?: string,
 ): Promise<DeliveryV2Access> {
-  const [publicEnabled, rawTesters] = await Promise.all([
-    getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
+  const [rawFlag, rawTesters] = await Promise.all([
+    getSetting<unknown>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
   ]);
-  if (publicEnabled) return { enabled: true, publicEnabled: true, source: "flag" };
+  const mode = deliveryModeOf(rawFlag);
+  if (mode === "closed") return { enabled: false, publicEnabled: false, source: "none" };
+  if (mode === "everyone") return { enabled: true, publicEnabled: true, source: "flag" };
   const normalized = email === null ? null : email.trim().toLowerCase();
   if (normalized !== null && normalized.length > 0 && readTesterEmails(rawTesters).includes(normalized)) {
     if (identityId !== undefined && identityId.length > 0) {
@@ -196,6 +198,19 @@ export async function deliveryV2Access(
     return { enabled: true, publicEnabled: false, source: "allowlist" };
   }
   return { enabled: false, publicEnabled: false, source: "none" };
+}
+
+/* مركز التحكم (أمر 2/1/2027 — البند 3ب): حالات التوصيل الثلاث كما تُخزَّن في
+ * المفتاح delivery_v2. القيمة القديمة true تعني «للجميع» وfalse تعني
+ * «للمختبرين» — سلوك اليوم كما هو، والقيمة "closed" جديدة وتعني أن لا أحد
+ * يرى التوصيل (ولا المختبرون). */
+export const DELIVERY_MODES = ["closed", "testers", "everyone"] as const;
+export type DeliveryMode = (typeof DELIVERY_MODES)[number];
+
+export function deliveryModeOf(raw: unknown): DeliveryMode {
+  if (raw === true || raw === "everyone") return "everyone";
+  if (raw === "closed") return "closed";
+  return "testers";
 }
 
 /** Coerce a raw admin-provided value for a delivery v2 settings key — the

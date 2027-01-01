@@ -21,6 +21,7 @@ import {
 import { readMedia, removeMedia, uploadMedia } from "./api/media.ts";
 import {
   getAdminSetting,
+  listAdminSettings,
   listMyNotifications,
   markNotificationsRead,
   putAdminSetting,
@@ -344,6 +345,13 @@ export function buildRouter(): ApiRouter {
       return jsonResponse(counts);
     }),
   );
+  /* مركز التحكم (أمر 2/1/2027 — البند 1): القائمة الواحدة بقيمها وتاريخها —
+   * قراءة واحدة للمدير وحده، والصفحة تُرسم منها. */
+  router.get("api/admin/settings", async ctx => {
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!auth) return errorResponse("unauthorized", 401);
+    return listAdminSettings(ctx.env.DB, auth);
+  });
   router.get("api/admin/settings/:key", async ctx => {
     const auth = await authenticate(ctx.env.DB, ctx.request);
     if (!auth) return errorResponse("unauthorized", 401);
