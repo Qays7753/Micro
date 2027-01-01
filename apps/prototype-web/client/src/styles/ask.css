@@ -315,3 +315,14 @@
 .micro-ask-assistant__memory .micro-ask-turn__text {
   margin: 0 0 var(--space-2);
 }
+
+/* ح6: الصوت — زر الميكروفون في سطر الكتابة مع زر الإرسال بأقل 44×44، وسطر
+ * الحالة تحته (الوقت مع [إلغاء] أثناء التسجيل، أو نص التحويل أو الملاحظة). */
+.micro-ask-composer .micro-ask-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}

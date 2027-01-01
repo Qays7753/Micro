@@ -19,6 +19,8 @@ export {
   type AskViewState,
 } from "./askController";
 export { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
+/* الصوت (ح6): باب تسجيل المتصفح تحقنه الصفحة في المتحكّم. */
+export { browserVoicePort, type AskVoicePort } from "./askVoicePort";
 /* البداية و«كل الأسئلة» (ح3): نصوص القسم 8 وشكل الحالة — بالمكوّنات حرفياً. */
 export {
   ALL_QUESTIONS,

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "e449bbb6e0c50fe90f10f6191853ca74c95499de",
+  "head": "2961e4a066fbc29884cda38f8897fe2d2ef0b5cd",
   "pages": {
     "total": 136,
     "map": {
@@ -15,6 +15,7 @@
           "pages/AskMicro.question.dom.test.tsx",
           "pages/AskMicro.record.dom.test.tsx",
           "pages/AskMicro.start.dom.test.tsx",
+          "pages/AskMicro.voice.dom.test.tsx",
           "pages/SharedShell.phaseE.dom.test.tsx"
         ]
       },

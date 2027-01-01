@@ -13,10 +13,11 @@ import { maskAmounts } from "./askMask";
 import { AskAllQuestions, AskStartSection, type AskStartEvents } from "./AskStart";
 import { AskCardView, type AskCardEvents } from "./AskCardView";
 import { AskAssistantView, AskConsentCard, type AskAssistantEvents } from "./AskAssistant";
+import { AskVoiceButton, AskVoiceStatus, type AskVoiceEvents } from "./AskVoice";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
-export interface AskScreenEvents extends AskStartEvents, AskCardEvents, AskAssistantEvents {
+export interface AskScreenEvents extends AskStartEvents, AskCardEvents, AskAssistantEvents, AskVoiceEvents {
   back(): void;
   retry(): void;
   refreshSession(): void;
@@ -37,6 +38,8 @@ export interface AskScreenProps {
   state: AskViewState;
   /** المبالغ مخفية الآن (عَلم العرض في lib/moneyVisibility). */
   amountsHidden: boolean;
+  /** الصوت متاح (مفعّل والمتصفح يدعم التسجيل) — يقرره المتحكّم (ح6). */
+  voiceAvailable: boolean;
   on: AskScreenEvents;
 }
 
@@ -45,7 +48,7 @@ const NO_PROJECT_TEXT = "اسأل مايكرو لأصحاب المشاريع ف�
 const HOW_COMPUTED = "كيف حُسب؟";
 const SHOW_AMOUNTS = "أظهر المبالغ";
 
-export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps) {
+export function AskScreen({ session, state, amountsHidden, voiceAvailable, on }: AskScreenProps) {
   if (session === "loading") {
     return (
       <div className="micro-route-loading" role="status" data-testid="ask-session-loading">
@@ -177,6 +180,7 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
                   />
                 </Field>
               </div>
+              <AskVoiceButton voice={state.voice} available={voiceAvailable} on={on} />
               <Button
                 action="commit"
                 type="submit"
@@ -187,6 +191,7 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
                 <Send aria-hidden="true" />
               </Button>
             </div>
+            <AskVoiceStatus voice={state.voice} on={on} />
           </form>
         </>
       ) : null}

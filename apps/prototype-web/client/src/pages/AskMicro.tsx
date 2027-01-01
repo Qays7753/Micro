@@ -15,7 +15,7 @@ import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
-import { AskController, askApi, BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "@/application/ask";
+import { AskController, askApi, BOX_NAMES, EXPENSE_CATEGORY_KEYS, browserVoicePort } from "@/application/ask";
 import { todayInAmman } from "@/application/time";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { saveManageRecord } from "@/application/manage/api";
@@ -62,6 +62,8 @@ export default function AskMicro() {
         writeErrorText: manageErrorText,
         /* المساعد (ح5): الاستشارة تحتاج المبالغ ظاهرة. */
         amountsHidden: () => amountsHiddenRef.current,
+        /* الصوت (ح6): تسجيل المتصفح من بابه، فيُختبر المنطق بلا متصفح. */
+        voice: browserVoicePort,
       }),
     [],
   );
@@ -120,9 +122,20 @@ export default function AskMicro() {
       controller.dispatch({ type: "assistant-ask", turnId, option }),
     assistantRemember: (turnId: string, label: string) =>
       controller.dispatch({ type: "assistant-remember", turnId, label }),
+    /* الصوت (ح6) */
+    voiceToggle: () => controller.dispatch({ type: "voice-toggle" }),
+    voiceCancel: () => controller.dispatch({ type: "voice-cancel" }),
     important: () => controller.dispatch({ type: "important" }),
     startAction: () => controller.dispatch({ type: "start-action" }),
   };
 
-  return <AskScreen session={sessionState} state={state} amountsHidden={amountsHidden} on={on} />;
+  return (
+    <AskScreen
+      session={sessionState}
+      state={state}
+      amountsHidden={amountsHidden}
+      voiceAvailable={controller.voiceAvailable()}
+      on={on}
+    />
+  );
 }
