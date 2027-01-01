@@ -123,6 +123,6 @@ export function restoreErrorMessage(error: unknown): string {
 }
 
 /** جملة الرفض من سببه — جملة واحدة لكل سبب. */
-export function restoreRefusalMessage(reason: ProjectRestoreRefusal | "network" | "unknown"): string {
+function restoreRefusalMessage(reason: ProjectRestoreRefusal | "network" | "unknown"): string {
   return REFUSAL_MESSAGES[reason];
 }

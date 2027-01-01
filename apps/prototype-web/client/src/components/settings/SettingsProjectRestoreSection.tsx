@@ -17,19 +17,19 @@ import { t } from "@/application/profile/strings";
 import type { ProjectRestoreController, ProjectRestoreFlow } from "./useProjectRestore";
 import { RESTORE_INTERRUPTED_MESSAGE, RESTORE_UNCERTAIN_MESSAGE } from "./useProjectRestore";
 
-export const RESTORE_ROW_TITLE = t("pf.restore.row_title");
-export const RESTORE_ROW_TEXT = t("pf.restore.row_text");
-export const RESTORE_ROW_ACTION = t("pf.restore.row_action");
-export const RESTORE_PREVIEWING_MESSAGE = t("pf.restore.previewing");
-export const RESTORE_REVIEW_OVERLINE = t("pf.restore.review_overline");
-export const RESTORE_REVIEW_TITLE = "لم تتغير بياناتك بعد";
-export const RESTORE_NOT_EMPTY_MESSAGE = t("pf.restore.not_empty");
-export const RESTORE_CONFIRM_WARNING = t("pf.restore.confirm_warning");
-export const RESTORE_CONFIRM_LABEL = "استرجاع";
-export const RESTORE_RESTORING_MESSAGE = t("pf.restore.restoring");
-export const RESTORE_DONE_TITLE = t("pf.restore.done_title");
-export const RESTORE_DONE_MESSAGE = t("pf.restore.done_message");
-export const RESTORE_RETRY_LABEL = t("pf.restore.retry");
+const RESTORE_ROW_TITLE = t("pf.restore.row_title");
+const RESTORE_ROW_TEXT = t("pf.restore.row_text");
+const RESTORE_ROW_ACTION = t("pf.restore.row_action");
+const RESTORE_PREVIEWING_MESSAGE = t("pf.restore.previewing");
+const RESTORE_REVIEW_OVERLINE = t("pf.restore.review_overline");
+const RESTORE_REVIEW_TITLE = "لم تتغير بياناتك بعد";
+const RESTORE_NOT_EMPTY_MESSAGE = t("pf.restore.not_empty");
+const RESTORE_CONFIRM_WARNING = t("pf.restore.confirm_warning");
+const RESTORE_CONFIRM_LABEL = "استرجاع";
+const RESTORE_RESTORING_MESSAGE = t("pf.restore.restoring");
+const RESTORE_DONE_TITLE = t("pf.restore.done_title");
+const RESTORE_DONE_MESSAGE = t("pf.restore.done_message");
+const RESTORE_RETRY_LABEL = t("pf.restore.retry");
 
 const BOX_LABELS: Record<string, string> = {
   cash: t("pf.restore.box_cash"),
@@ -61,17 +61,19 @@ function RestoreRow({
         <div>
           <h2>{RESTORE_ROW_TITLE}</h2>
           <p>{RESTORE_ROW_TEXT}</p>
+          {/* الزر تحت النص لا بجانبه (نمط صف «تقرير الأعطال» نفسه): بجانبه ضاق
+           * عمود النص إلى 46 بكسل عند عرض 360، فصار كلمة في كل سطر. */}
+          <Button
+            action="secondary"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+            aria-label={RESTORE_ROW_ACTION}
+          >
+            <CloudUpload aria-hidden="true" />
+            {RESTORE_ROW_ACTION}
+          </Button>
           {note !== null ? <FeedbackNote kind="error" word={note} /> : null}
         </div>
-        <Button
-          action="secondary"
-          disabled={disabled}
-          onClick={() => inputRef.current?.click()}
-          aria-label={RESTORE_ROW_ACTION}
-        >
-          <CloudUpload aria-hidden="true" />
-          {RESTORE_ROW_ACTION}
-        </Button>
       </article>
       <input
         ref={inputRef}
