@@ -27505,5 +27505,45 @@
         "ocRef": "DOC-084"
       }
     }
+,
+    {
+      "id": "CONTROL-CENTER-2027-01-02-16",
+      "date": "2027-01-02",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1507,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): ملف أنماط جديد styles/control-center.css دخل تقرير stylelint المجمّد (مدخل واحد نظيف بلا تحذيرات + تحديث النص الخام للشريحة نفسها) بنمط الموجات السابقة؛ ملف بيانات أساس لا كود",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — ملف بيانات أساس (fixtures/stylelint-runs.json) (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    }
+,
+    {
+      "id": "CONTROL-CENTER-2027-01-02-17",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 191,
+        "band": "NORMAL"
+      },
+      "reason": "مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): تسمية سياقية واحدة لصفحة «مركز التحكم» (/admin/control) داخل الإطار الإداري — سطر تعليق وسطر شرط فوق آخر إرساء 189",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — تسمية مسار جديد في عقد التنقل (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    }
   ]
 }
