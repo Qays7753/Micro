@@ -18,3 +18,4 @@
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-275 | IN_REVIEW | `feat/ask-understanding` | 508 | DOC-077 | مراجعة المالك للـPR #508 وCI أخضر على آخر commit؛ بعدها الدمج ثم MERGED_UNVERIFIED، وVERIFIED بعد فحص أخضر على main. |
+| WS-278 | IN_PROGRESS | `feat/project-restore` | — | DOC-080 | تنفيذ البنود الستة واحداً بعد واحد على الفرع؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush. بعدها merge من main والفحوص وPR واحد بلا دمج. |
