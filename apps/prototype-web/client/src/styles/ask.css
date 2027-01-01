@@ -181,8 +181,15 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+/* زرا «المحادثات» و«كل الأسئلة»: لا ينكمش أحدهما فينكسم لفظه حرفاً حرفاً عند
+ * خط 200%؛ فإن لم يتّسعا في سطر نزل الثاني سطراً كاملاً. */
 .micro-ask-catalog-toggle {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.micro-ask-catalog-toggle .micro-prim-button {
+  flex: 0 0 auto;
 }
 /* ح3: «كل الأسئلة» — البحث من المكوّن المشترك، والأسئلة بأقسامها قائمة أزرار. */
 .micro-ask-catalog {
@@ -246,17 +253,21 @@
   gap: var(--space-1);
   margin: 0;
 }
+/* الصف على سطر واحد ما دام في السعة، وعند خط 200% (أو عرض أضيق) تنزل القيمة
+ * سطراً كاملاً تحت اسمها فلا تنكسم الكلمات حرفاً حرفاً. */
 .micro-ask-card__row {
-  display: grid;
-  grid-template-columns: minmax(5.5rem, auto) 1fr;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   align-items: baseline;
 }
 .micro-ask-card__row dt {
+  flex: 0 0 auto;
   color: var(--color-accent-text);
   font-size: 0.875rem;
 }
 .micro-ask-card__row dd {
+  flex: 1 1 7em;
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
