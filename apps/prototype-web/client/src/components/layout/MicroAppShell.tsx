@@ -373,8 +373,10 @@ function ShellContent({ location, children }: { location: string; children: Reac
         /* أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): الزر في صفحات المالية
          * وحدها، ويفتح /ask راجعًا إلى الصفحة التي جاء منها عبر حارس
          * التنقل نفسه. */
+        /* مركز التحكم (أمر 2/1/2027 — البند 3ج): «اسأل مايكرو» متوقف عن
+         * الخادم فلا زر له (والخادم يرفض مساراته كذلك). */
         askEntry={
-          showsAskEntry(pathname)
+          showsAskEntry(pathname) && session.switches?.ask?.enabled !== false
             ? {
                 onOpen: () => requestNavigation(withReturnTo("/ask", pathname)),
               }

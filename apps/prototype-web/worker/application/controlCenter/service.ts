@@ -17,7 +17,7 @@
  */
 import type { Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
-import { deliveryModeOf } from "../delivery/settings.ts";
+import { deliveryModeOf, readTesterEmails } from "../delivery/settings.ts";
 import {
   ASK_CLOSED_MESSAGE_DEFAULT,
   CONTROL_GROUPS,
@@ -355,7 +355,12 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 export interface ControlSwitches {
   market: { enabled: boolean; message: string };
-  delivery: { mode: "closed" | "testers" | "everyone"; message: string };
+  delivery: {
+    mode: "closed" | "testers" | "everyone";
+    /** هل يرى التوصيل هذا الحساب تحديداً (للمختبرين فقط: إن كان منهم). */
+    enabled: boolean;
+    message: string;
+  };
   ask: { enabled: boolean; message: string };
   signup: { enabled: boolean; message: string };
   maintenance: { enabled: boolean; message: string };
@@ -368,13 +373,17 @@ export interface ControlSwitches {
  * مفتوح، التوصيل للمختبرين، اسأل مايكرو يعمل، التسجيل مفتوح، لا صيانة، لا
  * رسالة) — فلا يُقفل المالك ولا مستخدموه خارج التطبيق بخطأ قراءة.
  */
-export async function readControlSwitches(db: Db, now: number): Promise<ControlSwitches> {
-  const settings = new Map(CONTROL_SWITCH_KEYS.map(key => [key, undefined]) as Array<[string, unknown]>);
+export async function readControlSwitches(
+  db: Db,
+  now: number,
+  /** بريد الحساب الحالي لحساب وصول المختبرين؛ null للزائر وبوابات المسار. */
+  email: string | null = null,
+): Promise<ControlSwitches> {
+  const keys = [...CONTROL_SWITCH_KEYS, "delivery_v2_testers"];
+  const settings = new Map(keys.map(key => [key, undefined]) as Array<[string, unknown]>);
   const rows = await db
-    .prepare(
-      `SELECT key, value_json FROM network_settings WHERE key IN (${CONTROL_SWITCH_KEYS.map(() => "?").join(", ")})`,
-    )
-    .bind(...CONTROL_SWITCH_KEYS)
+    .prepare(`SELECT key, value_json FROM network_settings WHERE key IN (${keys.map(() => "?").join(", ")})`)
+    .bind(...keys)
     .all<{ key: string; value_json: string }>();
   for (const row of rows.results) {
     if (!settings.has(row.key)) continue;
@@ -400,6 +409,8 @@ export async function readControlSwitches(db: Db, now: number): Promise<ControlS
   const endAt = typeof rawWindow?.endAt === "number" ? rawWindow.endAt : null;
   const active =
     announcementText.length > 0 && (startAt === null || startAt <= now) && (endAt === null || endAt > now);
+  const deliveryMode = deliveryModeOf(settings.get("delivery_v2"));
+  const testers = readTesterEmails(settings.get("delivery_v2_testers"));
   return {
     market: {
       enabled:
@@ -408,7 +419,11 @@ export async function readControlSwitches(db: Db, now: number): Promise<ControlS
       message: message("market.closed_message", MARKET_CLOSED_MESSAGE_DEFAULT),
     },
     delivery: {
-      mode: deliveryModeOf(settings.get("delivery_v2")),
+      mode: deliveryMode,
+      /* الجلسة تحمل بريد الهوية الحالي، فمطابقته للقائمة يعادل فحص الهوية في deliveryV2Access. */
+      enabled:
+        deliveryMode === "everyone" ||
+        (deliveryMode === "testers" && email !== null && testers.includes(email.trim().toLowerCase())),
       message: message("delivery.closed_message", DELIVERY_CLOSED_MESSAGE_DEFAULT),
     },
     ask: {
