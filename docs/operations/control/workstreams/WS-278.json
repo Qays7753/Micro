@@ -1,0 +1,69 @@
+{
+ "id": "WS-278",
+ "title": "أمر «استرجاع المشروع» 1/1/2027 — معاينة نسخة الخادم واسترجاعها على feat/project-restore",
+ "status": "IN_REVIEW",
+ "items": [
+  "DOC-080"
+ ],
+ "branch": "feat/project-restore",
+ "base_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+ "areas": [
+  "apps/prototype-web/worker/application/manage/importTransfer.ts",
+  "apps/prototype-web/worker/application/manage/exportDelete.ts",
+  "apps/prototype-web/worker/api/projectRestore.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/tests/project.restore.test.ts",
+  "apps/prototype-web/worker/tests/project.restore.gap.test.ts",
+  "apps/prototype-web/client/src/application/network/accountMangeService.ts",
+  "apps/prototype-web/client/src/application/network/projectRestoreService.ts",
+  "apps/prototype-web/client/src/pages/Settings.tsx",
+  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+  "apps/prototype-web/client/src/Settings.projectRestore.dom.test.tsx",
+  "docs/system/reports/project-restore-2027-01-01.md",
+  "docs/operations/current-state.md",
+  "docs/operations/control/items/DOC-080.json",
+  "docs/operations/control/workstreams/WS-278.json",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-078.json",
+  "docs/operations/control/workstreams/WS-276.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/contracts/04-limited-sync-contract.md"
+ ],
+ "agent": "ZAI Agent 1 — project-restore (sole implementer of the restore order under the round rules 31/12/2026)",
+ "pr": 510,
+ "started_at": "2027-01-01",
+ "updated_at": "2027-01-01",
+ "next_action": "مراجعة مستقلة للـPR #510 وCI أخضر على آخر commit، ثم الدمج من المالك؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بعد التحقق على main.",
+ "notes": [
+  "الفرع feat/project-restore من origin/main عند 38fec2d8.",
+  "مطالبة WS-278 وبند DOC-080 قبل أول سطر كود كما في القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md القسم 5).",
+  "PR #509 (feat/ask-assistant) يعدّل importTransfer.ts وexportDelete.ts وworker/routes.ts أيضاً: تعديلات هذا الأمر فيها صغيرة، وعند دمجه تُحفظ الزيادتان.",
+  "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
+  "01/01/2027 بعد دمج origin/main: WS-276/DOC-078 (PR #509 مدموج عند bce61d39 وCI أخضر عليه) نُقلا إلى VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 ليزول تداخل المساحات في ملفات التصدير والاستيراد والمسارات؛ والTRACKERان دخلا مساحات هذا الأمر.",
+  "01/01/2027: PR #510 واحد إلى main بلا دمج (head b2342c3d ثم commit الإغلاق)؛ البنود الستة منتهٍ باختباراتها؛ دُمج origin/main عند bce61d39 بmerge."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أمر استرجاع المشروع 1/1/2027: مطالبة WS-278 وبند المتابعة DOC-080 قبل أول سطر كود."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "بدء البنود الستة واحداً بعد واحد على الفرع؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "البنود الستة منتهٍ باختباراتها؛ دُمج origin/main (PR #509) بmerge؛ الفحوص خضراء؛ PR #510 واحد إلى main بلا دمج."
+  }
+ ],
+ "migration_baseline": false
+}

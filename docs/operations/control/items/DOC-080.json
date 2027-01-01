@@ -1,0 +1,100 @@
+{
+ "id": "DOC-080",
+ "title": "أمر «استرجاع المشروع» 1/1/2027: معاينة نسخة الخادم واسترجاعها على feat/project-restore — PR واحد بلا دمج وبلا ترحيل",
+ "type": "FEATURE",
+ "status": "IN_REVIEW",
+ "priority": "P1",
+ "stage": "project-restore-20270101",
+ "summary": "تنفيذ أمر استرجاع المشروع: يختار المالك ملف نسخة بيانات مشروعه الذي نزّله قبل المسح، فيرى ما فيه (اسم المشروع وتاريخ الملف وعدد العمليات والطلبات والمنتجات والأشخاص وأرصدة الصناديق)، ثم يضغط «استرجاع» فيعود مشروعه كما كان بالفلس. الملف الخاطئ أو التالف لا يغيّر شيئاً ويقول السبب. البنود: فحص الفجوة بين الملف وجداول المشروع، مسار المعاينة، مسار الاسترجاع، الرفوض، الأمان مع دور الإنتاج المحدود، والشاشة.",
+ "root_cause": "لا يوجد اليوم مسار ولا شاشة لاسترجاع ملف نسخة بيانات المشروع: نصف الخادم (importManageProject) موجود ومختبر لكن بلا مسار ولا شاشة، والنص الحالي يقول للمالك إن النسخة «لا يمكن استعادتها داخل Micro».",
+ "source": {
+  "report": "owner order 2027-01-01 (project restore)",
+  "discovered_at_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "evidence": [
+   "docs/system/orders/ask-round-2026-12-31.md",
+   "docs/system/reports/project-restore-2027-01-01.md"
+  ]
+ },
+ "acceptance": [
+  "فحص الفجوة: اختبار يفشل عند إضافة جدول مشروع جديد إلى القاعدة وليس في الملف ولا في قائمة استثناءات مكتوبة قصيرة؛ وملفا النسختين 3 و4 يبقيان مقبولين.",
+  "مسار المعاينة يقرأ الملف ولا يكتب شيئاً، ويعيد اسم المشروع وتاريخ الملف وعدد العمليات والطلبات والمنتجات والأشخاص وأرصدة الصناديق وإمكان الاسترجاع؛ والقاعدة متطابقة قبل الطلب وبعده.",
+  "مسار الاسترجاع معاملة واحدة للمالك المتصل وحده أياً كان مالك المشروع أو معرّفه في الملف؛ لا يعمل إلا بلا مشروع أو بمشروع بلا عمليات، وإلا رفض بلا دمج ولا كتابة فوق بيانات؛ وتكرار الطلب يسترجع مرة واحدة. تصدير ثم مسح ثم استرجاع ثم تصدير يعطي الهضم نفسه، وأرصدة الشاشة الرئيسية تساوي بالفلس.",
+  "رفوض برسالة لكل منها وبلا تغيير في البيانات: ليس ملف Micro، ملف مغيّر أو مقطوع، نسخة أحدث، ملف أكبر من الحد، مشروع غير فارغ. حد الحجم من قياس مشروع بـ5000 عملية والقياس مكتوب في التقرير.",
+  "كل حقل في الملف مدخل غير موثوق: ملف بمعرّفات مشروع آخر، وملف بقيد غير متوازن، وملف بنص في حقل مبلغ، وملف بنص طويل جداً؛ والاسترجاع كله يعمل في اختبار بدور الإنتاج المحدود.",
+  "شاشة في موضع التنزيل نفسه بمكونات Micro: اختيار ملف، معاينة، تأكيد واضح، تقدّم، نتيجة؛ وانقطاع الشبكة يترك المشروع كاملاً أو لا شيء، وإعادة المحاولة آمنة؛ وفحص عند عرض 320 و360.",
+  "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل."
+ ],
+ "areas": [
+  "apps/prototype-web/worker/application/manage/importTransfer.ts",
+  "apps/prototype-web/worker/application/manage/exportDelete.ts",
+  "apps/prototype-web/worker/api/projectRestore.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/tests/project.restore.test.ts",
+  "apps/prototype-web/worker/tests/project.restore.gap.test.ts",
+  "apps/prototype-web/client/src/application/network/accountMangeService.ts",
+  "apps/prototype-web/client/src/application/network/projectRestoreService.ts",
+  "apps/prototype-web/client/src/pages/Settings.tsx",
+  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+  "apps/prototype-web/client/src/Settings.projectRestore.dom.test.tsx",
+  "docs/system/reports/project-restore-2027-01-01.md",
+  "docs/operations/current-state.md",
+  "docs/operations/control/items/DOC-080.json",
+  "docs/operations/control/workstreams/WS-278.json",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-078.json",
+  "docs/operations/control/workstreams/WS-276.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/contracts/04-limited-sync-contract.md"
+ ],
+ "evidence": [
+  "docs/system/reports/project-restore-2027-01-01.md"
+ ],
+ "dependencies": [],
+ "related_items": [
+  "DOC-060",
+  "DOC-074"
+ ],
+ "owner_decision": "أمر المالك 1/1/2027 (استرجاع المشروع): الاسترجاع للمالك المتصل وحده، ولا يعمل إلا على مشروع فارغ أو بلا عمليات، ولا يدمج ولا يكتب فوق بيانات، والملف الخاطئ لا يغيّر شيئاً.",
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "updated_at": "2027-01-01",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "أمر استرجاع المشروع 1/1/2027: بند المتابعة DOC-080 ومطالبة WS-278 قبل أول سطر كود."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "بدء البنود الستة واحداً بعد واحد؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "البنود الستة منتهٍ باختباراتها (فحص الفجوة، المعاينة، الاسترجاع، الرفوض وحد الحجم، الأمان بدور الإنتاج المحدود، الشاشة)؛ PR #510 بلا دمج وبلا ترحيل."
+  }
+ ],
+ "tests_required": [
+  "لكل بند اختبار قبول يُشاهد فاشلاً للسبب الصحيح ثم ينجح، ثم typecheck، ثم commit وpush.",
+  "فحص الفجوة يقارن جداول القاعدة التي تحمل project_id بمالف النسخة وقائمة الاستثناءات.",
+  "الاسترجاع كله يعمل بدور لا يملك الجداول (صلاحيات الإنتاج).",
+  "تصدير ثم مسح ثم استرجاع ثم تصدير يعطي الهضم نفسه."
+ ],
+ "layers": [
+  "application",
+  "presentation",
+  "storage"
+ ],
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "owner": "Qays7753 (owner order 2027-01-01) / ZAI Agent 1 (sole implementer of the project-restore order)",
+ "migration_baseline": false,
+ "next_action": "مراجعة مستقلة للـPR #510 وCI أخضر على آخر commit ثم الدمج من المالك؛ 5 أسئلة للمالك في القسم 6 من التقرير بخيار حذر مُختار مؤقتاً."
+}
