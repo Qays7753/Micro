@@ -10,8 +10,20 @@
 import { appendFileSync } from "node:fs";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { fileSqlUrl, scopedClient } from "./manage.v2.helpers.ts";
+import { signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { fileSqlUrl } from "./manage.v2.helpers.ts";
+import {
+  type Owner,
+  databaseFingerprint,
+  downloadedFile,
+  ownerWithProject,
+  previewJson,
+  restoreWorker,
+  suffix,
+  useRestoreDatabase,
+  wipeProject,
+  withSql,
+} from "./project.restore.helpers.ts";
 import { RESTORE_FILE_MAX_BYTES } from "../application/manage/restoreTransfer.js";
 
 let worker: WorkerInstance;
@@ -20,117 +32,12 @@ let dbUrl = "";
 beforeAll(async () => {
   worker = await startWorker();
   dbUrl = await fileSqlUrl(worker);
+  useRestoreDatabase(worker, dbUrl);
 });
 
 afterAll(async () => {
   await worker.close();
 });
-
-function suffix(): string {
-  return Math.random().toString(36).slice(2, 10);
-}
-
-async function withSql<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = scopedClient(dbUrl);
-  try {
-    return await run(sql);
-  } finally {
-    await sql.end();
-  }
-}
-
-/** كل جداول القاعدة العامة، مرتبة. */
-async function publicTables(sql: postgres.Sql): Promise<string[]> {
-  const rows = await sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`;
-  return rows.map(row => String(row.tablename));
-}
-
-/**
- * بصمة القاعدة كلها: لكل جدول عدد صفوفه وخلاصة md5 لصفوفه كما هي (بترتيب
- * ثابت). تساوي البصمة قبل الطلب وبعده معناه أن الطلب لم يكتب شيئاً.
- */
-async function databaseFingerprint(sql: postgres.Sql): Promise<string> {
-  const parts: string[] = [];
-  // جدول idempotency هو دفتر تكرار الطلبات نفسه (يُكتب فيه سطر لكل طلب
-  // أمر، مرفوضاً كان أو ناجحاً) وليس بيانات مشروع أو حساب، فلا يدخل البصمة.
-  for (const table of (await publicTables(sql)).filter(name => name !== "idempotency")) {
-    const rows = (await sql.unsafe(
-      `SELECT count(*)::int AS n, md5(coalesce(string_agg(t::text, '|' ORDER BY t.ctid), '')) AS h FROM "public"."${table}" t`,
-    )) as Array<{ n: number; h: string }>;
-    parts.push(`${table}:${rows[0]!.n}:${rows[0]!.h}`);
-  }
-  return parts.join("\n");
-}
-
-interface Owner {
-  sub: string;
-  cookie: string;
-  projectId: string;
-  accountId: string;
-}
-
-/** مشروع بالطريق الحقيقية: OP-SETUP (صندوق نقدي برصيد افتتاحي 100_000 فلس)
- * ثم مصروف واحد 30_000 فلس مدفوع كاملاً من النقدي. */
-async function ownerWithProject(): Promise<Owner> {
-  const sub = `restore-${suffix()}`;
-  const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
-  const setup = await apiPost(worker, session.cookieHeader, "/api/manage-v2/setup", {
-    requestId: `restore-setup-${suffix()}`,
-    projectName: "مشروع الاسترجاع",
-    boxes: [
-      { kind: "cash", opening: { openingFils: 100_000 } },
-      { kind: "account", opening: { openingFils: 0 } },
-    ],
-  });
-  expect(setup.status).toBe(200);
-  const projectId = String(((await setup.json()) as { projectId: string }).projectId);
-  const expense = await apiPost(worker, session.cookieHeader, "/api/manage-v2/expense", {
-    requestId: `restore-expense-${suffix()}`,
-    amountFils: 30_000,
-    category: "materials_packaging",
-    payment: { type: "full" },
-    source: "cash",
-    supplierName: "مكتب الأدوات",
-  });
-  expect(expense.status).toBe(200);
-  const ownerRow = await withSql(sql => sql`SELECT owner_account_id FROM project WHERE id = ${projectId}`);
-  return { sub, cookie: session.cookieHeader, projectId, accountId: String(ownerRow[0]!.owner_account_id) };
-}
-
-/** الملف كما تنزّله الشاشة: مغلف مسار تصدير بيانات الحساب (العائلات في المستوى الأعلى). */
-async function downloadedFile(cookie: string): Promise<Record<string, unknown>> {
-  const response = await worker.fetch("/api/account/mange/export", { headers: { cookie } });
-  expect(response.status).toBe(200);
-  const body = (await response.json()) as { exists: boolean; envelope: Record<string, unknown> };
-  expect(body.exists).toBe(true);
-  return body.envelope;
-}
-
-/** مسح بيانات المشروع بالطريق الحقيقية (كلمة التأكيد = اسم المشروع + هضم النسخة). */
-async function wipeProject(owner: Owner, file: Record<string, unknown>): Promise<void> {
-  const response = await apiPost(worker, owner.cookie, "/api/account/mange/reset", {
-    confirmName: "مشروع الاسترجاع",
-    exportDigest: String(file["digest"]),
-  });
-  expect(response.status).toBe(200);
-}
-
-async function preview(cookie: string, file: unknown): Promise<Response> {
-  return worker.fetch("/api/account/mange/restore/preview", {
-    method: "POST",
-    headers: { cookie, "content-type": "application/json", "x-micro-api": "1" },
-    body: JSON.stringify(file),
-  });
-}
-
-async function previewJson(
-  cookie: string,
-  file: unknown,
-): Promise<{ status: number; body: Record<string, unknown> }> {
-  const response = await preview(cookie, file);
-  const body = (await response.json()) as Record<string, unknown>;
-  return { status: response.status, body };
-}
 
 /* ── 2. مسار المعاينة ─────────────────────────────────────────────────── */
 
@@ -173,7 +80,7 @@ describe("استرجاع المشروع — مسار المعاينة", () => {
     expect(view.canRestore).toBe(true);
     expect(view.counts).toEqual({ operations: 2, orders: 0, products: 0, people: 1 });
 
-    const anonymous = await worker.fetch("/api/account/mange/restore/preview", {
+    const anonymous = await restoreWorker().fetch("/api/account/mange/restore/preview", {
       method: "POST",
       headers: { "content-type": "application/json", "x-micro-api": "1" },
       body: JSON.stringify(file),
@@ -187,7 +94,7 @@ describe("استرجاع المشروع — مسار المعاينة", () => {
 async function restore(cookie: string, file: unknown, idempotencyKey?: string): Promise<Response> {
   const headers: Record<string, string> = { cookie, "content-type": "application/json", "x-micro-api": "1" };
   if (idempotencyKey !== undefined) headers["idempotency-key"] = idempotencyKey;
-  return worker.fetch("/api/account/mange/restore", {
+  return restoreWorker().fetch("/api/account/mange/restore", {
     method: "POST",
     headers,
     body: JSON.stringify(file),
@@ -209,7 +116,9 @@ async function operationCount(projectId: string): Promise<number> {
 async function mainScreenBalances(
   cookie: string,
 ): Promise<{ boxes: Record<string, number | null>; total: number }> {
-  const response = await worker.fetch("/api/manage-v2/figures?period=since_start", { headers: { cookie } });
+  const response = await restoreWorker().fetch("/api/manage-v2/figures?period=since_start", {
+    headers: { cookie },
+  });
   expect(response.status).toBe(200);
   const figures = (await response.json()) as {
     boxes: Array<{ kind: string; balanceFils: number | null }>;
@@ -302,7 +211,7 @@ describe("استرجاع المشروع — مسار الاسترجاع", () => 
 
     // المالك B بلا مشروع: يُنشأ مشروعه بمعرّف الملف، ومالكه B وحده.
     const bSub = `restore-b-${suffix()}`;
-    const bSession = await signInAs(worker, { sub: bSub, email: `${bSub}@example.com` });
+    const bSession = await signInAs(restoreWorker(), { sub: bSub, email: `${bSub}@example.com` });
     const response = await restore(bSession.cookieHeader, file, `restore-${suffix()}`);
     expect(response.status).toBe(200);
     const body = (await response.json()) as { projectId: string };
@@ -329,7 +238,7 @@ describe("استرجاع المشروع — مسار الاسترجاع", () => 
     await wipeProject(d, fileD);
     await withSql(sql => sql`DELETE FROM project WHERE id = ${d.projectId}`);
     const cSub = `restore-c-${suffix()}`;
-    const cSession = await signInAs(worker, { sub: cSub, email: `${cSub}@example.com` });
+    const cSession = await signInAs(restoreWorker(), { sub: cSub, email: `${cSub}@example.com` });
     const cProjectId = crypto.randomUUID();
     const cIdentity = await withSql(
       sql => sql`SELECT id FROM network_identity WHERE email = ${`${cSub}@example.com`}`,
@@ -525,7 +434,7 @@ describe("استرجاع المشروع — الرفوض وحد الحجم", () 
           "x-micro-api": "1",
           "idempotency-key": `restore-${suffix()}`,
         };
-        const response = await worker.fetch(
+        const response = await restoreWorker().fetch(
           `/api/account/mange/restore${path === "restore" ? "" : "/preview"}`,
           {
             method: "POST",
@@ -547,7 +456,7 @@ describe("استرجاع المشروع — الرفوض وحد الحجم", () 
     const oversized = JSON.stringify({ padding: "x".repeat(RESTORE_FILE_MAX_BYTES) });
     expect(Buffer.byteLength(oversized)).toBeGreaterThan(RESTORE_FILE_MAX_BYTES);
     for (const path of ["preview", "restore"] as const) {
-      const response = await worker.fetch(
+      const response = await restoreWorker().fetch(
         `/api/account/mange/restore${path === "restore" ? "" : "/preview"}`,
         {
           method: "POST",
