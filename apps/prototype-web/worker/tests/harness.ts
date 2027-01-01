@@ -80,6 +80,9 @@ export interface HarnessOptions {
   bindings?: Record<string, unknown>;
   /** Inject the Ask Micro MOCK provider binding (tests only — §5). */
   askProvider?: AskProviderMock;
+  /** أمر النسخ الليلي 1/1/2027: أوعية R2 إضافية للعامل (مثل BACKUPS) —
+   * الافتراضي MEDIA وحدها، فتبقى الميزة مطفأة في كل اختبار آخر. */
+  r2Buckets?: string[];
 }
 
 /* ── Per-file isolated database ─────────────────────────────────────────── */
@@ -185,7 +188,7 @@ export async function startWorker(options: HarnessOptions = {}): Promise<WorkerI
     script,
     compatibilityDate: "2024-12-01",
     compatibilityFlags: ["nodejs_compat"],
-    r2Buckets: ["MEDIA"],
+    r2Buckets: ["MEDIA", ...(options.r2Buckets ?? [])],
     // Enables directly triggering the worker's `scheduled` export through
     // dispatchFetch("/cdn-cgi/handler/scheduled") — used by reminders tests.
     unsafeTriggerHandlers: true,

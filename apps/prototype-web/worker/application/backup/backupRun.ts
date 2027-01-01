@@ -1,0 +1,255 @@
+/**
+ * تشغيل النسخة الليلية — بند 3 من أمر النسخ الليلي المشفّر (الوكيل 2، 1/1/2027).
+ *
+ * الترتيب داخل القفل الاستشاري (قفل جلسة واحد في PostgreSQL يمنع نسختين في
+ * اللحظة نفسها):
+ *  1. لا ربط `BACKUPS` أو لا `BACKUP_PUBLIC_KEY` → الميزة مطفأة: `not_configured`
+ *     والتشغيل المجدول ينجح.
+ *  2. معاملة واحدة REPEATABLE READ READ ONLY (dbSnapshot.ts) تُفتح، وفيها
+ *     القفل وقراءة الحالة: نسخة جيدة اليوم الأردني (من الحالة، ثم من الوعاء
+ *     نفسه) → `skipped`، فلا نسخة ثانية في اليوم مهما تكرر المؤقت.
+ *  3. كل جزء: صفحات الجدول → JSON lines → gzip → ختم (backupCrypto.ts) →
+ *     `BACKUPS.put` بلا أي بيانات وصفية (لا نوع محتوى، لا أسماء).
+ *  4. **البيان يُكتب آخراً** — به وحده تُعدّ النسخة جيدة. انقطاع قبله يترك
+ *     أجزاء يتيمة لا تُعدّ ويمسحها التنظيف.
+ *  5. التنظيف: ما تجاوز 30 يوماً يغادر إلا آخر 7 جيدة (backupRetention.ts).
+ *  6. الحالة (`backup.state` في network_settings): آخر نسخة جيدة بأرقامها
+ *     للصفحة والتحذير — أرقام وأوقات فقط.
+ *
+ * ثم نسخ الصور الجديدة (بند 4) وتحذير الإدارة (بند 5) — كل منها بعزل عن
+ * فشل الآخر. مدخل نقي بلا HTTP: الاستدعاء من scheduledRun والمعالج المجدول
+ * والاختبارات (بعناصر وعاء قابلة للحقن).
+ */
+
+import type postgres from "postgres";
+import type { R2Bucket } from "../../env.ts";
+import { ammanDateString } from "../../clock.ts";
+import { getSetting, putSetting, sqlOf, type Db } from "../../db/db.ts";
+import {
+  encodeRow,
+  isDataCopied,
+  iterateTable,
+  withSnapshot,
+  type SnapshotCatalog,
+  type SnapshotOptions,
+} from "./dbSnapshot.ts";
+import {
+  createDataKey,
+  gzip,
+  importBackupPublicKey,
+  keyIdOf,
+  sealObject,
+  sha256Hex,
+  utf8,
+  wrapDataKey,
+} from "./backupCrypto.ts";
+import { applyRetention } from "./backupRetention.ts";
+import {
+  BACKUP_ADVISORY_LOCK,
+  BACKUP_MANIFEST_FORMAT,
+  BACKUP_STATE_KEY,
+  manifestKey,
+  newBackupId,
+  parseBackupState,
+  partKey,
+  type BackupManifest,
+  type BackupPartInfo,
+  type BackupState,
+  type LastGoodBackup,
+} from "./backupFormat.ts";
+
+/** الشكل الذي يستعمله النسخ من ربط R2 — جزء من R2Bucket الحقيقي. */
+export interface BackupBucket {
+  put(key: string, value: ArrayBuffer | ArrayBufferView | string): Promise<unknown>;
+  list(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<{
+    objects: Array<{ key: string; size: number }>;
+    truncated: boolean;
+    cursor?: string;
+  }>;
+  delete(key: string): Promise<void>;
+}
+
+export interface BackupEnv {
+  BACKUPS?: R2Bucket;
+  BACKUP_PUBLIC_KEY?: string;
+}
+
+export type NightlyBackupResult =
+  | { status: "not_configured" }
+  | { status: "skipped"; reason: "already_running" | "already_done_today"; day: string }
+  | {
+      status: "done";
+      backupId: string;
+      day: string;
+      parts: number;
+      rows: number;
+      bytes: number;
+      seconds: number;
+    };
+
+export const DEFAULT_BACKUP_SNAPSHOT: SnapshotOptions = { pageRows: 1000, pageBytes: 1024 * 1024 };
+
+/** الميزة مفعلة فقط بربط الوعاء والمفتاح العام معاً. */
+export function backupConfigured(
+  env: BackupEnv,
+): env is BackupEnv & { BACKUPS: R2Bucket; BACKUP_PUBLIC_KEY: string } {
+  return (
+    typeof env.BACKUPS === "object" &&
+    env.BACKUPS !== null &&
+    typeof env.BACKUP_PUBLIC_KEY === "string" &&
+    env.BACKUP_PUBLIC_KEY.length > 0
+  );
+}
+
+/** يقرأ الحالة من القاعدة — الحالة الفارغة إن لم توجد أو تلف نصها. */
+export async function readBackupState(db: Db): Promise<BackupState> {
+  return parseBackupState(await getSetting<unknown>(db, BACKUP_STATE_KEY, null));
+}
+
+export async function writeBackupState(db: Db, state: BackupState, now: number): Promise<void> {
+  await putSetting(db, BACKUP_STATE_KEY, state, "backup", now);
+}
+
+async function readBackupStateInTx(tx: postgres.TransactionSql): Promise<BackupState> {
+  const rows = (await tx.unsafe("SELECT value_json FROM network_settings WHERE key = $1", [
+    BACKUP_STATE_KEY,
+  ])) as Array<{ value_json: string }>;
+  return parseBackupState(rows[0]?.value_json);
+}
+
+/** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
+export async function hasManifestOnDay(bucket: BackupBucket, day: string): Promise<boolean> {
+  const listed = await listDay(bucket, day);
+  return listed.some(key => /\/m$/.test(key));
+}
+
+async function listDay(bucket: BackupBucket, day: string): Promise<string[]> {
+  const keys: string[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await bucket.list({ prefix: `b/${day}/`, limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const object of page.objects) keys.push(object.key);
+    if (!page.truncated || page.cursor === undefined) return keys;
+    cursor = page.cursor;
+  }
+}
+
+/**
+ * التشغيل الكامل للنسخة الليلية. يعيد النتيجة بلا أي قيمة سرّية. الفشل
+ * يرمي استثناءً ليحوّله المستدعي إلى ملخّص خطأ بمعرّف عشوائي (نمط
+ * runScheduledTask) — لا رسالة خام في السجلات.
+ */
+export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Promise<NightlyBackupResult> {
+  if (!backupConfigured(env)) return { status: "not_configured" };
+  const bucket = env.BACKUPS as unknown as BackupBucket;
+  const publicKey = await importBackupPublicKey(env.BACKUP_PUBLIC_KEY);
+  const kid = await keyIdOf(publicKey);
+  const day = ammanDateString(now);
+  const startedAt = Date.now();
+  const outcome = await withSnapshot(sqlOf(db), async (tx, catalog) => {
+    // قفل جلسة: نسخة واحدة في اللحظة. فشل أخذه = نسخة أخرى جارية الآن.
+    const locked = (await tx.unsafe("SELECT pg_try_advisory_lock($1::bigint) AS ok", [
+      BACKUP_ADVISORY_LOCK,
+    ])) as Array<{ ok: boolean }>;
+    if (locked[0]?.ok !== true) return { kind: "skipped" as const, reason: "already_running" as const };
+    try {
+      const state = await readBackupStateInTx(tx);
+      if (state.lastGood?.day === day || (await hasManifestOnDay(bucket, day))) {
+        return { kind: "skipped" as const, reason: "already_done_today" as const };
+      }
+      // مفتاح بيانات جديد لهذه النسخة وحدها، مغلف بالمفتاح العام مرة واحدة.
+      const backupId = newBackupId();
+      const dataKey = await createDataKey();
+      const wrapped = await wrapDataKey(publicKey, dataKey);
+      const parts: BackupPartInfo[] = [];
+      for (const table of catalog.tables) {
+        if (!isDataCopied(table.name)) continue;
+        for await (const page of iterateTable(tx, table, DEFAULT_BACKUP_SNAPSHOT)) {
+          if (page.length === 0) continue;
+          const plain = utf8(page.map(row => `${encodeRow(row)}\n`).join(""));
+          const sealed = await sealObject({ dataKey, wrapped, kid, plaintext: await gzip(plain) });
+          const n = parts.length;
+          await bucket.put(partKey(day, backupId, n), sealed);
+          parts.push({
+            n,
+            table: table.name,
+            rows: page.length,
+            plainBytes: plain.length,
+            sha256: await sha256Hex(plain),
+            cipherBytes: sealed.length,
+          });
+        }
+      }
+      // البيان آخراً: به وحده تُعدّ النسخة.
+      const manifest: BackupManifest = {
+        format: BACKUP_MANIFEST_FORMAT,
+        backupId,
+        day,
+        startedAt,
+        finishedAt: Date.now(),
+        catalog,
+        parts,
+        tables: tableRows(catalog, parts),
+        photos: await photoSummary(tx),
+      };
+      const sealedManifest = await sealObject({
+        dataKey,
+        wrapped,
+        kid,
+        plaintext: await gzip(utf8(JSON.stringify(manifest))),
+      });
+      await bucket.put(manifestKey(day, backupId), sealedManifest);
+      // التنظيف داخل القفل: لا يُمسح جزء تشغيل جارٍ في لحظة أخرى.
+      await applyRetention(bucket, day);
+      return {
+        kind: "done" as const,
+        backupId,
+        parts: parts.length,
+        rows: parts.reduce((sum, part) => sum + part.rows, 0),
+        bytes: parts.reduce((sum, part) => sum + part.cipherBytes, 0) + sealedManifest.length,
+        finishedAt: Date.now(),
+      };
+    } finally {
+      // يُفتح القفل على الجلسة نفسها قبل إغلاق المعاملة (وفي الإنتاج يغلق
+      // الاتصال بالطلب على أي حال).
+      await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
+    }
+  });
+  if (outcome.kind === "skipped") return { status: "skipped", reason: outcome.reason, day };
+  const state = await readBackupState(db);
+  const lastGood: LastGoodBackup = {
+    backupId: outcome.backupId,
+    day,
+    finishedAt: outcome.finishedAt,
+    bytes: outcome.bytes,
+    rows: outcome.rows,
+    parts: outcome.parts,
+    photos: 0,
+  };
+  await writeBackupState(db, { ...state, lastGood, lastAttemptAt: now }, now);
+  return {
+    status: "done",
+    backupId: outcome.backupId,
+    day,
+    parts: outcome.parts,
+    rows: outcome.rows,
+    bytes: outcome.bytes,
+    seconds: Math.round((Date.now() - startedAt) / 100) / 10,
+  };
+}
+
+function tableRows(catalog: SnapshotCatalog, parts: BackupPartInfo[]): BackupManifest["tables"] {
+  return catalog.tables
+    .filter(table => isDataCopied(table.name))
+    .map(table => ({
+      name: table.name,
+      rows: parts.filter(part => part.table === table.name).reduce((sum, part) => sum + part.rows, 0),
+    }));
+}
+
+/** ملخّص الصور وقت اللقطة — أرقام فقط (النسخ نفسه بند 4). */
+async function photoSummary(tx: postgres.TransactionSql): Promise<BackupManifest["photos"]> {
+  const rows = (await tx.unsafe("SELECT count(*)::int AS n FROM media_object")) as Array<{ n: number }>;
+  const live = Number(rows[0]?.n ?? 0);
+  return { live, copied: 0, pending: live, failed: 0 };
+}

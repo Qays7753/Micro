@@ -39,6 +39,7 @@ import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 import { sweepMarketLogsWithSettings } from "../application/market/marketLogSweep.js";
+import { runNightlyBackup } from "../application/backup/backupRun.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -196,6 +197,16 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   );
   taskStatus["market-log-sweep"] = marketLogs.ok ? "ok" : "error";
   const marketLogSweepSummary = marketLogs.ok ? marketLogs.value : { error: marketLogs.error };
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نسخة مشفّرة من
+   * القاعدة إلى ربط BACKUPS المنفصل عن MEDIA؛ بلا الربط أو المفتاح العام
+   * تكون الميزة مطفأة والتشغيل ينجح قائلاً not_configured. */
+  const nightlyBackup = await runScheduledTask("nightly-backup", () =>
+    runNightlyBackup(ctx.env, ctx.env.DB, nowMs()),
+  );
+  taskStatus["nightly-backup"] = nightlyBackup.ok ? "ok" : "error";
+  const nightlyBackupSummary = nightlyBackup.ok
+    ? nightlyBackup.value
+    : { status: "failed", error: nightlyBackup.error };
   return jsonResponse({
     ok: true,
     taskStatus,
@@ -205,5 +216,6 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
     accountMediaSweep,
     sessionSweep,
     marketLogSweep: marketLogSweepSummary,
+    nightlyBackup: nightlyBackupSummary,
   });
 }
