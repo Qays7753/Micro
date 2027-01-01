@@ -42,22 +42,27 @@ import {
 } from "./dbSnapshot.ts";
 
 /** رفض صريح قبل أي كتابة — السبب رمز والتفصيل بلا قيمة. */
+export type RestoreRefusalReason =
+  | "database_not_empty"
+  | "target_missing_migrations"
+  | "migration_checksum_mismatch"
+  | "target_missing_table"
+  | "target_missing_column"
+  | "column_type_mismatch"
+  | "column_without_value"
+  | "page_table_unknown"
+  | "page_column_count";
+
 export class RestoreRefused extends Error {
-  constructor(
-    readonly reason:
-      | "database_not_empty"
-      | "target_missing_migrations"
-      | "migration_checksum_mismatch"
-      | "target_missing_table"
-      | "target_missing_column"
-      | "column_type_mismatch"
-      | "column_without_value"
-      | "page_table_unknown"
-      | "page_column_count",
-    readonly detail: string,
-  ) {
+  // حقول معلنة صراحة (لا خصائص معاملات) حتى تعمل الوحدة بإزالة الأنواع في Node.
+  readonly reason: RestoreRefusalReason;
+  readonly detail: string;
+
+  constructor(reason: RestoreRefusalReason, detail: string) {
     super(`restore refused: ${reason} (${detail})`);
     this.name = "RestoreRefused";
+    this.reason = reason;
+    this.detail = detail;
   }
 }
 
