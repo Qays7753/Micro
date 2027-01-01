@@ -51,6 +51,7 @@ import {
   sweepPhotoOrphans,
   type PhotoStats,
 } from "./backupPhotos.ts";
+import { warnIfBackupStale } from "./backupWarn.ts";
 import {
   BACKUP_ADVISORY_LOCK,
   BACKUP_MANIFEST_FORMAT,
@@ -97,6 +98,10 @@ export type NightlyBackupResult =
     };
 
 export const DEFAULT_BACKUP_SNAPSHOT: SnapshotOptions = { pageRows: 1000, pageBytes: 1024 * 1024 };
+
+type SnapshotOutcome =
+  | { kind: "skipped"; reason: "already_running" | "already_done_today" }
+  | { kind: "done"; backupId: string; parts: number; rows: number; bytes: number; finishedAt: number };
 
 /** الميزة مفعلة فقط بربط الوعاء والمفتاح العام معاً. */
 export function backupConfigured(
@@ -149,86 +154,95 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
   const kid = await keyIdOf(publicKey);
   const day = ammanDateString(now);
   const startedAt = Date.now();
-  const outcome = await withSnapshot(sqlOf(db), async (tx, catalog) => {
-    // قفل جلسة: نسخة واحدة في اللحظة. فشل أخذه = نسخة أخرى جارية الآن.
-    const locked = (await tx.unsafe("SELECT pg_try_advisory_lock($1::bigint) AS ok", [
-      BACKUP_ADVISORY_LOCK,
-    ])) as Array<{ ok: boolean }>;
-    if (locked[0]?.ok !== true) return { kind: "skipped" as const, reason: "already_running" as const };
-    try {
-      const state = await readBackupStateInTx(tx);
-      const live = await livePhotoCount(tx);
-      const photosNow: PhotoStats = {
-        live,
-        copied: state.photoCopied,
-        pending: Math.max(0, live - state.photoCopied - state.photoFailed.length),
-        failed: state.photoFailed.length,
-      };
-      if (state.lastGood?.day === day || (await hasManifestOnDay(bucket, day))) {
-        return { kind: "skipped" as const, reason: "already_done_today" as const };
-      }
-      // مفتاح بيانات جديد لهذه النسخة وحدها، مغلف بالمفتاح العام مرة واحدة.
-      const backupId = newBackupId();
-      const dataKey = await createDataKey();
-      const wrapped = await wrapDataKey(publicKey, dataKey);
-      const parts: BackupPartInfo[] = [];
-      for (const table of catalog.tables) {
-        if (!isDataCopied(table.name)) continue;
-        for await (const page of iterateTable(tx, table, DEFAULT_BACKUP_SNAPSHOT)) {
-          if (page.length === 0) continue;
-          const plain = utf8(page.map(row => `${encodeRow(row)}\n`).join(""));
-          const sealed = await sealObject({ dataKey, wrapped, kid, plaintext: await gzip(plain) });
-          const n = parts.length;
-          await bucket.put(partKey(day, backupId, n), sealed);
-          parts.push({
-            n,
-            table: table.name,
-            rows: page.length,
-            plainBytes: plain.length,
-            sha256: await sha256Hex(plain),
-            cipherBytes: sealed.length,
-          });
+  // فشل نسخة القاعدة لا يمنع فحص الصور وتحذير الإدارة بعده — فيُلتقط
+  // الخطأ هنا ويُعاد رميه بعد الفحصين، فيبقى التحذير صادقاً حين تتعذر النسخ.
+  let outcome: SnapshotOutcome | null = null;
+  let snapshotError: unknown;
+  try {
+    outcome = await withSnapshot(sqlOf(db), async (tx, catalog) => {
+      // قفل جلسة: نسخة واحدة في اللحظة. فشل أخذه = نسخة أخرى جارية الآن.
+      const locked = (await tx.unsafe("SELECT pg_try_advisory_lock($1::bigint) AS ok", [
+        BACKUP_ADVISORY_LOCK,
+      ])) as Array<{ ok: boolean }>;
+      if (locked[0]?.ok !== true) return { kind: "skipped" as const, reason: "already_running" as const };
+      try {
+        const state = await readBackupStateInTx(tx);
+        const live = await livePhotoCount(tx);
+        const photosNow: PhotoStats = {
+          live,
+          copied: state.photoCopied,
+          pending: Math.max(0, live - state.photoCopied - state.photoFailed.length),
+          failed: state.photoFailed.length,
+        };
+        if (state.lastGood?.day === day || (await hasManifestOnDay(bucket, day))) {
+          return { kind: "skipped" as const, reason: "already_done_today" as const };
         }
+        // مفتاح بيانات جديد لهذه النسخة وحدها، مغلف بالمفتاح العام مرة واحدة.
+        const backupId = newBackupId();
+        const dataKey = await createDataKey();
+        const wrapped = await wrapDataKey(publicKey, dataKey);
+        const parts: BackupPartInfo[] = [];
+        for (const table of catalog.tables) {
+          if (!isDataCopied(table.name)) continue;
+          for await (const page of iterateTable(tx, table, DEFAULT_BACKUP_SNAPSHOT)) {
+            if (page.length === 0) continue;
+            const plain = utf8(page.map(row => `${encodeRow(row)}\n`).join(""));
+            const sealed = await sealObject({ dataKey, wrapped, kid, plaintext: await gzip(plain) });
+            const n = parts.length;
+            await bucket.put(partKey(day, backupId, n), sealed);
+            parts.push({
+              n,
+              table: table.name,
+              rows: page.length,
+              plainBytes: plain.length,
+              sha256: await sha256Hex(plain),
+              cipherBytes: sealed.length,
+            });
+          }
+        }
+        // البيان آخراً: به وحده تُعدّ النسخة.
+        const manifest: BackupManifest = {
+          format: BACKUP_MANIFEST_FORMAT,
+          backupId,
+          day,
+          startedAt,
+          finishedAt: Date.now(),
+          catalog,
+          parts,
+          tables: tableRows(catalog, parts),
+          photos: photosNow,
+        };
+        const sealedManifest = await sealObject({
+          dataKey,
+          wrapped,
+          kid,
+          plaintext: await gzip(utf8(JSON.stringify(manifest))),
+        });
+        await bucket.put(manifestKey(day, backupId), sealedManifest);
+        // التنظيف داخل القفل: لا يُمسح جزء تشغيل جارٍ في لحظة أخرى.
+        await applyRetention(bucket, day);
+        return {
+          kind: "done" as const,
+          backupId,
+          parts: parts.length,
+          rows: parts.reduce((sum, part) => sum + part.rows, 0),
+          bytes: parts.reduce((sum, part) => sum + part.cipherBytes, 0) + sealedManifest.length,
+          finishedAt: Date.now(),
+        };
+      } finally {
+        // يُفتح القفل على الجلسة نفسها قبل إغلاق المعاملة (وفي الإنتاج يغلق
+        // الاتصال بالطلب على أي حال).
+        await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
       }
-      // البيان آخراً: به وحده تُعدّ النسخة.
-      const manifest: BackupManifest = {
-        format: BACKUP_MANIFEST_FORMAT,
-        backupId,
-        day,
-        startedAt,
-        finishedAt: Date.now(),
-        catalog,
-        parts,
-        tables: tableRows(catalog, parts),
-        photos: photosNow,
-      };
-      const sealedManifest = await sealObject({
-        dataKey,
-        wrapped,
-        kid,
-        plaintext: await gzip(utf8(JSON.stringify(manifest))),
-      });
-      await bucket.put(manifestKey(day, backupId), sealedManifest);
-      // التنظيف داخل القفل: لا يُمسح جزء تشغيل جارٍ في لحظة أخرى.
-      await applyRetention(bucket, day);
-      return {
-        kind: "done" as const,
-        backupId,
-        parts: parts.length,
-        rows: parts.reduce((sum, part) => sum + part.rows, 0),
-        bytes: parts.reduce((sum, part) => sum + part.cipherBytes, 0) + sealedManifest.length,
-        finishedAt: Date.now(),
-      };
-    } finally {
-      // يُفتح القفل على الجلسة نفسها قبل إغلاق المعاملة (وفي الإنتاج يغلق
-      // الاتصال بالطلب على أي حال).
-      await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
-    }
-  });
+    });
+  } catch (error) {
+    snapshotError = error;
+  }
   // الصور (بند 4) في كل تشغيل مُضبَط — دفعة صغيرة ثم مسح اليتامى — بعزل عن
   // نتيجة نسخة القاعدة: فشلها لا يتراجع عن نسخة تمّت ولا يوقف التشغيل.
   let photos: PhotoStats | undefined;
   let state = await readBackupState(db);
+  if (state.enabledAt === null) state = { ...state, enabledAt: now };
   try {
     const copy = await copyNewPhotos(env, db, state, now);
     const afterCopy = copy?.state ?? state;
@@ -238,8 +252,14 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
   } catch (error) {
     console.error(`nightly backup photos failed name=${error instanceof Error ? error.name : typeof error}`);
   }
+  // تحذير الإدارة (بند 5): إشعار واحد في اليوم إن لم توجد نسخة جيدة منذ 26 ساعة.
+  try {
+    state = (await warnIfBackupStale(db, state, now)).state;
+  } catch (error) {
+    console.error(`nightly backup warning failed name=${error instanceof Error ? error.name : typeof error}`);
+  }
   const lastGood: LastGoodBackup | null =
-    outcome.kind === "done"
+    outcome?.kind === "done"
       ? {
           backupId: outcome.backupId,
           day,
@@ -251,6 +271,8 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
         }
       : state.lastGood;
   await writeBackupState(db, { ...state, lastGood, lastAttemptAt: now }, now);
+  if (snapshotError !== undefined) throw snapshotError;
+  if (outcome === null) throw new Error("backup snapshot produced no outcome");
   if (outcome.kind === "skipped") return { status: "skipped", reason: outcome.reason, day, photos };
   return {
     status: "done",

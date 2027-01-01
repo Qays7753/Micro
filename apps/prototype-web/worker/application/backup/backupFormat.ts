@@ -83,6 +83,8 @@ export interface BackupState {
   photoScanCursor: string | null;
   /** آخر يوم أُرسل فيه تحذير الإدارة (بند 5). */
   lastWarnedDay: string | null;
+  /** أول تشغيل والميزة مُضبوطة — منه تُحسب الـ26 ساعة إن لم توجد نسخة قط. */
+  enabledAt: number | null;
 }
 
 export const EMPTY_BACKUP_STATE: BackupState = {
@@ -95,6 +97,7 @@ export const EMPTY_BACKUP_STATE: BackupState = {
   photoScanAt: null,
   photoScanCursor: null,
   lastWarnedDay: null,
+  enabledAt: null,
 };
 
 /** يقرأ الحالة من نص JSON أو كائن مخزّن، ويتحمل التالف أو القديم (الناقص يُكمل). */
@@ -123,6 +126,7 @@ export function parseBackupState(stored: unknown): BackupState {
     photoScanAt: typeof raw.photoScanAt === "number" ? raw.photoScanAt : null,
     photoScanCursor: typeof raw.photoScanCursor === "string" ? raw.photoScanCursor : null,
     lastWarnedDay: typeof raw.lastWarnedDay === "string" ? raw.lastWarnedDay : null,
+    enabledAt: typeof raw.enabledAt === "number" ? raw.enabledAt : null,
   };
 }
 

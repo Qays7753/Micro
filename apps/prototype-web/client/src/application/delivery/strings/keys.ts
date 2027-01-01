@@ -146,6 +146,8 @@ export const DL_STRING_KEYS = [
   "notify.test.title",
   /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — جهاز جديد. */
   "notify.security.new_device",
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): تحذير الإدارة — غياب نسخة جيدة. */
+  "notify.ops.backup_stale",
   "notify.test.body",
   // §13.1 — مسؤولية Micro
   "responsibility.text",

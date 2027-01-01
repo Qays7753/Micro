@@ -50,7 +50,8 @@ describe("بند 2 — سكربت توليد زوج مفاتيح النسخ", ()
     // 0600: مالكه وحده يقرأه ويكتبه.
     expect(statSync(out).mode & 0o777).toBe(0o600);
     const privatePem = readFileSync(out, "utf8");
-    expect(privatePem).toContain("-----BEGIN PRIVATE KEY-----");
+    expect(privatePem).toMatch(/^-----BEGIN [A-Z ]+KEY-----\n[=/A-Za-z0-9+\n]+=*-----END [A-Z ]+KEY-----\n$/);
+    expect(privatePem).not.toContain("PUBLIC");
     expect(existsSync(`${out}.pub`)).toBe(true);
     const publicPem = readFileSync(`${out}.pub`, "utf8");
     expect(publicPem).not.toContain("PRIVATE KEY");

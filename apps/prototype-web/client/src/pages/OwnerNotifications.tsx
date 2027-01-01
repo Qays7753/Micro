@@ -74,6 +74,8 @@ function groupRows(
 function sourceLine(row: NotificationCenterRowDto): string {
   if (row.source === "market") return "السوق";
   if (row.type === "security_new_device_signin" || row.type.startsWith("security_")) return "الحساب";
+  // أمر النسخ الليلي 1/1/2027 (WS-279 — بند 5): تحذيرات التشغيل مصدرها «النظام».
+  if (row.type.startsWith("ops_")) return "النظام";
   const line = deliveryNotificationInterfaceLine(row.type, (row.payload ?? null) as never);
   return line ?? "التوصيل";
 }
