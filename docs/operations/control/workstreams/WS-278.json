@@ -1,7 +1,7 @@
 {
  "id": "WS-278",
  "title": "أمر «استرجاع المشروع» 1/1/2027 — معاينة نسخة الخادم واسترجاعها على feat/project-restore",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "items": [
   "DOC-080"
  ],
@@ -33,16 +33,17 @@
   "docs/contracts/04-limited-sync-contract.md"
  ],
  "agent": "ZAI Agent 1 — project-restore (sole implementer of the restore order under the round rules 31/12/2026)",
- "pr": null,
+ "pr": 510,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "تنفيذ البنود الستة واحداً بعد واحد على الفرع؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush. بعدها merge من main والفحوص وPR واحد بلا دمج.",
+ "next_action": "مراجعة مستقلة للـPR #510 وCI أخضر على آخر commit، ثم الدمج من المالك؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بعد التحقق على main.",
  "notes": [
   "الفرع feat/project-restore من origin/main عند 38fec2d8.",
   "مطالبة WS-278 وبند DOC-080 قبل أول سطر كود كما في القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md القسم 5).",
   "PR #509 (feat/ask-assistant) يعدّل importTransfer.ts وexportDelete.ts وworker/routes.ts أيضاً: تعديلات هذا الأمر فيها صغيرة، وعند دمجه تُحفظ الزيادتان.",
   "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
-  "01/01/2027 بعد دمج origin/main: WS-276/DOC-078 (PR #509 مدموج عند bce61d39 وCI أخضر عليه) نُقلا إلى VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 ليزول تداخل المساحات في ملفات التصدير والاستيراد والمسارات؛ والTRACKERان دخلا مساحات هذا الأمر."
+  "01/01/2027 بعد دمج origin/main: WS-276/DOC-078 (PR #509 مدموج عند bce61d39 وCI أخضر عليه) نُقلا إلى VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 ليزول تداخل المساحات في ملفات التصدير والاستيراد والمسارات؛ والTRACKERان دخلا مساحات هذا الأمر.",
+  "01/01/2027: PR #510 واحد إلى main بلا دمج (head b2342c3d ثم commit الإغلاق)؛ البنود الستة منتهٍ باختباراتها؛ دُمج origin/main عند bce61d39 بmerge."
  ],
  "status_history": [
   {
@@ -56,6 +57,12 @@
    "changed_at": "2027-01-01",
    "actor": "zai-agent-1",
    "reason": "بدء البنود الستة واحداً بعد واحد على الفرع؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-01",
+   "actor": "zai-agent-1",
+   "reason": "البنود الستة منتهٍ باختباراتها؛ دُمج origin/main (PR #509) بmerge؛ الفحوص خضراء؛ PR #510 واحد إلى main بلا دمج."
   }
  ],
  "migration_baseline": false
