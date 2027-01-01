@@ -4,9 +4,9 @@
  * العمودية. زر الوضع الليلي أُزيل من هنا نهائيًا — مدخله الوحيد:
  * الإعدادات ← المظهر (D4).
  *
- * EX-D21 (Phase B — 2026-11-14): «اسأل Micro» صارت مدخلًا حقيقيًا إلى
- * سطح /ask (بعد أن كانت إعلان «قريبًا» على الطلب) — تبقى بندًا عند الطلب
- * داخل القائمة لا زرًا دائمًا (DEC-SHELL-01 يبقى نافذًا في موضعه).
+ * EX-D21 (Phase B — 2026-11-14): «اسأل مايكرو» صارت مدخلًا حقيقيًا إلى سطح
+ * /ask. أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): مدخله زر بشعار مايكرو أعلى
+ * يسار الترويسة في صفحات المالية وحدها (askEntry)، وبند القائمة أُزيل.
  * EX-D19: حاملو دور السائق يرون بند «بوابة السائق» الصريح داخل القائمة —
  * تبديل السياق صريح ومصرح به (لا يمنح صلاحيات إضافية).
  * M-11 (أمر 26/12/2026): البوابة بالحالة الصادقة (المُزال بلا مدخل)،
@@ -17,7 +17,7 @@
  * «يتطلب إجراءك» منفصلة عنها؛ يفتح مركز /notifications الموحّد.
  * «بانتظارك» الإداري طابور إداري بمقصده لا يُمس. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, CircleUserRound, MessageCircleQuestion, Settings, Store, Truck } from "lucide-react";
+import { ChevronDown, CircleUserRound, Settings, Store, Truck } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { OwnerNotificationsBell } from "@/components/layout/OwnerNotificationsBell";
 import { Button } from "@/components/primitives";
@@ -54,6 +54,11 @@ type AppHeaderProps = {
   storageNote: string;
   /* تنقل قائمة الشعار عبر حارس التغييرات غير المحفوظة في القشرة، لا مباشرة. */
   onNavigate: (href: string) => void;
+  /* أمر «شاشة اسأل مايكرو» 31/12/2026 (DOC-079/WS-277 — ح1): زر «اسأل مايكرو»
+   * بشعار مايكرو أعلى يسار الترويسة، في صفحات المالية وحدها؛ null = لا زر
+   * (السوق والتوصيل والإدارة وغيرها). الوجهة يحسبها مركز التنقل في القشرة
+   * (بعائد الرجوع إلى الصفحة التي جاء منها). */
+  askEntry?: { onOpen: () => void } | null;
 };
 
 /* D3: مجموعات قائمة الشعار — قصيرة ومرتبة: الحساب والمشروع ثم النظام.
@@ -75,6 +80,7 @@ export function AppHeader({
   authenticated = false,
   storageNote,
   onNavigate,
+  askEntry = null,
 }: AppHeaderProps) {
   /* §4 بند ١٦: حد الترويسة يقوى بلون الفاصل عند التمرير فقط — المنطقة المفتوحة
    * تبقى بلا صندوق في وضع الراحة (D1). */
@@ -168,9 +174,8 @@ export function AppHeader({
       label: "النظام",
       items: [
         { id: "settings", label: "الإعدادات", icon: Settings, href: "/settings" },
-        /* EX-D21: المدخل الشامل — سطح حقيقي يعود لأصله؛ وليس مقعدًا سادسًا
-         * في الشريط ولا زرًا دائمًا (عقد 26 §7/§9). */
-        { id: "assistant", label: "اسأل Micro", icon: MessageCircleQuestion, href: "/ask" },
+        /* أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): بند «اسأل Micro» أُزيل من
+         * القائمة لأن له زرًا الآن أعلى صفحات المالية (askEntry أدناه). */
         /* M-11 (أمر 26/12/2026): بوابة السائق بالحالة الصادقة — null (لا
          * سجل أو دوره مُزال) لا مدخل أصلاً؛ كان يظهر لكل سجل سائق. */
         ...(driverPortalHref !== null
@@ -264,9 +269,20 @@ export function AppHeader({
             }}
           />
         ) : null}
-        {/* DEC-SHELL-01 (UXR-03 — أمر W02): زر «اسأل Micro» الدائم في
-         * الترويسة أُزيل — مدخله عند الطلب داخل قائمة «مايكرو» (مجموعة
-         * النظام)؛ لا مساحة دائمة لإعلان مستقبلي. */}
+        {/* أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): الزر بشعار مايكرو في آخر
+         * سطر الترويسة — على اليسار في الاتجاه من اليمين إلى اليسار — وفي
+         * صفحات المالية وحدها. اسمه للقارئ الصوتي «اسأل مايكرو». */}
+        {askEntry !== null ? (
+          <button
+            type="button"
+            className="micro-ask-entry"
+            aria-label="اسأل مايكرو"
+            data-testid="ask-entry"
+            onClick={askEntry.onOpen}
+          >
+            <BrandMark size={28} compact />
+          </button>
+        ) : null}
       </div>
       {menuOpen ? (
         <div
