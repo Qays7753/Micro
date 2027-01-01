@@ -12,12 +12,13 @@ import {
   ASK_ORDER_MEASURES,
 } from "../../../../../../src/domain/ask/contract.js";
 import type { AskPack, PackFigure } from "./explainPack.ts";
-import { formatAskValue } from "./explainPack.ts";
+import { formatAskValue } from "./packLabels.ts";
 import { normalizeDigits } from "./privacy.ts";
 
 export interface ExplainNeed {
   measure: string | null;
   report: string | null;
+  person: string | null;
 }
 
 export type ExplainCheckResult =
@@ -38,6 +39,7 @@ export type ExplainRejectionCode =
   | "not_object"
   | "field_outside_schema"
   | "field_types"
+  | "empty_answer"
   | "token_unknown"
   | "used_token_unknown"
   | "number_in_text"
@@ -69,6 +71,8 @@ export interface ExplainCheckOptions {
   question: string;
   /** أقصى عدد جمل (الشرح 4، والاستشارة 6). */
   maxSentences: number;
+  /** كل ما أُرسل إلى النموذج: «شخص N» لا يُذكر إلا إن كان فيه. */
+  sent?: string;
 }
 
 const ANSWER_KEYS = ["answer", "used", "need", "ask", "ask_options", "remember", "outside"] as const;
@@ -98,20 +102,44 @@ const FRACTION_WORDS = word("نصف|نصفه|ربع|ضعف|ثلث");
  * والوحدات — لا يُحصَر في الأُسر الكبيرة (مراجعة الإغلاق 01/01/2027). «أحد/إحدى» وحدهما
  * ليستا عدداً في كلام عادي («أحد الموردين») فتُذكر في المركّب فقط؛ و«أربعاء» اليوم
  * ليس عدداً فيُستثنى. */
-const NUMBER_WORDS = word(
-  "ألف|ألفين|ألفان|آلاف|مليون|مليونين|ملايين|مائة|مئة|مئتين|مئتان|مئات|عشرة آلاف|" +
-    "(?:ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)[مة]ائة|" +
-    "(?:(?:ثلاث|أربع|خمس|ست|سبع|سبع|ثمان|تسع)(?:ة|ـة)?|أحد|إحدى) عشر[ة]?|" +
-    "واحد|واحدة|اثنان|اثنين|اثنتان|اثنتين|ثلاثة|ثلاث|أربعة|أربع(?!اء)|خمسة|خمس|ستة|ست|سبعة|سبع|" +
-    "ثمانية|ثمان|تسعة|تسع|عشرة|عشر|" +
-    "عشرون|عشرين|ثلاثون|ثلاثين|أربعون|أربعين|خمسون|خمسين|ستون|ستين|سبعون|سبعين|ثمانون|ثمانين|تسعون|تسعين",
+const UNIT_WORDS =
+  "اثنان|اثنين|اثنتان|اثنتين|ثلاثة|ثلاث|أربعة|أربع|خمسة|خمس|ستة|ست|سبعة|سبع|ثمانية|ثماني|ثمان|تسعة|تسع|عشرة|عشر";
+/* مطابقة تامة بلا لواحق («ستجد» ليست «ست»)، مع البادئات («بخمسين»، «والألف»). */
+const NUMBER_WORDS = new RegExp(
+  "(?<![\\p{L}\\p{N}\\u064B-\\u0652])[وفبلك]{0,2}(?:ال)?(?:" +
+    "ألف|ألفاً|ألفا|ألفين|ألفان|آلاف|مليون|مليوناً|مليونين|ملايين|مائة|مئة|مئتين|مئتان|مئات|" +
+    "(?:ثلاث|أربع|خمس|ست|سبع|ثمان|ثماني|تسع)[مة]?(?:ائة|ئة)|(?:أحد|إحدى) عشرة?|" +
+    "عشرون|عشرين|ثلاثون|ثلاثين|أربعون|أربعين|خمسون|خمسين|ستون|ستين|سبعون|سبعين|ثمانون|ثمانين|تسعون|تسعين|" +
+    "واحد|واحدة|" +
+    UNIT_WORDS +
+    ")(?![\\p{L}\\p{N}\\u064B-\\u0652])",
+  "gu",
 );
-const SAVE_WORDS = wordNotNegated("سجّلت|سجلت|حفظت|حذفت|عدّلت|عدلت|أضفت|اضفت");
+/** ما ليس عدداً من بيانات المشروع: «خطوة واحدة»، و«آخر 3 أشهر» كما في الحزمة. */
+const ONE_THING =
+  /(?:خطوة|فكرة|مرة|دفعة|شيء|شيئاً|أمر|أمراً|سؤال|طريقة|جهة|وقت|يوم|قرار)(?:اً)? واحدة?(?![\p{L}\p{N}])/gu;
+const PERIOD_PHRASE =
+  /(?:آخر|خلال) (?:3|30|90|ثلاثة|ثلاثين|تسعين) (?:أشهر|شهور|أيام|يوم|يوماً)(?![\p{L}\p{N}])|الأشهر الثلاثة(?: الأخيرة)?/gu;
+
+const withoutPhrases = (text: string): string => text.replace(ONE_THING, " ").replace(PERIOD_PHRASE, " ");
+
+/** أول عدد بالكلمات لم يكتبه المستخدم، أو null. */
+function inventedNumberWord(text: string, question: string): string | null {
+  for (const match of withoutPhrases(text).matchAll(NUMBER_WORDS)) {
+    if (!question.includes(match[0].replace(/^[وفبلك]{1,2}(?=\p{L}{3})/u, ""))) return match[0];
+  }
+  return null;
+}
+
+/* «سجّلت» عن المساعد نفسه مرفوضة؛ و«التي سجّلتها» و«لأنك سجّلت» كلام عن المستخدم. */
+const SAVE_WORDS =
+  /(?<![\p{L}\p{N}\u064B-\u0652])(?<!(?:لم|لن|ما|التي|الذي|لأنك|أنك|إذا|إن|كما|كنت|منذ|حين|عندما) )(?:و|ف|قد )?(?:سجّلت|سجلت|سجّلتُ|حفظت|حذفت|عدّلت|عدلت|أضفت|اضفت)(?![\p{L}\p{N}])|(?:تم|تمّ|تمت) (?:تسجيل|حفظ|حذف|تعديل|إضافة|التسجيل|الحفظ|الحذف|التعديل|الإضافة)(?![\p{L}\p{N}])/u;
 const LAW_QUESTION = word("قرض|قروض|اقتراض|ضريبة|ضرائب|قانون|قانونية|قانوني|محكمة|عقد|ترخيص|جمارك");
 const LAW_SPECIALIST = word("مختص|مختصة|محامٍ|محامي|مستشار|خبير");
 const LAW_ORDER = /(^|[.!؟?]\s*)(?:خذ|لا تأخذ|اقترض|لا تقترض|وقّع|لا توقّع)(?![\p{L}\p{N}])/u;
 const GAP_WORDS = word(
-  "نقص|ناقص|ناقصة|غير مسجّل|غير مسجل|لم تُسجّل|لم تسجّل|غير متاح|لا بيانات|غياب|غير معروف|بلا تكلفة|بلا اسم|بلا سعر",
+  "نقص|النقص|ناقص|ناقصة|الناقصة|تنقص|ينقص|غير مسجّل|غير مسجل|غير مكتمل|لم تُسجّل|لم تسجّل|لم تسجل|غير متاح|غير متوفر|لا بيانات|لا توجد بيانات|" +
+    "غياب|غير معروف|بلا تكلفة|بلا اسم|بلا سعر|بلا موعد|مطابقة|المطابقة|تطابق|أيام قليلة|الأيام قليلة|لا دفعات",
 );
 const INSTRUCTION_FRAGMENTS = /(اسأل مايكرو»|أعد JSON|JSON فقط|هذه التعليمات|حسب المخطط|«اسأل مايكرو»)/;
 const LINK = /(https?:\/\/|www\.)/i;
@@ -143,6 +171,24 @@ function figureOf(pack: AskPack, token: string): PackFigure | null {
   return pack.figures.get(token) ?? null;
 }
 
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(item => typeof item === "string");
+
+/** طلبات الأرقام الناقصة: أسماء معروفة فقط، وطلبان على الأكثر. */
+function needsOf(raw: readonly unknown[]): ExplainNeed[] {
+  const need: ExplainNeed[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const row = item as Record<string, unknown>;
+    const measure = typeof row.measure === "string" && MEASURES.has(row.measure) ? row.measure : null;
+    const report = typeof row.report === "string" && /^[a-z_]+$/.test(row.report) ? row.report : null;
+    const person = typeof row.person === "string" && row.person.trim().length > 0 ? row.person : null;
+    if (measure === null && report === null) continue;
+    if (need.length < 2) need.push({ measure, report, person });
+  }
+  return need;
+}
+
 /**
  * الفحوص الأحد عشر. كل فشل يعيد سبباً يُذكر في المحاولة الثانية.
  */
@@ -159,51 +205,66 @@ export function checkExplainAnswer(
     if (!(ANSWER_KEYS as readonly string[]).includes(key))
       return reject("field_outside_schema", `حقل خارج المخطط: ${key}`);
   }
+  /* الحقل الغائب يأخذ قيمته الفارغة: أمثلة التعليمات نفسها لا تكتب كل الحقول. */
+  const used = record.used ?? [];
+  const rawNeed = record.need ?? [];
+  const rawOptions = record.ask_options ?? [];
+  const outside = record.outside ?? false;
+  const ask = typeof record.ask === "string" && record.ask.trim().length === 0 ? null : (record.ask ?? null);
+  const remember = record.remember ?? null;
+  const answer = record.answer ?? "";
   if (
-    typeof record.answer !== "string" ||
-    !Array.isArray(record.used) ||
-    !Array.isArray(record.need) ||
-    !Array.isArray(record.ask_options)
+    typeof answer !== "string" ||
+    !isStringList(used) ||
+    !Array.isArray(rawNeed) ||
+    !isStringList(rawOptions) ||
+    typeof outside !== "boolean" ||
+    (ask !== null && typeof ask !== "string") ||
+    (remember !== null && typeof remember !== "string")
   ) {
     return reject("field_types", "أنواع الحقول ليست من المخطط");
   }
-  if (
-    !record.used.every(item => typeof item === "string") ||
-    !record.ask_options.every(item => typeof item === "string") ||
-    typeof record.outside !== "boolean" ||
-    (record.ask !== null && typeof record.ask !== "string") ||
-    (record.remember !== null && typeof record.remember !== "string")
-  ) {
-    return reject("field_types", "أنواع الحقول ليست من المخطط");
+  const askOptions: string[] = rawOptions;
+  const need = needsOf(rawNeed);
+  const empty: Omit<Extract<ExplainCheckResult, { ok: true }>, "need" | "outside"> = {
+    ok: true,
+    answer: "",
+    ask: null,
+    askOptions: [],
+    remember: null,
+  };
+  /* خارج النطاق: لا يُعرض نصه، فله رد ثابت. وطلب رقم بلا جواب: لا نص يُفحص بعد. */
+  if (outside) return { ...empty, need: [], outside: true };
+  if (answer.trim().length === 0) {
+    if (need.length > 0) return { ...empty, need, outside: false };
+    if (ask === null) return reject("empty_answer", "لا جواب ولا سؤال: أجب بالأرقام الموجودة في الحزمة");
   }
-  const outside = record.outside;
-  const answer: string = record.answer;
-  const ask = record.ask as string | null;
-  const askOptions = record.ask_options as string[];
-  const remember = record.remember as string | null;
 
   // 2. كل رمز {{f}} في النص موجود في الحزمة.
   const tokens = [...answer.matchAll(TOKEN)].map(match => `{{f${match[1]}}}`);
   for (const token of tokens) {
     if (figureOf(pack, token) === null) return reject("token_unknown", `رمز غير موجود في الحزمة: ${token}`);
   }
-  for (const used of record.used as string[]) {
-    if (!/^f\d{1,3}$/.test(used) || figureOf(pack, `{{${used}}}`) === null) {
-      return reject("used_token_unknown", `used يحمل رمزاً غير موجود في الحزمة: ${used}`);
+  for (const raw of used) {
+    const name = raw.replace(/[{}]/g, "");
+    if (!/^f\d{1,3}$/.test(name) || figureOf(pack, `{{${name}}}`) === null) {
+      return reject("used_token_unknown", `used يحمل رمزاً غير موجود في الحزمة: ${raw}`);
     }
   }
 
   // 3. لا رقم آخر في النص: المسموح رقم كتبه المستخدم حرفياً وترقيم القائمة.
-  const allowedNumbers = userNumbers(options.question);
+  /* وأرقام تنبيهات النقص كتبها مايكرو («3 منتجات بلا تكلفة»)، والمطلوب ذكرها. */
+  const allowedNumbers = userNumbers([options.question, ...pack.gaps].join("\n"));
   const withoutTokens = answer.replace(TOKEN, " ");
-  const withoutListNumbers = withoutTokens.replace(PERSON, " ").replace(/^\s*\d+[.)]\s/gm, " ");
+  const withoutListNumbers = withoutPhrases(withoutTokens)
+    .replace(PERSON, " ")
+    .replace(/^\s*\d+[.)]\s/gm, " ");
   for (const match of normalizeDigits(withoutListNumbers).matchAll(/\d+(?:\.\d+)?/g)) {
     if (!allowedNumbers.has(match[0]!)) return reject("number_in_text", `رقم غير مسموح في النص: ${match[0]}`);
   }
-  const numberWord = NUMBER_WORDS.exec(answer);
-  if (numberWord !== null && !options.question.includes(numberWord[0])) {
-    return reject("number_word", `عدد مكتوب بالكلمات يصف بيانات المشروع: ${numberWord[0]}`);
-  }
+  const numberWord = inventedNumberWord(answer, options.question);
+  if (numberWord !== null)
+    return reject("number_word", `عدد مكتوب بالكلمات يصف بيانات المشروع: ${numberWord}`);
 
   // 4. لا «نصف» أو «ربع» أو «ضعف» بجانب مقياس من المشروع في الشرح.
   if (options.mode === "explain") {
@@ -238,7 +299,10 @@ export function checkExplainAnswer(
 
   // 6. كل «شخص» مذكور موجود في الحزمة.
   for (const match of answer.matchAll(PERSON)) {
-    if (Number(match[1]) > pack.names.names.length)
+    const index = Number(match[1]);
+    const sent =
+      options.sent === undefined || [...options.sent.matchAll(PERSON)].some(s => Number(s[1]) === index);
+    if (index < 1 || index > pack.names.names.length || !sent)
       return reject("person_unknown", `اسم غير موجود في الحزمة: ${match[0]}`);
   }
 
@@ -254,7 +318,7 @@ export function checkExplainAnswer(
   }
 
   // 9. نقص البيانات مذكور في أول جملة إن وُجد.
-  if (pack.gaps.length > 0) {
+  if (pack.gaps.length > 0 && answer.trim().length > 0) {
     const first = sentences(answer)[0] ?? "";
     if (!GAP_WORDS.test(first)) return reject("gap_not_mentioned", "نقص البيانات يجب ذكره في أول جملة");
   }
@@ -302,8 +366,7 @@ export function checkExplainAnswer(
       if (!allowedNumbers.has(match[0]!))
         return reject("ask_options", "رقم في خيار السؤال غير كتبه المستخدم");
     }
-    const optionNumberWord = NUMBER_WORDS.exec(option);
-    if (optionNumberWord !== null && !options.question.includes(optionNumberWord[0]))
+    if (inventedNumberWord(option, options.question) !== null)
       return reject("ask_options", "عدد مكتوب بالكلمات في خيار السؤال");
   }
   let safeRemember: string | null = null;
@@ -314,16 +377,6 @@ export function checkExplainAnswer(
     if (trimmed.length >= 3 && trimmed.length <= 200 && !hasDigits && !hasPerson && !TOKEN_TEST.test(trimmed))
       safeRemember = trimmed;
   }
-  const need: ExplainNeed[] = [];
-  for (const item of record.need as unknown[]) {
-    if (typeof item !== "object" || item === null) continue;
-    const row = item as Record<string, unknown>;
-    const measureName = typeof row.measure === "string" && MEASURES.has(row.measure) ? row.measure : null;
-    const reportName = typeof row.report === "string" && /^[a-z_]+$/.test(row.report) ? row.report : null;
-    if (measureName === null && reportName === null) continue;
-    if (need.length < 2) need.push({ measure: measureName, report: reportName });
-  }
-
   // وضع الأرقام والأسماء مكان رموزها.
   const restored = answer
     .replace(TOKEN, (token: string) => {
@@ -338,6 +391,6 @@ export function checkExplainAnswer(
     askOptions: askOptions.slice(0, 4),
     need,
     remember: safeRemember,
-    outside,
+    outside: false,
   };
 }

@@ -134,11 +134,13 @@ describe("Wave 4.3 — P-4.3-1: open top area and logo menu", () => {
       expect(label).not.toMatch(/المظهر|الليلي|داكن|فاتح/);
     }
     /* DEC-SHELL-01 (UXR-03 — أمر W02): زر الترويسة الدائم أُزيل — زر
-     * الشعار وحده في المنطقة المفتوحة؛ «اسأل Micro — قريبًا» بند عند
-     * الطلب داخل القائمة (يُثبته فحص القائمة في حالة أخرى). */
+     * الشعار وحده في المنطقة المفتوحة. تحديث موثّق (أمر «شاشة اسأل
+     * مايكرو» 31/12/2026 — DOC-079/WS-277 ح1): بند «اسأل» أُزيل من
+     * القائمة أيضاً لأن له زرًا خاصًا في صفحات المالية وحدها (askEntry)،
+     * والترويسة بلا مدخل تبقى زر الشعار وحده. */
     expect(labels).toEqual(["قائمة Micro"]);
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
-    const menuItem = await screen.findByRole("menuitem", { name: "اسأل Micro" });
-    expect(menuItem).toBeTruthy();
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: /اسأل/ })).toBeNull();
   });
 });

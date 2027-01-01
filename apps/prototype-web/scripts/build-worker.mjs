@@ -32,7 +32,7 @@ const result = await build({
    * الخرج UTF-8 خالصاً بدل تهريب كل محرف غير اللاتيني إلى \uXXXX (الافتراضي
    * ascii): النص العربي في العامل كان يشغل 6 بايت للحرف بدل 2 — تهريب بلا
    * معنى في ملف يُقرأ UTF-8 دائماً (وحدة ES تُحمَّل نصاً). الدلالة لا تتغير
-   * بايتاً؛ الحجم 1078083 ← 1009989 بايت، وحارس الميغابايت كما هو بلا رفع. */
+   * بايتاً؛ الحجم 1078083 ← 1009989 بايت عند إضافته. */
   charset: "utf8",
   legalComments: "none",
   sourcemap: false,
@@ -43,7 +43,10 @@ const result = await build({
 
 const outputs = Object.values(result.metafile.outputs);
 const bytes = outputs.reduce((total, output) => total + (output.bytes ?? 0), 0);
-const LIMIT = 1024 * 1024; // Workers free-tier script size guard (1 MB).
+/* 2 ميغابايت (مراجعة 01/01/2027، DOC-078): حد Cloudflare صار 64 MiB قبل الضغط على
+ * كل الخطط ومنها المجانية (changelog 04/09/2026). الحارس هنا لكشف نمو مفاجئ
+ * ولزمن الإقلاع (ثانية واحدة)، لا حد المنصة. */
+const LIMIT = 2 * 1024 * 1024;
 if (bytes > LIMIT) {
   console.error(`build-worker: FAIL _worker.js bundle is ${bytes} bytes (limit ${LIMIT}).`);
   process.exit(1);

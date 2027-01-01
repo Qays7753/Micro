@@ -61,6 +61,12 @@ export function MoneyVisibilityProvider({ children }: { children: ReactNode }) {
   return <MoneyVisibilityContext.Provider value={value}>{children}</MoneyVisibilityContext.Provider>;
 }
 
+/** مثل useMoneyVisibility لكنه null خارج المزوّد — لصفحة تُركَّب وحدها في الاختبارات
+ * أو في سطح لا يحمله المزوّد؛ تقرأ عندها العَلم العرضي من lib/moneyVisibility. */
+export function useOptionalMoneyVisibility(): MoneyVisibilityContextType | null {
+  return useContext(MoneyVisibilityContext) ?? null;
+}
+
 export function useMoneyVisibility() {
   const context = useContext(MoneyVisibilityContext);
   if (!context) throw new Error("useMoneyVisibility must be used within MoneyVisibilityProvider");

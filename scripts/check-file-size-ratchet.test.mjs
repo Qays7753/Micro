@@ -228,17 +228,32 @@ describe("within-band ratchet rules on synthetic trees (each rule can fail)", ()
     expect(result.reanchored[0]).toContain("src/service.ts: 300 -> 320");
     /* سلسلة خاطئة (from لا يطابق) = لا تغطية. */
     const badChain = ledgerWith([
-      { path: "src/service.ts", from: { nbLoc: 299, band: "NORMAL" }, to: { nbLoc: 320, band: "NORMAL" }, authorization: { ownerReview: "x", ocRef: "ARCH-007" } },
+      {
+        path: "src/service.ts",
+        from: { nbLoc: 299, band: "NORMAL" },
+        to: { nbLoc: 320, band: "NORMAL" },
+        authorization: { ownerReview: "x", ocRef: "ARCH-007" },
+      },
     ]);
     expect(checkFileSizeRatchet(root, baseline, undefined, badChain).ok).toBe(false);
     /* بلا مرجع مراجعة مالك = لا تغطية (لا ثقة المؤلف المجردة). */
     const noAuth = ledgerWith([
-      { path: "src/service.ts", from: { nbLoc: 300, band: "NORMAL" }, to: { nbLoc: 320, band: "NORMAL" }, authorization: {} },
+      {
+        path: "src/service.ts",
+        from: { nbLoc: 300, band: "NORMAL" },
+        to: { nbLoc: 320, band: "NORMAL" },
+        authorization: {},
+      },
     ]);
     expect(checkFileSizeRatchet(root, baseline, undefined, noAuth).ok).toBe(false);
     /* F-028: نثر بلا ocRef = لا تغطية (الترخيص قابل للتحقق آليًا). */
     const proseOnly = ledgerWith([
-      { path: "src/service.ts", from: { nbLoc: 300, band: "NORMAL" }, to: { nbLoc: 320, band: "NORMAL" }, authorization: { ownerReview: "prose only" } },
+      {
+        path: "src/service.ts",
+        from: { nbLoc: 300, band: "NORMAL" },
+        to: { nbLoc: 320, band: "NORMAL" },
+        authorization: { ownerReview: "prose only" },
+      },
     ]);
     expect(checkFileSizeRatchet(root, baseline, undefined, proseOnly).ok).toBe(false);
   });
@@ -259,7 +274,9 @@ describe("baseline schema v2 (fail-closed)", () => {
     expect(validateBaseline(baselineV2({ "src/a.ts": 10 }))).toBeNull();
     expect(validateBaseline({ version: 1, measurements: {} })).toContain("version");
     expect(validateBaseline({ version: 2, schema: "other", measurements: {} })).toContain("schema");
-    expect(validateBaseline({ version: 2, schema: BASELINE_SCHEMA, measurements: [] })).toContain("measurements");
+    expect(validateBaseline({ version: 2, schema: BASELINE_SCHEMA, measurements: [] })).toContain(
+      "measurements",
+    );
     const badBand = baselineV2({ "src/a.ts": 10 });
     badBand.measurements["src/a.ts"].band = "WATCH";
     expect(validateBaseline(badBand)).toContain("band inconsistent with nbLoc 10");
@@ -309,7 +326,10 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(nbLoc), "utf8");
     const baseline = baselineV2({ "src/service.ts": nbLoc });
     fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(baseline, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(baseline, null, 2),
+    );
     commit("baseline on main");
   }
 
@@ -319,7 +339,10 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     git(["checkout", "-qb", "feature"]);
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
     const bumped = baselineV2({ "src/service.ts": 360 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(bumped, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(bumped, null, 2),
+    );
     commit("grow + bump baseline silently");
     /* فحص الشجرة وحده يمر (الأساس المرفوع يطابق الحي) — التدقيق يكشف الإخفاء. */
     expect(checkFileSizeRatchet(root, bumped).ok).toBe(true);
@@ -335,7 +358,10 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     git(["checkout", "-qb", "feature"]);
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
     const bumped = baselineV2({ "src/service.ts": 360 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(bumped, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(bumped, null, 2),
+    );
     fs.writeFileSync(
       path.join(root, "scripts", "file-size-ratchet-reanchors.json"),
       JSON.stringify(ledgerWith([reanchorEntry()]), null, 2),
@@ -352,12 +378,17 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     git(["checkout", "-qb", "feature"]);
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
     const bumped = baselineV2({ "src/service.ts": 360 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(bumped, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(bumped, null, 2),
+    );
     fs.writeFileSync(
       path.join(root, "scripts", "file-size-ratchet-reanchors.json"),
       JSON.stringify(
         ledgerWith([
-          reanchorEntry({ authorization: { ownerReview: "prose-only authorization is no longer enough (F-028)" } }),
+          reanchorEntry({
+            authorization: { ownerReview: "prose-only authorization is no longer enough (F-028)" },
+          }),
         ]),
         null,
         2,
@@ -374,7 +405,10 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     seedMainWithBaseline(root, git, commit, 300);
     git(["checkout", "-qb", "feature"]);
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(baselineV2({}), null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(baselineV2({}), null, 2),
+    );
     commit("drop the entry");
     const audit = auditBaselineDrift(root, { inCi: true });
     expect(audit.violations[0]?.rule).toBe("drift-entry-removed");
@@ -392,11 +426,17 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     commit("v1 on main");
     git(["checkout", "-qb", "feature"]);
     const v2 = baselineV2({ "src/service.ts": 300 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(v2, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(v2, null, 2),
+    );
     commit("v2 seed matches live");
     expect(auditBaselineDrift(root, { inCi: true }).status).toBe("migration-verified");
     const v2bad = baselineV2({ "src/service.ts": 250 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(v2bad, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(v2bad, null, 2),
+    );
     commit("v2 seed drifts from live");
     const audit = auditBaselineDrift(root, { inCi: true });
     expect(audit.status).toBe("migration-mismatch");
@@ -439,7 +479,10 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     /* دفع مباشر على main نفسه — قاعدة الدمج == HEAD فكان التدقيق فارغًا. */
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
     const bumped = baselineV2({ "src/service.ts": 360 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(bumped, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(bumped, null, 2),
+    );
     commit("direct push: grow + bump baseline silently");
     const audit = auditBaselineDrift(root, { inCi: true });
     expect(audit.status).toBe("drift");
@@ -454,14 +497,13 @@ describe("same-PR concealment prevention (drift audit against the merge base)", 
     seedMainWithBaseline(root, git, commit, 300);
     fs.writeFileSync(path.join(root, "src", "service.ts"), filler(360), "utf8");
     const bumped = baselineV2({ "src/service.ts": 360 });
-    fs.writeFileSync(path.join(root, "scripts", "file-size-ratchet-baseline.json"), JSON.stringify(bumped, null, 2));
+    fs.writeFileSync(
+      path.join(root, "scripts", "file-size-ratchet-baseline.json"),
+      JSON.stringify(bumped, null, 2),
+    );
     fs.writeFileSync(
       path.join(root, "scripts", "file-size-ratchet-reanchors.json"),
-      JSON.stringify(
-        { schema: "micro-file-size-ratchet-reanchors/2", entries: [reanchorEntry()] },
-        null,
-        2,
-      ),
+      JSON.stringify({ schema: "micro-file-size-ratchet-reanchors/2", entries: [reanchorEntry()] }, null, 2),
     );
     commit("direct push: grow + documented re-anchor");
     const audit = auditBaselineDrift(root, { inCi: true });
@@ -512,7 +554,10 @@ describe("reanchor ledger v2 — machine-verifiable authorization (F-028)", () =
     expect(resolveOcRef(ocRoot, "ARCH-007")).toEqual({ ok: false, reason: "superseded" });
     /* الملف باسم ARCH-007 لكن معرّفه الداخلي OTHER-ID — مرجع مضلل يُرفض. */
     const mismatchDir = path.join(root, "docs", "operations", "control", "items");
-    fs.writeFileSync(path.join(mismatchDir, "WS-100.json"), JSON.stringify({ id: "WRONG", status: "IN_PROGRESS" }));
+    fs.writeFileSync(
+      path.join(mismatchDir, "WS-100.json"),
+      JSON.stringify({ id: "WRONG", status: "IN_PROGRESS" }),
+    );
     expect(resolveOcRef(ocRoot, "WS-100")).toEqual({ ok: false, reason: "id-mismatch:items" });
   });
 
@@ -521,7 +566,9 @@ describe("reanchor ledger v2 — machine-verifiable authorization (F-028)", () =
     seedOcTree(root);
     const good = v2LedgerFile(root, [reanchorEntry()]);
     expect(() => loadReanchorLedger(good)).not.toThrow();
-    const bogus = v2LedgerFile(root, [reanchorEntry({ authorization: { ownerReview: "x", ocRef: "ARCH-404" } })]);
+    const bogus = v2LedgerFile(root, [
+      reanchorEntry({ authorization: { ownerReview: "x", ocRef: "ARCH-404" } }),
+    ]);
     expect(() => loadReanchorLedger(bogus)).toThrow(/does not resolve \(not-found\)/);
     const noRef = v2LedgerFile(root, [reanchorEntry({ authorization: { ownerReview: "x" } })]);
     expect(() => loadReanchorLedger(noRef)).toThrow(/does not resolve \(malformed-ref\)/);
@@ -535,11 +582,17 @@ describe("reanchor ledger v2 — machine-verifiable authorization (F-028)", () =
   it("v1 ledgers (no schema field) still load for frozen history; unknown schemas fail", () => {
     const { root } = initRepo();
     const v1Path = path.join(root, "scripts", "file-size-ratchet-reanchors.json");
-    fs.writeFileSync(v1Path, JSON.stringify(ledgerWith([reanchorEntry({ authorization: { ownerReview: "PR #1" } })])));
+    fs.writeFileSync(
+      v1Path,
+      JSON.stringify(ledgerWith([reanchorEntry({ authorization: { ownerReview: "PR #1" } })])),
+    );
     const loaded = loadReanchorLedger(v1Path);
     expect(loaded.entries).toHaveLength(1);
     const unknownPath = path.join(root, "scripts", "file-size-ratchet-reanchors2.json");
-    fs.writeFileSync(unknownPath, JSON.stringify({ schema: "micro-file-size-ratchet-reanchors/9", entries: [] }));
+    fs.writeFileSync(
+      unknownPath,
+      JSON.stringify({ schema: "micro-file-size-ratchet-reanchors/9", entries: [] }),
+    );
     expect(() => loadReanchorLedger(unknownPath)).toThrow(/unknown schema/);
   });
 
@@ -547,8 +600,7 @@ describe("reanchor ledger v2 — machine-verifiable authorization (F-028)", () =
     const loaded = loadReanchorLedger(REANCHOR_LEDGER_PATH);
     expect(loaded.schema).toBe(REANCHOR_SCHEMA_V2);
     expect(loaded.entries.length).toBeGreaterThan(60);
-    for (const entry of loaded.entries)
-      expect(typeof entry.authorization?.ocRef).toBe("string");
+    for (const entry of loaded.entries) expect(typeof entry.authorization?.ocRef).toBe("string");
   });
 });
 

@@ -7,7 +7,9 @@
  * آخر تحديث؛ ولا نداء شبكة واحدًا يصدر عنها.
  */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Privacy from "@/pages/Privacy";
 
@@ -55,6 +57,28 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
     expect(mail.getAttribute("href")).toBe("mailto:qays.khalid.1992@gmail.com");
     expect(mail.getAttribute("dir")).toBe("ltr");
     /* لا نداء شبكة: صفحة ثابتة بحتة. */
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("ح8 (أمر «شاشة اسأل مايكرو» 31/12/2026 — DOC-079/WS-277): قسم «المساعد الذكي» بفقرته حرفياً من الأمر، وبقية الأقسام كما هي", () => {
+    /* الفقرة الحرفية من الأمر: السطر الذي يبدأ بـ«>» في قسم ح8. */
+    /* jsdom لا يعطي import.meta.url بمخطط ملف، فالمسار من مجلد تشغيل الاختبار (apps/prototype-web). */
+    const order = readFileSync(
+      resolve(process.cwd(), "../../docs/system/orders/ask-screen-2026-12-31.md"),
+      "utf8",
+    );
+    const paragraph = order
+      .split("\n")
+      .find(line => line.startsWith("> لا يعمل المساعد الذكي"))
+      ?.slice(2);
+    expect(paragraph).toBeTruthy();
+    render(<Privacy />);
+    const heading = screen.getByRole("heading", { level: 2, name: "المساعد الذكي" });
+    const section = heading.closest("div") as HTMLElement;
+    expect(within(section).getByText(paragraph!)).toBeTruthy();
+    /* بقية الأقسام وتاريخ التحديث بلا تغيير. */
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(10);
+    expect(screen.getByText("آخر تحديث: 31 ديسمبر 2026.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,103 @@
+{
+  "id": "DOC-077",
+  "title": "أمر «اسأل مايكرو» 31/12/2026: «فهم الكلام وصياغة الجواب» — ف1 إلى ف7 على feat/ask-understanding — PR واحد بلا دمج وبلا ترحيل",
+  "type": "FEATURE",
+  "status": "VERIFIED",
+  "priority": "P1",
+  "stage": "ask-understanding-20261231",
+  "summary": "تنفيذ أمر docs/system/orders/ask-understanding-2026-12-31.md: مايكرو يفهم أغلب الكلام بالعامية الأردنية بنفسه وبلا ذكاء وبلا شبكة، فيحوّله إلى قصد واضح أو بطاقة عملية جاهزة للمراجعة أو سؤال قصير حين لا يكون متأكداً، ثم يحوّل الأرقام إلى الجمل المعتمدة. البنود: ف1 تنظيف النص وقارئ المبالغ، ف2 الفترات والتواريخ، ف3 القصد والأجزاء (understandMessage)، ف4 عشر صيغ لكل سؤال من الـ92، ف5 من الفهم إلى الطلب (planRequests)، ف6 الجواب (composeAnswer)، ف7 من البطاقة إلى الحفظ.",
+  "root_cause": "لا يوجد اليوم في «اسأل مايكرو» فهم محلي للكلام: الصفحة ترسل النص إلى الخادم، ولا قارئ مبالغ ولا فترات ولا تحويل من جملة إلى بطاقة عملية.",
+  "source": {
+    "report": "docs/system/orders/ask-understanding-2026-12-31.md",
+    "discovered_at_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
+    "evidence": [
+      "docs/system/orders/ask-understanding-2026-12-31.md",
+      "docs/system/orders/ask-round-2026-12-31.md"
+    ]
+  },
+  "acceptance": [
+    "ف1: كل صف في جدول المبالغ (القسم 4 من 2-UNDERSTANDING.md) و150 صيغة إضافية يعيد قيمته بالفلس، وكل عدد من 0 إلى 999 بالكلمات يعود إلى قيمته.",
+    "ف2: كل الفترات في القسم 2، وأسماء الأشهر بالصيغتين، و«آخر N يوم»، ومن–إلى، و«رمضان» كفترة تقريبية تاريخها معروض وconfident=false إن لم تُعرف السنة؛ اختبارات على today في أول الشهر وآخره وأول السنة و29 شباط ويوم أحد.",
+    "ف3: اختبار آلي على الـ200 جملة يحوّل «المتوقع» إلى قيم: صفر مبلغ خاطئ، وصفر نوع عملية خاطئ بلا سؤال أو guessed، وصفر جواب عن سؤال آخر؛ فهم صحيح 90% على الأقل لجمل الطريق 1 والباقي confident=false؛ ولا فهم خاطئ بثقة في الطرق 2 و3 و4.",
+    "ف4: 920 صيغة (10 لكل سؤال من الـ92) في ملف بيانات يمر عليها الاختبار، وفهم 95% منها على الأقل، وصفر جواب عن سؤال آخر بثقة.",
+    "ف5: الأسئلة الـ92 بفترتها الافتراضية وبفترة أخرى؛ وneeds ناقصة تعيد سؤالاً قصيراً لا طلباً ناقصاً؛ وفترة لا معنى لها مع رصيد اليوم تعيد «لا أعرف جواب هذا السؤال بعد».",
+    "ف6: اختبار لكل حالة من حالات الأسئلة الـ92 (كل صف في القسم 1 من 1-TEXTS.md) وللأقسام 2 و3 و4 و5 و9 و10؛ ولا { أو null أو NaN في أي جواب؛ والجمل حرفياً من 1-TEXTS.md.",
+    "ف7: كل نوع عملية ينتج المدخلات نفسها التي ترسلها شاشته اليوم؛ وإعادة المحاولة بعد انقطاع لا تنشئ عملية ثانية؛ وبطاقة فيها missing لا تُحفظ؛ والنمط المحفوظ من جملة المساعد لا يحوي اسماً ولا رقماً؛ وplannedTimeMinutes مضاف إلى createSale.",
+    "تحديث docs/ask/README.md بأين الفهم والصياغة والحفظ.",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل."
+  ],
+  "areas": [
+    "src/domain/ask/understanding/",
+    "src/domain/ask/answers/",
+    "src/domain/ask/index.ts",
+    "apps/prototype-web/client/src/application/ask/recording/",
+    "apps/prototype-web/client/src/application/manage/api/writes.ts",
+    "docs/ask/README.md",
+    "docs/system/reports/ask-understanding-2026-12-31.md",
+    "docs/system/TRACKER.md",
+    "docs/manage-v2/TRACKER.md"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-understanding-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/2-UNDERSTANDING.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md"
+  ],
+  "evidence": [
+    "docs/system/orders/ask-understanding-2026-12-31.md",
+    "docs/system/reports/ask-understanding-2026-12-31.md"
+  ],
+  "dependencies": [],
+  "related_items": [],
+  "owner_decision": "قرار المالك D-044 (docs/ask/decisions-log.md): مايكرو يحسب والذكاء لا يحسب؛ لا حفظ إلا من زر «تأكيد»؛ لا تخمين صامت؛ النصوص من 1-TEXTS.md حرفياً.",
+  "merge_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "verified_on_main_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "updated_at": "2027-01-01",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "أمر فهم الكلام 31/12/2026: بند المتابعة DOC-077 ومطالبة WS-275 قبل أول سطر كود."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "بدء ف1 إلى ف7 واحداً بعد واحد؛ لكل بند اختبار قبول يفشل ثم ينجح، ثم commit وpush."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "ف1 إلى ف7 منتهية كلها باختباراتها والتزاماتها على feat/ask-understanding؛ دُمج origin/main بmerge وحُلّت تعارضاته؛ والفحوص خضراء؛ وPR واحد (#508) إلى main بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "PR #508 مدموج في main عند 38fec2d8."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "CI أخضر على main عند 38fec2d8 والموقع سليم (/api/health)."
+    }
+  ],
+  "tests_required": [
+    "لكل بند اختبار قبول يُشاهد فاشلاً للسبب الصحيح ثم ينجح، ثم typecheck، ثم commit وpush.",
+    "ف3: اختبار آلي على الـ200 جملة بلا قاعدة مكتوبة لجملة واحدة منها.",
+    "ف4: 920 صيغة في ملف بيانات يمر عليها الاختبار.",
+    "ف6: لا { ولا null ولا NaN في أي جواب.",
+    "ف7: إعادة المحاولة بعد انقطاع لا تنشئ عملية ثانية."
+  ],
+  "layers": [
+    "domain",
+    "application"
+  ],
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 31/12/2026) / ZAI Agent 2 (sole implementer of the understanding order)",
+  "migration_baseline": false,
+  "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند 38fec2d8."
+}

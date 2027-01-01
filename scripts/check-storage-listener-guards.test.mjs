@@ -80,7 +80,10 @@ describe("check-storage-listener-guards (R9-GA-F7.1 static guard)", () => {
      * المالية القديمة حُذفت من المحوّلين فبقيت مستمعات المخازن الثمانية
      * المحفوظة وحدها (ووحدة حد الاستكمال غادرت نطاق الحارس بملفها)؛
      * إعادة إرساء موثقة نفس-الـPR (راجع ملاحظة M6.1 في الحارس نفسه). */
-    expect(stdout).toMatch(/12 onsuccess listeners/);
+    /* أمر «شاشة اسأل مايكرو الأولى» ح7 (DOC-079/WS-277، 01/01/2027): 12→13 —
+     * مستمع `clearAskHistory` في مهايئ IndexedDB
+     * (حذف كل محادثات حساب داخل المعاملة) محروس بـtry/catch — 12→13. */
+    expect(stdout).toMatch(/13 onsuccess listeners/);
   });
 
   it("fails on an unguarded write-queueing onsuccess listener (the F7 family recurrence)", () => {

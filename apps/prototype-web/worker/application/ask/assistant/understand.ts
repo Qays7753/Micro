@@ -11,6 +11,8 @@ import type {
   AskUnderstandResponse,
   AskUnavailableReason,
 } from "../../../../../../src/domain/ask/conversation.js";
+import { isKnownWord } from "../../../../../../src/domain/ask/understanding/lexicon.js";
+import { normalizeArabic } from "../../../../../../src/domain/ask/understanding/normalize.js";
 import { askGate } from "./gate.ts";
 import { createNameTokenizer, stripPhones } from "./privacy.ts";
 import { understandMessages } from "./messages.ts";
@@ -24,16 +26,33 @@ import { checkUnderstanding } from "./understandCheck.ts";
 
 export { UNDERSTAND_MAX_OUTPUT_TOKENS } from "./schemas.ts";
 
+/** اسم الشخص من اسم موعد الدفع: «راتب أحمد» ← «أحمد»، و«الإيجار» ← لا أحد. */
+function personInSchedule(name: string): string | null {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter(word => {
+      const folded = normalizeArabic(word).text;
+      return folded.length >= 3 && !/\d/.test(folded) && !isKnownWord(folded);
+    });
+  return words.length === 0 ? null : words.join(" ");
+}
+
 /** الأسماء المسجّلة في المشروع (زبون، مورد، صاحب موعد) — أسماء فقط، بلا أرقام. */
 export async function registeredNames(db: Db, projectId: string): Promise<string[]> {
   const rows = await db
     .prepare(
-      "SELECT DISTINCT counterparty_name AS name FROM balance_line WHERE project_id = ? AND counterparty_name IS NOT NULL " +
-        "UNION SELECT DISTINCT counterparty_name FROM operation WHERE project_id = ? AND counterparty_name IS NOT NULL",
+      "SELECT DISTINCT counterparty_name AS name, 'person' AS source FROM balance_line WHERE project_id = ? AND counterparty_name IS NOT NULL " +
+        "UNION SELECT DISTINCT counterparty_name, 'person' FROM operation WHERE project_id = ? AND counterparty_name IS NOT NULL " +
+        "UNION SELECT DISTINCT customer_name, 'person' FROM sale WHERE project_id = ? AND customer_name IS NOT NULL " +
+        "UNION SELECT DISTINCT name, 'schedule' FROM payment_schedule WHERE project_id = ?",
     )
-    .bind(projectId, projectId)
-    .all<{ name: string }>();
-  return rows.results.map(row => String(row.name));
+    .bind(projectId, projectId, projectId, projectId)
+    .all<{ name: string; source: string }>();
+  return rows.results.flatMap(row => {
+    const name = row.source === "schedule" ? personInSchedule(String(row.name)) : String(row.name);
+    return name === null ? [] : [name];
+  });
 }
 
 /** سبب التعذّر من خطأ المزوّد. */

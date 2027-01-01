@@ -1,0 +1,80 @@
+{
+  "id": "WS-275",
+  "title": "أمر «اسأل مايكرو» 31/12/2026 — فهم الكلام وصياغة الجواب (ف1 إلى ف7) على feat/ask-understanding",
+  "status": "VERIFIED",
+  "items": [
+    "DOC-077"
+  ],
+  "branch": "feat/ask-understanding",
+  "base_sha": "b15d469922934ef8a3dd06bf17feae7f2fc7a962",
+  "areas": [
+    "src/domain/ask/understanding/",
+    "src/domain/ask/answers/",
+    "src/domain/ask/index.ts",
+    "apps/prototype-web/client/src/application/ask/recording/",
+    "apps/prototype-web/client/src/application/manage/api/writes.ts",
+    "docs/ask/README.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/ask-understanding-2026-12-31.md",
+    "docs/operations/control/items/DOC-077.json",
+    "docs/operations/control/workstreams/WS-275.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-understanding-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/2-UNDERSTANDING.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md"
+  ],
+  "agent": "ZAI Agent 2 — ask-understanding (sole implementer of the understanding order under the round rules 31/12/2026)",
+  "pr": 508,
+  "started_at": "2027-01-01",
+  "updated_at": "2027-01-01",
+  "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند 38fec2d8.",
+  "notes": [
+    "الفرع feat/ask-understanding موجود من main عند b15d4699 وفيه الأمر والعقد المشترك.",
+    "الملكية حسب القسم 4 من القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md): understanding وanswers وindex.ts وclient/application/ask/recording وwrites.ts؛ وما ليس في الجدول لا يُلمس.",
+    "الكود نقي في src/domain/ask: بلا شبكة ولا تخزين ولا ساعة، ويستورد src/domain/shared فقط، ولا يستورد src/domain/manage.",
+    "WS-274 (الوكيل 1) وWS-276 (الوكيل 3) محجوزان لفرع أخرى؛ ملفاتها لا تُلمس.",
+    "بلا ترحيل وبلا حذف ملفات وبلا git add -A وبلا force-push وبلا دمج في main.",
+    "01/01/2027: ف1 إلى ف7 منتهية كلها بسجل في docs/system/reports/ask-understanding-2026-12-31.md (الفهم: 200/200 جملة واثقة صحيحة، و920/920 صيغة سؤال؛ الجواب: 184 حالة؛ التسجيل: 9 اختبارات). حدود مفتوحة للمالك مجموعة في القسم 6 من التقرير.",
+    "01/01/2027 (بعد دمج origin/main): مطالبة WS-274 (الوكيل 1) كانت IN_REVIEW وPR صاحبها #507 مدموجاً على main، فنُقلت إلى MERGED_UNVERIFIED ثم VERIFIED بـSHA الدمج f61e5ee6 وCI أخضر عليه، وفق جدول تعارض الإغلاق في قواعد الجولة §7؛ فزال تداخل مساحتي TRACKER.md."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "أمر فهم الكلام 31/12/2026: مطالبة WS-275 وبند المتابعة DOC-077 قبل أول سطر كود، كما في القواعد المشتركة."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "بدء ف1 إلى ف7 واحداً بعد واحد على الفرع؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-2",
+      "reason": "ف1 إلى ف7 منتهية كلها باختباراتها والتزاماتها على feat/ask-understanding؛ دُمج origin/main بmerge وحُلّت تعارضاته؛ والفحوص خضراء؛ وPR واحد (#508) إلى main بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "PR #508 مدموج في main عند 38fec2d8."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "CI أخضر على main عند 38fec2d8 والموقع سليم (/api/health)."
+    }
+  ],
+  "migration_baseline": false,
+  "merge_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "verified_on_main_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "evidence": [
+    "docs/system/reports/ask-understanding-2026-12-31.md"
+  ]
+}

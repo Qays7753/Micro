@@ -73,12 +73,16 @@ export const MANAGE_DATA_TABLES_V4 = MANAGE_DATA_TABLES.filter(
   table => table !== "ask_memory",
 ) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "ask_memory">[];
 
-/** عائلات النسخة 3 (قبل saved_component) — هضم مظروف النسخة 3 يُحسب
- * عليها وحدها فتبقى ملفات اليوم القديمة مستوردة كما هي (أمر المالك
- * 31/12/2026 نصاً). */
+/** عائلات النسخة 3 (قبل saved_component وask_memory) — هضم مظروف النسخة 3
+ * يُحسب عليها وحدها فتبقى ملفات اليوم القديمة مستوردة كما هي (أمر المالك
+ * 31/12/2026 نصاً). أمر «استرجاع المشروع» (1/1/2027): تصحيح خطأ دخل مع
+ * PR #509 — كانت القائمة تضم ask_memory، فكان ملف النسخة 3 الحقيقي (بلا
+ * عائلة askMemory) يُرفض بخطأ «family askMemory is not an array»؛ الاختبار
+ * project.restore.gap.test.ts يبني ملف النسخة 3 من تصدير حقيقي بإسقاط
+ * العائلتين الأحدث ويثبت قبوله. */
 export const MANAGE_DATA_TABLES_V3 = MANAGE_DATA_TABLES.filter(
-  table => table !== "saved_component",
-) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "saved_component">[];
+  table => table !== "saved_component" && table !== "ask_memory",
+) as readonly Exclude<(typeof MANAGE_DATA_TABLES)[number], "saved_component" | "ask_memory">[];
 
 /** The deletion order — FK-SAFE, every child before the row it references
  * (0018's FK graph: reconciliation_box → reconciliation + box;
@@ -148,8 +152,10 @@ export interface ManageExportEnvelope {
   accountSetup?: Record<string, unknown> | null;
 }
 
-/** The envelope's family key per table (camelCase plural). */
-const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExportEnvelope> = {
+/** The envelope's family key per table (camelCase plural). أمر «استرجاع
+ * المشروع» (1/1/2027): صُدِّرت لقارئ الاسترجاع ليحول شكل الملف المنزَّل
+ * إلى شكل الهضم بالمفاتيح نفسها. */
+export const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExportEnvelope> = {
   box: "boxes",
   product: "products",
   product_component: "productComponents",
