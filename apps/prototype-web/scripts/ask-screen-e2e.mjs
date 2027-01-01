@@ -45,8 +45,22 @@ async function scenario(name, run) {
 let page;
 let app;
 
+/* حد الخادم: 30 نداء أرقام أو أسماء أو فحص مسودة في الدقيقة لكل حساب (نافذة
+ * ثابتة). السكربت أسرع من مستخدم حقيقي، فينتظر قبل النداء إن اقترب من الحد. */
+const counted = [];
+const pace = async () => {
+  for (;;) {
+    const recent = counted.filter(at => Date.now() - at < 60_000);
+    if (recent.length < 24) return;
+    const wait = 60_000 - (Date.now() - Math.min(...recent)) + 1000;
+    console.log(`  … انتظار ${Math.round(wait / 1000)} ثانية قبل حد المعدل`);
+    await page.waitForTimeout(wait);
+  }
+};
+
 /** يفتح صفحة وينتظر علامة جاهزيتها: «اسأل» (الخانة أو البوابة)، أو الإعدادات، أو الخصوصية. */
 async function open(path = "/ask") {
+  if (path === "/ask") await pace();
   await page.goto(`${app.origin}${path}`, { waitUntil: "domcontentloaded" });
   const ready =
     path === "/settings"
@@ -68,20 +82,23 @@ const idle = () =>
   });
 
 async function send(text) {
+  await pace();
   await composer().fill(text);
   await page.locator("[data-testid='ask-send']").click();
   await page.waitForTimeout(100);
   await idle();
 }
 
+/** ينتظر حتى يطابق نص العنصر النمط (يُقرأ النص من جديد في كل محاولة). */
 async function expectText(locator, pattern, timeout = 15000) {
   await locator.waitFor({ state: "visible", timeout });
-  await page.waitForFunction(
-    ({ pattern, text }) => new RegExp(pattern, "u").test(text),
-    { pattern: pattern.source, text: await locator.textContent() },
-    { timeout },
-  );
-  return (await locator.textContent()) ?? "";
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const text = (await locator.textContent()) ?? "";
+    if (pattern.test(text)) return text;
+    if (Date.now() > deadline) throw new Error(`«${text.slice(0, 120)}» لا يطابق ${pattern}`);
+    await page.waitForTimeout(200);
+  }
 }
 
 /** يجيب أسئلة المحادثة والبطاقة حتى يُفعَّل «تأكيد»، ثم يضغطه وينتظر «تم الحفظ.» */
@@ -172,6 +189,11 @@ const context = await browser.newContext({
 await context.addCookies([app.cookie]);
 page = await context.newPage();
 page.setDefaultTimeout(15000);
+page.on("response", response => {
+  const path = new URL(response.url()).pathname;
+  if (path === "/api/ask/figures" || path === "/api/ask/names" || path === "/api/ask/draft-check")
+    counted.push(Date.now());
+});
 if (process.env.ASK_E2E_DEBUG) {
   page.on("console", message => console.log(`[console:${message.type()}] ${message.text().slice(0, 200)}`));
   page.on("pageerror", error => console.log(`[pageerror] ${String(error).slice(0, 200)}`));
@@ -196,16 +218,16 @@ const FIGURE_QUESTIONS = [
   "كم المبيعات الشهر الماضي؟",
   "كم الرصيد المتوفر الآن؟",
   "كم المستحق لي؟",
-  "كم مصاريف هذا الشهر؟",
+  "ما أعلى شهر ربحاً؟",
   "من عليه مستحقات لي؟",
   "كم صافي الربح منذ البداية؟",
-  "كم طلباً سُلّم هذا الشهر؟",
+  "كم متوسط قيمة الطلب؟",
 ];
 for (const [index, question] of FIGURE_QUESTIONS.entries())
   await scenario(`سؤال أرقام ${index + 1}: ${question}`, async () => {
     await open();
-    if (index === 4) {
-      /* سؤال واحد من قائمة «كل الأسئلة» لا بالكتابة (ح3). */
+    if (index === 4 || index === 7) {
+      /* سؤالان من قائمة «كل الأسئلة» لا بالكتابة (ح3). */
       await page.locator("[data-testid='ask-all-questions-toggle']").click();
       await page.locator("[data-testid='ask-all-questions']").waitFor();
       await page.locator("[data-testid='ask-question']", { hasText: question }).click();
@@ -254,7 +276,8 @@ await scenario("صندوق يصير سالباً: تنبيه قبل الحفظ",
 
 await scenario("عمليتان في رسالة واحدة: بطاقة واحدة وتأكيد واحد", async () => {
   await open();
-  await send("بعت كيك وحصّلت من رنا 5");
+  /* بيع وتحويل: لا تعتمد على رصيد شخص سبق تحصيله في موقف آخر. */
+  await send("بعت كيك وحولت 10 من الكاش للحساب");
   await confirmCard({ prefer: ["الكاش", "نعم"] });
   await expectText(card(), /هذه عمليتان\. راجعها قبل الحفظ:/u);
   if ((await page.locator("[data-testid='ask-card']").count()) !== 1)
@@ -275,6 +298,9 @@ await scenario("المبالغ المخفية: «•••» في الجواب �
   const toggle = page.locator("section[aria-label='إخفاء المبالغ'] button");
   await toggle.waitFor();
   await toggle.click();
+  await expectText(toggle, /إظهار المبالغ/u);
+  /* الحفظ على الجهاز غير متزامن: نرى أثره قبل مغادرة الصفحة. */
+  await page.waitForTimeout(600);
   await open();
   await send("كم صافي الربح الشهر الماضي؟");
   await page.waitForSelector("[data-testid='ask-hidden-amounts']");
@@ -286,7 +312,12 @@ await scenario("المبالغ المخفية: «•••» في الجواب �
   /* نعيد المبالغ ظاهرة لبقية المواقف. */
   await open("/settings");
   await page.locator("[data-testid='settings-group-usage']").click();
-  await page.locator("section[aria-label='إخفاء المبالغ'] button").click();
+  const show = page.locator("section[aria-label='إخفاء المبالغ'] button");
+  /* ننتظر قراءة الحالة المحفوظة أولاً (الحفظ على الجهاز غير متزامن) ثم نعيدها. */
+  await expectText(show, /إظهار المبالغ/u);
+  await show.click();
+  await expectText(show, /إخفاء المبالغ/u);
+  await page.waitForTimeout(600);
 });
 
 await scenario("بلا إنترنت: النص المعتمد والنص يبقى في الخانة، ثم يعمل بعودة الاتصال", async () => {
@@ -322,7 +353,7 @@ await scenario("إذن ثم شرح: بطاقة الإذن عند أول سؤال
 });
 
 await scenario("استشارة بسؤال: سطر الرأي وجواب، وسؤال المساعد بأزراره", async () => {
-  app.ai.script = { ask: "هل تراجع مصاريف ثابتة معينة؟", askOptions: ["نعم", "لا"] };
+  app.ai.script = { ...app.ai.script, ask: "هل تراجع مصاريف ثابتة معينة؟", askOptions: ["نعم", "لا"] };
   await open();
   await send("كيف أزيد ربحي؟");
   await expectText(page.locator("[data-testid='ask-assistant-opinion']").last(), /رأي المساعد الذكي/u);
@@ -332,7 +363,7 @@ await scenario("استشارة بسؤال: سطر الرأي وجواب، وسؤ
   await page.waitForFunction(
     () => document.querySelectorAll("[data-testid='ask-assistant-answer']").length === 2,
   );
-  app.ai.script = {};
+  app.ai.script = { ...app.ai.script, ask: null, askOptions: [] };
 });
 
 await scenario("حد منتهٍ: نص القسم 5 المعتمد", async () => {
@@ -380,6 +411,8 @@ await scenario("الصور: البداية والجواب والبطاقة عل�
     await shot("answer", width);
     await shot("answer", width, 2);
   }
+  /* خيط جديد: بعد جواب أرقام يقرأ المحرّك الجملة القصيرة متابعةً للسؤال (قاعدة ≤5 كلمات). */
+  await open();
   await send("صرفت 12 كهرباء كاش");
   await card().waitFor();
   for (const width of [320, 360]) {
