@@ -49,6 +49,22 @@ export interface AssistantTurn {
   request: AssistantRequest | null;
 }
 
+/** بطاقة الإذن (القسم 6) كما تُعرض. */
+export interface ConsentCard {
+  title: string;
+  explanation: string;
+  sent: string;
+  notSent: string;
+  note: string;
+  /** سطر الصوت مع الصوت المفعّل فقط. */
+  voice: string | null;
+  allow: string;
+  later: string;
+  footer: string;
+  /** لمن وافق سابقاً على نسخة أقدم؛ null لغيره. */
+  renewed: string | null;
+}
+
 /** بطاقة الإذن في الخيط، والطلب الذي أنشأها ليُستأنف بعدها. */
 export interface ConsentTurn {
   id: string;

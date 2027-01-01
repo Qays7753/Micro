@@ -21,14 +21,16 @@ import {
 import { isOfflineError, isSignedOutError } from "./askApi";
 import type {
   AskAsk,
-  AskChoice,
   AskFiguresPort,
   AskLine,
   AskOutcome,
   AskPending,
   AskQuestionContext,
-  AskUnderstanding,
-} from "./askQuestion";
+} from "./askOutcome";
+import type { AskChoice, AskUnderstanding } from "@micro-domain/ask/index.js";
+
+/** السؤال برقمه من القائمة المعتمدة (لعناوين الخيارات والأسئلة القريبة). */
+const QUESTION_OF = new Map(ASK_QUESTIONS.map(question => [question.id, question]));
 
 /** عنوان كل خيار في `choice`: الاسم أو المنتج أو السؤال الذي يحمله. */
 export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): string[] {
@@ -132,7 +134,7 @@ export const HOW_TO_PAGES: Readonly<Record<string, string>> = {
   "افتح التحويل": "/manage/op/transfer",
 };
 
-function howToOutcome(spoken: string): AskOutcome {
+export function howToOutcome(spoken: string): AskOutcome {
   const key = HOW_TO.find(([pattern]) => pattern.test(spoken))?.[1] ?? "كيف أسجّل بيعاً؟";
   const entry = howToUse(key);
   return {
@@ -177,7 +179,7 @@ function monthPeriod(today: string): AskPeriod {
   return defaultPeriod("this_month", today);
 }
 
-async function termOutcome(
+export async function termOutcome(
   spoken: string,
   ctx: AskQuestionContext,
   api: AskFiguresPort,
@@ -304,7 +306,7 @@ export async function specialOutcome(
   }
 }
 
-function smalltalkOutcome(spoken: string): AskOutcome {
+export function smalltalkOutcome(spoken: string): AskOutcome {
   const thanked = /شكر|يسلمو|متلك/u.test(spoken);
   const composed = composeSpecial(thanked ? "شكر" : "تحية");
   return { kind: "line", line: { text: composed?.text ?? "", buttons: [] } };
@@ -317,6 +319,6 @@ export function outsideLine(): { text: string; buttons: string[] } {
   return { text: composed?.text ?? "", buttons: composed?.buttons ?? [] };
 }
 
-function outsideOutcome(): AskOutcome {
+export function outsideOutcome(): AskOutcome {
   return { kind: "line", line: outsideLine() };
 }

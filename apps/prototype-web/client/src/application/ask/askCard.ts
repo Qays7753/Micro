@@ -342,9 +342,12 @@ export function setField(
       if (NOT_PAID.has(value)) next.paidFils = 0;
       else next.box = boxOf(value);
       break;
-    case "to_box":
-      next.toBox = boxOf(value);
+    case "to_box": {
+      /* الصندوق الهدف صندوقاً حقيقياً فقط («من مال الخاص» ليس هدفاً للتحويل). */
+      const target = boxOf(value);
+      next.toBox = target !== null && target !== "personal" ? target : null;
       break;
+    }
     case "date":
       next.effectiveOn = value;
       break;
