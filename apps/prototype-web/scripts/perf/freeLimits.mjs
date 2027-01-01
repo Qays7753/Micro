@@ -692,6 +692,11 @@ async function main() {
     readResults.push(...(await runSet(reads, projects[size].cookie, size)));
   }
 
+  // قبول الأداة (البند 1): قياسان متتاليان — عدد الاستعلامات والصفوف
+  // متطابقان، ووسيط CPU لا يبتعد عن القياس الأول بأكثر من 20%.
+  const repeatCheck = REPEAT_CHECK ? await runRepeatCheck(runSet, readResults, projects) : null;
+  if (repeatCheck !== null && !repeatCheck.ok) process.exitCode = 1;
+
   let writeResults = [];
   if (!flag("--no-writes")) {
     // Writes run on a throwaway copy so the seeded data never drifts.
@@ -843,7 +848,17 @@ async function main() {
   const outPath = path.join(resultsDir, `measure-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
   writeFileSync(
     outPath,
-    JSON.stringify({ generatedAt: new Date().toISOString(), calls: CALLS, warmup: WARMUP, results }, null, 2),
+    JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        calls: CALLS,
+        warmup: WARMUP,
+        results,
+        repeatCheck,
+      },
+      null,
+      2,
+    ),
   );
   printTable(results);
   await mf.dispose();
@@ -864,6 +879,43 @@ function printTable(results) {
     );
   });
   console.log(lines.join("\n"));
+}
+
+/** قبول التكرار (البند 1): يعيد قياس القراءات مرة ثانية ويقارن كل نقطة
+ * بنظيرتها — عدد الاستعلامات والصفوف متساوٍ، ووسيط CPU ضمن ±20%. */
+async function runRepeatCheck(runSet, firstPass, projects) {
+  const secondPass = [];
+  for (const size of SIZES) {
+    const { reads } = endpointsFor(projects[size].ctx);
+    secondPass.push(...(await runSet(reads, projects[size].cookie, size)));
+  }
+  const rows = secondPass.map(second => {
+    const first = firstPass.find(r => r.project === second.project && r.endpoint === second.endpoint);
+    const cpuChange = first === undefined ? NaN : second.cpuMedianMs / first.cpuMedianMs - 1;
+    const sameQueries = first !== undefined && first.queries === second.queries;
+    const sameRows = first !== undefined && first.rows === second.rows;
+    const cpuWithin = Math.abs(cpuChange) <= 0.2;
+    return {
+      project: second.project,
+      endpoint: second.endpoint,
+      queries: [first?.queries ?? null, second.queries],
+      rows: [first?.rows ?? null, second.rows],
+      cpuMedianMs: [first?.cpuMedianMs ?? null, second.cpuMedianMs],
+      cpuChange,
+      ok: sameQueries && sameRows && cpuWithin,
+    };
+  });
+  const failed = rows.filter(r => !r.ok);
+  console.log(
+    `repeat-check: ${rows.length - failed.length}/${rows.length} نقاط مطابقة (استعلامات وصفوف متساوية، CPU ضمن ±20%)`,
+  );
+  for (const r of failed) {
+    console.log(
+      `  ✗ ${r.project} ${r.endpoint}: استعلامات ${r.queries.join("/")}، صفوف ${r.rows.join("/")}، ` +
+        `CPU ${r.cpuMedianMs.map(v => (v === null ? "-" : v.toFixed(2))).join(" → ")} ms (${(r.cpuChange * 100).toFixed(1)}%)`,
+    );
+  }
+  return { ok: failed.length === 0, rows };
 }
 
 /** Listings for the market reads: one vendor (the small owner) and 300 published
