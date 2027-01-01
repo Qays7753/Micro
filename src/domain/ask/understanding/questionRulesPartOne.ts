@@ -209,6 +209,8 @@ export const RULES_ONE: readonly QuestionRule[] = [
     all: [ANY_SOLD, TOPIC.byDay, union(EVERY, Q.howMuch)],
     none: [WEEK_MARK, cleanedGroup("__day__"), cleanedGroup("__not_sold__")],
   },
+  // «قديش بعرف أبيع باليوم عادة؟»: «عادة» عادةً لا يوماً محدداً، فالمعدل اليومي.
+  { id: 86, all: [ANY_SOLD, TOPIC.byDay, cleanedGroup("عادة|بشكل عام|غالبا")], none: [WEEK_MARK, cleanedGroup("__not_sold__")] },
   { id: 25, all: [TOPIC.average, INVOICE] },
   // «كم بيدفع الزبون بالمتوسط؟»: المتوسط مع الزبون أو الدفع.
   { id: 25, all: [TOPIC.average, union(OPS.customer, MONEY.paid)], none: [TOPIC.supplierTopic] },

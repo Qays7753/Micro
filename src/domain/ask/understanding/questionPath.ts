@@ -6,6 +6,7 @@ import type { AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "..
 import type { AskOperationDraft, AskTopic, AskUnderstanding } from "../conversation.js";
 import { comparisonOf } from "./comparison.js";
 import { inGroup, isKnownWord, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
+import { cleanedGroup } from "./lexiconWords.js";
 import type { Parts } from "./parts.js";
 import { ASK_PAIRS, type QuestionHit } from "./questionMatch.js";
 import { emptyUnderstanding } from "./recordPath.js";
@@ -109,13 +110,27 @@ function vagueAmountChoice(words: readonly string[], parts: Parts): AskUnderstan
   ]);
 }
 
+/** «كم باقي أدفع من الايجار؟»: المتبقي من الموعد ليس مجموع مصروف من نوعه، فلا رقم واثق إلا لسؤال الموعد. */
+function remainingToPay(words: readonly string[], ids: readonly number[]): string[] {
+  const remaining = has(words, cleanedGroup("باقي|بقي|ضل|ضايل|متبقي|المتبقي"));
+  const paying = has(words, cleanedGroup("ادفع|أدفع|بدفع|ادفعه|ندفع|بندفع"));
+  const scheduleQuestion = ids.some(id => [46, 47, 49, 91].includes(id));
+  return remaining && paying && !scheduleQuestion ? ["باقي أدفع"] : [];
+}
+
 /** كل ما ذُكر ولم يُفهم أو لم يستعمله السؤال. */
 function unreadOf(words: readonly string[], parts: Parts, hits: readonly QuestionHit[]): string[] {
   const matched = hits.flatMap(hit => hit.matched).filter(index => index >= 0);
+  const ids = hits.map(hit => hit.id);
   // «ربحت 50 اليوم»: رقم لا يستعمله أي سؤال، فلا يُجاب كأنه لم يُذكر.
   const priced = hits.some(hit => PRICED.has(hit.id));
   const extra = parts.amount !== null && !priced ? [String(parts.amount / 1000)] : [];
-  return [...unreadWords(words, parts.known, matched), ...extra, ...unreadSpan(words, parts)];
+  return [
+    ...unreadWords(words, parts.known, matched),
+    ...extra,
+    ...unreadSpan(words, parts),
+    ...remainingToPay(words, ids),
+  ];
 }
 
 /** فترات من نوع واحد؛ أما «من 1 ل 10 الشهر» فمدى واحد وكلمة «الشهر» توضحه. */
