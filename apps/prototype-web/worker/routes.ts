@@ -58,6 +58,7 @@ import {
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { registerProjectRestoreRoutes } from "./api/projectRestore.ts";
 import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
 import {
   getAccountPhotos,
@@ -400,6 +401,9 @@ export function buildRouter(): ApiRouter {
       authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
     ),
   );
+  // أمر «استرجاع المشروع» (1/1/2027): معاينة نسخة بيانات المشروع واسترجاعها —
+  // المساران مسجلان في ملف واحد بجوار التنزيل والمسح.
+  registerProjectRestoreRoutes(router);
   // M-12 + د3 + «الإعداد مرة واحدة» (أمر 27/12/2026): إعدادات الحساب —
   // الأدوار والبيانات الأساسية والخطوة في جدول واحد؛ تفضيل فقط لا صلاحية.
   router.get(

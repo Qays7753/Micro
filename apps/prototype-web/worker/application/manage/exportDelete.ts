@@ -133,8 +133,10 @@ export interface ManageExportEnvelope {
   accountSetup?: Record<string, unknown> | null;
 }
 
-/** The envelope's family key per table (camelCase plural). */
-const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExportEnvelope> = {
+/** The envelope's family key per table (camelCase plural). أمر «استرجاع
+ * المشروع» (1/1/2027): صُدِّرت لقارئ الاسترجاع ليحول شكل الملف المنزَّل
+ * إلى شكل الهضم بالمفاتيح نفسها. */
+export const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExportEnvelope> = {
   box: "boxes",
   product: "products",
   product_component: "productComponents",
