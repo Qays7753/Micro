@@ -209,6 +209,11 @@ function namesOf(
   return { persons, schedule: schedule?.name ?? null };
 }
 
+/** كلمة النوع هي الاسم كله: «كهرباء» مورداً ونوعَ مصروف. */
+function namesOnly(word: string, name: string): boolean {
+  return findNames([word], [name]).length > 0;
+}
+
 /** الصندوق: التحويل له صندوقان، والنوع المصروفي يقبل «من مالي الخاص». */
 function boxFor(type: AskOperationType, words: readonly string[], transfer: { box: AskBox | null }) {
   return type === "transfer" ? transfer.box : boxOf(words, CATEGORY_TYPES.includes(type));
@@ -306,11 +311,16 @@ function contextOf(
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
-  const { persons, schedule } = namesOf(words, names);
+  const category = findCategory(words);
+  const named = namesOf(words, names);
+  const schedule = named.schedule;
   // «دفعت الايجار كاش» بلا مبلغ، وله موعد بهذا الاسم: المبلغ مبلغ الموعد.
   const dueByName = schedule !== null && money.amount === null && has(words, MONEY.paid);
   const detected = verbType === "expense" && dueByName ? "pay_schedule" : verbType;
-  const category = findCategory(words);
+  // «صرفت 10 كهرباء» وفي المشروع مورد اسمه «كهرباء»: نوع المصروف لا اسم المورد.
+  const persons = named.persons.filter(
+    name => detected !== "expense" || !category || !namesOnly(words[category.index] ?? "", name),
+  );
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
   return {

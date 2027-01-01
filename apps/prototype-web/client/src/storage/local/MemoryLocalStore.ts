@@ -171,10 +171,12 @@ export class MemoryLocalStore implements PrototypeLocalStore {
       .slice(0, this.askHistory.size - ASK_HISTORY_MAX_ENTRIES);
     for (const entry of oldest) this.askHistory.delete(entry.id);
   }
-  async listAskHistory(now: number): Promise<StorageResult<readonly AskHistoryEntry[]>> {
+  async listAskHistory(now: number, account?: string): Promise<StorageResult<readonly AskHistoryEntry[]>> {
     this.pruneAskHistory(now);
     const listed = Array.from(this.askHistory.values(), entry => clone(entry))
       .filter(entry => entry.askedAt > now - ASK_HISTORY_MAX_AGE_MS)
+      /* ح7: بمحادثات حساب واحد حين يُحدَّد؛ والقديم بلا حساب لا يُعرض له. */
+      .filter(entry => account === undefined || entry.account === account)
       .sort((left, right) => right.askedAt - left.askedAt)
       .slice(0, ASK_HISTORY_MAX_ENTRIES);
     return { ok: true, value: listed };
@@ -184,6 +186,15 @@ export class MemoryLocalStore implements PrototypeLocalStore {
     /* التقليم بعد الحفظ: النافذة وحد العناصر يُنفَّذان على الحالة الجديدة. */
     this.pruneAskHistory(now);
     return { ok: true, value: clone(entry) };
+  }
+  async deleteAskHistoryEntry(id: string): Promise<StorageResult<null>> {
+    this.askHistory.delete(id);
+    return { ok: true, value: null };
+  }
+  async clearAskHistory(account?: string): Promise<StorageResult<null>> {
+    for (const [id, entry] of this.askHistory)
+      if (account === undefined || entry.account === account) this.askHistory.delete(id);
+    return { ok: true, value: null };
   }
   async getLocalSecurity(): Promise<StorageResult<LocalSecurityRecord | null>> {
     return { ok: true, value: this.security ? clone(this.security) : null };

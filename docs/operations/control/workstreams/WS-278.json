@@ -1,7 +1,7 @@
 {
  "id": "WS-278",
  "title": "أمر «استرجاع المشروع» 1/1/2027 — معاينة نسخة الخادم واسترجاعها على feat/project-restore",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "items": [
   "DOC-080"
  ],
@@ -36,7 +36,7 @@
  "pr": 510,
  "started_at": "2027-01-01",
  "updated_at": "2027-01-01",
- "next_action": "مراجعة مستقلة للـPR #510 وCI أخضر على آخر commit، ثم الدمج من المالك؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED بعد التحقق على main.",
+ "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند 34a728cf.",
  "notes": [
   "الفرع feat/project-restore من origin/main عند 38fec2d8.",
   "مطالبة WS-278 وبند DOC-080 قبل أول سطر كود كما في القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md القسم 5).",
@@ -63,7 +63,24 @@
    "changed_at": "2027-01-01",
    "actor": "zai-agent-1",
    "reason": "البنود الستة منتهٍ باختباراتها؛ دُمج origin/main (PR #509) بmerge؛ الفحوص خضراء؛ PR #510 واحد إلى main بلا دمج."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-01",
+   "actor": "coordinator",
+   "reason": "PR #510 مدموج في main عند 34a728cf."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-01",
+   "actor": "coordinator",
+   "reason": "CI أخضر على main عند 34a728cf والموقع سليم (/api/health)."
   }
  ],
- "migration_baseline": false
+ "migration_baseline": false,
+ "merge_sha": "34a728cff0413513af62d2268011a926c31f6e0e",
+ "verified_on_main_sha": "34a728cff0413513af62d2268011a926c31f6e0e",
+ "evidence": [
+  "docs/system/reports/project-restore-2027-01-01.md"
+ ]
 }

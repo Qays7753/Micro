@@ -11,7 +11,6 @@ import {
   dangerCase,
   isDispute,
   isEdit,
-  isFollowup,
   isHowto,
   isTerm,
   pressConfirm,
@@ -22,7 +21,7 @@ import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, MONEY, OPS, Q, TOPIC } fro
 import { matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { type AskLastAnswer, type Message, questionPath, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
-import { comparingIds } from "./comparison.js";
+import { followupPath, isFollowup, mentionedBox, pointsBack } from "./followup.js";
 import { type Parts, readParts, wordsOf } from "./parts.js";
 import {
   emptyUnderstanding,
@@ -86,36 +85,17 @@ function adviceTopic(words: readonly string[]): AskTopic | null {
   return "general";
 }
 
-function followupPath(
-  words: readonly string[],
-  parts: Parts,
-  last: NonNullable<UnderstandInput["lastAnswer"]>,
-): AskUnderstanding {
-  const reading = parts.readings[0];
-  const box = has(words, MONEY.account) ? "account" : has(words, MONEY.cash) ? "cash" : null;
-  const compared = has(words, Q.compare) ? (reading?.period ?? null) : null;
-  // «قارنها بشهر 9»: السؤال المقارن لآخر جواب؛ وما لا نص مقارنة له لا يُجاب بثقة.
-  const comparing = compared ? comparingIds(last.questionIds) : last.questionIds;
-  return {
-    ...emptyUnderstanding("followup"),
-    confident: comparing !== null,
-    questionIds: comparing ?? last.questionIds,
-    period: reading && !compared ? reading.period : last.period,
-    compare: compared,
-    filter: { ...last.filter, ...(box ? { box } : {}), ...parts.filter },
-    params: { ...last.params, ...parts.params },
-    topic: last.topic,
-  };
-}
-
 /** تعديل البطاقة: «خليها 8»، «مش 20 قصدي 12» — الصحيح آخر رقم ذُكر، أو الصندوق، أو التاريخ. */
 function editPath(words: readonly string[], openDraft: AskOperationDraft, parts: Parts): AskUnderstanding {
   const amounts = readAmounts(words.join(" ")).filter(
     mention => mention.kind === "amount" && mention.fils !== null,
   );
-  const box = has(words, MONEY.account) ? "account" : has(words, MONEY.cash) ? "cash" : null;
+  const box = mentionedBox(words);
   const day = parts.readings.find(reading => reading.period.kind === "day");
+  // «بنزين» جواباً عن «ما النوع؟»: يملأ النوع الناقص، ولا يبدّل نوعاً موجوداً بلا كلمة تعديل.
+  const category = openDraft.missing.includes("category") ? parts.facts.category : null;
   const resolved = new Set<string>();
+  if (category) resolved.add("category");
   if (amounts.length > 0) resolved.add("amount");
   if (box) resolved.add("box");
   if (day) resolved.add("date");
@@ -123,6 +103,7 @@ function editPath(words: readonly string[], openDraft: AskOperationDraft, parts:
     ...openDraft,
     amountFils: amounts.at(-1)?.fils ?? openDraft.amountFils,
     box: box ?? openDraft.box,
+    category: category ?? openDraft.category,
     effectiveOn: day?.period.from ?? openDraft.effectiveOn,
     missing: openDraft.missing.filter(field => !resolved.has(field)),
   };
@@ -173,11 +154,12 @@ function recordWithoutAmount(message: Message, parts: Parts): boolean {
   return !question && known && !wholePeriod && words.length <= 5 && isRecordVerb(words[0] ?? "");
 }
 
-/** «رنا بدها كيكة الخميس ب 40»، «طلب كيكة لرنا بكرا 10»: طلب جديد بمنتج ومبلغ. */
+/** «رنا بدها كيكة الخميس ب 40»، «طلب من سارة 3 كيكات غداً»: طلب جديد بمنتج ومبلغ أو كمية؛ والمبلغ الناقص تسأل عنه البطاقة. */
 function isOrderSentence(message: Message, parts: Parts): boolean {
   const { words, question } = message;
+  const sized = parts.amount !== null || parts.params.quantityMilli !== undefined;
   const orderLike = wantsItem(words) || ORDER_NOUNS.has(words[0] ?? "");
-  return !question && orderLike && parts.facts.products.length > 0 && parts.amount !== null;
+  return !question && orderLike && parts.facts.products.length > 0 && sized;
 }
 
 /** «كهربا 20»، «مبيعات 5»: نوع أو اسم عملية ومبلغ بلا فعل؛ يسأل: هل تسجّل؟ */
@@ -254,13 +236,22 @@ function beforeParts(message: Message): AskUnderstanding | null {
   };
 }
 
-/** الخطوات التي تحتاج الأجزاء: تعديل البطاقة، اعتراض، متابعة، مصطلح، حالة خاصة. */
-function directed(message: Message, parts: Parts): AskUnderstanding | null {
+/** رسالة لها معناها وحدها: تسجيل، أو استشارة، أو حالة خاصة، أو سؤال جديد مفهوم كله. */
+function standsAlone(message: Message, parts: Parts, hits: readonly QuestionHit[]): boolean {
+  if (isRecord(message, parts) || advicePath(message, parts, hits) !== null) return true;
+  if (specialCase(message.words) !== null || anyIn(INTENT_WORDS.outsideTaste, message.words)) return true;
+  return hits.length > 0 && !pointsBack(message.words) && questionPath(message, parts, hits).confident;
+}
+
+/** الخطوات التي تحتاج الأجزاء: تعديل البطاقة، اعتراض، مصطلح، متابعة. */
+function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding | null {
   const { words, openDraft, lastAnswer } = message;
   if (openDraft && isEdit(words, true, looksLikeRecord(words))) return editPath(words, openDraft, parts);
   if (isDispute(words)) return emptyUnderstanding("dispute");
-  if (lastAnswer && isFollowup(words, true)) return followupPath(words, parts, lastAnswer);
-  return isTerm(words, parts.readings.length) ? emptyUnderstanding("term") : null;
+  if (isTerm(words, parts.readings.length)) return emptyUnderstanding("term");
+  // السؤال الجديد والتسجيل والاستشارة بعد جواب رسائل قائمة بذاتها، لا متابعات له.
+  if (!lastAnswer || !isFollowup(words, parts) || standsAlone(message, parts, hits)) return null;
+  return followupPath(words, parts, lastAnswer);
 }
 
 /** الحالة الخاصة من قسم 4 من النصوص: توجيه لا رقماً. */
@@ -297,7 +288,7 @@ function understandContent(message: Message): AskUnderstanding {
   if (!message.openDraft && returnsProduct(message, parts))
     return { ...emptyUnderstanding("edit"), special: "return", operations: [] };
   return (
-    directed(message, parts) ??
+    directed(message, parts, hits) ??
     advicePath(message, parts, hits) ??
     (isRecord(message, parts) ? recordPath(message) : null) ??
     (hits.length === 0 ? specialPath(message.words) : null) ??

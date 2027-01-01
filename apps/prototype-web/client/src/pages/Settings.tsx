@@ -6,7 +6,7 @@ import {
   WalletCards,
   Wrench,
 } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { withReturnTo } from "@/app/navigationContract";
@@ -71,6 +71,11 @@ import { t } from "@/application/profile/strings";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): سطر الفهرس (للمسجل وحده) وقسم النموذج. */
 import { SettingsProblemReportEntry } from "@/components/settings/SettingsProblemReportEntry";
 import { SettingsProblemReportSection } from "@/components/settings/SettingsProblemReportSection";
+/* أمر «شاشة اسأل مايكرو» ح7 (31/12/2026 — DOC-079/WS-277): قسم «المساعد الذكي»
+ * في مجموعة البيانات — الحالة والأحداث من بيت التطبيق (askSettings). */
+import { SettingsAssistantSection } from "@/components/settings/SettingsAssistantSection";
+import { AskSettings, askApi } from "@/application/ask";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 /* M6.1 (المرحلة ٦): قسما «فحص البيانات» و«القدرات» أُزيلا مع مانج
  * المالية القديمة (جرد الحذف) — الفهرس ثلاث مجموعات الآن.
@@ -107,6 +112,29 @@ const SETTINGS_GROUPS: ReadonlyArray<{
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
+  /* ح7: قسم «المساعد الذكي» — شبكته باب «اسأل»، ومحادثاته مخزن «اسأل» المحلي،
+   * والحساب من الجلسة (مثل علامة آخر حساب داخل). */
+  const { session } = useNetworkSession();
+  const { askHistory } = usePrototypeServices();
+  const accountRef = useRef<string | null>(null);
+  accountRef.current = session.identity?.email ?? null;
+  const assistantSettings = useMemo(
+    () =>
+      new AskSettings({
+        api: askApi,
+        history: askHistory,
+        account: () => accountRef.current,
+      }),
+    [askHistory],
+  );
+  const assistantState = useSyncExternalStore(
+    assistantSettings.subscribe,
+    assistantSettings.getState,
+    assistantSettings.getState,
+  );
+  useEffect(() => {
+    if (session.authenticated) void assistantSettings.load();
+  }, [assistantSettings, session.authenticated]);
   const [, navigate] = useLocation();
   /* S1-13: زر رجوع موحد — الأساس بديل قانوني، و?from (من صفحة الأساس) يُحترم. */
   const returnPath = useReturnPath();
@@ -1061,6 +1089,19 @@ export default function SettingsPage() {
           ) : null}
           {/* أمر «أبلغ عن مشكلة» (30/12/2026): النموذج داخل الإعدادات —
            * الشاشة السابق إن عُرف وإلا الإعدادات، في الذاكرة وحدها. */}
+          {activeGroup === "data" ? (
+            <SettingsAssistantSection
+              state={assistantState}
+              on={{
+                assistantRevoke: () => void assistantSettings.revoke(),
+                assistantDeleteMemory: id => void assistantSettings.deleteMemory(id),
+                assistantUndoDelete: () => void assistantSettings.undoDelete(),
+                assistantDeleteConversations: () => assistantSettings.askClearConversations(),
+                assistantConfirmDeleteConversations: () => void assistantSettings.confirmClearConversations(),
+                assistantCancelDeleteConversations: () => assistantSettings.cancelClearConversations(),
+              }}
+            />
+          ) : null}
           {activeGroup === "problem" ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
         </>
       )}

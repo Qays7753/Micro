@@ -88,6 +88,12 @@ export const RULES_ONE: readonly QuestionRule[] = [
     all: [TOPIC.keptOfTen, AMOUNT_WORD, EVERY],
     none: [TOPIC.byDay, TOPIC.average, cleanedGroup("__product__")],
   },
+  // «كم يتبقى من كل 10 دنانير مبيعات؟»: الباقي من كل مبلغ.
+  {
+    id: 14,
+    all: [TOPIC.remained, AMOUNT_WORD, EVERY, cleanedGroup("__any_amount__")],
+    none: [TOPIC.byDay, TOPIC.average, cleanedGroup("__product__")],
+  },
   // «من كل 100 دينار قديش ربح صافي»: نصيب كل وحدة بلا فعل «يبقى».
   {
     id: 14,

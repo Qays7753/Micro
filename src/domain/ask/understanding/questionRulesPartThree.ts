@@ -13,6 +13,16 @@ export const RULES_THREE: readonly QuestionRule[] = [
     none: [cleanedGroup("__percent__"), cleanedGroup("__i_owe__")],
   },
   { id: 67, all: [TOPIC.profit, cleanedGroup("__component__"), cleanedGroup("__amount_ba__")] },
+  // «كم يصبح الربح إذا ارتفع سعر الطحين؟»: بلا سعر بعد، فيُسأل عن السعر الجديد.
+  {
+    id: 67,
+    all: [
+      TOPIC.profit,
+      TOPIC.price,
+      union(TOPIC.component, cleanedGroup("__component__")),
+      cleanedGroup("لو|اذا"),
+    ],
+  },
   // «لو صار كيلو الطحين بدينارين»: السعر الجديد أي مبلغ مع المكوّن والربح و«لو».
   {
     id: 67,
@@ -195,7 +205,7 @@ export const RULES_THREE: readonly QuestionRule[] = [
   {
     id: 92,
     all: [TOPIC.lastOperation, union(Q.what, cleanedGroup("شي|اشي"))],
-    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.dataGaps, TOPIC.difference],
+    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.dataGaps, TOPIC.difference, TOPIC.loss],
   },
   { id: 92, all: [TOPIC.lastOperation, Q.where] },
   // «اخر تسجيل عندي»، «اخر عملية بالسجل»، «آخر حركة بالحساب»: الآخر مع الرصيد أو السجل أو الحساب.
@@ -205,7 +215,7 @@ export const RULES_THREE: readonly QuestionRule[] = [
       TOPIC.lastOperation,
       union(MONEY.balance, MONEY.account, cleanedGroup("سجل|السجل|حساب|الحساب|عملت|عملتها|عملته")),
     ],
-    none: [Q.howMuch, cleanedGroup("__not_recorded__")],
+    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.loss],
   },
   { id: 84, all: [TOPIC.dataGaps] },
   // «شو اللي ناقص من تسجيل»: الناقص في التسجيل نقص بيانات، لا آخر عملية.
