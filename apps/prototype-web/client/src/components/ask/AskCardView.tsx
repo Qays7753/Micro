@@ -98,7 +98,11 @@ export function AskCardView({
   const editable = card.phase === "review" && card.partial === null;
 
   return (
-    <div className="micro-ask-turn micro-ask-turn--micro micro-ask-card" data-testid="ask-card" aria-busy={card.phase === "saving"}>
+    <div
+      className="micro-ask-turn micro-ask-turn--micro micro-ask-card"
+      data-testid="ask-card"
+      aria-busy={card.phase === "saving"}
+    >
       <p className="micro-ask-turn__text micro-ask-turn__text--title">{view.title}</p>
 
       {view.operations.map((operation, index) => (
@@ -122,7 +126,7 @@ export function AskCardView({
             <div className="micro-ask-card__edit" data-testid="ask-card-edit">
               <EditField
                 id={`ask-${turn.id}-${index}-amount`}
-                label="المبلغ"
+                label={view.editOptions.labels.amount}
                 field="amount"
                 value={dinars(card.operations[index]?.amountFils ?? null)}
                 onChange={(field, value) => on.cardEdit(turn.id, index, field, value)}
@@ -130,7 +134,7 @@ export function AskCardView({
               {card.operations[index]?.paidFils != null ? (
                 <EditField
                   id={`ask-${turn.id}-${index}-paid`}
-                  label="المدفوع"
+                  label={view.editOptions.labels.paid}
                   field="paid"
                   value={dinars(card.operations[index]?.paidFils ?? null)}
                   onChange={(field, value) => on.cardEdit(turn.id, index, field, value)}
@@ -138,15 +142,16 @@ export function AskCardView({
               ) : null}
               <EditField
                 id={`ask-${turn.id}-${index}-person`}
-                label="الاسم"
+                label={view.editOptions.labels.person}
                 field="person"
                 value={card.operations[index]?.personName ?? ""}
                 onChange={(field, value) => on.cardEdit(turn.id, index, field, value)}
               />
-              {card.operations[index]?.type === "expense" || card.operations[index]?.type === "credit_purchase" ? (
+              {card.operations[index]?.type === "expense" ||
+              card.operations[index]?.type === "credit_purchase" ? (
                 <EditField
                   id={`ask-${turn.id}-${index}-category`}
-                  label="نوع المصروف"
+                  label={view.editOptions.labels.category}
                   field="category"
                   value={operation.rows.find(row => row.field === "category")?.value ?? ""}
                   options={view.editOptions.categories}
@@ -155,7 +160,7 @@ export function AskCardView({
               ) : null}
               <EditField
                 id={`ask-${turn.id}-${index}-box`}
-                label="الصندوق"
+                label={view.editOptions.labels.box}
                 field="box"
                 value={operation.rows.find(row => row.field === "box")?.value ?? ""}
                 options={view.editOptions.boxes}
@@ -163,7 +168,7 @@ export function AskCardView({
               />
               <EditField
                 id={`ask-${turn.id}-${index}-date`}
-                label="التاريخ"
+                label={view.editOptions.labels.date}
                 field="date"
                 date
                 value={card.operations[index]?.effectiveOn ?? ""}
@@ -175,7 +180,11 @@ export function AskCardView({
             <Notice tone="neutral" key={notice.index} data-testid="ask-card-notice">
               <span>{maskAmounts(notice.text, amountsHidden)}</span>{" "}
               {notice.buttons.map(label => (
-                <Button action="secondary" key={label} onClick={() => on.cardNotice(turn.id, notice.index, label)}>
+                <Button
+                  action="secondary"
+                  key={label}
+                  onClick={() => on.cardNotice(turn.id, notice.index, label)}
+                >
                   {label}
                 </Button>
               ))}
@@ -241,11 +250,14 @@ export function AskCardView({
       ) : null}
       {card.failure ? (
         <Notice tone="error" data-testid="ask-card-failure">
-          <span>{card.failure}</span>{" "}
-          /* فشل الحفظ: إعادة المحاولة؛ وتعذّر الفحص قبل المراجعة: إعادة الفحص. */
+          <span>{card.failure}</span> /* فشل الحفظ: إعادة المحاولة؛ وتعذّر الفحص قبل المراجعة: إعادة الفحص. */
           <Button
             action="secondary"
-            onClick={() => (card.phase === "failed" || card.phase === "partial" ? on.cardRetry(turn.id) : on.cardRecheck(turn.id))}
+            onClick={() =>
+              card.phase === "failed" || card.phase === "partial"
+                ? on.cardRetry(turn.id)
+                : on.cardRecheck(turn.id)
+            }
           >
             {RETRY}
           </Button>

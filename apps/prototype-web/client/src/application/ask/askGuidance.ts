@@ -19,7 +19,83 @@ import {
   type TermKey,
 } from "@micro-domain/ask/index.js";
 import { isOfflineError, isSignedOutError } from "./askApi";
-import type { AskFiguresPort, AskOutcome, AskQuestionContext } from "./askQuestion";
+import type {
+  AskAsk,
+  AskChoice,
+  AskFiguresPort,
+  AskLine,
+  AskOutcome,
+  AskPending,
+  AskQuestionContext,
+  AskUnderstanding,
+} from "./askQuestion";
+
+/** عنوان كل خيار في `choice`: الاسم أو المنتج أو السؤال الذي يحمله. */
+export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): string[] {
+  return pending.choice.options.map(option => {
+    const { understanding } = option;
+    return (
+      option.understanding.params.personName ??
+      understanding.params.productId ??
+      understanding.questionIds.map(id => QUESTION_OF.get(id)?.title ?? "").find(title => title.length > 0) ??
+      ""
+    );
+  });
+}
+
+/** أسئلة قريبة لسؤال لم يُفهم: عناوين أرقامه المفهومة إن وُجدت. */
+export function nearQuestions(understanding: AskUnderstanding): NonNullable<AskLine["nearQuestions"]> {
+  return understanding.questionIds
+    .map(id => ({ id, title: QUESTION_OF.get(id)?.title ?? "" }))
+    .filter(question => question.title.length > 0)
+    .slice(0, 3);
+}
+
+export function notUnderstood(understanding: AskUnderstanding): AskOutcome {
+  const line = composeSpecial("لم يُفهم");
+  return {
+    kind: "line",
+    line: {
+      text: line?.text ?? "",
+      buttons: line?.buttons ?? [],
+      nearQuestions: nearQuestions(understanding),
+    },
+  };
+}
+
+/** «نعم» مكتوبة وبطاقة تنتظر التأكيد (نص الأمر ح4 حرفياً). */
+export const PRESS_CONFIRM_TEXT = "اضغط «تأكيد» لحفظها.";
+
+/** تردّد في فهم تسجيل: سؤال القسم 3 المعتمد لسببه، وأزراره خيارات الفهم. */
+export function recordingChoiceAsk(understanding: AskUnderstanding): AskOutcome {
+  const choice = understanding.choice;
+  if (!choice) return notUnderstood(understanding);
+  const first = understanding.operations[0];
+  const name = understanding.params.personName ?? first?.personName ?? null;
+  const amount = first?.amountFils ?? null;
+  const line =
+    choice.reason === "is_amount" && amount !== null
+      ? composeRecording("رقمان غير واضحين", [{ value: amount, unit: "fils" }])
+      : choice.reason === "collect_or_sale" && name
+        ? composeRecording("قبض من شخص عليه دين", [name])
+        : choice.reason === "debt_or_expense" && name
+          ? composeRecording("دفع لشخص له دين", [name])
+          : choice.reason === "account_or_credit"
+            ? composeRecording("«على الحساب»")
+            : choice.reason === "is_record"
+              ? composeRecording("هل تسجّل")
+              : composeSpecial("غير واضح");
+  const pending: AskPending = { kind: "choice", choice };
+  return {
+    kind: "ask",
+    ask: {
+      text: line?.text ?? "",
+      buttons: choiceLabels(pending),
+      values: choice.options.map((_, index) => String(index)),
+      pending,
+    },
+  };
+}
 
 /** عطل الشبكة بطريق الشاشة: انقطاع (النص يبقى في الخانة)، أو جلسة انتهت، أو فشل آخر. */
 export function failureOutcome(error: unknown): AskOutcome {
@@ -151,7 +227,10 @@ export async function specialOutcome(
     text: composed?.text ?? "",
     buttons: composed?.buttons ?? [],
   });
-  const line = (key: Parameters<typeof composeSpecial>[0], values: (string | number | null)[] = []): AskOutcome => ({
+  const line = (
+    key: Parameters<typeof composeSpecial>[0],
+    values: (string | number | null)[] = [],
+  ): AskOutcome => ({
     kind: "line",
     line: text(
       composeSpecial(
@@ -161,7 +240,11 @@ export async function specialOutcome(
     ),
   });
   /* نص القسم 3 المعتمد للتسجيل، وزرّه [افتح الصفحة] يفتح صفحة الشيء نفسه. */
-  const pageLine = (key: Parameters<typeof composeRecording>[0], values: string[], page: string): AskOutcome => ({
+  const pageLine = (
+    key: Parameters<typeof composeRecording>[0],
+    values: string[],
+    page: string,
+  ): AskOutcome => ({
     kind: "line",
     line: { ...text(composeRecording(key, values)), page },
   });

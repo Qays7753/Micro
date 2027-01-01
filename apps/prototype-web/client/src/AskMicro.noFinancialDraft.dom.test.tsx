@@ -55,16 +55,42 @@ const NAMES = {
   firstOperationOn: null,
 };
 
-const NO_CHECK = { duplicateOf: null, boxAfterFils: null, outstandingFils: null, personKnown: null, dueSchedule: null };
+const NO_CHECK = {
+  duplicateOf: null,
+  boxAfterFils: null,
+  outstandingFils: null,
+  personKnown: null,
+  dueSchedule: null,
+};
 
 const MANAGE_WRITE = /^\/api\/manage(?:-v2)?\/.*|^\/api\/ask\/draft-check/;
 
 const mockedUsePrototypeServices = vi.mocked(usePrototypeServices);
 
+/** شبكة الاختبار: الأسماء، وفحص ما قبل الحفظ سليم، وكتابات مانج تُحسب ثم تنجح. */
+function stubApi(): void {
+  fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
+    if (init?.method && init.method !== "GET") posted.push({ path, init });
+    if (path === "/api/ask/draft-check") {
+      return jsonResponse({
+        today: "2027-01-15",
+        checks: (JSON.parse(String(init?.body)) as { operations: unknown[] }).operations.map(() => NO_CHECK),
+      });
+    }
+    /* كتابة مانج: تُحسب ثم تُجاب بنجاح. */
+    if (path.startsWith("/api/manage")) {
+      return jsonResponse({ outcome: "applied", result: { operationId: `op-${posted.length}` } });
+    }
+    return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
+  });
+}
+
 beforeEach(() => {
   posted = [];
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+  stubApi();
   const servicesStub = {
     preferences: {
       load: async () => ({ ok: true, preference: { theme: "light" } }),
@@ -86,21 +112,6 @@ afterEach(() => {
 
 describe("لا كتابة مالية بلا ضغط «تأكيد» (القرار D-044)", () => {
   it("جملة تسجيل بلا «تأكيد»: لا كتابة إلى عائلة السجلات المالية", async () => {
-    fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
-      if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
-      if (init?.method && init.method !== "GET") posted.push({ path, init });
-      if (path === "/api/ask/draft-check") {
-        return jsonResponse({
-          today: "2027-01-15",
-          checks: (JSON.parse(String(init?.body)) as { operations: unknown[] }).operations.map(() => NO_CHECK),
-        });
-      }
-      /* كتابة مانج: تُحسب ثم تُجاب بنجاح. */
-      if (path.startsWith("/api/manage")) {
-        return jsonResponse({ outcome: "applied", result: { operationId: `op-${posted.length}` } });
-      }
-      return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
-    });
     render(
       <ThemeProvider>
         <AskMicro />
@@ -113,7 +124,9 @@ describe("لا كتابة مالية بلا ضغط «تأكيد» (القرار 
     expect(screen.queryByTestId("ask-draft-saved")).toBeNull();
     /* القاعدة الجديدة (ح4): بطاقة التسجيل ظاهرة وتنتظر، ولم تُكتب كتابة. */
     expect(screen.getByTestId("ask-card")).toBeTruthy();
-    expect(posted.filter(call => MANAGE_WRITE.test(call.path) && !call.path.endsWith("/draft-check"))).toHaveLength(0);
+    expect(
+      posted.filter(call => MANAGE_WRITE.test(call.path) && !call.path.endsWith("/draft-check")),
+    ).toHaveLength(0);
   });
 
   it("إغلاق الصفحة قبل «تأكيد»: لا شيء محفوظ", async () => {
@@ -125,7 +138,9 @@ describe("لا كتابة مالية بلا ضغط «تأكيد» (القرار 
     await screen.findByTestId("ask-composer");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "سحبت 10 من الكاش" } });
     fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
-    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", { name: "تأكيد" });
+    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", {
+      name: "تأكيد",
+    });
     expect(confirm.hasAttribute("disabled")).toBe(false);
     unmount();
     expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(0);
@@ -140,12 +155,12 @@ describe("لا كتابة مالية بلا ضغط «تأكيد» (القرار 
     await screen.findByTestId("ask-composer");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "سحبت 10 من الكاش" } });
     fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
-    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", { name: "تأكيد" });
+    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", {
+      name: "تأكيد",
+    });
     await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
     expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(0);
     fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(1),
-    );
+    await waitFor(() => expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(1));
   });
 });

@@ -14,7 +14,6 @@ import {
   ASK_QUESTIONS,
   composeAnswer,
   defaultPeriod,
-  composeRecording,
   composeSpecial,
   periodLabel,
   planQuestion,
@@ -35,14 +34,18 @@ import {
   type ComposedLine,
 } from "@micro-domain/ask/index.js";
 import {
+  choiceLabels,
   failureOutcome,
   howToOutcome,
+  nearQuestions,
+  notUnderstood,
+  PRESS_CONFIRM_TEXT,
+  recordingChoiceAsk,
   outsideOutcome,
   smalltalkOutcome,
   specialOutcome,
   termOutcome,
 } from "./askGuidance";
-
 
 /** سياق الأسئلة: أسماء المشروع، واليوم، وآخر جواب للمتابعة، وأسماء المفاتيح بالعربية. */
 export interface AskQuestionContext {
@@ -299,39 +302,6 @@ export function choiceUnderstanding(
   return pending.choice.options[index]?.understanding ?? null;
 }
 
-/** عنوان كل خيار في `choice`: الاسم أو المنتج أو السؤال الذي يحمله. */
-export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): string[] {
-  return pending.choice.options.map(option => {
-    const { understanding } = option;
-    return (
-      option.understanding.params.personName ??
-      understanding.params.productId ??
-      understanding.questionIds.map(id => QUESTION_OF.get(id)?.title ?? "").find(title => title.length > 0) ??
-      ""
-    );
-  });
-}
-
-/** أسئلة قريبة لسؤال لم يُفهم: عناوين أرقامه المفهومة إن وُجدت. */
-export function nearQuestions(understanding: AskUnderstanding): NonNullable<AskLine["nearQuestions"]> {
-  return understanding.questionIds
-    .map(id => ({ id, title: QUESTION_OF.get(id)?.title ?? "" }))
-    .filter(question => question.title.length > 0)
-    .slice(0, 3);
-}
-
-function notUnderstood(understanding: AskUnderstanding): AskOutcome {
-  const line = composeSpecial("لم يُفهم");
-  return {
-    kind: "line",
-    line: {
-      text: line?.text ?? "",
-      buttons: line?.buttons ?? [],
-      nearQuestions: nearQuestions(understanding),
-    },
-  };
-}
-
 /** يجيب عن فهم واثق بسؤال أو متابعة. وحدات الجواب بالترتيب: سؤالان في رسالة
  * جوابان (الفهم يسأل «أي سؤال تريد؟» والأمر يوجب الجوابين)، وعدة فترات بلا
  * مقارنة جواب لكل فترة (`splitByPeriod`)، وسؤال وضع اليوم معه فترة يُجاب عن
@@ -402,40 +372,6 @@ export async function answerUnderstanding(
   return { kind: "answers", items, understanding };
 }
 
-/** «نعم» مكتوبة وبطاقة تنتظر التأكيد (نص الأمر ح4 حرفياً). */
-const PRESS_CONFIRM_TEXT = "اضغط «تأكيد» لحفظها.";
-
-/** تردّد في فهم تسجيل: سؤال القسم 3 المعتمد لسببه، وأزراره خيارات الفهم. */
-function recordingChoiceAsk(understanding: AskUnderstanding): AskOutcome {
-  const choice = understanding.choice;
-  if (!choice) return notUnderstood(understanding);
-  const first = understanding.operations[0];
-  const name = understanding.params.personName ?? first?.personName ?? null;
-  const amount = first?.amountFils ?? null;
-  const line =
-    choice.reason === "is_amount" && amount !== null
-      ? composeRecording("رقمان غير واضحين", [{ value: amount, unit: "fils" }])
-      : choice.reason === "collect_or_sale" && name
-        ? composeRecording("قبض من شخص عليه دين", [name])
-        : choice.reason === "debt_or_expense" && name
-          ? composeRecording("دفع لشخص له دين", [name])
-          : choice.reason === "account_or_credit"
-            ? composeRecording("«على الحساب»")
-            : choice.reason === "is_record"
-              ? composeRecording("هل تسجّل")
-              : composeSpecial("غير واضح");
-  const pending: AskPending = { kind: "choice", choice };
-  return {
-    kind: "ask",
-    ask: {
-      text: line?.text ?? "",
-      buttons: choiceLabels(pending),
-      values: choice.options.map((_, index) => String(index)),
-      pending,
-    },
-  };
-}
-
 /** يوجّه الفهم إلى طريقه. المساعد والاعتراض في بابهما (ح5). */
 export async function routeUnderstanding(
   understanding: AskUnderstanding,
@@ -460,7 +396,8 @@ export async function routeUnderstanding(
   }
   if (kind === "edit") {
     /* «نعم» مكتوبة وبطاقة مفتوحة: نص الأمر حرفياً — لا حفظ بلا زر «تأكيد». */
-    if (understanding.special === "press_confirm") return { kind: "line", line: { text: PRESS_CONFIRM_TEXT, buttons: [] } };
+    if (understanding.special === "press_confirm")
+      return { kind: "line", line: { text: PRESS_CONFIRM_TEXT, buttons: [] } };
     if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
     if (understanding.operations[0]) return { kind: "edit", draft: understanding.operations[0] };
     return notUnderstood(understanding);

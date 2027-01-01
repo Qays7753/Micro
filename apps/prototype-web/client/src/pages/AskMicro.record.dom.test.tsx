@@ -16,7 +16,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import AskMicro from "@/pages/AskMicro";
-import type { AskDraftCheck, AskFigureAnswer, AskFigureRequest, AskNamesResponse } from "@micro-domain/ask/index.js";
+import type {
+  AskDraftCheck,
+  AskFigureAnswer,
+  AskFigureRequest,
+  AskNamesResponse,
+} from "@micro-domain/ask/index.js";
 
 const navigate = vi.fn();
 const locationState = { location: "/ask" as string, search: "" as string };
@@ -67,7 +72,13 @@ const NAMES: AskNamesResponse = {
   firstOperationOn: "2026-11-01",
 };
 
-const NO_CHECK: AskDraftCheck = { duplicateOf: null, boxAfterFils: null, outstandingFils: null, personKnown: null, dueSchedule: null };
+const NO_CHECK: AskDraftCheck = {
+  duplicateOf: null,
+  boxAfterFils: null,
+  outstandingFils: null,
+  personKnown: null,
+  dueSchedule: null,
+};
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -106,19 +117,17 @@ beforeEach(() => {
       figuresCalls.push(requests);
       return jsonResponse({
         today: "2027-01-15",
-        answers: requests.map(
-          (): AskFigureAnswer => ({
-            status: "ok",
-            period: { kind: "day", from: "2027-01-15", to: "2027-01-15" },
-            value: { unit: "fils", amount: 0 },
-            rows: [],
-            rowsTotal: 0,
-            operations: [],
-            operationsTotal: 0,
-            facts: {},
-            gaps: [],
-          }),
-        ),
+        answers: requests.map((): AskFigureAnswer => ({
+          status: "ok",
+          period: { kind: "day", from: "2027-01-15", to: "2027-01-15" },
+          value: { unit: "fils", amount: 0 },
+          rows: [],
+          rowsTotal: 0,
+          operations: [],
+          operationsTotal: 0,
+          facts: {},
+          gaps: [],
+        })),
       });
     }
     if (path === "/api/ask/draft-check") {
@@ -139,7 +148,10 @@ beforeEach(() => {
       writes.push({ path, body });
       return jsonResponse({
         outcome: "applied",
-        result: { operationId: `op-${writes.length}`, ...(path.includes("sale") ? { data: { saleId: "sale-1" } } : {}) },
+        result: {
+          operationId: `op-${writes.length}`,
+          ...(path.includes("sale") ? { data: { saleId: "sale-1" } } : {}),
+        },
       });
     }
     return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
@@ -175,7 +187,8 @@ async function awaitCard() {
     if (screen.queryByTestId("ask-card")) return;
     const ask = screen.queryByTestId("ask-ask");
     if (!ask) throw new Error("no card yet");
-    const pick = within(ask).queryByRole("button", { name: "من المستحق" }) ?? within(ask).getAllByRole("button")[0]!;
+    const pick =
+      within(ask).queryByRole("button", { name: "من المستحق" }) ?? within(ask).getAllByRole("button")[0]!;
     fireEvent.click(pick);
   });
   return screen.getByTestId("ask-card");
@@ -221,7 +234,11 @@ describe("ح4 — بطاقة التسجيل", () => {
     expect(writes).toHaveLength(1);
     expect(writes[0]!.path).toMatch(/sale/u);
     expect(String(writes[0]!.body.requestId)).toMatch(/^ask-/u);
-    expect(writes[0]!.body).toMatchObject({ finalPriceFils: 10000, tracked: false, collection: { amountFils: 10000, box: "cash" } });
+    expect(writes[0]!.body).toMatchObject({
+      finalPriceFils: 10000,
+      tracked: false,
+      collection: { amountFils: 10000, box: "cash" },
+    });
   });
 
   it("جملة ناقصة: سؤال واحد في كل مرة بنصوص القسم 3، والجواب كتابةً أو أزراراً، ثم الحفظ بالقيم نفسها", async () => {
@@ -326,12 +343,17 @@ describe("ح4 — بطاقة التسجيل", () => {
     const confirm = await confirmEnabled();
     fireEvent.click(confirm);
     await waitFor(() => expect(cardText()).toContain("تم الحفظ."));
-    expect(writes.map(write => write.path)).toEqual(["/api/manage-v2/sale-deliver", "/api/manage-v2/collect"]);
+    expect(writes.map(write => write.path)).toEqual([
+      "/api/manage-v2/sale-deliver",
+      "/api/manage-v2/collect",
+    ]);
     expect(writes[1]!.body).toMatchObject({ amountFils: 5000, box: "account", counterpartyName: "رنا" });
   });
 
   it("تكرار من الفحص: «سجّلت عملية مثلها اليوم الساعة …» و[سجّل عملية ثانية] قبل «تأكيد»", async () => {
-    checkOverride = () => ({ duplicateOf: { operationId: "op-old", recordedAt: "2027-01-15T07:30:00.000Z" } });
+    checkOverride = () => ({
+      duplicateOf: { operationId: "op-old", recordedAt: "2027-01-15T07:30:00.000Z" },
+    });
     await ready();
     await send("بعت كيك بـ10 كاش");
     await within(card()).findByText(/سجّلت عملية مثلها اليوم الساعة 10:30 ص/u);

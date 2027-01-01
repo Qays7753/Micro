@@ -226,3 +226,57 @@
   outline: 2px solid var(--color-text-strong);
   outline-offset: 2px;
 }
+
+/* ح4: بطاقة التسجيل — صفوف «ما سيُحفظ» قائمة تعريف سطرين (الاسم ثم القيمة)،
+ * و«تأكّد منه» وسماً صغيراً بجانب القيمة، وسؤال الناقص وأزراره، وحقول التعديل
+ * من المكوّنات الموجودة. كل زر بأقل 44 ارتفاعاً كما في الشاشة. */
+.micro-ask-card {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-card__operation {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-card__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.micro-ask-card__row {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, auto) 1fr;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.micro-ask-card__row dt {
+  color: var(--color-accent-text);
+  font-size: 0.875rem;
+}
+.micro-ask-card__row dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.micro-ask-card__tag {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  color: var(--color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.micro-ask-card__unread {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.micro-ask-card__edit {
+  display: grid;
+  gap: var(--space-2);
+}

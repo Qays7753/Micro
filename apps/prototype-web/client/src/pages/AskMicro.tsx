@@ -97,8 +97,10 @@ export default function AskMicro() {
     example: (key: "figure" | "record" | "advice") => controller.dispatch({ type: "example", key }),
     askQuestion: (questionId: number) => controller.dispatch({ type: "ask-question", questionId }),
     /* بطاقة التسجيل (ح4) */
-    cardAnswer: (turnId: string, label: string) => controller.dispatch({ type: "card-answer", turnId, label }),
-    cardReview: (turnId: string, answer: string) => controller.dispatch({ type: "card-review", turnId, answer }),
+    cardAnswer: (turnId: string, label: string) =>
+      controller.dispatch({ type: "card-answer", turnId, label }),
+    cardReview: (turnId: string, answer: string) =>
+      controller.dispatch({ type: "card-review", turnId, answer }),
     cardNotice: (turnId: string, index: number, label: string) =>
       controller.dispatch({ type: "card-notice", turnId, index, label }),
     cardEdit: (turnId: string, operation: number, field: string, value: string) =>

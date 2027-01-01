@@ -10,30 +10,29 @@
  *
  * بلا React ولا DOM؛ النصوص كلها من دوال البطاقة النقية (`askCard`) ومن المحرّك.
  */
-import {
-  composeFailure,
-  understandMessage,
-  type AskOperationDraft,
-} from "@micro-domain/ask/index.js";
+import { composeFailure, understandMessage, type AskOperationDraft } from "@micro-domain/ask/index.js";
 import { isOfflineError } from "./askApi";
 import {
   answerQuestion,
-  canConfirm,
-  cardView,
-  checkNotices,
   markReviewed,
   newCard,
   nextQuestion,
-  noticeAction,
   setField,
-  typedAnswer,
   type AskCard,
   type CardQuestion,
 } from "./askCard";
+import { typedAnswer } from "./askCardAnswers";
+import { canConfirm, cardView, checkNotices, noticeAction } from "./askCardChecks";
 import type { AskQuestionContext } from "./askQuestion";
 import { FIGURES_FAILED } from "./askTexts";
 import { insertTurns, nextTurnId, type AskTurn } from "./askTurns";
-import { planDraftWrites, saveDraftWrites, type DraftBlock, type DraftWrite, type DoneWrite } from "./recording/draftWrites";
+import {
+  planDraftWrites,
+  saveDraftWrites,
+  type DraftBlock,
+  type DraftWrite,
+  type DoneWrite,
+} from "./recording/draftWrites";
 import type { AskDependencies, AskSaveUndo, AskStore } from "./askState";
 
 const OFFLINE_TEXT = composeFailure("لا إنترنت").text;
@@ -80,7 +79,12 @@ export class AskRecording {
   private context(): AskQuestionContext {
     const names = this.state.names;
     if (!names) throw new Error("ask: names missing");
-    return { names, today: this.deps.today(), lastAnswer: this.state.lastAnswer, labels: this.deps.labels ?? {} };
+    return {
+      names,
+      today: this.deps.today(),
+      lastAnswer: this.state.lastAnswer,
+      labels: this.deps.labels ?? {},
+    };
   }
 
   private cardOf(turnId: string): AskCard | null {
@@ -125,7 +129,11 @@ export class AskRecording {
     const turns = this.state.turns;
     for (let index = turns.length - 1; index >= 0; index -= 1) {
       const turn = turns[index];
-      if (turn?.who === "micro" && turn.kind === "card" && (turn.card.phase === "asking" || turn.card.phase === "review")) {
+      if (
+        turn?.who === "micro" &&
+        turn.kind === "card" &&
+        (turn.card.phase === "asking" || turn.card.phase === "review")
+      ) {
         return turn.id;
       }
     }
@@ -133,9 +141,20 @@ export class AskRecording {
   }
 
   /** يفتح بطاقة لفهم تسجيل ويضعها في الخيط بعد رسالته، ثم يبدأ أسئلتها. */
-  openCard(operations: readonly AskOperationDraft[], unread: readonly string[], confident: boolean, afterTurnId: string | undefined): void {
+  openCard(
+    operations: readonly AskOperationDraft[],
+    unread: readonly string[],
+    confident: boolean,
+    afterTurnId: string | undefined,
+  ): void {
     const card = newCard(newCardId(), operations, unread, confident);
-    const turn: AskTurn = { id: nextTurnId(), who: "micro", kind: "card", card, view: cardView(card, this.context()) };
+    const turn: AskTurn = {
+      id: nextTurnId(),
+      who: "micro",
+      kind: "card",
+      card,
+      view: cardView(card, this.context()),
+    };
     this.store.set({ turns: insertTurns(this.state.turns, afterTurnId, [turn]) });
     void this.check(turn.id);
   }
@@ -166,7 +185,13 @@ export class AskRecording {
     if (!draft) return false;
     const names = this.state.names;
     if (!names) return false;
-    const understood = understandMessage({ text, today: this.deps.today(), names, openDraft: draft, lastAnswer: null });
+    const understood = understandMessage({
+      text,
+      today: this.deps.today(),
+      names,
+      openDraft: draft,
+      lastAnswer: null,
+    });
     if (understood.kind === "edit" && understood.special !== "press_confirm") {
       const edited = understood.operations[0];
       if (edited && !sameDraft(edited, draft)) {
@@ -227,20 +252,30 @@ export class AskRecording {
   /** يعتمد البطاقة بعد إجابتها: إن بقي سؤال فمرحلة السؤال، وإلا فحص الخادم ثم المراجعة. */
   private apply(turnId: string, card: AskCard): void {
     const question = nextQuestion(card, this.context());
-    this.update(turnId, () => ({ ...card, phase: question ? "asking" : card.phase === "review" ? "review" : "asking", failure: null }));
+    this.update(turnId, () => ({
+      ...card,
+      phase: question ? "asking" : card.phase === "review" ? "review" : "asking",
+      failure: null,
+    }));
     if (!question) void this.check(turnId);
   }
 
   /** فحص ما قبل الحفظ من الخادم لكل عمليات البطاقة؛ إن تعذّر بقي «تأكيد» معطلاً حتى ينجح. */
   async check(turnId: string): Promise<void> {
     const card = this.cardOf(turnId);
-    if (!card || card.phase === "saving" || card.phase === "saved" || nextQuestion(card, this.context())) return;
+    if (!card || card.phase === "saving" || card.phase === "saved" || nextQuestion(card, this.context()))
+      return;
     this.update(turnId, current => ({ ...current, phase: "review", failure: null }));
     try {
       const { checks } = await this.deps.api.checkDrafts(card.operations);
-      this.update(turnId, current => (sameOperations(current.operations, card.operations) ? { ...current, checks } : current));
+      this.update(turnId, current =>
+        sameOperations(current.operations, card.operations) ? { ...current, checks } : current,
+      );
     } catch (error) {
-      this.update(turnId, current => ({ ...current, failure: isOfflineError(error) ? OFFLINE_TEXT : FIGURES_FAILED }));
+      this.update(turnId, current => ({
+        ...current,
+        failure: isOfflineError(error) ? OFFLINE_TEXT : FIGURES_FAILED,
+      }));
     }
   }
 
@@ -271,7 +306,12 @@ export class AskRecording {
     const catalog = { ...names, today: this.deps.today() };
     const planned: Array<{ operation: number; writes: DraftWrite[] }> = [];
     for (const [index, draft] of card.operations.entries()) {
-      const plan = planDraftWrites(draft, `${card.id}-${index}`, catalog, card.checks[index]?.dueSchedule ?? null);
+      const plan = planDraftWrites(
+        draft,
+        `${card.id}-${index}`,
+        catalog,
+        card.checks[index]?.dueSchedule ?? null,
+      );
       if ("writes" in plan) {
         planned.push({ operation: index, writes: plan.writes });
         continue;
@@ -304,7 +344,9 @@ export class AskRecording {
     }
     /* ما حُفظ باقٍ؛ والعملية التي توقفت عندها الكتابة تبقى مع التي بعدها. */
     const stopped = operationOf[result.failed.index];
-    const saved = new Set(result.done.map((_, index) => operationOf[index]).filter(operation => operation !== stopped)).size;
+    const saved = new Set(
+      result.done.map((_, index) => operationOf[index]).filter(operation => operation !== stopped),
+    ).size;
     const remaining = Math.max(card.operations.length - saved, 1);
     this.update(turnId, current => ({
       ...current,
@@ -324,9 +366,15 @@ function failureText(error: unknown, deps: AskDependencies): string {
 function undoOf(done: readonly DoneWrite[]): AskSaveUndo | null {
   const saleId = done.find(write => write.outcome.result.data?.saleId)?.outcome.result.data?.saleId;
   if (typeof saleId === "string") {
-    return { type: "sale", saleId, requestIds: done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId) };
+    return {
+      type: "sale",
+      saleId,
+      requestIds: done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId),
+    };
   }
-  const operationIds = done.flatMap(write => (write.outcome.result.operationId ? [write.outcome.result.operationId] : []));
+  const operationIds = done.flatMap(write =>
+    write.outcome.result.operationId ? [write.outcome.result.operationId] : [],
+  );
   return operationIds.length > 0 ? { type: "operations", operationIds } : null;
 }
 
@@ -339,7 +387,12 @@ function replaceOperation(card: AskCard, operation: number, draft: AskOperationD
 }
 
 function sameDraft(a: AskOperationDraft, b: AskOperationDraft): boolean {
-  return a.amountFils === b.amountFils && a.box === b.box && a.effectiveOn === b.effectiveOn && a.missing.join() === b.missing.join();
+  return (
+    a.amountFils === b.amountFils &&
+    a.box === b.box &&
+    a.effectiveOn === b.effectiveOn &&
+    a.missing.join() === b.missing.join()
+  );
 }
 
 function sameOperations(a: readonly AskOperationDraft[], b: readonly AskOperationDraft[]): boolean {

@@ -5,7 +5,8 @@
  */
 import { formatDate, formatMoney } from "@micro-domain/ask/index.js";
 import type { AskAnswerItem, AskLine } from "./askQuestion";
-import type { AskCard, AskCardView } from "./askCard";
+import type { AskCard } from "./askCard";
+import type { AskCardView } from "./askCardChecks";
 import { operationKindName } from "./askTexts";
 
 /** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
