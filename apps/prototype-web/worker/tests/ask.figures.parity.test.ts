@@ -258,7 +258,7 @@ const PERIOD_MEASURES: ReadonlyArray<[AskMeasure, (page: ManageFiguresResponse) 
 
 /** مقاييس الوضع (بلا فترة) وما يقابلها في الصفحة. */
 const POSITION_MEASURES: ReadonlyArray<
-  [AskMeasure, Partial<AskMeasureRequest["filter"]>, (page: ManageFiguresResponse) => number | null]
+  [AskMeasure, AskMeasureRequest["filter"], (page: ManageFiguresResponse) => number | null]
 > = [
   ["balance", {}, page => page.totalBalance.fils],
   [
@@ -352,7 +352,7 @@ describe("البند 6 — الرقم نفسه في كل مكان: «اسأل» 
     const requests: AskMeasureRequest[] = POSITION_MEASURES.map(([measure, filter]) => ({
       type: "measure",
       measure,
-      ...(Object.keys(filter).length === 0 ? {} : { filter }),
+      ...(Object.keys(filter ?? {}).length === 0 ? {} : { filter }),
     }));
     const answers: AskFigureAnswer[] = [];
     for (let index = 0; index < requests.length; index += 6) {

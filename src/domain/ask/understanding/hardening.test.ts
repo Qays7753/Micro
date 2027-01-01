@@ -9,7 +9,7 @@
  * زائد عن اللزوم).
  */
 import { describe, expect, it } from "vitest";
-import type { AskUnderstanding } from "../conversation.js";
+import type { AskOperationDraft, AskUnderstanding } from "../conversation.js";
 import recordJson from "./hardening.record.json" with { type: "json" };
 import questionJson from "./hardening.question.json" with { type: "json" };
 import followupJson from "./hardening.followup.json" with { type: "json" };
@@ -80,7 +80,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 
 function checkPeriod(
   label: string,
-  got: AskUnderstanding["period"],
+  got: { kind: string; from?: string | null; to?: string | null } | null,
   want: NonNullable<Expect["period"]>,
 ): Problem[] {
   if (
@@ -108,18 +108,63 @@ function checkPartial(label: string, got: Record<string, unknown>, want: Record<
 }
 
 /** يفحص نتيجة واحدة مقابل توقع واحد. */
-function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
+/** النوع: والخطأ حرج إن فُقد تسجيل أو ظهر تسجيل بلا أمر. */
+function kindProblem(got: AskUnderstanding, want: Expect): Problem | null {
+  if (want.kind === undefined || got.kind === want.kind) return null;
+  const lost =
+    (want.kind === "record" && got.operations.length === 0) ||
+    (got.kind === "record" && want.kind !== "record" && got.operations.length > 0);
+  return { critical: lost, message: `kind ${got.kind} ≠ ${want.kind}` };
+}
+
+/** الثقة المتوقعة: حرج أن يُعرض المؤكد كذلك، وغير حرج ألا يُعرض. */
+function confidenceProblems(got: AskUnderstanding, want: Expect): Problem[] {
   const problems: Problem[] = [];
-  if (want.kind !== undefined && got.kind !== want.kind) {
-    const lost =
-      (want.kind === "record" && got.operations.length === 0) ||
-      (got.kind === "record" && want.kind !== "record" && got.operations.length > 0);
-    problems.push({ critical: lost, message: `kind ${got.kind} ≠ ${want.kind}` });
-  }
   if (want.confident === false && got.confident)
     problems.push({ critical: true, message: "confident but should not be" });
   if (want.confident === true && !got.confident)
     problems.push({ critical: false, message: "not confident but should be" });
+  return problems;
+}
+
+/** الخيار: سببه المتوقع، وعدم عرضه مع فهم واثق. */
+function choiceProblems(got: AskUnderstanding, want: Expect): Problem[] {
+  const problems: Problem[] = [];
+  if (want.choice !== undefined && (got.choice?.reason ?? null) !== want.choice) {
+    problems.push({
+      critical: want.choice !== null,
+      message: `choice ${got.choice?.reason ?? "none"} ≠ ${want.choice ?? "none"}`,
+    });
+  }
+  // العرض يُظهر الخيار للمستخدم فقط عندما يكون الفهم غير واثق؛ واثق مع خيار اسم = اسم مختار بصمت.
+  if (got.choice !== null && got.choice.reason !== "which_question" && got.confident)
+    problems.push({ critical: true, message: `choice ${got.choice.reason} مع عرض واثق` });
+  return problems;
+}
+
+/** الحالة الخاصة: حرج الخلاف إن نُفِّذت عملية بمبلغ معها. */
+function specialProblem(got: AskUnderstanding, want: Expect): Problem | null {
+  if (want.special === undefined || got.special === want.special) return null;
+  const executed =
+    got.confident && got.operations.length > 0 && got.operations.some(op => op.amountFils !== null);
+  return { critical: executed, message: `special ${got.special ?? "none"} ≠ ${want.special ?? "none"}` };
+}
+
+/** النوع والثقة والخيار والحالة الخاصة. */
+function identityProblems(got: AskUnderstanding, want: Expect): Problem[] {
+  const kind = kindProblem(got, want);
+  const special = specialProblem(got, want);
+  return [
+    ...(kind ? [kind] : []),
+    ...confidenceProblems(got, want),
+    ...choiceProblems(got, want),
+    ...(special ? [special] : []),
+  ];
+}
+
+/** أرقام الأسئلة وفترتها وتعدد فتراتها. */
+function idsAndPeriodProblems(got: AskUnderstanding, want: Expect): Problem[] {
+  const problems: Problem[] = [];
   if (want.ids) {
     const missing = want.ids.filter(id => !got.questionIds.includes(id));
     const extra = want.exactIds ? got.questionIds.filter(id => !want.ids?.includes(id)) : [];
@@ -132,37 +177,62 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
       critical: true,
       message: `periods ${(got.periods ?? []).length} ≠ ${want.periodsCount}`,
     });
+  return problems;
+}
+
+/** المقارنة المتوقعة: وجودها، أو فترتها. */
+function compareProblem(got: AskUnderstanding, wanted: Expect["compare"]): Problem | null {
+  const ok =
+    wanted === true
+      ? got.compare !== null
+      : typeof got.compare === "object" &&
+        got.compare !== null &&
+        typeof wanted === "object" &&
+        checkPeriod("compare", got.compare, wanted).length === 0;
+  return ok
+    ? null
+    : { critical: true, message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(wanted)}` };
+}
+
+/** أرقام الأسئلة وفترتها وتصفيتها ومدخلاتها ومقارنتها. */
+function questionProblems(got: AskUnderstanding, want: Expect): Problem[] {
+  const problems = idsAndPeriodProblems(got, want);
   if (want.filter)
     problems.push(...checkPartial("filter", got.filter as Record<string, unknown>, want.filter));
   if (want.params)
     problems.push(...checkPartial("params", got.params as Record<string, unknown>, want.params));
-  if (want.choice !== undefined && (got.choice?.reason ?? null) !== want.choice)
-    problems.push({
-      critical: want.choice !== null,
-      message: `choice ${got.choice?.reason ?? "none"} ≠ ${want.choice ?? "none"}`,
-    });
-  // العرض يُظهر الخيار للمستخدم فقط عندما يكون الفهم غير واثق؛ واثق مع خيار اسم = اسم مختار بصمت.
-  if (got.choice !== null && got.choice.reason !== "which_question" && got.confident)
-    problems.push({ critical: true, message: `choice ${got.choice.reason} مع عرض واثق` });
-  if (want.special !== undefined && got.special !== want.special) {
-    const executed =
-      got.confident && got.operations.length > 0 && got.operations.some(op => op.amountFils !== null);
-    problems.push({
-      critical: executed,
-      message: `special ${got.special ?? "none"} ≠ ${want.special ?? "none"}`,
-    });
-  }
   if (want.compare !== undefined) {
-    const ok =
-      want.compare === true
-        ? got.compare !== null
-        : got.compare !== null && checkPeriod("compare", got.compare, want.compare).length === 0;
-    if (!ok)
-      problems.push({
-        critical: true,
-        message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(want.compare)}`,
-      });
+    const problem = compareProblem(got, want.compare);
+    if (problem) problems.push(problem);
   }
+  return problems;
+}
+
+/** حقل واحد متوقع في عملية: الناقص والمستنتج قائمتان، وغيرهما قيمة مباشرة. */
+function operationFieldProblem(
+  op: AskUnderstanding["operations"][number],
+  index: number,
+  field: string,
+  value: unknown,
+): Problem | null {
+  const actual = (op as unknown as Record<string, unknown>)[field];
+  if (field === "missing" || field === "guessed") {
+    const list = (field === "missing" ? op.missing : op.guessed) as string[];
+    const required = value as string[];
+    const absent = required.filter(name => !list.includes(name));
+    if (absent.length > 0)
+      return { critical: true, message: `op${index}.${field} ∌ [${absent}] (${JSON.stringify(list)})` };
+    const extra = field === "missing" ? list.filter(name => !required.includes(name)) : [];
+    return extra.length > 0 ? { critical: false, message: `op${index}.${field} ⊃ [${extra}]` } : null;
+  }
+  if (sameJson(actual, value)) return null;
+  const critical = (CRITICAL_OP_FIELDS as readonly string[]).includes(field);
+  return { critical, message: `op${index}.${field} ${JSON.stringify(actual)} ≠ ${JSON.stringify(value)}` };
+}
+
+/** العمليات المتوقعة والكلمات غير المقروءة. */
+function operationProblems(got: AskUnderstanding, want: Expect): Problem[] {
+  const problems: Problem[] = [];
   if (want.ops) {
     if (got.operations.length !== want.ops.length)
       problems.push({ critical: true, message: `operations ${got.operations.length} ≠ ${want.ops.length}` });
@@ -170,34 +240,8 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
       const op = got.operations[index];
       if (!op) return;
       for (const [field, value] of Object.entries(fields)) {
-        const actual = (op as unknown as Record<string, unknown>)[field];
-        if (field === "missing") {
-          const required = value as string[];
-          const absent = required.filter(name => !(op.missing as string[]).includes(name));
-          const extra = op.missing.filter(name => !required.includes(name));
-          if (absent.length > 0)
-            problems.push({
-              critical: true,
-              message: `op${index}.missing ∌ [${absent}] (${JSON.stringify(op.missing)})`,
-            });
-          else if (extra.length > 0)
-            problems.push({ critical: false, message: `op${index}.missing ⊃ [${extra}]` });
-          continue;
-        }
-        if (field === "guessed") {
-          const required = value as string[];
-          const absent = required.filter(name => !(op.guessed as string[]).includes(name));
-          if (absent.length > 0)
-            problems.push({ critical: true, message: `op${index}.guessed ∌ [${absent}]` });
-          continue;
-        }
-        if (!sameJson(actual, value)) {
-          const critical = (CRITICAL_OP_FIELDS as readonly string[]).includes(field);
-          problems.push({
-            critical,
-            message: `op${index}.${field} ${JSON.stringify(actual)} ≠ ${JSON.stringify(value)}`,
-          });
-        }
+        const problem = operationFieldProblem(op, index, field, value);
+        if (problem) problems.push(problem);
       }
     });
   }
@@ -205,6 +249,10 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
     if (!got.unread.includes(word))
       problems.push({ critical: false, message: `unread ∌ ${word} (${got.unread.join(",")})` });
   return problems;
+}
+
+function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
+  return [...identityProblems(got, want), ...questionProblems(got, want), ...operationProblems(got, want)];
 }
 
 /** يفحص مقابل التوقع أو أي بديل منه. يعيد مشاكله إن فشل كل البدائل. */
@@ -233,7 +281,7 @@ export function score(sentences: readonly Sentence[]): Scored[] {
       text: sentence.text,
       today: TODAY,
       names: NAMES,
-      openDraft: sentence.open ? { ...OPENS[sentence.open] } : null,
+      openDraft: sentence.open ? ({ ...OPENS[sentence.open] } as AskOperationDraft) : null,
       lastAnswer: sentence.last ? (LASTS[sentence.last] ?? null) : null,
     });
     const problems = check(got, sentence.expect);

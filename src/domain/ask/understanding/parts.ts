@@ -37,6 +37,12 @@ export function wordsOf(text: string): string[] {
     .filter(word => WORD.test(word));
 }
 
+/** «بعت كيك»: أول كلمة من اسم منتج معروف («كيك شوكولاتة») ذكر عام للمنتج لا كلمة مجهولة. */
+function productHeadIndexes(words: readonly string[], names: AskNamesResponse): number[] {
+  const heads = new Set(names.products.map(product => normalizeArabic(product.name).text.split(" ")[0]));
+  return words.flatMap((word, index) => (heads.has(word) ? [index] : []));
+}
+
 /** كلمات النص كما كتبها المستخدم (بلا تنظيم)، بنفس ترتيب `wordsOf`: لعرض المجهول بصيغته الأصلية. */
 export function originalWordsOf(text: string): string[] {
   return wordRanges(text).map(range => text.slice(range.start, range.end));
@@ -355,13 +361,7 @@ export function readParts(
   }
   const facts = factsOf(words, ranges, mentions, readings, today, periodWords);
   const known = new Set([...hitIndexes(people), ...hitIndexes(products), ...hitIndexes(components)]);
-  // «بعت كيك»: أول كلمة من اسم منتج معروف («كيك شوكولاتة») ذكر عام للمنتج لا كلمة مجهولة.
-  const productHeads = new Set(
-    names.products.map(product => normalizeArabic(product.name).text.split(" ")[0]),
-  );
-  words.forEach((word, index) => {
-    if (productHeads.has(word)) known.add(index);
-  });
+  for (const index of productHeadIndexes(words, names)) known.add(index);
   for (const index of periodWords) known.add(index);
   addAmountWords(known, ranges, words, mentions);
   facts.persons = [...hitIndexes(people)];

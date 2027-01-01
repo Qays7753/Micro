@@ -141,28 +141,31 @@ function partsYear(date: string): number {
 }
 
 /** «هذا الشهر» و«الشهر هاد» و«هالشهر» و«الشهر الماضي» و«الشهر اللي فات» و«الشهر الجاي». */
+/** الحالات الخاصة قبل اتجاه الوحدة: «سنة 2026» سنة برقمها، و«شهر رمضان» فترة رمضان. null = القراءة العادية. */
+function unitSpecial(s: Scanner, first: number, unit: ReadonlySet<string>, thisFirst: boolean): Match | null {
+  if (!thisFirst && unit === YEAR_WORDS) {
+    const explicit = explicitYear(s, first);
+    if (explicit) return match(first, first + 2, explicit);
+  }
+  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return ramadanAt(s, first + 1);
+  return null;
+}
+
+/** «شهر 9» شهر برقمه، لا «هذا الشهر»؛ وبأل («ايجار الشهر 150») الرقم مبلغ لا شهر. */
+function bareMonthNumber(s: Scanner, first: number, unit: ReadonlySet<string>, thisFirst: boolean): boolean {
+  const bare = unit === MONTH_WORDS && !thisFirst && !(word(s, first) ?? "").startsWith("ال");
+  return bare && numberAt(s, first + 1) !== null;
+}
+
 function matchUnit(s: Scanner, i: number): Match | null {
   const thisFirst = at(s, i, THIS_WORDS);
   const first = thisFirst ? i + 1 : i;
   const unit = [WEEK_WORDS, MONTH_WORDS, YEAR_WORDS].find(words => at(s, first, words));
   // «كل شهر» و«كل يوم» تكرار لا فترة.
   if (!unit || word(s, i - 1) === "كل") return null;
-  // «سنة 2026» سنة برقمها.
-  if (unit === YEAR_WORDS && !thisFirst) {
-    const explicit = explicitYear(s, first);
-    if (explicit) return match(i, first + 2, explicit);
-  }
-  // «شهر 9» شهر برقمه، لا «هذا الشهر»؛ وبأل («ايجار الشهر 150») الرقم مبلغ لا شهر.
-  if (
-    unit === MONTH_WORDS &&
-    !thisFirst &&
-    !(word(s, first) ?? "").startsWith("ال") &&
-    numberAt(s, first + 1) !== null
-  )
-    return null;
-
-  // «شهر رمضان» و«بشهر رمضان»: الفترة رمضان لا هذا الشهر.
-  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return ramadanAt(s, first + 1);
+  if (bareMonthNumber(s, first, unit, thisFirst)) return null;
+  const special = unitSpecial(s, first, unit, thisFirst);
+  if (special) return special;
   const dir = directionAt(s, first + 1);
   const thisAfter = dir.direction === null && at(s, first + 1, THIS_WORDS);
   const next = thisAfter ? first + 2 : dir.next;
@@ -225,6 +228,14 @@ function monthSpans(s: Scanner, count: number): Match["spans"] {
   }));
 }
 
+/** «آخر أسبوع»، «آخر 3 أسابيع»، «آخر سنة»: عدد الأيام بوحدة الأسابيع أو السنوات. */
+function lastWeeksOrYears(s: Scanner, i: number, unitIndex: number, count: number | null): Match | null {
+  if (at(s, unitIndex, WEEK_COUNT_WORDS)) return match(i, unitIndex + 1, lastDays(s.today, 7 * (count ?? 1)));
+  if (at(s, unitIndex, YEAR_COUNT_WORDS))
+    return match(i, unitIndex + 1, lastDays(s.today, 365 * (count ?? 1)));
+  return null;
+}
+
 function matchLast(s: Scanner, i: number): Match | null {
   if (!at(s, i, LAST_WORDS)) return null;
   const count = numberAt(s, i + 1);
@@ -235,10 +246,7 @@ function matchLast(s: Scanner, i: number): Match | null {
   if (word(s, unitIndex) !== null && MONTH_COUNT_WORDS.has(word(s, unitIndex) ?? "")) {
     return matchLastMonths(s, unitIndex, count ?? 1);
   }
-  if (at(s, unitIndex, WEEK_COUNT_WORDS)) return match(i, unitIndex + 1, lastDays(s.today, 7 * (count ?? 1)));
-  if (at(s, unitIndex, YEAR_COUNT_WORDS))
-    return match(i, unitIndex + 1, lastDays(s.today, 365 * (count ?? 1)));
-  return null;
+  return lastWeeksOrYears(s, i, unitIndex, count);
 }
 
 /* ---------- المسح ---------- */

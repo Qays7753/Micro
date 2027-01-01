@@ -173,6 +173,15 @@ function periodsOf(parts: Parts): Pick<AskUnderstanding, "periods"> {
   return periods.length > 1 && sameKind ? { periods } : {};
 }
 
+/** «قديش بعت الشهر الجاي»: فترة قادمة لا بيانات فيها، فلا رقم واثق إلا لأسئلة القادم (53، 57، 91). */
+function futureUnread(message: Message, parts: Parts, ids: readonly number[]): string[] {
+  const reading = parts.readings[0];
+  const period = reading?.period ?? null;
+  const future =
+    period !== null && period.from !== null && period.from > message.today && period.kind !== "since_start";
+  return future && !ids.every(id => FUTURE_QUESTIONS.has(id)) && reading ? [reading.raw] : [];
+}
+
 /** سؤال أرقام: أرقام الأسئلة وفترتها ومقارنتها وتصفيتها، وما لم يُفهم. */
 export function questionPath(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding {
   const { words } = message;
@@ -184,11 +193,7 @@ export function questionPath(message: Message, parts: Parts, hits: readonly Ques
   // «قديش ضايل على رنا» و«رنا» اسمان في المشروع: أيهما؟ (أمر 1/1/2027، 3أ).
   // «قديش بعت الشهر الجاي»: فترة قادمة لا بيانات فيها، فلا رقم واثق إلا لأسئلة القادم (53، 57، 91).
   const period = parts.readings[0]?.period ?? null;
-  const future =
-    period !== null && period.from !== null && period.from > message.today && period.kind !== "since_start";
-  if (future && !ids.every(id => FUTURE_QUESTIONS.has(id))) {
-    unread = [...unread, ...(parts.readings[0] ? [parts.readings[0].raw] : [])];
-  }
+  unread = [...unread, ...futureUnread(message, parts, ids)];
   const who = personChoice(parts.facts.personOptions, ids, period, parts, params);
   const choice = who ?? askPair(hits) ?? vagueAmountChoice(words, parts);
   return {

@@ -5,8 +5,8 @@
  * الكود نقي: `today` مدخل، و`names` من الهاتف، ولا شبكة ولا تخزين ولا ساعة.
  */
 import type { AskOperationDraft, AskSpecialCase, AskTopic, AskUnderstanding } from "../conversation.js";
-import type { AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "../contract.js";
-import { readAmounts } from "./amounts.js";
+import type { AskBox, AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "../contract.js";
+import { readAmounts, type NumberMention } from "./amounts.js";
 import {
   dangerCase,
   isDispute,
@@ -88,6 +88,52 @@ function adviceTopic(words: readonly string[]): AskTopic | null {
   return "general";
 }
 
+/** «بنزين» جواباً عن «ما النوع؟» يملأ النوع الناقص؛ و«النوع غاز» أو «خلي النوع غاز» يبدّل نوعاً موجوداً. */
+function editedCategory(words: readonly string[], openDraft: AskOperationDraft, parts: Parts): string | null {
+  const says =
+    parts.facts.category !== null &&
+    (openDraft.missing.includes("category") ||
+      has(words, cleanedGroup("نوع|النوع")) ||
+      anyIn(EDIT.setAmount, words));
+  return says ? parts.facts.category : null;
+}
+
+/** «لرنا الحسن»، «خليها على ابو محمد»: اسم في رسالة التعديل يبدّل شخص البطاقة. */
+function editedPerson(
+  words: readonly string[],
+  openDraft: AskOperationDraft,
+  names: AskNamesResponse,
+): string | null {
+  const withPerson = ["sale", "collect", "pay_debt", "credit_purchase", "order"].includes(openDraft.type);
+  return withPerson && !has(words, EDIT.notThis)
+    ? (findNames(
+        words,
+        names.people.map(person => person.name),
+      )[0]?.name ?? null)
+    : null;
+}
+
+/** المبلغ بعد التعديل: في «دفعلي 5» يبقى المبلغ كما هو؛ وإلا آخر رقم ذُكر. */
+function editedAmount(
+  openDraft: AskOperationDraft,
+  amounts: readonly NumberMention[],
+  paidOnly: boolean,
+): number | null {
+  return paidOnly ? openDraft.amountFils : (amounts.at(-1)?.fils ?? openDraft.amountFils);
+}
+
+/** المدفوع بعد التعديل: «دفع نصفه» نصف المبلغ؛ و«دفعلي 5» الرقم المذكور؛ وإلا كما كان. */
+function editedPaid(
+  openDraft: AskOperationDraft,
+  amounts: readonly NumberMention[],
+  half: boolean,
+  paidOnly: boolean,
+): number | null {
+  if (!paidOnly) return openDraft.paidFils;
+  if (half) return (openDraft.amountFils ?? 0) / 2;
+  return amounts.at(-1)?.fils ?? openDraft.paidFils;
+}
+
 /** تعديل البطاقة: «خليها 8»، «مش 20 قصدي 12» — الصحيح آخر رقم ذُكر، أو الصندوق، أو التاريخ. */
 function editPath(
   words: readonly string[],
@@ -101,46 +147,44 @@ function editPath(
   );
   const box = mentionedBox(words);
   const day = parts.readings.find(reading => reading.period.kind === "day");
-  // «بنزين» جواباً عن «ما النوع؟» يملأ النوع الناقص؛ و«النوع غاز» أو «خلي النوع غاز» يبدّل نوعاً موجوداً.
-  const saysCategory =
-    parts.facts.category !== null &&
-    (openDraft.missing.includes("category") ||
-      has(words, cleanedGroup("نوع|النوع")) ||
-      anyIn(EDIT.setAmount, words));
-  const category = saysCategory ? parts.facts.category : null;
-  // «لرنا الحسن»، «خليها على ابو محمد»: اسم في رسالة التعديل يبدّل شخص البطاقة.
-  const person =
-    ["sale", "collect", "pay_debt", "credit_purchase", "order"].includes(openDraft.type) &&
-    !has(words, EDIT.notThis)
-      ? (findNames(
-          words,
-          names.people.map(person => person.name),
-        )[0]?.name ?? null)
-      : null;
+  const category = editedCategory(words, openDraft, parts);
+  const person = editedPerson(words, openDraft, names);
   // «دفع نصفه»: المدفوع نصف مبلغ البطاقة.
   const half = paidOnly && openDraft.amountFils !== null && anyIn(RELATIVE_HALF, words);
-  const resolved = new Set<string>();
-  if (category) resolved.add("category");
-  if (person) resolved.add("person");
-  if (amounts.length > 0 || half) resolved.add(paidOnly ? "paid" : "amount");
-  if (box) resolved.add("box");
-  if (day) resolved.add("date");
   const draft: AskOperationDraft = {
     ...openDraft,
-    amountFils: paidOnly ? openDraft.amountFils : (amounts.at(-1)?.fils ?? openDraft.amountFils),
-    // «دفعلي 5» في بطاقة بيع مفتوحة: المدفوع 5.000 والمبلغ كما هو.
-    paidFils: paidOnly
-      ? half
-        ? (openDraft.amountFils ?? 0) / 2
-        : (amounts.at(-1)?.fils ?? openDraft.paidFils)
-      : openDraft.paidFils,
+    amountFils: editedAmount(openDraft, amounts, paidOnly),
+    paidFils: editedPaid(openDraft, amounts, half, paidOnly),
     personName: person ?? openDraft.personName,
     box: box ?? openDraft.box,
     category: category ?? openDraft.category,
     effectiveOn: day?.period.from ?? openDraft.effectiveOn,
-    missing: openDraft.missing.filter(field => !resolved.has(field)),
+    missing: openDraft.missing.filter(
+      field => !resolvedFields({ category, person, amounts, half, box, day, paidOnly }).has(field),
+    ),
   };
   return { ...emptyUnderstanding("edit"), operations: [draft] };
+}
+
+interface EditFields {
+  category: string | null;
+  person: string | null;
+  amounts: readonly NumberMention[];
+  half: boolean;
+  box: AskBox | null;
+  day: Parts["readings"][number] | undefined;
+  paidOnly: boolean;
+}
+
+/** الحقول التي ملأها التعديل فتُرفع من الناقص. */
+function resolvedFields(fields: EditFields): Set<string> {
+  const resolved = new Set<string>();
+  if (fields.category) resolved.add("category");
+  if (fields.person) resolved.add("person");
+  if (fields.amounts.length > 0 || fields.half) resolved.add(fields.paidOnly ? "paid" : "amount");
+  if (fields.box) resolved.add("box");
+  if (fields.day) resolved.add("date");
+  return resolved;
 }
 
 /** «نصفه»، «نصه»: نصف مبلغ البطاقة المفتوحة. */
@@ -451,6 +495,40 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
     : understood;
 }
 
+/** «قديش رح اربح الشهر الجاي» و«حاسس حالي عم بخسر»: توقع وقلق نصان معتمدان لا رقم واثق؛
+ * و«قديش ضايل عندي طحين» و«وين السائق»: توجيه، لا سؤال رصيد ولا مستحقات. null = لا حالة خاصة. */
+/** أول فترة في الرسالة قادمة (بعد اليوم) وليست «منذ البداية». */
+function isFuturePeriod(parts: Parts, today: string): boolean {
+  const from = parts.readings[0]?.period.from;
+  return (
+    from !== null && from !== undefined && from > today && parts.readings[0]?.period.kind !== "since_start"
+  );
+}
+
+function redirectSpecial(
+  message: Message,
+  parts: Parts,
+  hits: readonly QuestionHit[],
+): AskUnderstanding | null {
+  const redirect = specialCase(message.words);
+  if (!redirect || isRecord(message, parts)) return null;
+  const future = isFuturePeriod(parts, message.today);
+  // «قديش رح اربح الشهر الجاي» و«حاسس حالي عم بخسر»: توقع وقلق نصان معتمدان لا رقم واثق.
+  const mood = redirect === "forecast" || redirect === "concern";
+  if (!REDIRECTING.has(redirect) && !(mood && (hits.length === 0 || future))) return null;
+  return specialPath(message.words);
+}
+
+/** العنوان بلاهه المكتوب يُفهم بسؤاله إلا إن كان الفهم العادي واثقاً بالسؤال نفسه (فاللاه قيمة حقيقية). */
+function slottedOrRegular(message: Message, regular: AskUnderstanding): AskUnderstanding {
+  const slotted = slottedTitle(message.text);
+  const sameQuestion =
+    regular.confident &&
+    regular.kind === "question" &&
+    slotted?.questionIds.every(id => regular.questionIds.includes(id));
+  return slotted !== null && !sameQuestion ? slotted : regular;
+}
+
 function understandContent(message: Message): AskUnderstanding {
   if (message.words.length === 0) return { ...emptyUnderstanding("unknown"), confident: false };
   const early = beforeParts(message);
@@ -460,36 +538,15 @@ function understandContent(message: Message): AskUnderstanding {
   // سؤال محدد من القائمة أخص من حالة عامة («توقع»، «قلق») تشترك معه في كلمة.
   if (!message.openDraft && returnsProduct(message, parts))
     return { ...emptyUnderstanding("edit"), special: "return", operations: [] };
-  // «قديش ضايل عندي طحين» و«كم ضريبة علي» و«وين السائق»: توجيه، لا سؤال رصيد ولا مستحقات.
-  const redirect = specialCase(message.words);
-  const future =
-    parts.readings[0]?.period.from !== null &&
-    parts.readings[0]?.period.from !== undefined &&
-    (parts.readings[0]?.period.from ?? "") > message.today &&
-    parts.readings[0]?.period.kind !== "since_start";
-  // «قديش رح اربح الشهر الجاي» و«حاسس حالي عم بخسر»: توقع وقلق نصان معتمدان لا رقم واثق.
-  const mood = redirect === "forecast" || redirect === "concern";
-  if (
-    redirect &&
-    !isRecord(message, parts) &&
-    (REDIRECTING.has(redirect) || (mood && (hits.length === 0 || future)))
-  ) {
-    const special = specialPath(message.words);
-    if (special) return special;
-  }
+  const special = redirectSpecial(message, parts, hits);
+  if (special) return special;
   const regular =
     directed(message, parts, hits) ??
     advicePath(message, parts, hits) ??
     (isRecord(message, parts) ? recordPath(message, parts) : null) ??
     (hits.length === 0 ? specialPath(message.words) : null) ??
     outsideOrQuestion(message, parts, hits);
-  // العنوان بلاهه المكتوب يُفهم بسؤاله إلا إن كان الفهم العادي واثقاً بالسؤال نفسه (فاللاه قيمة حقيقية).
-  const slotted = slottedTitle(message.text);
-  const sameQuestion =
-    regular.confident &&
-    regular.kind === "question" &&
-    slotted?.questionIds.every(id => regular.questionIds.includes(id));
-  return slotted !== null && !sameQuestion ? slotted : regular;
+  return slottedOrRegular(message, regular);
 }
 
 /** خارج الموضوع بذوق صاحبه («شو أحسن مطعم»)، وإلا سؤال أو «لم أفهم». */

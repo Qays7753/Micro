@@ -6,7 +6,7 @@
  * التبعيات نفسها — فتبقى الشاشة حالة واحدة يشترك فيها الصفحة (subscribe/getState).
  * بلا React ولا DOM.
  */
-import type { ExpenseOccurrenceSuggestion } from "@/application/manage/api/shapes";
+import type { ExpenseOccurrenceSuggestion } from "@/application/manage/api";
 import type {
   AskAssistantStatus,
   AskFigureRequest,
