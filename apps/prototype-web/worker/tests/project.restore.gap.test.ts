@@ -59,12 +59,18 @@ async function withSql<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
  * ولا تحتاج نسخة مانج.
  */
 export const PROJECT_TABLES_NOT_IN_FILE: Record<string, string> = {
-  delivery_booking: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
-  delivery_favorite_driver: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
-  delivery_flag: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
-  delivery_project_profile: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
-  delivery_rating: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
-  delivery_route_request: "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_booking:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_favorite_driver:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_flag:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_project_profile:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_rating:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
+  delivery_route_request:
+    "بيانات التوصيل: project_id يشير إلى network_project لا إلى project؛ خارج نطاق المسح والنسخة بقرار المالك (س1).",
 };
 
 /**
@@ -74,20 +80,25 @@ export const PROJECT_TABLES_NOT_IN_FILE: Record<string, string> = {
  * المشروع لأن صف project نفسه يبقى (س1)، ويُصفَّر بحذف المشروع كاملاً.
  */
 export const PROJECT_FK_TABLES_NOT_IN_FILE: Record<string, string> = {
-  network_project: "المشروع الموحد (0046): عمود manage_project_id ربط هوية واسم فقط لا بيانات مالية؛ يبقى مع صف project ويُصفَّر عند حذفه (ON DELETE SET NULL).",
+  network_project:
+    "المشروع الموحد (0046): عمود manage_project_id ربط هوية واسم فقط لا بيانات مالية؛ يبقى مع صف project ويُصفَّر عند حذفه (ON DELETE SET NULL).",
 };
 
 describe("استرجاع المشروع — فحص الفجوة بين الملف وجداول المشروع", () => {
   it("كل جدول في القاعدة يحمل project_id داخل الملف أو على قائمة الاستثناءات المكتوبة", async () => {
-    const rows = await withSql(sql => sql`
+    const rows = await withSql(
+      sql => sql`
       SELECT table_name FROM information_schema.columns
       WHERE table_schema = 'public' AND column_name = 'project_id'
       ORDER BY table_name
-    `);
+    `,
+    );
     const dbTables = rows.map(row => String(row.table_name));
     const fileTables: ReadonlySet<string> = new Set<string>(MANAGE_DATA_TABLES);
     // 1. لا جدول مشروع خارج الملف بلا سبب مكتوب (يفشل عند إضافة جدول جديد).
-    const unexplained = dbTables.filter(table => !fileTables.has(table) && !(table in PROJECT_TABLES_NOT_IN_FILE));
+    const unexplained = dbTables.filter(
+      table => !fileTables.has(table) && !(table in PROJECT_TABLES_NOT_IN_FILE),
+    );
     expect(unexplained).toEqual([]);
     // 2. القائمة قصيرة وصادقة: كل استثناء ما زال جدولاً موجوداً، وكل جدول
     //    الملف عموده project_id موجود فعلاً في القاعدة.
@@ -95,27 +106,25 @@ describe("استرجاع المشروع — فحص الفجوة بين المل�
     expect([...fileTables].filter(table => !dbTables.includes(table))).toEqual([]);
     // 3. ملف النسخة 3 = ملف النسخة 4 بلا saved_component (عائلات النسخة 3
     //    جزء من عائلات الملف بالترتيب نفسه، فلا يتغير هضم الملفات القديمة).
-    expect(MANAGE_DATA_TABLES_V3).toEqual(
-      MANAGE_DATA_TABLES.filter(table => table !== "saved_component"),
-    );
+    expect(MANAGE_DATA_TABLES_V3).toEqual(MANAGE_DATA_TABLES.filter(table => table !== "saved_component"));
   });
 
   it("كل جدول تقيدُه قيد أجنبي بجدول project داخل الملف أو على قائمة الاستثناءات", async () => {
-    const rows = await withSql(sql => sql`
+    const rows = await withSql(
+      sql => sql`
       SELECT DISTINCT conrelid::regclass::text AS table_name
       FROM pg_constraint
       WHERE contype = 'f' AND confrelid = 'public.project'::regclass
       ORDER BY 1
-    `);
+    `,
+    );
     const fkTables = rows.map(row => String(row.table_name));
     const fileTables: ReadonlySet<string> = new Set<string>(MANAGE_DATA_TABLES);
     const unexplained = fkTables.filter(
       table => !fileTables.has(table) && !(table in PROJECT_FK_TABLES_NOT_IN_FILE),
     );
     expect(unexplained).toEqual([]);
-    expect(
-      Object.keys(PROJECT_FK_TABLES_NOT_IN_FILE).filter(table => !fkTables.includes(table)),
-    ).toEqual([]);
+    expect(Object.keys(PROJECT_FK_TABLES_NOT_IN_FILE).filter(table => !fkTables.includes(table))).toEqual([]);
   });
 
   it("ملفا النسختين 3 و4 يبقيان مقبولين عند الاستيراد", async () => {
