@@ -152,6 +152,7 @@ export function questionPath(message: Message, parts: Parts, hits: readonly Ques
     params,
     choice,
     unread,
-    confident: unread.length === 0 && (hits.length > 0 || choice !== null),
+    // خيار الاسم يُعرض للمستخدم بغير الواثق فقط؛ واثق معه يعني الاسم الأول مختاراً بصمت.
+    confident: unread.length === 0 && hits.length > 0 && (choice === null || choice.reason === "which_question"),
   };
 }

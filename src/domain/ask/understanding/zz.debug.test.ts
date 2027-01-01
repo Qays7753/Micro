@@ -1,12 +1,9 @@
 import { it } from "vitest";
-import { NAMES, TODAY } from "./sentences.fixture.js";
-import { understandMessage } from "./understand.js";
-import { readParts } from "./parts.js";
+import { readAmounts } from "./amounts.js";
+import { readMoney } from "./draftParts.js";
 import { wordsOf } from "./parts.js";
 it("debug", () => {
-  for (const text of ["دفعت ايجار الشهر 150", "دفعت 10 كهربا الشهر الماضي"]) {
-    const words = wordsOf(text);
-    const parts = readParts(text, words, NAMES, TODAY);
-    console.log(text, JSON.stringify(words), JSON.stringify([...parts.known]), JSON.stringify(parts.readings.map(r => [r.raw, r.start, r.end, r.period.from, r.period.to])), JSON.stringify(understandMessage({ text, today: TODAY, names: NAMES, openDraft: null, lastAnswer: null }).unread));
+  for (const text of ["سامر دفع 5 من 12", "سامر دفع 5 من 12 دينار", "سامر دفعتلي 15"]) {
+    console.log(text, "=>", JSON.stringify(readAmounts(text).map(m => [m.kind, m.raw, m.fils, m.start, m.value])), JSON.stringify(readMoney(text, wordsOf(text), [])));
   }
 });

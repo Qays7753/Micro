@@ -245,6 +245,11 @@ function ramadanYears(today: string): { past: number | null; future: number | nu
 /** «رمضان الماضي» و«رمضان» و«رمضان 2027»: تاريخان تقريبيان، والسنة معروفة فقط إن حُدّدت. */
 function matchRamadan(s: Scanner, i: number): Match | null {
   if (!is(RAMADAN_WORDS, word(s, i))) return null;
+  return ramadanAt(s, i);
+}
+
+/** «رمضان» بعد «شهر»: «شهر رمضان» و«بشهر رمضان» فترة رمضان نفسها، وتُستهلك «شهر» معها. */
+export function ramadanAt(s: Scanner, i: number): Match | null {
   const dir = directionAt(s, i + 1);
   const explicit = yearAt(s, dir.next);
   const next = explicit === null ? dir.next : dir.next + 1;

@@ -22,7 +22,7 @@ import {
   weekOf,
   yearPeriod,
 } from "./calendar.js";
-import { matchDate } from "./periodDates.js";
+import { matchDate, ramadanAt } from "./periodDates.js";
 import {
   DAY_COUNT_WORDS,
   EACH_MONTH_WORDS,
@@ -152,10 +152,12 @@ function matchUnit(s: Scanner, i: number): Match | null {
     const explicit = explicitYear(s, first);
     if (explicit) return match(i, first + 2, explicit);
   }
-  // «شهر 9» شهر برقمه، لا «هذا الشهر».
-  if (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null) return null;
-  // «شهر رمضان»: الفترة رمضان لا هذا الشهر.
-  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return null;
+  // «شهر 9» شهر برقمه، لا «هذا الشهر»؛ وبأل («ايجار الشهر 150») الرقم مبلغ لا شهر.
+  if (unit === MONTH_WORDS && !thisFirst && !(word(s, first) ?? "").startsWith("ال") && numberAt(s, first + 1) !== null)
+    return null;
+
+  // «شهر رمضان» و«بشهر رمضان»: الفترة رمضان لا هذا الشهر.
+  if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return ramadanAt(s, first + 1);
   const dir = directionAt(s, first + 1);
   const thisAfter = dir.direction === null && at(s, first + 1, THIS_WORDS);
   const next = thisAfter ? first + 2 : dir.next;

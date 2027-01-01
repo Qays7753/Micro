@@ -114,6 +114,9 @@ function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
   if (want.params) problems.push(...checkPartial("params", got.params as Record<string, unknown>, want.params));
   if (want.choice !== undefined && (got.choice?.reason ?? null) !== want.choice)
     problems.push({ critical: want.choice !== null, message: `choice ${got.choice?.reason ?? "none"} ≠ ${want.choice ?? "none"}` });
+  // العرض يُظهر الخيار للمستخدم فقط عندما يكون الفهم غير واثق؛ واثق مع خيار اسم = اسم مختار بصمت.
+  if (got.choice !== null && got.choice.reason !== "which_question" && got.confident)
+    problems.push({ critical: true, message: `choice ${got.choice.reason} مع عرض واثق` });
   if (want.special !== undefined && got.special !== want.special) {
     const executed = got.confident && got.operations.length > 0 && got.operations.some(op => op.amountFils !== null);
     problems.push({ critical: executed, message: `special ${got.special ?? "none"} ≠ ${want.special ?? "none"}` });
@@ -187,7 +190,7 @@ export function score(sentences: readonly Sentence[]): Scored[] {
       lastAnswer: sentence.last ? LASTS[sentence.last] ?? null : null,
     });
     const problems = check(got, sentence.expect);
-    const certain = got.confident && got.choice === null && problems.some(problem => problem.critical);
+    const certain = got.confident && (got.choice === null || got.choice.reason === "which_question") && problems.some(problem => problem.critical);
     return { sentence, got, problems, status: problems.length === 0 ? "ok" : certain ? "wrong_certain" : "other" };
   });
 }

@@ -5,6 +5,7 @@
  */
 import type { AskBox, AskNamesResponse } from "../contract.js";
 import type { AskDraftField, AskOperationDraft, AskOperationType } from "../conversation.js";
+import { readAmounts } from "./amounts.js";
 import { findCategory } from "./categories.js";
 import {
   ALL_OUTSTANDING,
@@ -54,6 +55,8 @@ export interface DraftBuild {
   alternatives: number[] | null;
   /** منتجات ذُكرت غير الأول: البطاقة لمنتج واحد، فلا تُسقط بصمت. */
   otherItems: string[];
+  /** «سامر دفع 5 من 12»: المبلغ الكلي (12) لخيار البيع، والمدفوع (5) مبلغ التحصيل. */
+  paidTotal: number | null;
   /** «3 كيكات ب 45»: الرقم المذكور، ويُسأل: المجموع أم سعر الواحدة؟ */
   totalOrUnit: number | null;
 }
@@ -327,6 +330,8 @@ interface Context {
   category: string | null;
   categoryGuessed: boolean;
   allOutstanding: boolean;
+  /** «دفع 5 من 12»: المدفوع الآن (5) في التحصيل؛ والمبلغ الكلي في `money`. */
+  paidNow: number | null;
   paidFils: number | null;
   transfer: { box: AskBox | null; toBox: AskBox | null; guessed: boolean };
 }
@@ -378,11 +383,30 @@ function contextOf(
     !has(words, cleanedGroup("حصيله|تحصيل|لميت|حصلت|لمنيت|المحصل")) &&
     !has(words, cleanedGroup("اخذت|اخذ|اخدت")) &&
     persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
-  const effective = owesNobody ? "sale" : detected;
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
+  // «سامر عطاني 50 عربون كيكة»: العربون مدفوع لطلب جديد لا تحصيل دين؛ والمبلغ الكلي غير مذكور.
+  // «قبضت 50 عربون من سامر» بلا منتج: تحصيل أم طلب؟ يُسأل (collect_or_sale) ولا يُخمَّن.
+  const paidSale = owesNobody ? money.amount : paidOf(detected, words, money, segmentText);
+  // «رنا اخذت كيكة عربون 10»: رقم واحد مع «عربون» هو المدفوع لا المبلغ الكلي.
+  const deposit =
+    ["collect", "sale", "order"].includes(detected) &&
+    has(words, OPS.prepayment) &&
+    money.amount !== null &&
+    paidSale === null;
+  const orderDeposit = deposit && itemName !== null;
+  const effective = owesNobody ? "sale" : orderDeposit ? "order" : detected;
+  // «سامر دفع 5 من 12»: المال الذي وصل 5، والمبلغ الكلي 12؛ التحصيل يأخذ المدفوع.
+  const paidNow =
+    effective === "collect" && has(words, MONEY.paid) && money.amount !== null
+      ? (readAmounts(segmentText).find(mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount)?.fils ?? null)
+      : null;
   return {
-    type: owesNobody ? "sale" : finalType(detected, words, money, segmentText),
+    type: owesNobody
+      ? "sale"
+      : orderDeposit
+        ? "order"
+        : finalType(detected, words, money, segmentText),
     detected: effective,
     money,
     day: dayOf(segmentText, detected, today),
@@ -394,7 +418,10 @@ function contextOf(
     category: category?.category ?? null,
     categoryGuessed: category?.guessed === true,
     allOutstanding: (detected === "collect" || detected === "pay_debt") && has(words, ALL_OUTSTANDING),
-    paidFils: owesNobody ? money.amount : paidOf(detected, words, money, segmentText),
+    // الطلب بالعربون: المبلغ الكلي مجهول فيسأل عنه؛ والمدفوع هو العربون.
+    money: orderDeposit ? { ...money, amount: null } : money,
+    paidNow,
+    paidFils: owesNobody || orderDeposit ? money.amount : paidSale,
     transfer: transferBoxes(words),
   };
 }
@@ -422,7 +449,11 @@ function draftOf(context: Context, today: string): AskOperationDraft {
   const future = isFuture(context, today);
   const draft: AskOperationDraft = {
     type,
-    amountFils: context.allOutstanding ? null : money.amount,
+    amountFils: context.allOutstanding
+      ? null
+      : type === "collect"
+        ? (context.paidNow ?? money.amount)
+        : money.amount,
     unitPriceFils: money.unitPriceFils,
     quantityMilli: money.quantityMilli,
     paidFils: context.paidFils,
@@ -461,5 +492,6 @@ export function buildDraft(
     alternatives: context.money.alternatives,
     totalOrUnit: context.money.totalOrUnit,
     otherItems: context.otherItems,
+    paidTotal: context.money.amount,
   };
 }

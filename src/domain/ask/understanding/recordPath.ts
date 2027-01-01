@@ -113,12 +113,17 @@ function accountOrCredit(draft: AskOperationDraft, understanding: AskUnderstandi
 }
 
 /** «قبضت من رنا 20»: من المستحق أم بيع جديد؟ */
-function collectOrSale(draft: AskOperationDraft, understanding: AskUnderstanding): AskChoice {
+function collectOrSale(
+  draft: AskOperationDraft,
+  understanding: AskUnderstanding,
+  paidTotal: number | null,
+): AskChoice {
   return choiceOf(
     "collect_or_sale",
     understanding,
     { operations: [draft] },
-    { operations: [withType({ ...draft, paidFils: null }, "sale")] },
+    // «سامر دفعتلي 15» بيع جديد: المال الذي وصل هو المدفوع؛ و«دفع 5 من 12» بيع بـ12 مدفوع منه 5.
+    { operations: [withType({ ...draft, amountFils: paidTotal ?? draft.amountFils, paidFils: draft.amountFils }, "sale")] },
   );
 }
 
@@ -223,6 +228,7 @@ function meaningChoice(
   draft: AskOperationDraft,
   words: readonly string[],
   understanding: AskUnderstanding,
+  build: DraftBuild,
 ): AskChoice | null {
   if (draft.type === "sale" && onAccount(words)) return accountOrCredit(draft, understanding);
   // «قبضت من رنا 20»، «سامر دفعلي 15»، «سامر دفع 15»: المال وصل من شخص عليه لي، فتحصيل أم بيع جديد؟
@@ -233,7 +239,7 @@ function meaningChoice(
     draft.personName !== null &&
     !wholeDue &&
     (has(words, COLLECT_FROM) || receivedFrom(words));
-  if (collectFrom) return collectOrSale(draft, understanding);
+  if (collectFrom) return collectOrSale(draft, understanding, build.paidTotal);
   const paidTo = draft.type === "expense" && draft.personName !== null && draft.category === null;
   if (paidTo && has(words, PAID_TO)) return debtOrExpense(draft, understanding);
   // «الموظف سحب 20 سلفة»: مصروف رواتب، أم مبلغ سيرده؟
@@ -249,7 +255,7 @@ function choiceFor(
 ): AskChoice | null {
   const wording = wordingChoice(build, understanding);
   if (wording) return wording;
-  const meaning = meaningChoice(build.draft, words, understanding);
+  const meaning = meaningChoice(build.draft, words, understanding, build);
   return build.personOptions.length > 1
     ? personThen(build.personOptions, build.draft, understanding, meaning)
     : meaning;
