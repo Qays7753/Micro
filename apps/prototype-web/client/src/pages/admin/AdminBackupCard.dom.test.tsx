@@ -11,13 +11,13 @@ import AdminBackupCard, { formatBackupBytes } from "@/pages/admin/AdminBackupCar
 import { useNetworkSession } from "@/app/useNetworkSession";
 
 vi.mock("@/app/useNetworkSession", () => ({ useNetworkSession: vi.fn() }));
-vi.mock("@/application/admin/backupService", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/admin/backupService")>();
+vi.mock("@/application/admin", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/admin")>();
   return { ...actual, fetchAdminBackupStatus: vi.fn() };
 });
 
 const mockedSession = vi.mocked(useNetworkSession);
-const mockedFetch = vi.mocked((await import("@/application/admin/backupService")).fetchAdminBackupStatus);
+const mockedFetch = vi.mocked((await import("@/application/admin")).fetchAdminBackupStatus);
 
 function asAdmin(isAdmin: boolean) {
   mockedSession.mockReturnValue({

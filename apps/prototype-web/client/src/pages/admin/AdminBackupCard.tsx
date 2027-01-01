@@ -6,7 +6,7 @@
  * تكتب شيئاً ولا تعرض أي قيمة سرّية (كل ما يعود أرقام وأوقات).
  */
 import { useEffect, useState } from "react";
-import { fetchAdminBackupStatus, type AdminBackupStatus } from "@/application/admin/backupService";
+import { fetchAdminBackupStatus, type AdminBackupStatus } from "@/application/admin";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Notice } from "@/components/primitives";
 

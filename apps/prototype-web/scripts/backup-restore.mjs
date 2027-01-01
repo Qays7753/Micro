@@ -123,6 +123,7 @@ export function printReport(report) {
     out.push(`  اختلاف: ${table.name} — البيان ${table.manifestRows} والقاعدة ${table.restoredRows}`);
   }
   out.push(`صفوف مرجعية استُبدلت بنسخة البيان: ${report.replacedRows}.`);
+  out.push(`صفوف مرجعية كانت في الهدف وليست في البيان فغادرت: ${report.prunedSeedRows}.`);
   out.push(
     `المجاميع المالية: فُحصت ${report.totals.checked} — ${report.totals.equal ? "كلها مطابقة." : "فيها اختلاف!"}`,
   );

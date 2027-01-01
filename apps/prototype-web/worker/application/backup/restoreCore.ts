@@ -24,7 +24,7 @@
  * أكبر قيمة في عمودها يتجاوزها فتُرفع إليه — فلا يتكرر مفتاح بعد الاستعادة.
  *
  * مدخل نقي فوق postgres.js — بلا ملفات ولا شبكة؛ سكربت الاستعادة يقرأ
- * المجلد ويفك التشفير ثم يمرر الصفحات هنا.
+ * المجلد ويفك التشفير ثم يمرر الصفحات هنا. تقرير المقارنة في restoreReport.ts.
  */
 
 import type postgres from "postgres";
@@ -34,12 +34,12 @@ import {
   readBoxTotals,
   readCatalog,
   readNumericTotals,
-  type BoxTotal,
-  type NumericTotal,
   type SnapshotCatalog,
   type SnapshotColumn,
   type SnapshotTable,
 } from "./dbSnapshot.ts";
+import { compareBoxes, compareTotals, reportTables, type RestoreReport } from "./restoreReport.ts";
+export type { RestoreReport, RestoreTableReport } from "./restoreReport.ts";
 
 /** رفض صريح قبل أي كتابة — السبب رمز والتفصيل بلا قيمة. */
 export type RestoreRefusalReason =
@@ -70,38 +70,6 @@ export class RestoreRefused extends Error {
 export interface RestorePage {
   table: string;
   lines: string[];
-}
-
-export interface RestoreTableReport {
-  name: string;
-  manifestRows: number;
-  restoredRows: number;
-  equal: boolean;
-}
-
-export interface RestoreReport {
-  tables: RestoreTableReport[];
-  /** عدد الجداول التي كل صفوفها متساوية مع البيان. */
-  tablesEqual: number;
-  rowsInManifest: number;
-  rowsRestored: number;
-  /** الصفوف المرجعية التي كانت في الهدف قبل الاستعادة واستُبدلت بنسخة البيان. */
-  replacedRows: number;
-  totals: {
-    equal: boolean;
-    checked: number;
-    mismatches: Array<{ table: string; column: string; manifest: string | null; restored: string | null }>;
-  };
-  boxes: {
-    equal: boolean;
-    rows: Array<{ boxId: string; kind: string | null; manifest: string; restored: string | null }>;
-  };
-  sequences: Array<{
-    name: string;
-    action: "restored" | "raised_to_max" | "untouched";
-    value: string | null;
-  }>;
-  migrations: { manifest: number; target: number; extraInTarget: string[] };
 }
 
 export interface RestoreOptions {
@@ -156,8 +124,12 @@ export async function restoreIntoDatabase(
     });
     const replacedRows = await assertEmptyExceptSeed(tx, buffered, options.seedTables);
     const constraints = await deferForeignKeyChecks(tx);
+    let prunedSeedRows = 0;
     try {
-      for (const entry of buffered) await insertTable(tx, entry, options);
+      for (const entry of buffered) {
+        prunedSeedRows += await pruneSeedRows(tx, entry, options);
+        await insertTable(tx, entry, options);
+      }
       // الفحص الآن داخل المعاملة لا عند الالتزام: أي مرجع مفقود يرجع الكل.
       await tx.unsafe("SET CONSTRAINTS ALL IMMEDIATE");
     } finally {
@@ -174,6 +146,7 @@ export async function restoreIntoDatabase(
       rowsInManifest: tableReports.reduce((sum, report) => sum + report.manifestRows, 0),
       rowsRestored: tableReports.reduce((sum, report) => sum + report.restoredRows, 0),
       replacedRows,
+      prunedSeedRows,
       totals,
       boxes,
       sequences,
@@ -305,6 +278,35 @@ export function insertChunkSql(table: SnapshotTable, columns: SnapshotColumn[]):
   );
 }
 
+/**
+ * صفوف الزرع الموجودة في الهدف وليست في البيان تغادر: البيان هو المصدر،
+ * فلكل جدول بعد الاستعادة صفوف البيان نفسها لا أكثر. يعمل قبل الإدراج
+ * وقيود المفاتيح الأجنبية مؤجلة، فحذف صفَّي زرع يشير أحدهما إلى الآخر لا
+ * يعلق. يعيد عدد الصفوف التي غادرت.
+ */
+async function pruneSeedRows(
+  tx: postgres.TransactionSql,
+  entry: BufferedTable,
+  options: RestoreOptions,
+): Promise<number> {
+  const { table } = entry;
+  if (!options.seedTables.has(table.name) || table.primaryKey.length === 0) return 0;
+  const keys = table.primaryKey.map(name => table.columns.findIndex(column => column.name === name));
+  if (keys.some(index => index < 0)) return 0;
+  const width = table.columns.length;
+  const parameters = keys.map(index => entry.lines.map(line => decodeLine(line, width)[index] ?? null));
+  const aliases = keys.map((_, k) => `k${k + 1}`).join(", ");
+  const casts = keys.map((index, k) => `k${k + 1}::${table.columns[index]?.type}`).join(", ");
+  const arrays = keys.map((_, k) => `$${k + 1}::text[]`).join(", ");
+  const keyList = table.primaryKey.map(name => quoteIdent(name)).join(", ");
+  const deleted = (await tx.unsafe(
+    `WITH gone AS (DELETE FROM ${quoteIdent(table.name)} WHERE (${keyList}) NOT IN ` +
+      `(SELECT ${casts} FROM unnest(${arrays}) AS k(${aliases})) RETURNING 1) SELECT count(*)::int AS n FROM gone`,
+    parameters as never[],
+  )) as Array<{ n: number }>;
+  return Number(deleted[0]?.n ?? 0);
+}
+
 async function insertTable(
   tx: postgres.TransactionSql,
   entry: BufferedTable,
@@ -399,59 +401,4 @@ async function restoreSequences(
     report.push({ name: sequence.name, action, value });
   }
   return report;
-}
-
-/** عدّ كل جدول في الهدف ومقارنته بعدد البيان. */
-async function reportTables(
-  tx: postgres.TransactionSql,
-  manifestTables: SnapshotTable[],
-  manifestRows: Readonly<Record<string, number>>,
-): Promise<RestoreTableReport[]> {
-  const reports: RestoreTableReport[] = [];
-  for (const table of manifestTables) {
-    const rows = (await tx.unsafe(`SELECT count(*)::int AS n FROM ${quoteIdent(table.name)}`)) as Array<{
-      n: number;
-    }>;
-    const count = Number(rows[0]?.n ?? 0);
-    const expected = manifestRows[table.name] ?? 0;
-    reports.push({
-      name: table.name,
-      manifestRows: expected,
-      restoredRows: count,
-      equal: count === expected,
-    });
-  }
-  return reports;
-}
-
-function compareTotals(manifest: SnapshotCatalog, restoredTotals: NumericTotal[]): RestoreReport["totals"] {
-  const mismatches: RestoreReport["totals"]["mismatches"] = [];
-  for (const total of manifest.totals) {
-    const restored = restoredTotals.find(
-      candidate => candidate.table === total.table && candidate.column === total.column,
-    );
-    if (!restored || restored.sum !== total.sum || restored.count !== total.count) {
-      mismatches.push({
-        table: total.table,
-        column: total.column,
-        manifest: total.sum,
-        restored: restored?.sum ?? null,
-      });
-    }
-  }
-  return { equal: mismatches.length === 0, checked: manifest.totals.length, mismatches };
-}
-
-function compareBoxes(manifest: SnapshotCatalog, restoredBoxes: BoxTotal[]): RestoreReport["boxes"] {
-  const rows = manifest.boxes.map(box => {
-    const restored = restoredBoxes.find(candidate => candidate.boxId === box.boxId);
-    return {
-      boxId: box.boxId,
-      kind: box.kind,
-      manifest: box.deltaMinor,
-      restored: restored?.deltaMinor ?? null,
-    };
-  });
-  const equal = rows.length === restoredBoxes.length && rows.every(row => row.manifest === row.restored);
-  return { equal, rows };
 }
