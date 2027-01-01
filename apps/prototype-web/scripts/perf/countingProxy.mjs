@@ -1,0 +1,106 @@
+/**
+ * أمر «حدود الخطة المجانية» (البند 1): وسيط عدّ على مستوى بروتوكول PostgreSQL.
+ *
+ * يجلس بين العامل (workerd عبر cloudflare:sockets) وقاعدة البيانات، ويعدّ ما
+ * يمرّ فعلاً على السلك بلا أي تغيير في كود العامل:
+ *  - «الاستعلامات» = رسائل Query (Q) + رسائل Bind (B) من العميل؛ كل تنفيذ
+ *    لعبارة — بسيطة أو مُعامَلة (Parse/Bind/Execute) — رسالة واحدة منها.
+ *  - «الصفوف» = رسائل DataRow (D) من الخادم، أي الصفوف التي وصلت العامل فعلًا.
+ *  - «بايت الخادم» = مجموع ما أرسله الخادم.
+ *
+ * نفس آلية العدّ هي التي يستعملها حارس البند 7 (اختبار يعدّ الاستعلامات لا
+ * الوقت)، فالرقم المسجَّل في الحارس هو الرقم نفسه الذي تراه أداة القياس.
+ */
+import net from "node:net";
+
+/**
+ * @param {{ host: string, port: number }} target عنوان PostgreSQL الحقيقي
+ */
+export async function startCountingProxy(target) {
+  const server = net.createServer(client => {
+    const upstream = net.connect(target.port, target.host);
+    /** @type {{ queries: number, rows: number, serverBytes: number }} */
+    const counters = { queries: 0, rows: 0, serverBytes: 0 };
+    proxyState.connections += 1;
+    proxyState.perConnection.push(counters);
+    let frontendStarted = false;
+
+    client.on("data", chunk => {
+      // رسالة SSLRequest/GSSENCRequest قبل البدء: 8 بايت بلا نوع — يُرَدّ «N».
+      if (!frontendStarted) {
+        if (chunk.length >= 8 && chunk.readInt32BE(0) === 8) {
+          const code = chunk.readInt32BE(4);
+          if (code === 80877103 || code === 80877104) {
+            client.write(Buffer.from([0x4e])); // 'N'
+            const rest = chunk.subarray(8);
+            if (rest.length > 0) handleFrontend(rest);
+            return;
+          }
+        }
+        frontendStarted = true;
+      }
+      handleFrontend(chunk);
+    });
+    client.on("end", () => upstream.end());
+    client.on("error", () => upstream.destroy());
+    upstream.on("data", handleBackend);
+    upstream.on("end", () => client.end());
+    upstream.on("error", () => client.destroy());
+
+    let frontBuffer = Buffer.alloc(0);
+    function handleFrontend(chunk) {
+      frontBuffer = Buffer.concat([frontBuffer, chunk]);
+      let offset = 0;
+      while (offset + 5 <= frontBuffer.length) {
+        const type = frontBuffer[offset];
+        const length = frontBuffer.readInt32BE(offset + 1);
+        if (length < 4 || offset + 1 + length > frontBuffer.length) break;
+        if (type === 0x51 /* Q */ || type === 0x42 /* B */) counters.queries += 1;
+        offset += 1 + length;
+      }
+      if (offset > 0) frontBuffer = frontBuffer.subarray(offset);
+      upstream.write(chunk);
+    }
+
+    let backBuffer = Buffer.alloc(0);
+    function handleBackend(chunk) {
+      counters.serverBytes += chunk.length;
+      backBuffer = Buffer.concat([backBuffer, chunk]);
+      let offset = 0;
+      while (offset + 5 <= backBuffer.length) {
+        const type = backBuffer[offset];
+        const length = backBuffer.readInt32BE(offset + 1);
+        if (length < 4 || offset + 1 + length > backBuffer.length) break;
+        if (type === 0x44 /* D */) counters.rows += 1;
+        offset += 1 + length;
+      }
+      if (offset > 0) backBuffer = backBuffer.subarray(offset);
+      client.write(chunk);
+    }
+  });
+
+  const proxyState = { connections: 0, perConnection: /** @type {Array<{ queries: number, rows: number, serverBytes: number }>} */ ([]) };
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = /** @type {net.AddressInfo} */ (server.address());
+
+  return {
+    host: "127.0.0.1",
+    port: address.port,
+    connectionString: `postgres://micro@127.0.0.1:${address.port}/${target.database}`,
+    /** مجموع العدّادات الحالية (استعلامات/صفوف/بايت) منذ آخر تصفير. */
+    totals() {
+      const out = { queries: 0, rows: 0, serverBytes: 0 };
+      for (const c of proxyState.perConnection) {
+        out.queries += c.queries;
+        out.rows += c.rows;
+        out.serverBytes += c.serverBytes;
+      }
+      return out;
+    },
+    reset() {
+      proxyState.perConnection = [];
+      proxyState.connections = 0;
+    },
+    close: () => new Promise(resolve => server.close(() => resolve())),
+  };
+}
