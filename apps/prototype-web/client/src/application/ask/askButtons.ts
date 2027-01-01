@@ -16,7 +16,9 @@ export const BUTTON_QUESTIONS: Readonly<Record<string, string>> = {
 
 /** ما يفتحه الزر من صفحة: [افتحها] تفتح صفحة السطر نفسها، وباقي الأزرار مسارها الثابت. */
 export function pageForButton(label: string, turn: AskTurn | undefined): string | undefined {
-  if (turn?.who === "micro" && turn.kind === "line" && label === "افتحها") return turn.line.page;
+  if (turn?.who === "micro" && turn.kind === "line" && (label === "افتحها" || label === "افتح الصفحة")) {
+    return turn.line.page;
+  }
   return BUTTON_PAGES[label];
 }
 

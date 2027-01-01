@@ -35,6 +35,7 @@ import {
   userTurn,
   type AskTurn,
 } from "./askTurns";
+import type { AskRecording } from "./askRecording";
 import type { AskDependencies, AskStore } from "./askState";
 
 const OFFLINE_TEXT = composeFailure("لا إنترنت").text;
@@ -65,6 +66,7 @@ export class AskConversation {
   constructor(
     private readonly store: AskStore,
     private readonly deps: AskDependencies,
+    private readonly recorder: AskRecording,
   ) {}
 
   private get state() {
@@ -75,6 +77,12 @@ export class AskConversation {
   async submit(): Promise<void> {
     const text = this.state.composer.trim();
     if (text.length === 0 || this.state.phase !== "ready") return;
+    /* بطاقة تسجيل تنتظر جواب سؤالها (ح4): النص جوابها ما صلح جواباً. */
+    const pending = this.recorder.pending();
+    if (pending && this.recorder.answerTyped(pending.turnId, text)) {
+      this.store.set({ composer: "" });
+      return;
+    }
     this.store.set({ composer: "" });
     /* سؤال ناقصه مبلغ أو نسبة: الرسالة المكتوبة هي قيمته. */
     const waiting = this.waiting;
@@ -164,7 +172,8 @@ export class AskConversation {
               text: input,
               today: this.deps.today(),
               names,
-              openDraft: null,
+              /* عملية بطاقة مفتوحة (ح4): «خليها 7» و«كاش» تعديل عليها. */
+              openDraft: this.recorder.openDraft(),
               lastAnswer: this.state.lastAnswer,
             })
           : input;
@@ -213,6 +222,14 @@ export class AskConversation {
       }
       case "line":
         this.store.set({ turns: insert([lineTurn(outcome.line)]) });
+        return;
+      /* التسجيل (ح4): بطاقة بعد رسالتها، أو تعديل على البطاقة المفتوحة. */
+      case "record":
+        this.store.set({ turns: turns, trouble: null });
+        this.recorder.openCard(outcome.operations, outcome.unread, outcome.confident, afterTurnId);
+        return;
+      case "edit":
+        this.recorder.applyEdit(outcome.draft);
         return;
       case "offline": {
         /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسح رسالته من الخيط. */

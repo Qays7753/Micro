@@ -12,6 +12,7 @@ import type { AskNamesResponse } from "@micro-domain/ask/index.js";
 import { isNoProjectError, isOfflineError, isSignedOutError } from "./askApi";
 import { pageForButton } from "./askButtons";
 import { AskConversation } from "./askConversation";
+import { AskRecording } from "./askRecording";
 import {
   EXAMPLE_ADVICE,
   EXAMPLE_FIGURE,
@@ -41,6 +42,17 @@ export type AskEvent =
   /* ---------- البداية وكل الأسئلة (ح3) ---------- */
   | { type: "toggle-all-questions" }
   | { type: "search-change"; value: string }
+  /* ---------- بطاقة التسجيل (ح4) ---------- */
+  /** زر في سؤال البطاقة أو في ملاحظات فحصها. */
+  | { type: "card-answer"; turnId: string; label: string }
+  | { type: "card-review"; turnId: string; answer: string }
+  | { type: "card-notice"; turnId: string; index: number; label: string }
+  /** تعديل حقل من البطاقة: قيمته نصّ كما يُكتب. */
+  | { type: "card-edit"; turnId: string; operation: number; field: string; value: string }
+  | { type: "card-confirm"; turnId: string }
+  | { type: "card-retry"; turnId: string }
+  | { type: "card-recheck"; turnId: string }
+  | { type: "card-cancel"; turnId: string }
   /** مثال من أمثلة البداية، بنصّه المعتمد. */
   | { type: "example"; key: "figure" | "record" | "advice" }
   /** عنوان مختار من «كل الأسئلة»: يُجاب عن سؤاله برقمه. */
@@ -56,10 +68,13 @@ const EXAMPLES = { figure: EXAMPLE_FIGURE, record: EXAMPLE_RECORD, advice: EXAMP
 export class AskController {
   private readonly store = new AskStore();
   private readonly conversation: AskConversation;
+  private readonly recording: AskRecording;
   private openToken = 0;
 
   constructor(private readonly deps: AskDependencies) {
-    this.conversation = new AskConversation(this.store, deps);
+    this.recording = new AskRecording(this.store, deps);
+    this.recording.onSaved = () => void this.refreshNames();
+    this.conversation = new AskConversation(this.store, deps, this.recording);
   }
 
   getState = (): AskViewState => this.store.getState();
@@ -165,6 +180,31 @@ export class AskController {
         if (start?.kind === "empty") this.deps.navigate?.(pageForButton(start.button, undefined));
         return;
       }
+      /* ---------- بطاقة التسجيل (ح4) ---------- */
+      case "card-answer":
+        this.recording.answer(event.turnId, event.label);
+        return;
+      case "card-review":
+        this.recording.review(event.turnId, event.answer);
+        return;
+      case "card-notice":
+        this.recording.notice(event.turnId, event.index, event.label);
+        return;
+      case "card-edit":
+        this.recording.edit(event.turnId, event.operation, event.field, event.value);
+        return;
+      case "card-confirm":
+        void this.recording.confirm(event.turnId);
+        return;
+      case "card-retry":
+        void this.recording.retry(event.turnId);
+        return;
+      case "card-recheck":
+        void this.recording.recheck(event.turnId);
+        return;
+      case "card-cancel":
+        this.recording.cancel(event.turnId);
+        return;
       case "back":
       case "create-project":
       /* التنقل ملك الصفحة (تعرف وجهة الرجوع والمسارات)؛ لا شيء هنا. */

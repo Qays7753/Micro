@@ -57,8 +57,10 @@ export interface AskCard {
   unitAnswered: boolean[];
   /** ما قبله المستخدم من ملاحظات الفحص. */
   accepted: { second: boolean; newName: boolean };
-  /** نص العطل بعد محاولة حفظ فاشلة بلا أي كتابة (انقطاع أو خطأ). */
+  /** نص العطل بعد محاولة حفظ فاشلة بلا أي كتابة (انقطاع أو خطأ)، أو بعد تعذّر فحصها. */
   failure: string | null;
+  /** بعد حفظ جزء من العمليات: المحفوظ والباقي لنص «حُفظ جزء». */
+  partial: { saved: number; remaining: number } | null;
 }
 
 /** صف في عرض البطاقة: حقل بقيمته، و«تأكّد منه» إن كان مستنتجاً. */
@@ -128,6 +130,7 @@ export function newCard(
     unitAnswered: operations.map(() => false),
     accepted: { second: false, newName: false },
     failure: null,
+    partial: null,
   };
 }
 
@@ -220,20 +223,25 @@ export function nextQuestion(card: AskCard, ctx: AskQuestionContext): CardQuesti
   return line ? { operation, field: "unit", text: line.text, buttons: line.buttons } : null;
 }
 
-/** هل يلزم هذا الحقل لهذه العملية بعد آخر إجابة؟ (الباقي دين يطلب اسماً؛ والمال المحصَّل صندوقاً.) */
+/**
+ * هل يلزم هذا الحقل لهذه العملية بعد آخر إجابة؟ يُستعمل لما يظهر من نقص جديد
+ * بعد إجابة (لا لإعادة ترتيب ناقص الفهم): الباقي دين يطلب اسماً حين يُعرف أن
+ * المدفوع أقل من المبلغ؛ والمال المحصَّل أو المدفوع يطلب صندوقه.
+ */
 function requires(draft: AskOperationDraft, field: AskDraftField): boolean {
   const amount = draft.amountFils ?? 0;
+  const paid = draft.paidFils;
   if (field === "person") {
     if (draft.type === "sale" || draft.type === "expense" || draft.type === "credit_purchase") {
-      return effectivePaid(draft) < amount;
+      return paid !== null && paid < amount;
     }
     return draft.type === "collect" || draft.type === "pay_debt" || draft.type === "pay_schedule";
   }
   if (field === "box") {
-    if (draft.type === "transfer" || draft.type === "collect" || draft.type === "pay_debt" || draft.type === "withdrawal" || draft.type === "deposit") {
-      return true;
-    }
-    return effectivePaid(draft) > 0;
+    if (["transfer", "collect", "pay_debt", "withdrawal", "deposit", "pay_schedule"].includes(draft.type)) return true;
+    /* بيع أو طلب أو مصروف: الصندوق يلزم لما دُفع منه، وللمصروف دائماً ما لم يكن كله بالدين. */
+    if (draft.type === "credit_purchase") return paid !== null && paid > 0;
+    return paid === null || paid > 0;
   }
   return false;
 }
@@ -252,7 +260,10 @@ function missingAfter(next: AskOperationDraft, removed: readonly AskDraftField[]
     to_box: next.toBox !== null,
     date: next.effectiveOn !== null,
   };
-  const kept = next.missing.filter(field => !removed.includes(field));
+  /* ما ينزل من الناقص: الحقل الذي عُبّئ، وما لم يعد يلزم (كاسم الباقي بعد أن صُرّف المبلغ كله). */
+  const kept = next.missing.filter(
+    field => !removed.includes(field) && ((field === "person" || field === "box") ? requires(next, field) : true),
+  );
   const needed = (Object.keys(filled) as AskDraftField[]).filter(
     field => !filled[field] && !kept.includes(field) && requires(next, field),
   );
@@ -407,7 +418,7 @@ export function answerQuestion(
   const draft = card.operations[question.operation];
   if (!draft) return card;
   if (question.field === "box" && draft.type === "transfer") {
-    const [from, to] = label === "من الحساب إلى الكاش" ? ["account", "cash"] : ["cash", "account"];
+    const [from, to] = label === "من الحساب إلى الكاش" ? ["الحساب", "الكاش"] : ["الكاش", "الحساب"];
     return setField(setField(card, question.operation, "to_box", to, ctx), question.operation, "box", from, ctx);
   }
   if (question.field === "date") {
@@ -415,6 +426,43 @@ export function answerQuestion(
     return date === null ? card : setField(card, question.operation, "date", date, ctx);
   }
   return setField(card, question.operation, question.field, label, ctx);
+}
+
+/** شكل البطاقة للعرض: كل ما تحتاجه المكوّنات محسوباً هنا، بلا منطق في المكوّن. */
+export interface AskCardView {
+  title: string;
+  /** صفوف كل عملية، وملاحظات فحصها بترقيمها في قائمة ملاحظات البطاقة (لأحداث الأزرار). */
+  operations: Array<{ rows: CardRow[]; notices: Array<CardNotice & { index: number }> }>;
+  unread: string[];
+  /** «هل تسجّل هذه العملية؟» حين يلزم مراجعة صريحة ولم تتم. */
+  review: { text: string; buttons: string[] } | null;
+  question: CardQuestion | null;
+  confirmEnabled: boolean;
+  /** «حُفظ جزء» بعد حفظ بعض العمليات. */
+  partial: string | null;
+  /** خيارات حقول التعديل من البطاقة: أنواع المصروف بأسمائها والصناديق بكلماتها المعتمدة. */
+  editOptions: { categories: string[]; boxes: string[] };
+}
+
+export function cardView(card: AskCard, ctx: AskQuestionContext): AskCardView {
+  const notices = checkNotices(card, ctx);
+  const needed = card.unread.length > 0 || card.notConfident;
+  return {
+    title: cardTitle(card),
+    operations: card.operations.map((draft, operation) => ({
+      rows: cardRows(draft, ctx),
+      notices: notices.flatMap((notice, index) => (notice.operation === operation ? [{ ...notice, index }] : [])),
+    })),
+    unread: card.unread,
+    review: needed && !card.reviewed ? reviewQuestion() : null,
+    question: nextQuestion(card, ctx),
+    confirmEnabled: canConfirm(card, ctx),
+    partial: card.partial === null ? null : composeRecording("حُفظ جزء", [card.partial.saved, card.partial.remaining])?.text ?? null,
+    editOptions: {
+      categories: EXPENSE_CATEGORY_KEYS.flatMap(key => (ctx.labels[key] ? [ctx.labels[key]] : [])),
+      boxes: [BOX_NAMES.cash, BOX_NAMES.account, "من مالي الخاص"],
+    },
+  };
 }
 
 /** «نعم» على «هل تسجّل هذه العملية؟»: راجعها المستخدم. */
@@ -485,6 +533,8 @@ export function checkNotices(card: AskCard, ctx: AskQuestionContext): CardNotice
 /** هل يمكن الضغط على «تأكيد»؟ لا سؤال ناقص، ومراجعة صريحة حيث تلزم، ولا ملاحظة تنتظر جواباً. */
 export function canConfirm(card: AskCard, ctx: AskQuestionContext): boolean {
   if (card.phase !== "review") return false;
+  /* بلا فحص الخادم لا حفظ: التكرار والموعد المطابق لا يُعرفان بدونه. */
+  if (card.checks.some(check => check === null)) return false;
   if (nextQuestion(card, ctx) !== null) return false;
   if ((card.unread.length > 0 || card.notConfident) && !card.reviewed) return false;
   return checkNotices(card, ctx).every(notice => notice.key === "negative_box" || notice.key === "over_outstanding");

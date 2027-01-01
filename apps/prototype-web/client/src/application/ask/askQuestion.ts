@@ -14,6 +14,7 @@ import {
   ASK_QUESTIONS,
   composeAnswer,
   defaultPeriod,
+  composeRecording,
   composeSpecial,
   periodLabel,
   planQuestion,
@@ -25,6 +26,7 @@ import {
   type AskFilter,
   type AskLastAnswer,
   type AskNamesResponse,
+  type AskOperationDraft,
   type AskOperationRef,
   type AskPeriod,
   type AskQuestionNeed,
@@ -40,6 +42,7 @@ import {
   specialOutcome,
   termOutcome,
 } from "./askGuidance";
+
 
 /** سياق الأسئلة: أسماء المشروع، واليوم، وآخر جواب للمتابعة، وأسماء المفاتيح بالعربية. */
 export interface AskQuestionContext {
@@ -102,6 +105,10 @@ export type AskOutcome =
   | { kind: "answers"; items: AskAnswerItem[]; understanding: AskUnderstanding }
   | { kind: "ask"; ask: AskAsk }
   | { kind: "line"; line: AskLine }
+  /** فهم تسجيل (ح4): بطاقة عملياته عند المتحكّم، مع ما لم يُقرأ وثقة الفهم. */
+  | { kind: "record"; operations: AskOperationDraft[]; unread: string[]; confident: boolean }
+  /** تعديل بالكلام على عملية مفتوحة (ح4). */
+  | { kind: "edit"; draft: AskOperationDraft }
   | { kind: "offline" }
   | { kind: "failed" }
   | { kind: "signed-out" };
@@ -395,17 +402,70 @@ export async function answerUnderstanding(
   return { kind: "answers", items, understanding };
 }
 
-/** يوجّه الفهم إلى طريقه. التسجيل والتعديل والمساعد والاعتراض في بابهم (ح4، ح5). */
+/** «نعم» مكتوبة وبطاقة تنتظر التأكيد (نص الأمر ح4 حرفياً). */
+const PRESS_CONFIRM_TEXT = "اضغط «تأكيد» لحفظها.";
+
+/** تردّد في فهم تسجيل: سؤال القسم 3 المعتمد لسببه، وأزراره خيارات الفهم. */
+function recordingChoiceAsk(understanding: AskUnderstanding): AskOutcome {
+  const choice = understanding.choice;
+  if (!choice) return notUnderstood(understanding);
+  const first = understanding.operations[0];
+  const name = understanding.params.personName ?? first?.personName ?? null;
+  const amount = first?.amountFils ?? null;
+  const line =
+    choice.reason === "is_amount" && amount !== null
+      ? composeRecording("رقمان غير واضحين", [{ value: amount, unit: "fils" }])
+      : choice.reason === "collect_or_sale" && name
+        ? composeRecording("قبض من شخص عليه دين", [name])
+        : choice.reason === "debt_or_expense" && name
+          ? composeRecording("دفع لشخص له دين", [name])
+          : choice.reason === "account_or_credit"
+            ? composeRecording("«على الحساب»")
+            : choice.reason === "is_record"
+              ? composeRecording("هل تسجّل")
+              : composeSpecial("غير واضح");
+  const pending: AskPending = { kind: "choice", choice };
+  return {
+    kind: "ask",
+    ask: {
+      text: line?.text ?? "",
+      buttons: choiceLabels(pending),
+      values: choice.options.map((_, index) => String(index)),
+      pending,
+    },
+  };
+}
+
+/** يوجّه الفهم إلى طريقه. المساعد والاعتراض في بابهما (ح5). */
 export async function routeUnderstanding(
   understanding: AskUnderstanding,
   spoken: string,
   ctx: AskQuestionContext,
   api: AskFiguresPort,
 ): Promise<AskOutcome> {
-  if (understanding.kind === "question" || understanding.kind === "followup") {
+  const { kind } = understanding;
+  if (kind === "question" || kind === "followup") {
     return answerUnderstanding(understanding, ctx, api);
   }
-  if (understanding.kind === "howto") return howToOutcome(spoken);
+  /* ---------- التسجيل (ح4): بطاقة عند المتحكّم؛ وحالاتها الخاصة وتردّدها بنصوص القسم 3. ---------- */
+  if (kind === "record") {
+    if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
+    if (!understanding.confident && understanding.choice) return recordingChoiceAsk(understanding);
+    return {
+      kind: "record",
+      operations: understanding.operations,
+      unread: understanding.unread,
+      confident: understanding.confident,
+    };
+  }
+  if (kind === "edit") {
+    /* «نعم» مكتوبة وبطاقة مفتوحة: نص الأمر حرفياً — لا حفظ بلا زر «تأكيد». */
+    if (understanding.special === "press_confirm") return { kind: "line", line: { text: PRESS_CONFIRM_TEXT, buttons: [] } };
+    if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
+    if (understanding.operations[0]) return { kind: "edit", draft: understanding.operations[0] };
+    return notUnderstood(understanding);
+  }
+  if (kind === "howto") return howToOutcome(spoken);
   if (understanding.kind === "term") return termOutcome(spoken, ctx, api);
   if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
   if (understanding.kind === "smalltalk") return smalltalkOutcome(spoken);
