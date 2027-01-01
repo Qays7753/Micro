@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+  "head": "041e2b76491fa48c10664e75e3098ede90bfdd22",
   "pages": {
     "total": 137,
     "map": {
@@ -1167,6 +1167,9 @@
       "src/domain/ask/answers/compose.test.ts",
       "src/domain/ask/understanding/amounts.test.ts",
       "src/domain/ask/understanding/conversation.test.ts",
+      "src/domain/ask/understanding/hardening.known.test.ts",
+      "src/domain/ask/understanding/hardening.review.test.ts",
+      "src/domain/ask/understanding/hardening.test.ts",
       "src/domain/ask/understanding/independent.test.ts",
       "src/domain/ask/understanding/normalize.test.ts",
       "src/domain/ask/understanding/numberWords.test.ts",

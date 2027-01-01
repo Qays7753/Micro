@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "45344aae836164c16a8dd80282a7343b6a1371dd",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «تقوية الفهم القاعدي لاسأل مايكرو» (WS-281/DOC-083، الوكيل 3) عند 0c313a32 بعد دمج main (0c313a32): بناء محلي. النمو المقصود في الحزمة الكسولة (فهم «اسأل» في المجال: قواعد الأسماء المتشابهة والمفردات والفترات، وعرض الكلمات المجهولة كما كُتبت، والعنوان بلاهه) وفي precache (ask.css: ملاحظة الفشل في البطاقة). initial كما هي؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع. إعادة إرساء بعد مراجعة الفرق كغريب (عند 45344aae مع تعديلاتها): precache +1384 بايت خام لفهم «حوالي» و«أخذ» بيمنتج و«يوم N» والتحية القصيرة؛ الحزمة الكسولة والأعداد كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2806954,
+        "lazyRawTotal": 1437853,
+        "lazyGzipNormTotal": 434235,
+        "precacheBytesTotal": 2824368,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "10f1c545c090229f67f4e5731b155dbbfb62e54f",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «تقوية الفهم القاعدي لاسأل مايكرو» (WS-281/DOC-083، الوكيل 3) عند 10f1c545: إرساء من بناء CI الحقيقي (static job على الفرع) — القيم المقيسة: lazy 1437426→1437853 و434179→434235، precache 2807044→2824458. النمو المقصود: فهم «اسأل» في المجال (قواعد الأسماء المتشابهة والمفردات والفترات وإصلاحات مراجعة الفرق) وprecache (ask.css: التفاف ملاحظة الفشل + فرق الهوية +90). الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2807044,
+        "lazyRawTotal": 1437853,
+        "lazyGzipNormTotal": 434235,
+        "precacheBytesTotal": 2824458,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -64,24 +64,24 @@
         "swRuntimeFileCount": 3
       },
       "toolchain": {
-        "node": "v24.24.0",
-        "zlib": "1.4-02826db",
+        "node": "v22.23.3",
+        "zlib": "1.3.1-e00f703",
         "platform": "linux/x64",
         "identityMode": "env"
       }
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "10f1c545c090229f67f4e5731b155dbbfb62e54f",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «تقوية الفهم القاعدي لاسأل مايكرو» (WS-281/DOC-083، الوكيل 3) عند 10f1c545: القيم نفسها المقيسة في بناء CI (github-actions) لأن فرق الهوية بين البيئتين (+90 في precache) ثابت وموثق؛ lazy 1437426→1437853 و434179→434235، precache 2807044→2824458. لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2807044,
+        "lazyRawTotal": 1437853,
+        "lazyGzipNormTotal": 434235,
+        "precacheBytesTotal": 2824458,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -147,6 +147,7 @@
     "ASK-ASSISTANT-2027-01-01 (01/01/2027، DOC-078/WS-276): إرساء ثلاثي من شجرة feat/ask-assistant فوق fcd75cda بعد إغلاق المراجعة — نمو مقصود: صفحة إدارة المساعد الذكي /admin/ask (كسولة) وخدمتها ونصوصها؛ lazy 1387042/420760 (188)؛ precache 2523207 محلياً و2523297 ببيئتي الهوية؛ swRuntime 34823؛ الأعداد 188/2/118/244/3؛ لا سقف ولا تسامح رُفع.",
     "ASK-ASSISTANT-REVIEW-2027-01-01 (DOC-078/WS-276): إرساء ثلاثي بعد دمج #508 وتصحيحات المراجعة — lazy 1387227/420833؛ precache 2523527 محلياً و2523617 ببيئتي الهوية؛ لا سقف ولا تسامح رُفع.",
     "PROJECT-RESTORE (WS-278/DOC-080, same-PR 01/01/2027): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA at head c1355bfa, after the closing edits moved the screen texts into the profile strings catalog). Growth from the project-restore screen, its client service and 17 catalog strings: initial 223856→224057 raw / 71102→71152 gzipNorm; lazy 1387227→1397991 raw / 420833→423615 gzipNorm; precache 2523527→2534492 (local) and 2534582 (identity builds); counts unchanged; no ceiling or tolerance raised.",
-    "NIGHTLY-BACKUP-V2-2027-01-02 (DOC-081/WS-279، same-PR 2/1/2027): re-anchored on directly measured builds at closing — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed."
+    "NIGHTLY-BACKUP-V2-2027-01-02 (DOC-081/WS-279، same-PR 2/1/2027): re-anchored on directly measured builds at closing — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed.",
+    "ASK-HARDENING (أمر المالك 1/1/2027 — WS-281/DOC-083، 2/1/2027): re-anchored local from a fresh local build and github-actions from the real CI static build (run on 10f1c545); cloudflare-pages takes the same values per the documented +90 precache identity delta. Intentional growth: Ask understanding rules/vocabulary/periods in the lazy chunk and ask.css in precache. No ceiling or tolerance changed."
   ]
 }

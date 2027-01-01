@@ -24,13 +24,16 @@ import type { QuestionRule } from "./questionRules.js";
 /** قواعد الأسئلة، من الأخص إلى الأعم داخل كل مجموعة. */
 export const RULES_TWO: readonly QuestionRule[] = [
   /* المصاريف */
-  { id: 35, all: [Q.moreLess, MONEY.spent, cleanedGroup("5|خمس|خمسه")] },
+  // «أكبر خمس مصاريف»، «أكبر 3 مصاريف»: العدد أي عدد.
+  { id: 35, all: [Q.moreLess, MONEY.spent, cleanedGroup("__any_amount__")] },
   // «شو مصاريف التنقل» سؤال عن نوع واحد (س33)؛ س30 يطلب صيغة «أكثر».
   { id: 30, all: [Q.moreLess, union(TOPIC.categories, MONEY.spent)], none: [TOPIC.increased] },
   { id: 31, all: [TOPIC.increased, MONEY.spent] },
   // «شو المصاريف اللي صارت اكتر»: زيادة مع صيغة «أكثر»، أو مع أنواع المصاريف.
   { id: 31, all: [TOPIC.increased, MONEY.spent, Q.moreLess] },
   { id: 31, all: [TOPIC.increased, union(MONEY.spent, TOPIC.categories)] },
+  // «ليش المصاريف أعلى من الشهر الماضي»: سبب الزيادة بصيغة «أعلى» وحدها بلا فعل زيادة.
+  { id: 31, all: [Q.why, union(MONEY.spent, TOPIC.categories), Q.moreLess] },
   { id: 32, all: [TOPIC.average, MONEY.spent, TOPIC.byDay] },
   // «كم صرفي باليوم؟»: المصروف اليومي بلا كلمة «متوسط».
   { id: 32, all: [MONEY.spent, TOPIC.byDay, union(Q.howMuch, Q.what)], none: [MONTH_MARK] },
@@ -160,7 +163,7 @@ export const RULES_TWO: readonly QuestionRule[] = [
   },
   {
     id: 38,
-    all: [union(TOPIC.dueToMe, TOPIC.outsideMe, OPS.customer), union(AMOUNT_WORD, Q.what)],
+    all: [union(TOPIC.dueToMe, TOPIC.outsideMe), union(AMOUNT_WORD, Q.what)],
     none: [
       Q.who,
       cleanedGroup("__person__"),
@@ -190,7 +193,7 @@ export const RULES_TWO: readonly QuestionRule[] = [
   {
     id: 51,
     all: [
-      union(TOPIC.refund, OPS.prepayment, cleanedGroup("__owe_customer__")),
+      union(TOPIC.refund, cleanedGroup("__owe_customer__")),
       union(MONEY.money, OPS.customer, OPS.prepayment),
     ],
   },
@@ -215,6 +218,8 @@ export const RULES_TWO: readonly QuestionRule[] = [
   // «شو الدفعات المستحقة هذا الأسبوع؟»: المستحق مع الأسبوع.
   { id: 46, all: [union(TOPIC.schedule, MONEY.spent, MONEY.paid), WEEK_MARK, union(TOPIC.dueToMe, Q.what)] },
   { id: 91, all: [union(TOPIC.schedule, IOWE, cleanedGroup("علي")), NEXT] },
+  // «شو اللي رح ادفعه الشهر الجاي»: الدفع مع القادم، بلا «كم» (سؤال المبلغ المصروف).
+  { id: 91, all: [MONEY.paid, NEXT], none: [Q.howMuch, Q.when] },
   // «أي مصاريف مسجلة للشهر القادم؟»: المصروف المستحق قادماً.
   { id: 91, all: [MONEY.spent, NEXT, TOPIC.schedule] },
   // «شو الدفعات اللي مسجلة عالشهر الجاي»: الدفعات أو المصروف المسجل للقادم.
@@ -236,6 +241,8 @@ export const RULES_TWO: readonly QuestionRule[] = [
     all: [SETTLED, union(MONTH_MARK, Q.howMuch, Q.what)],
     none: [TOPIC.writtenOff, TOPIC.remained, TOPIC.collectFirst],
   },
+  // «كم سددت لأبو علي»: المسدد لشخص له عليّ سداد (س50)، لا المتبقي على زبون (س42).
+  { id: 50, all: [SETTLED, cleanedGroup("__person_to__")], none: [TOPIC.writtenOff] },
   // «كم المستحق علي؟»: ما عليّ، ولو ذُكرت كلمة «مستحق».
   {
     id: 45,
@@ -249,6 +256,12 @@ export const RULES_TWO: readonly QuestionRule[] = [
     id: 38,
     all: [union(TOPIC.dueToMe, TOPIC.outsideMe), MONEY.balance],
     none: [cleanedGroup("__i_owe__"), TOPIC.refund],
+  },
+  // «قديش المبلغ اللي على الزباين»: الزبون مع كلمة مبلغ؛ و«كم زبون» عدداً لا مبلغاً فلا يُجاب بسؤال المبلغ.
+  {
+    id: 38,
+    all: [OPS.customer, MONEY.money],
+    none: [Q.who, cleanedGroup("__person__"), MONEY.spent, TOPIC.collectFirst],
   },
   // «المبالغ اللي لسا ما جاتني»: المستحق بمعنى ما لم يصلني بعد.
   {

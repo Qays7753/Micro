@@ -93,7 +93,12 @@ function paidOf(draft: AskOperationDraft): number {
  * مصروف مدفوع من صندوق أو من المال الخاص، أو بعضه بالدين، أو كله بالدين لاسم.
  * الخادم يرفض مصدراً لمصروف كله بالدين، ويطلب اسماً لكل ما فيه دين.
  */
-function expenseWrite(kind: "expense" | "credit_purchase", draft: AskOperationDraft, key: string): DraftPlan {
+function expenseWrite(
+  kind: "expense" | "credit_purchase",
+  draft: AskOperationDraft,
+  key: string,
+  occurrence: { scheduleId: string; dueOn: string } | null = null,
+): DraftPlan {
   const amount = draft.amountFils;
   if (amount === null) return { blocked: "amount" };
   const paid = kind === "expense" ? paidOf(draft) : (draft.paidFils ?? 0);
@@ -109,6 +114,8 @@ function expenseWrite(kind: "expense" | "credit_purchase", draft: AskOperationDr
     ...defined("source", paid > 0 ? draft.box : null),
     ...defined("supplierName", draft.personName),
     ...dateOf(draft),
+    /* المصروف مربوط بدفعة موعد باختيار الصاحب (نفس حقل نموذج المصروف). */
+    ...(kind === "expense" && occurrence !== null ? { paymentOccurrence: occurrence } : {}),
   };
   return { writes: [{ kind, requestId: `${key}-0`, input: () => input }] };
 }
@@ -233,13 +240,14 @@ export function planDraftWrites(
   draftKey: string,
   catalog: DraftCatalog,
   dueSchedule: AskDraftCheck["dueSchedule"] = null,
+  occurrence: { scheduleId: string; dueOn: string } | null = null,
 ): DraftPlan {
   const key = `ask-${draftKey}`;
   if (draft.missing.length > 0) return { blocked: "missing" };
   switch (draft.type) {
     case "expense":
     case "credit_purchase":
-      return expenseWrite(draft.type, draft, key);
+      return expenseWrite(draft.type, draft, key, occurrence);
     case "sale":
       return saleWrites(draft, key, catalog);
     case "order": {
