@@ -24,13 +24,20 @@ async function scenario(name, run) {
     results.push({ name, ok: true, ms: Date.now() - started });
     console.log(`✓ ${name}`);
   } catch (error) {
-    results.push({
-      name,
-      ok: false,
-      ms: Date.now() - started,
-      error: String(error?.message ?? error).split("\n")[0],
-    });
-    console.log(`✗ ${name} — ${String(error?.message ?? error).split("\n")[0]}`);
+    const detail = String(error?.message ?? error).split("\n")[0];
+    /* عند الفشل: ما كان على الصفحة، وصورة — لتشخيص الموقف بلا إعادة تشغيل. */
+    let seen = "";
+    try {
+      seen = await page.evaluate(
+        () =>
+          `[${[...new Set([...document.querySelectorAll("[data-testid]")].map(e => e.dataset.testid))].join(" ")}] ${(document.body.innerText ?? "").replace(/\s+/g, " ").slice(0, 300)}`,
+      );
+      await page.screenshot({ path: join(OUT_DIR, `fail-${results.length + 1}.png`), fullPage: true });
+    } catch {
+      /* الصفحة نفسها قد تكون مغلقة. */
+    }
+    results.push({ name, ok: false, ms: Date.now() - started, error: detail, seen });
+    console.log(`✗ ${name} — ${detail}\n    الصفحة: ${seen}`);
   }
 }
 
@@ -38,12 +45,16 @@ async function scenario(name, run) {
 let page;
 let app;
 
+/** يفتح صفحة وينتظر علامة جاهزيتها: «اسأل» (الخانة أو البوابة)، أو الإعدادات، أو الخصوصية. */
 async function open(path = "/ask") {
   await page.goto(`${app.origin}${path}`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector(
-    "[data-testid='ask-composer'], [data-testid='ask-gate'], [data-testid='settings-page'], [data-testid='privacy-page']",
-    { timeout: 20000 },
-  );
+  const ready =
+    path === "/settings"
+      ? "[data-testid='settings-group-usage']"
+      : path === "/privacy"
+        ? "[data-testid='privacy-page']"
+        : "[data-testid='ask-composer'], [data-testid='ask-gate']";
+  await page.waitForSelector(ready, { timeout: 20000 });
 }
 
 const composer = () => page.locator("[data-testid='ask-composer'] textarea");
@@ -75,6 +86,7 @@ async function expectText(locator, pattern, timeout = 15000) {
 
 /** يجيب أسئلة المحادثة والبطاقة حتى يُفعَّل «تأكيد»، ثم يضغطه وينتظر «تم الحفظ.» */
 async function confirmCard({ prefer = ["الكاش", "كهرباء ومياه", "نعم", "بيع جديد"] } = {}) {
+  /* تنبيه له خياران (تكرار: سجّل ثانية أم ألغِ) يُجاب قبل أن يُفعَّل «تأكيد». */
   /* قد يسبق البطاقة سطر سؤال في المحادثة (مثلاً: دفعت من الكاش أم من حسابك؟). */
   for (let step = 0; step < 6 && (await card().count()) === 0; step += 1) {
     const ask = page.locator("[data-testid='ask-ask']").last();
@@ -89,7 +101,7 @@ async function confirmCard({ prefer = ["الكاش", "كهرباء ومياه", 
   await card().waitFor({ timeout: 15000 });
   for (let step = 0; step < 8; step += 1) {
     const buttons = card().locator(
-      "[data-testid='ask-card-buttons'] button, [data-testid='ask-card-review'] button",
+      "[data-testid='ask-card-buttons'] button, [data-testid='ask-card-review'] button, [data-testid='ask-card-notice'] button",
     );
     const count = await buttons.count();
     if (count > 0) {
@@ -167,6 +179,8 @@ if (process.env.ASK_E2E_DEBUG) {
     if (!response.url().includes("/api/")) return;
     const path = new URL(response.url()).pathname;
     console.log(`[api] ${response.status()} ${response.request().method()} ${path}`);
+    if (response.status() >= 400) console.log(`[error-body] ${(await response.text()).slice(0, 600)}`);
+    if (response.status() >= 400) console.log(`[error-req] ${(response.request().postData() ?? "").slice(0, 600)}`);
     if (/draft-check|explain|understand|transcribe|consent/u.test(path)) {
       console.log(`[req] ${(response.request().postData() ?? "").slice(0, 600)}`);
       console.log(`[body] ${(await response.text()).slice(0, 600)}`);
@@ -203,7 +217,7 @@ for (const [index, question] of FIGURE_QUESTIONS.entries())
 const RECORDINGS = [
   ["بيع كاش", "بعت كيك شوكولاتة بـ5 كاش"],
   ["مصروف", "صرفت 10 كهرباء كاش"],
-  ["شراء بالدين", "اشتريت طحين بـ15 من مخبز الحكيم"],
+  ["شراء بالدين", "اشتريت طحين بـ15 من مخبز الحكيم بالدين"],
   ["تحصيل", "حصّلت من رنا 5 كاش"],
   ["سداد دين", "دفعت لمخبز الحكيم 3 كاش"],
   ["تحويل", "حولت 20 من الكاش للحساب"],
@@ -214,12 +228,12 @@ for (const [index, [type, sentence]] of RECORDINGS.entries())
   await scenario(`تسجيل ${index + 1} (${type}): ${sentence}`, async () => {
     await open();
     await send(sentence);
-    await confirmCard({ prefer: ["الكاش", "كهرباء ومياه", "نعم", "بيع جديد"] });
+    await confirmCard({ prefer: ["سداد", "الكاش", "كهرباء ومياه", "نعم", "بيع جديد"] });
     await expectText(card(), /راجعها قبل الحفظ/u);
   });
 
 await scenario("تكرار: عملية مثلها اليوم تُنبَّه قبل الحفظ", async () => {
-  const sentence = "بعت كيك شوكولاتة بـ5 كاش";
+  const sentence = "بعت كيك شوكولاتة بـ5 كاش اليوم";
   await open();
   await send(sentence);
   await confirmCard({ prefer: ["بيع جديد"] });
@@ -366,7 +380,7 @@ await scenario("الصور: البداية والجواب والبطاقة عل�
     await shot("answer", width);
     await shot("answer", width, 2);
   }
-  await send("بعت كيك فانيليا بـ4");
+  await send("صرفت 12 كهرباء كاش");
   await card().waitFor();
   for (const width of [320, 360]) {
     await shot("card", width);
