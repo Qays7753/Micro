@@ -25,9 +25,6 @@
     "apps/prototype-web/client/src/application/delivery/strings",
     "docs/operations/backup-runbook.md",
     "docs/system/reports/nightly-backup-2027-01-01.md",
-    "docs/system/TRACKER.md",
-    "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md",
     "docs/operations/control/items/DOC-081.json",
     "docs/operations/control/workstreams/WS-279.json"
   ],
@@ -43,7 +40,8 @@
     "الملكية حسب أمر الوكيل 2: الكود الجديد في ملفات خاصة (application/backup/ وملفات backup*)، وفي الملفات المشتركة (scheduledRun.ts وenv.ts وindex.ts وroutes.ts وaudit.ts وصفحات الإدارة) أسطر الاستدعاء وحدها؛ وPR #509 (feat/ask-assistant) يعدّل الملفات نفسها، فعند دمجه تُحفظ إضافات الطرفين.",
     "لا ترحيل ما لم يستحل بند دونه؛ فإن لزم فهو 0063 ويُذكر أولاً في التقرير.",
     "حالة الميزة مطفأة ما لم يوجد ربط BACKUPS والمفتاح BACKUP_PUBLIC_KEY معاً؛ والتشغيل المجدول ينجح ويقول not_configured.",
-    "بلا لمس الإنتاج ولا Neon ولا Cloudflare؛ ولا سر ولا عنوان حساب في المستودع؛ وبلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main."
+    "بلا لمس الإنتاج ولا Neon ولا Cloudflare؛ ولا سر ولا عنوان حساب في المستودع؛ وبلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
+    "المساحات ضُيّقت إلى ما يملكه هذا الأمر فعلاً: docs/system/TRACKER.md وcurrent-state.md ملفا إغلاق مشتركان يُحدَّثان في الإغلاق فقط، وليسا مساحة ملكية (تداخل مع WS-275 النشطة)."
   ],
   "status_history": [
     {

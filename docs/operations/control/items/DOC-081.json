@@ -43,10 +43,7 @@
     "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
     "apps/prototype-web/client/src/application/delivery/strings",
     "docs/operations/backup-runbook.md",
-    "docs/system/reports/nightly-backup-2027-01-01.md",
-    "docs/system/TRACKER.md",
-    "docs/operations/current-state.md",
-    "docs/operations/current-state-log.md"
+    "docs/system/reports/nightly-backup-2027-01-01.md"
   ],
   "contracts": [
     "docs/system/orders/ask-round-2026-12-31.md"
