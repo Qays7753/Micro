@@ -74,8 +74,13 @@ export interface BackupState {
   photoCursor: { createdAt: number; id: string } | null;
   /** صور فشل نسخها تُعاد المحاولة لها عدّة مرات (بند 4). */
   photoFailed: Array<{ id: string; fails: number }>;
-  /** صور حُذف أصلها: معرّف الصورة → أول وقت رُئي فيه يحتاج (بند 4). */
+  /** صور حُذف أصلها: معرّف الصورة → أول وقت رُئي فيه يتيمًا (بند 4). */
   photoOrphans: Record<string, number>;
+  /** عدّاد نسخ الصور الموجودة في الوعاء (يزيد بالنسخ وينقص بالمسح). */
+  photoCopied: number;
+  /** آخر مسح ليتامى الصور، ومؤشر الصفحة إن بقي أكثر من صفحة. */
+  photoScanAt: number | null;
+  photoScanCursor: string | null;
   /** آخر يوم أُرسل فيه تحذير الإدارة (بند 5). */
   lastWarnedDay: string | null;
 }
@@ -86,6 +91,9 @@ export const EMPTY_BACKUP_STATE: BackupState = {
   photoCursor: null,
   photoFailed: [],
   photoOrphans: {},
+  photoCopied: 0,
+  photoScanAt: null,
+  photoScanCursor: null,
   lastWarnedDay: null,
 };
 
@@ -111,6 +119,9 @@ export function parseBackupState(stored: unknown): BackupState {
     photoCursor: raw.photoCursor ?? null,
     photoFailed: Array.isArray(raw.photoFailed) ? raw.photoFailed : [],
     photoOrphans: raw.photoOrphans && typeof raw.photoOrphans === "object" ? raw.photoOrphans : {},
+    photoCopied: typeof raw.photoCopied === "number" ? raw.photoCopied : 0,
+    photoScanAt: typeof raw.photoScanAt === "number" ? raw.photoScanAt : null,
+    photoScanCursor: typeof raw.photoScanCursor === "string" ? raw.photoScanCursor : null,
     lastWarnedDay: typeof raw.lastWarnedDay === "string" ? raw.lastWarnedDay : null,
   };
 }

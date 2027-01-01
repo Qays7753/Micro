@@ -16,9 +16,9 @@
  *  6. الحالة (`backup.state` في network_settings): آخر نسخة جيدة بأرقامها
  *     للصفحة والتحذير — أرقام وأوقات فقط.
  *
- * ثم نسخ الصور الجديدة (بند 4) وتحذير الإدارة (بند 5) — كل منها بعزل عن
- * فشل الآخر. مدخل نقي بلا HTTP: الاستدعاء من scheduledRun والمعالج المجدول
- * والاختبارات (بعناصر وعاء قابلة للحقن).
+ * ثم نسخ الصور الجديدة ومسح يتامى الصور (بند 4) في كل تشغيل مُضبَط، بعزل عن
+ * نتيجة نسخة القاعدة. مدخل نقي بلا HTTP: الاستدعاء من scheduledRun والمعالج
+ * المجدول والاختبارات (بعناصر وعاء قابلة للحقن).
  */
 
 import type postgres from "postgres";
@@ -45,6 +45,13 @@ import {
 } from "./backupCrypto.ts";
 import { applyRetention } from "./backupRetention.ts";
 import {
+  copyNewPhotos,
+  livePhotoCount,
+  photoStats,
+  sweepPhotoOrphans,
+  type PhotoStats,
+} from "./backupPhotos.ts";
+import {
   BACKUP_ADVISORY_LOCK,
   BACKUP_MANIFEST_FORMAT,
   BACKUP_STATE_KEY,
@@ -70,13 +77,14 @@ export interface BackupBucket {
 }
 
 export interface BackupEnv {
+  MEDIA?: R2Bucket;
   BACKUPS?: R2Bucket;
   BACKUP_PUBLIC_KEY?: string;
 }
 
 export type NightlyBackupResult =
   | { status: "not_configured" }
-  | { status: "skipped"; reason: "already_running" | "already_done_today"; day: string }
+  | { status: "skipped"; reason: "already_running" | "already_done_today"; day: string; photos?: PhotoStats }
   | {
       status: "done";
       backupId: string;
@@ -85,6 +93,7 @@ export type NightlyBackupResult =
       rows: number;
       bytes: number;
       seconds: number;
+      photos?: PhotoStats;
     };
 
 export const DEFAULT_BACKUP_SNAPSHOT: SnapshotOptions = { pageRows: 1000, pageBytes: 1024 * 1024 };
@@ -118,18 +127,12 @@ async function readBackupStateInTx(tx: postgres.TransactionSql): Promise<BackupS
 }
 
 /** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
-export async function hasManifestOnDay(bucket: BackupBucket, day: string): Promise<boolean> {
-  const listed = await listDay(bucket, day);
-  return listed.some(key => /\/m$/.test(key));
-}
-
-async function listDay(bucket: BackupBucket, day: string): Promise<string[]> {
-  const keys: string[] = [];
+export async function hasManifestOnDay(bucket: Pick<BackupBucket, "list">, day: string): Promise<boolean> {
   let cursor: string | undefined;
   for (;;) {
     const page = await bucket.list({ prefix: `b/${day}/`, limit: 1000, ...(cursor ? { cursor } : {}) });
-    for (const object of page.objects) keys.push(object.key);
-    if (!page.truncated || page.cursor === undefined) return keys;
+    if (page.objects.some(object => object.key.endsWith("/m"))) return true;
+    if (!page.truncated || page.cursor === undefined) return false;
     cursor = page.cursor;
   }
 }
@@ -154,6 +157,13 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
     if (locked[0]?.ok !== true) return { kind: "skipped" as const, reason: "already_running" as const };
     try {
       const state = await readBackupStateInTx(tx);
+      const live = await livePhotoCount(tx);
+      const photosNow: PhotoStats = {
+        live,
+        copied: state.photoCopied,
+        pending: Math.max(0, live - state.photoCopied - state.photoFailed.length),
+        failed: state.photoFailed.length,
+      };
       if (state.lastGood?.day === day || (await hasManifestOnDay(bucket, day))) {
         return { kind: "skipped" as const, reason: "already_done_today" as const };
       }
@@ -190,7 +200,7 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
         catalog,
         parts,
         tables: tableRows(catalog, parts),
-        photos: await photoSummary(tx),
+        photos: photosNow,
       };
       const sealedManifest = await sealObject({
         dataKey,
@@ -215,18 +225,33 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
       await tx.unsafe("SELECT pg_advisory_unlock($1::bigint)", [BACKUP_ADVISORY_LOCK]);
     }
   });
-  if (outcome.kind === "skipped") return { status: "skipped", reason: outcome.reason, day };
-  const state = await readBackupState(db);
-  const lastGood: LastGoodBackup = {
-    backupId: outcome.backupId,
-    day,
-    finishedAt: outcome.finishedAt,
-    bytes: outcome.bytes,
-    rows: outcome.rows,
-    parts: outcome.parts,
-    photos: 0,
-  };
+  // الصور (بند 4) في كل تشغيل مُضبَط — دفعة صغيرة ثم مسح اليتامى — بعزل عن
+  // نتيجة نسخة القاعدة: فشلها لا يتراجع عن نسخة تمّت ولا يوقف التشغيل.
+  let photos: PhotoStats | undefined;
+  let state = await readBackupState(db);
+  try {
+    const copy = await copyNewPhotos(env, db, state, now);
+    const afterCopy = copy?.state ?? state;
+    const sweep = await sweepPhotoOrphans(env, db, afterCopy, now);
+    state = sweep?.state ?? afterCopy;
+    photos = await photoStats(db, state);
+  } catch (error) {
+    console.error(`nightly backup photos failed name=${error instanceof Error ? error.name : typeof error}`);
+  }
+  const lastGood: LastGoodBackup | null =
+    outcome.kind === "done"
+      ? {
+          backupId: outcome.backupId,
+          day,
+          finishedAt: outcome.finishedAt,
+          bytes: outcome.bytes,
+          rows: outcome.rows,
+          parts: outcome.parts,
+          photos: photos?.copied ?? 0,
+        }
+      : state.lastGood;
   await writeBackupState(db, { ...state, lastGood, lastAttemptAt: now }, now);
+  if (outcome.kind === "skipped") return { status: "skipped", reason: outcome.reason, day, photos };
   return {
     status: "done",
     backupId: outcome.backupId,
@@ -235,6 +260,7 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
     rows: outcome.rows,
     bytes: outcome.bytes,
     seconds: Math.round((Date.now() - startedAt) / 100) / 10,
+    photos,
   };
 }
 
@@ -245,11 +271,4 @@ function tableRows(catalog: SnapshotCatalog, parts: BackupPartInfo[]): BackupMan
       name: table.name,
       rows: parts.filter(part => part.table === table.name).reduce((sum, part) => sum + part.rows, 0),
     }));
-}
-
-/** ملخّص الصور وقت اللقطة — أرقام فقط (النسخ نفسه بند 4). */
-async function photoSummary(tx: postgres.TransactionSql): Promise<BackupManifest["photos"]> {
-  const rows = (await tx.unsafe("SELECT count(*)::int AS n FROM media_object")) as Array<{ n: number }>;
-  const live = Number(rows[0]?.n ?? 0);
-  return { live, copied: 0, pending: live, failed: 0 };
 }
