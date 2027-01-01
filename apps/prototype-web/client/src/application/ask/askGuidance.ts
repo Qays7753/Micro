@@ -59,6 +59,7 @@ export function notUnderstood(understanding: AskUnderstanding): AskOutcome {
       text: line?.text ?? "",
       buttons: line?.buttons ?? [],
       nearQuestions: nearQuestions(understanding),
+      notUnderstood: true,
     },
   };
 }
@@ -309,9 +310,13 @@ function smalltalkOutcome(spoken: string): AskOutcome {
   return { kind: "line", line: { text: composed?.text ?? "", buttons: [] } };
 }
 
-function outsideOutcome(): AskOutcome {
-  /* مثال سؤال أرقام يُعرض لسؤال خارج الموضوع: عنوان السؤال 85 من القائمة. */
+/** نص «خارج الموضوع» المعتمد بمثاله: عنوان السؤال 85 من القائمة (سؤال أرقام). */
+export function outsideLine(): { text: string; buttons: string[] } {
   const example = ASK_QUESTIONS.find(question => question.id === 85)?.title ?? "";
   const composed = composeSpecial("خارج الموضوع", [example]);
-  return { kind: "line", line: { text: composed?.text ?? "", buttons: composed?.buttons ?? [] } };
+  return { text: composed?.text ?? "", buttons: composed?.buttons ?? [] };
+}
+
+function outsideOutcome(): AskOutcome {
+  return { kind: "line", line: outsideLine() };
 }

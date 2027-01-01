@@ -12,10 +12,11 @@ import { ALL_QUESTIONS, type AskTurn, type AskViewState } from "@/application/as
 import { maskAmounts } from "./askMask";
 import { AskAllQuestions, AskStartSection, type AskStartEvents } from "./AskStart";
 import { AskCardView, type AskCardEvents } from "./AskCardView";
+import { AskAssistantView, AskConsentCard, type AskAssistantEvents } from "./AskAssistant";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
-export interface AskScreenEvents extends AskStartEvents, AskCardEvents {
+export interface AskScreenEvents extends AskStartEvents, AskCardEvents, AskAssistantEvents {
   back(): void;
   retry(): void;
   refreshSession(): void;
@@ -228,6 +229,10 @@ function AskTurnView({
   if (turn.kind === "card") {
     return <AskCardView turn={turn} amountsHidden={amountsHidden} on={on} />;
   }
+  /* المساعد الذكي (ح5): بطاقة الإذن، وجواب المساعد تحت رقمه. */
+  if (turn.kind === "consent") return <AskConsentCard turn={turn} on={on} />;
+  if (turn.kind === "assistant")
+    return <AskAssistantView turn={turn} amountsHidden={amountsHidden} on={on} />;
   if (turn.kind === "line") {
     return (
       <div className="micro-ask-turn micro-ask-turn--micro" data-testid="ask-line">

@@ -280,3 +280,38 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* ح5: المساعد الذكي — بطاقة الإذن سطر عنوان ثم شرح ثم أسطر ما يُرسل وما لا
+ * يُرسل، وزرّاها (الأساسي أولاً)، وتحتهما سطر الإيقاف. وجواب المساعد: سطر
+ * الرأي بلون أخف فوق الجواب، وسؤاله وسؤال الحفظ بأزرارهما. */
+.micro-ask-consent {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-consent__lines {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-consent__lines p,
+.micro-ask-consent .micro-ask-turn__meta {
+  margin: 0;
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}
+.micro-ask-assistant {
+  gap: var(--space-2);
+}
+.micro-ask-assistant__opinion,
+.micro-ask-assistant__ask,
+.micro-ask-assistant__memory {
+  margin: 0;
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}
+.micro-ask-assistant__ask .micro-ask-turn__text,
+.micro-ask-assistant__memory .micro-ask-turn__text {
+  margin: 0 0 var(--space-2);
+}

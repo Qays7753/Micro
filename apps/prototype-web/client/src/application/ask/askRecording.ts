@@ -146,8 +146,9 @@ export class AskRecording {
     unread: readonly string[],
     confident: boolean,
     afterTurnId: string | undefined,
+    guessedOther: readonly string[],
   ): void {
-    const card = newCard(newCardId(), operations, unread, confident);
+    const card = newCard(newCardId(), operations, unread, confident, guessedOther);
     const turn: AskTurn = {
       id: nextTurnId(),
       who: "micro",

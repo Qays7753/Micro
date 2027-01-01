@@ -33,6 +33,15 @@ import {
   type AskUnderstanding,
   type ComposedLine,
 } from "@micro-domain/ask/index.js";
+import type {
+  AskAnswerItem,
+  AskAsk,
+  AskFiguresPort,
+  AskLine,
+  AskOutcome,
+  AskPending,
+  AskQuestionContext,
+} from "./askOutcome";
 import {
   choiceLabels,
   failureOutcome,
@@ -47,74 +56,15 @@ import {
   termOutcome,
 } from "./askGuidance";
 
-/** سياق الأسئلة: أسماء المشروع، واليوم، وآخر جواب للمتابعة، وأسماء المفاتيح بالعربية. */
-export interface AskQuestionContext {
-  names: AskNamesResponse;
-  today: string;
-  lastAnswer: AskLastAnswer | null;
-  /** أسماء بالعربية لمفاتيح الخادم: أنواع المصروف والصناديق. */
-  labels: Readonly<Record<string, string>>;
-}
-
-export interface AskFiguresPort {
-  postFigures(requests: AskFigureRequest[]): Promise<{ answers: AskFigureAnswer[] }>;
-}
-
-/** جواب سؤال واحد من القائمة. */
-export interface AskAnswerItem {
-  questionId: number;
-  period: AskPeriod | null;
-  /** اسم الفترة كما يُعرض، والسابقة عند المقارنة. */
-  periodText: string | null;
-  previousText: string | null;
-  text: string;
-  state: string | null;
-  /** التنبيهات المرافقة: جمل «ما ينقص البيانات» من القسم 2. */
-  notes: ComposedLine[];
-  buttons: string[];
-  operations: AskOperationRef[];
-  operationsTotal: number;
-  /** سؤال وضع اليوم ذُكر معه فترة: جوب عن اليوم فقط. */
-  todayOnly: boolean;
-}
-
-/** سؤال قصير ينتظر جواباً بأزرار أو بقيمة مكتوبة. */
-export interface AskAsk {
-  text: string;
-  /** ما يظهر على الأزرار. */
-  buttons: string[];
-  /** ما ترجعه الأزرار بالترتيب نفسه (معرّف المنتج مثلاً، لا اسمه). */
-  values: string[];
-  pending: AskPending;
-}
-
-export type AskPending =
-  | { kind: "missing"; need: AskQuestionNeed; understanding: AskUnderstanding }
-  | { kind: "choice"; choice: AskChoice };
-
-/** سطر من مايكرو بلا رقم: نص معتمد وأزراره وخطواته إن كانت. */
-export interface AskLine {
-  text: string;
-  buttons: string[];
-  steps?: string[];
-  /** أسئلة قريبة لسؤال لم يُفهم: يُجاب عنها برقمها لا بنصّها. */
-  nearQuestions?: Array<{ id: number; title: string }>;
-  /** صفحة يفتحها الزر (حالة السوق أو التوصيل). */
-  page?: string;
-}
-
-/** ما ينتج عن رسالة واحدة، بالترتيب. */
-export type AskOutcome =
-  | { kind: "answers"; items: AskAnswerItem[]; understanding: AskUnderstanding }
-  | { kind: "ask"; ask: AskAsk }
-  | { kind: "line"; line: AskLine }
-  /** فهم تسجيل (ح4): بطاقة عملياته عند المتحكّم، مع ما لم يُقرأ وثقة الفهم. */
-  | { kind: "record"; operations: AskOperationDraft[]; unread: string[]; confident: boolean }
-  /** تعديل بالكلام على عملية مفتوحة (ح4). */
-  | { kind: "edit"; draft: AskOperationDraft }
-  | { kind: "offline" }
-  | { kind: "failed" }
-  | { kind: "signed-out" };
+export type {
+  AskAnswerItem,
+  AskAsk,
+  AskFiguresPort,
+  AskLine,
+  AskOutcome,
+  AskPending,
+  AskQuestionContext,
+} from "./askOutcome";
 
 const QUESTION_OF = new Map(ASK_QUESTIONS.map(question => [question.id, question]));
 
@@ -392,6 +342,7 @@ export async function routeUnderstanding(
       operations: understanding.operations,
       unread: understanding.unread,
       confident: understanding.confident,
+      guessedOther: understanding.guessedOther ?? [],
     };
   }
   if (kind === "edit") {
@@ -402,6 +353,7 @@ export async function routeUnderstanding(
     if (understanding.operations[0]) return { kind: "edit", draft: understanding.operations[0] };
     return notUnderstood(understanding);
   }
+  if (kind === "advice") return { kind: "advice", understanding };
   if (kind === "howto") return howToOutcome(spoken);
   if (understanding.kind === "term") return termOutcome(spoken, ctx, api);
   if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);

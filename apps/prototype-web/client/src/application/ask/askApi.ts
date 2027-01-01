@@ -35,8 +35,8 @@ export interface AskApi {
   understand(body: AskUnderstandBody): Promise<AskUnderstandResponse>;
   explain(body: AskExplainBody): Promise<AskExplainResponse>;
   listMemory(): Promise<AskMemoryLine[]>;
-  /** يعيد { ok, duplicate }: المعرّف نفسه مرة ثانية لا يضيف سطراً. */
-  addMemory(line: { id: string; text: string }): Promise<{ ok: boolean; duplicate: boolean }>;
+  /** يعيد { ok, duplicate }: المعرّف نفسه مرة ثانية لا يضيف سطراً. المعرّف يُولَّد هنا. */
+  addMemory(text: string): Promise<{ ok: boolean; duplicate: boolean }>;
   deleteMemory(id: string): Promise<void>;
   /** الجسم `{ id, text }`؛ المعرّف يُولَّد هنا (`imp-<uuid>`). */
   sendImprovement(text: string): Promise<void>;
@@ -78,12 +78,15 @@ export const askApi: AskApi = {
 
   listMemory: async () => (await apiFetch<{ lines: AskMemoryLine[] }>("/api/ask/memory")).lines,
 
-  addMemory: line =>
-    apiFetch<{ ok: boolean; duplicate: boolean }>(
+  /* معرّف السطر UUID خام كما يقبل الخادم؛ بلا مولّد UUID لا يُرسل طلب يُرفض. */
+  addMemory: async text => {
+    const id = memoryLineId();
+    return apiFetch<{ ok: boolean; duplicate: boolean }>(
       "/api/ask/memory",
-      { method: "POST", body: JSON.stringify(line) },
+      { method: "POST", body: JSON.stringify({ id, text }) },
       { idempotencyKey: newIdempotencyKey() },
-    ),
+    );
+  },
 
   deleteMemory: id => apiFetch<void>(`/api/ask/memory?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
 
@@ -96,6 +99,12 @@ export const askApi: AskApi = {
   /* الجسم ملف الصوت نفسه بنوعه (audio/webm أو audio/mp4) لا JSON — رفع خام. */
   transcribe: audio => apiUpload<AskTranscribeResponse>("/api/ask/transcribe", audio),
 };
+
+function memoryLineId(): string {
+  const make = globalThis.crypto?.randomUUID?.bind(globalThis.crypto);
+  if (!make) throw new TypeError("crypto.randomUUID unavailable");
+  return make().toLowerCase();
+}
 
 /** انقطاع الاتصال: فشل fetch نفسه أو خطأ شبكة موحّد بلا حالة. */
 export function isOfflineError(error: unknown): boolean {

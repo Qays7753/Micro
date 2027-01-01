@@ -6,6 +6,7 @@
  */
 import {
   composeFailure,
+  planQuestion,
   understandMessage,
   type AskLastAnswer,
   type AskNamesResponse,
@@ -23,6 +24,8 @@ import {
   type AskQuestionContext,
 } from "./askQuestion";
 import { ALL_QUESTIONS, questionTitle, questionUnderstanding } from "./askStart";
+import { isExplanationRequest, SWITCH_ON } from "./askAssistantRules";
+import type { AskAssistant } from "./askAssistant";
 import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
 import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
 import {
@@ -67,6 +70,7 @@ export class AskConversation {
     private readonly store: AskStore,
     private readonly deps: AskDependencies,
     private readonly recorder: AskRecording,
+    private readonly assistant: AskAssistant,
   ) {}
 
   private get state() {
@@ -163,9 +167,10 @@ export class AskConversation {
   private async run(input: string | AskUnderstanding, afterTurnId: string | undefined): Promise<void> {
     const names = this.state.names;
     if (!names || this.state.phase !== "ready") return;
+    /* فهم جاهز (من المساعد): نصّه هو نص الرسالة التي جاء بعدها. */
+    const spoken = typeof input === "string" ? input : (this.userTextOf(afterTurnId) ?? "");
     this.store.set({ busy: true });
     try {
-      const spoken = typeof input === "string" ? input : "";
       const understanding =
         typeof input === "string"
           ? understandMessage({
@@ -177,11 +182,49 @@ export class AskConversation {
               lastAnswer: this.state.lastAnswer,
             })
           : input;
-      const outcome = await routeUnderstanding(understanding, spoken, this.context(), this.deps.api);
-      this.present(outcome, afterTurnId);
+      await this.settle(understanding, spoken, afterTurnId);
     } finally {
       this.store.set({ busy: false });
     }
+  }
+
+  /** فهم من المساعد الذكي (ح5) يُوجَّه كرسالة مايكرو: رقم أو بطاقة أو استشارة. */
+  runUnderstanding(understanding: AskUnderstanding, afterTurnId: string | undefined): Promise<void> {
+    return this.run(understanding, afterTurnId);
+  }
+
+  /** انقطاع الاتصال في طلب المساعد بعد رسالتها: طريق الشاشة الموحّد نفسه. */
+  presentOffline(afterTurnId: string | undefined): void {
+    this.present({ kind: "offline" }, afterTurnId);
+  }
+
+  /** يوجّه الفهم إلى نتيجته ويعرضها، ومعها ما يحتاج المساعد الذكي (ح5):
+   * الرقم أولاً ثم جوابه تحته، والفهم لما لم يُفهم، والشرح تحت رقم ظاهر. */
+  private async settle(
+    understanding: AskUnderstanding,
+    spoken: string,
+    afterTurnId: string | undefined,
+  ): Promise<void> {
+    const ctx = this.context();
+    const outcome = await routeUnderstanding(understanding, spoken, ctx, this.deps.api);
+    if (outcome.kind === "advice") {
+      /* سؤال رأي أو استشارة: الرقم إن وُجد يبقى ظاهراً، ثم جواب المساعد تحته أو نص تعذّره. */
+      if (understanding.questionIds.length > 0)
+        this.present(await answerUnderstanding(understanding, ctx, this.deps.api), afterTurnId);
+      await this.assistant.consult(understanding, spoken, afterTurnId);
+      return;
+    }
+    if (outcome.kind === "line" && outcome.line.notUnderstood) {
+      const assisted = await this.assistant.understandFor(spoken, outcome.line, afterTurnId);
+      /* مطفأً: طريق مايكرو. والإذن أو التعذّر أو الانقطاع: أضاف المساعد ما يلزم بنفسه. */
+      if (assisted === null) this.present(outcome, afterTurnId);
+      else if (assisted.kind === "understanding") await this.run(assisted.understanding, afterTurnId);
+      return;
+    }
+    this.present(outcome, afterTurnId);
+    /* شرح تحت رقم ظاهر: «لماذا؟» بعد جواب؛ والرقم يبقى ظاهراً ولو تعذّر الشرح. */
+    if (outcome.kind === "answers" && isExplanationRequest(spoken))
+      await this.assistant.explain(understanding, spoken, afterTurnId);
   }
 
   private context(): AskQuestionContext {
@@ -207,6 +250,8 @@ export class AskConversation {
           turns: insert(answers),
           trouble: null,
           lastAnswer: last ? this.lastAnswerOf(outcome.items, outcome.understanding) : this.state.lastAnswer,
+          /* طلبات الأرقام الظاهرة: يسأل عنها «لماذا؟» من المساعد (ح5). */
+          lastRequests: planQuestion(outcome.understanding, this.deps.today()).requests,
         });
         return;
       }
@@ -226,18 +271,28 @@ export class AskConversation {
       /* التسجيل (ح4): بطاقة بعد رسالتها، أو تعديل على البطاقة المفتوحة. */
       case "record":
         this.store.set({ turns: turns, trouble: null });
-        this.recorder.openCard(outcome.operations, outcome.unread, outcome.confident, afterTurnId);
+        this.recorder.openCard(
+          outcome.operations,
+          outcome.unread,
+          outcome.confident,
+          afterTurnId,
+          outcome.guessedOther,
+        );
         return;
       case "edit":
         this.recorder.applyEdit(outcome.draft);
         return;
       case "offline": {
-        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسح رسالته من الخيط. */
+        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسح رسالته
+         * وما أُدرج بعدها من جوابها (ح5: رقم ظهر ثم تعذّر شرحه بالانقطاع). */
         const text = this.userTextOf(afterTurnId) ?? this.failedText;
         this.failedText = text;
+        const from = turns.findIndex(turn => turn.id === afterTurnId);
+        let end = from + 1;
+        while (end < turns.length && turns[end]?.who === "micro") end += 1;
         this.store.set({
           trouble: { kind: "offline", text: OFFLINE_TEXT },
-          turns: turns.filter(turn => turn.id !== afterTurnId),
+          turns: from < 0 ? turns : [...turns.slice(0, from), ...turns.slice(end)],
           composer: this.state.composer.length === 0 ? text : this.state.composer,
         });
         return;
@@ -288,7 +343,13 @@ export class AskConversation {
       return;
     }
     if (label === "أعد المحاولة") {
-      await this.retryMessage();
+      /* في سطر تعذّر المساعد (ح5): يعيد طلب المساعد؛ وإلا رسالة الأرقام التي تعذّرت. */
+      if (this.assistant.hasPending()) await this.assistant.retry();
+      else await this.retryMessage();
+      return;
+    }
+    if (label === SWITCH_ON) {
+      this.assistant.switchOn();
       return;
     }
     if (label === "أرسل السؤال لتحسين مايكرو") {

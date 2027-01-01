@@ -45,6 +45,8 @@ export default function AskMicro() {
   showAmountsRef.current = toggleAmountsHidden;
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  const amountsHiddenRef = useRef(amountsHidden);
+  amountsHiddenRef.current = amountsHidden;
   const controller = useMemo(
     () =>
       new AskController({
@@ -58,6 +60,8 @@ export default function AskMicro() {
         saveRecord: saveManageRecord,
         announceSave,
         writeErrorText: manageErrorText,
+        /* المساعد (ح5): الاستشارة تحتاج المبالغ ظاهرة. */
+        amountsHidden: () => amountsHiddenRef.current,
       }),
     [],
   );
@@ -109,6 +113,13 @@ export default function AskMicro() {
     cardRetry: (turnId: string) => controller.dispatch({ type: "card-retry", turnId }),
     cardRecheck: (turnId: string) => controller.dispatch({ type: "card-recheck", turnId }),
     cardCancel: (turnId: string) => controller.dispatch({ type: "card-cancel", turnId }),
+    /* المساعد الذكي (ح5) */
+    assistantConsent: (turnId: string, label: string) =>
+      controller.dispatch({ type: "assistant-consent", turnId, label }),
+    assistantAsk: (turnId: string, option: string) =>
+      controller.dispatch({ type: "assistant-ask", turnId, option }),
+    assistantRemember: (turnId: string, label: string) =>
+      controller.dispatch({ type: "assistant-remember", turnId, label }),
     important: () => controller.dispatch({ type: "important" }),
     startAction: () => controller.dispatch({ type: "start-action" }),
   };

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "620871daa6ec629e2f21c82ed9f49409712b0c39",
+  "head": "e449bbb6e0c50fe90f10f6191853ca74c95499de",
   "pages": {
     "total": 136,
     "map": {
@@ -8,6 +8,7 @@
         "kind": "direct",
         "evidence": [
           "AskMicro.noFinancialDraft.dom.test.tsx",
+          "pages/AskMicro.assistant.dom.test.tsx",
           "pages/AskMicro.dom.test.tsx",
           "pages/AskMicro.entry.dom.test.tsx",
           "pages/AskMicro.governance.dom.test.tsx",

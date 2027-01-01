@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from "@micro-domain/ask/index.js";
 import type { AskAnswerItem, AskLine } from "./askQuestion";
 import type { AskCard } from "./askCard";
 import type { AskCardView } from "./askCardChecks";
+import type { AssistantTurn, ConsentTurn } from "./askAssistantTurns";
 import { operationKindName } from "./askTexts";
 
 /** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
@@ -31,7 +32,10 @@ export type AskTurn =
     }
   | { id: string; who: "micro"; kind: "ask"; text: string; buttons: string[] }
   | { id: string; who: "micro"; kind: "line"; line: AskLine }
-  | { id: string; who: "micro"; kind: "card"; card: AskCard; view: AskCardView };
+  | { id: string; who: "micro"; kind: "card"; card: AskCard; view: AskCardView }
+  /* المساعد الذكي (ح5): جواب المساعد تحت رقم، وبطاقة الإذن. */
+  | AssistantTurn
+  | ConsentTurn;
 
 let sequence = 0;
 /** معرّف رسالة جديد في هذه الجلسة. */
