@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "882f615e09c6bd670a496b7f8236f8168e59ca0c",
+        "head": "f88d5d64a7676649b17500db218e9686f83a046f",
         "date": "2027-01-01",
-        "method": "مراجعة PR #509 بعد دمج #508 (DOC-078/WS-276): بناء محلي وبناءا هوية 40-hex. نمو صغير من حفظ بطاقة العملية (#508) ونص تنبيه 80%: lazy 1387042→1387227 و420760→420833، precache +320؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر النسخ الليلي المشفّر (DOC-081/WS-279، 1/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج (بند 5): lazy 1387227→1389059 و420833→421592، precache 2523527→2525359 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1387227,
-        "lazyGzipNormTotal": 420833,
-        "precacheBytesTotal": 2523527,
+        "lazyRawTotal": 1389059,
+        "lazyGzipNormTotal": 421592,
+        "precacheBytesTotal": 2525359,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "882f615e09c6bd670a496b7f8236f8168e59ca0c",
+        "head": "f88d5d64a7676649b17500db218e9686f83a046f",
         "date": "2027-01-01",
-        "method": "مراجعة PR #509 بعد دمج #508 (DOC-078/WS-276): بناء محلي وبناءا هوية 40-hex. نمو صغير من حفظ بطاقة العملية (#508) ونص تنبيه 80%: lazy 1387042→1387227 و420760→420833، precache +320؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر النسخ الليلي المشفّر (DOC-081/WS-279، 1/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج (بند 5): lazy 1387227→1389059 و420833→421592، precache 2523527→2525359 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1387227,
-        "lazyGzipNormTotal": 420833,
-        "precacheBytesTotal": 2523617,
+        "lazyRawTotal": 1389059,
+        "lazyGzipNormTotal": 421592,
+        "precacheBytesTotal": 2525449,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -72,16 +72,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "882f615e09c6bd670a496b7f8236f8168e59ca0c",
+        "head": "f88d5d64a7676649b17500db218e9686f83a046f",
         "date": "2027-01-01",
-        "method": "مراجعة PR #509 بعد دمج #508 (DOC-078/WS-276): بناء محلي وبناءا هوية 40-hex. نمو صغير من حفظ بطاقة العملية (#508) ونص تنبيه 80%: lazy 1387042→1387227 و420760→420833، precache +320؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر النسخ الليلي المشفّر (DOC-081/WS-279، 1/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج (بند 5): lazy 1387227→1389059 و420833→421592، precache 2523527→2525359 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223856,
         "initialGzipNormTotal": 71102,
-        "lazyRawTotal": 1387227,
-        "lazyGzipNormTotal": 420833,
-        "precacheBytesTotal": 2523617,
+        "lazyRawTotal": 1389059,
+        "lazyGzipNormTotal": 421592,
+        "precacheBytesTotal": 2525449,
         "swRuntimeRawTotal": 34823
       },
       "counts": {
@@ -145,6 +145,7 @@
     "SERVER-BATCH-MERGE-2026-12-30 (30/12/2026): إرساء ثلاثي من الكود النهائي لأمر «دفعة السيرفر» بعد دمج origin/main (PR #496) — entry 178949/52995؛ lazy 1343630/407435؛ precache 2469008 محلياً و2469098 ببيئتي الهوية؛ الأعداد 180/2/114/236/3؛ لا سقف ولا تسامح رُفع.",
     "MERGE-502-503-2026-12-31 (31/12/2026): إرساء ثلاثي من شجرة جمع #502 و#503 (دمج origin/main 913dfa00 ودمج f1177072 بmerge في fix/admin-corrections + تصحيحا المالك) — entry 188900/55334؛ lazy 1371723/415924 (187)؛ precache 2507888 محلياً و2507978 ببيئتي الهوية؛ swRuntime 34769؛ الأعداد 187/2/117/243/3؛ لا سقف ولا تسامح رُفع.",
     "ASK-ASSISTANT-2027-01-01 (01/01/2027، DOC-078/WS-276): إرساء ثلاثي من شجرة feat/ask-assistant فوق fcd75cda بعد إغلاق المراجعة — نمو مقصود: صفحة إدارة المساعد الذكي /admin/ask (كسولة) وخدمتها ونصوصها؛ lazy 1387042/420760 (188)؛ precache 2523207 محلياً و2523297 ببيئتي الهوية؛ swRuntime 34823؛ الأعداد 188/2/118/244/3؛ لا سقف ولا تسامح رُفع.",
-    "ASK-ASSISTANT-REVIEW-2027-01-01 (DOC-078/WS-276): إرساء ثلاثي بعد دمج #508 وتصحيحات المراجعة — lazy 1387227/420833؛ precache 2523527 محلياً و2523617 ببيئتي الهوية؛ لا سقف ولا تسامح رُفع."
+    "ASK-ASSISTANT-REVIEW-2027-01-01 (DOC-078/WS-276): إرساء ثلاثي بعد دمج #508 وتصحيحات المراجعة — lazy 1387227/420833؛ precache 2523527 محلياً و2523617 ببيئتي الهوية؛ لا سقف ولا تسامح رُفع.",
+    "NIGHTLY-BACKUP-2027-01-01 (DOC-081/WS-279، same-PR 1/1/2027): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed."
   ]
 }
