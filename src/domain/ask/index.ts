@@ -47,6 +47,7 @@ export {
    * نفسها التي يضعها المحرّك في الجمل، لتعرض الشاشة عمليات «كيف حُسب؟»
    * وتواريخها بنفس الصيغة (بلا صيغة ثانية في الواجهة). تصدير فقط، بلا تغيير. */
   formatDate,
+  formatDuration,
   formatMoney,
   type ComposedAnswer,
   type ComposedLine,
