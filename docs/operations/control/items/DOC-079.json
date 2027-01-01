@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI (Agent 4, sole implementer under the order)",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "summary": "تنفيذ أمر المالك docs/system/orders/ask-screen-2026-12-31.md: الشاشة الأولى لـ«اسأل مايكرو» فوق المحرّكات الثلاثة المدموجة (الأرقام، والفهم والصياغة، والمساعد والصوت المطفأين). المدخل زر بشعار مايكرو أعلى صفحات المالية؛ والسؤال يُفهم على الهاتف ثم يُرسل إلى /api/ask/figures ويُصاغ من النصوص المعتمدة؛ والتسجيل بطاقة لكل نوع لا تُحفظ إلا من زر «تأكيد»؛ والمساعد الذكي مطفأ يعرض نصوصه المعتمدة ويعمل بخادم وهمي؛ والصوت زر يظهر حين يعمل فقط؛ والمحادثات على الهاتف 21 يوماً؛ وقسم في صفحة الخصوصية؛ وتجربة كاملة من 25 موقفاً على التطبيق الفعلي.",
   "root_cause": "لا شاشة حقيقية لـ«اسأل مايكرو»: الصفحة الحالية (AskMicro.tsx) ترسل النص إلى المسار القديم POST /api/ask الذي يعيد 501، ولا تستعمل المحرّكات المدموجة (understandMessage وplanQuestion وcomposeAnswer وplanDraftWrites).",
   "source": {
@@ -82,6 +82,18 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-4",
       "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): بند المتابعة DOC-079 ومطالبة WS-277 كما نص الأمر؛ العمل على feat/ask-screen بنداً بعد بند (ح1 إلى ح9)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "بدء تنفيذ ح1 إلى ح9 على feat/ask-screen (أمر المالك 31/12/2026)؛ ح1 منتهٍ عند 685fedf9."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "أمر المالك 31/12/2026: البنود ح1–ح9 منتهية باختباراتها والتجربة الكاملة 27/27 — PR #512 مفتوح إلى main بلا دمج، وينتظر المراجعة المستقلة وCI أخضر على آخر commit."
     }
   ],
   "tests_required": [
@@ -95,5 +107,5 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ ح1 إلى ح9 واحداً بعد واحد على feat/ask-screen: اختبار قبول يفشل ثم ينجح، ثم commit وpush؛ ثم الإغلاق (دمج origin/main، الفحوص، مراجعة الـdiff، PR واحد، CI أخضر)."
+  "next_action": "مراجعة PR #512 المستقلة ثم الدمج بقرار المالك؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED باختبار على main فقط."
 }

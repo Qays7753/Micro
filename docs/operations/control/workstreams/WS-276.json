@@ -1,7 +1,7 @@
 {
   "id": "WS-276",
   "title": "أمر المالك 31/12/2026 — «خادم المساعد الذكي وقاعدة بياناته» (ذ1 إلى ذ9) على feat/ask-assistant",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "items": [
     "DOC-078"
   ],
@@ -51,7 +51,8 @@
     "ترحيل 0061_project_wipe_permission.sql موجود على main؛ يبقى مع 0060 ويبقى آخر اسم في اختبارات الترحيل.",
     "بلا دمج في main، وبلا git add -A، وبلا force-push، وبلا لمس فرع آخر غير save/ask-3.",
     "مساحات الوثائق المشتركة (السجلان ومواصفة مانج وREADME) ضُيّقت إلى ما لمسه الأمر فعلاً؛ وWS-274/DOC-076 نُقلا إلى MERGED_UNVERIFIED عند الإغلاق لأن PR #507 مدموج (جدول §7).",
-    "الفرع بعد دمج origin/main (f61e5ee6) بmerge؛ آخر commit b843b31f عند فتح الـPR. المساحات ضُيّقت إلى ما لمُس فعلاً."
+    "الفرع بعد دمج origin/main (f61e5ee6) بmerge؛ آخر commit b843b31f عند فتح الـPR. المساحات ضُيّقت إلى ما لمُس فعلاً.",
+    "نُقل إلى MERGED_UNVERIFIED في 01/01/2027 من إغلاق WS-277 (PR #512) لأن PR #509 مدموج على main؛ VERIFIED يحتاج فحصاً أخضر على main."
   ],
   "status_history": [
     {
@@ -65,7 +66,14 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-3",
       "reason": "أمر المالك 31/12/2026: البنود ذ1–ذ9 منتهية باختباراتها على مزوّد وهمي، والفحوص كاملة، والمراجعة كقارئ غريب أُصلحت — PR #509 مفتوح إلى main بلا دمج، وينتظر تطبيق المالك الترحيل 0060 على الإنتاج ثم الدمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "إغلاق أمر «شاشة اسأل مايكرو» (DOC-079/WS-277) وفق جدول التعارض في القواعد المشتركة: PR #509 مدموج في main عند bce61d39 وبند الوكيل الثالث بقي IN_REVIEW فيمنع فحص Operations Control في CI؛ يُنقل إلى MERGED_UNVERIFIED، ولا يصير VERIFIED إلا بفحص أخضر على main."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "bce61d399fb2339fb113beca63645616df80585d"
 }

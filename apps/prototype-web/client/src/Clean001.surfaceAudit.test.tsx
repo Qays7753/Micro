@@ -32,8 +32,14 @@ describe("CLEAN-001 surface honesty guards (WS-180 — Wave 8)", () => {
     const source = readRepoFile("./components/layout/AppHeader.tsx");
     /* إعلانا «قريبًا» الصادقان (تعليق الملف يوثق: لا حجز ولا تتبع ولا
      * تسعير ولا ربط). الحارسة هنا على الأثر لا على النص: الترويسة لا
-     * تستورد خدمات ولا تخزنًا ولا تلمس localStorage — إعلان صادق بلا كتابة. */
-    expect(source).toMatch(/قريبًا/);
+     * تستورد خدمات ولا تخزنًا ولا تلمس localStorage — إعلان صادق بلا كتابة.
+     *
+     * أمر «شاشة اسأل مايكرو» 31/12/2026 (DOC-079/WS-277 — ح1): آخر إعلان
+     * «قريبًا» في الترويسة كان لـ«اسأل مايكرو»، وصار مدخلًا حقيقيًا (زر
+     * بشعار مايكرو في صفحات المالية) فلا يبقى في الملف أي «قريبًا»؛
+     * والحارسة نفسها على الأثر: مدخل حقيقي وبلا كتابة. */
+    expect(source).not.toMatch(/قريبًا/);
+    expect(source).toMatch(/data-testid="ask-entry"/);
     for (const forbidden of [
       /usePrototypeServices/,
       /@\/storage\/local/,
