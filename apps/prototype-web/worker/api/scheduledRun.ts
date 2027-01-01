@@ -40,6 +40,8 @@ import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 import { sweepMarketLogsWithSettings } from "../application/market/marketLogSweep.js";
 import { runNightlyBackup } from "../application/backup/backupRun.ts";
+import { sweepStaleAskReservations } from "../application/ask/assistant/limits.ts";
+import { sweepAskRetention } from "../application/ask/assistant/improve.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -197,6 +199,19 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   );
   taskStatus["market-log-sweep"] = marketLogs.ok ? "ok" : "error";
   const marketLogSweepSummary = marketLogs.ok ? marketLogs.value : { error: marketLogs.error };
+  /* أمر «اسأل مايكرو» — خادم المساعد الذكي (31/12/2026، ذ3 وذ7): تنظيف
+   * حجوزات الطلبات الميتة، واستبقاء سجل الطلبات والعدّاد اليومي 90 يوماً،
+   * وأسئلة التحسين 90 يوماً بعد معالجتها (القسم 3 من 5-DATABASE.md). كل
+   * جدول غائب قبل ترحيل 0060 يُتخطى بلا فشل. */
+  const askSweep = await runScheduledTask("ask-sweep", async () => {
+    const now = nowMs();
+    return {
+      staleReservations: await sweepStaleAskReservations(ctx.env.DB, now),
+      ...(await sweepAskRetention(ctx.env.DB, now)),
+    };
+  });
+  taskStatus["ask-sweep"] = askSweep.ok ? "ok" : "error";
+  const askSweepSummary = askSweep.ok ? askSweep.value : { error: askSweep.error };
   /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نسخة مشفّرة من
    * القاعدة إلى ربط BACKUPS المنفصل عن MEDIA؛ بلا الربط أو المفتاح العام
    * تكون الميزة مطفأة والتشغيل ينجح قائلاً not_configured. */
@@ -217,5 +232,6 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
     sessionSweep,
     marketLogSweep: marketLogSweepSummary,
     nightlyBackup: nightlyBackupSummary,
+    askSweep: askSweepSummary,
   });
 }

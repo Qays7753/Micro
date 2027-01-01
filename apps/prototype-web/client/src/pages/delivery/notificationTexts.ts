@@ -290,6 +290,7 @@ export function renderDeliveryNotification(
     if (device === "") return { title: t("n.fallback_account") };
     return { title: tf("notify.security.new_device", { الجهاز: device }) };
   }
+  if (type === "ask_capacity_warning") return { title: t("notify.admin.ask_capacity") };
   const rule = RULES[type];
   if (rule === undefined) return { title: fallbackTitle(type) };
   const vars = rule.vars(payload ?? {});

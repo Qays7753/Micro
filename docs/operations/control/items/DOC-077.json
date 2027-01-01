@@ -2,7 +2,7 @@
   "id": "DOC-077",
   "title": "أمر «اسأل مايكرو» 31/12/2026: «فهم الكلام وصياغة الجواب» — ف1 إلى ف7 على feat/ask-understanding — PR واحد بلا دمج وبلا ترحيل",
   "type": "FEATURE",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "priority": "P1",
   "stage": "ask-understanding-20261231",
   "summary": "تنفيذ أمر docs/system/orders/ask-understanding-2026-12-31.md: مايكرو يفهم أغلب الكلام بالعامية الأردنية بنفسه وبلا ذكاء وبلا شبكة، فيحوّله إلى قصد واضح أو بطاقة عملية جاهزة للمراجعة أو سؤال قصير حين لا يكون متأكداً، ثم يحوّل الأرقام إلى الجمل المعتمدة. البنود: ف1 تنظيف النص وقارئ المبالغ، ف2 الفترات والتواريخ، ف3 القصد والأجزاء (understandMessage)، ف4 عشر صيغ لكل سؤال من الـ92، ف5 من الفهم إلى الطلب (planRequests)، ف6 الجواب (composeAnswer)، ف7 من البطاقة إلى الحفظ.",
@@ -49,8 +49,8 @@
   "dependencies": [],
   "related_items": [],
   "owner_decision": "قرار المالك D-044 (docs/ask/decisions-log.md): مايكرو يحسب والذكاء لا يحسب؛ لا حفظ إلا من زر «تأكيد»؛ لا تخمين صامت؛ النصوص من 1-TEXTS.md حرفياً.",
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
+  "verified_on_main_sha": "38fec2d88b4e2760756599a8d78c4ed2e4645111",
   "updated_at": "2027-01-01",
   "status_history": [
     {
@@ -70,6 +70,18 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-2",
       "reason": "ف1 إلى ف7 منتهية كلها باختباراتها والتزاماتها على feat/ask-understanding؛ دُمج origin/main بmerge وحُلّت تعارضاته؛ والفحوص خضراء؛ وPR واحد (#508) إلى main بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "PR #508 مدموج في main عند 38fec2d8."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-01",
+      "actor": "coordinator",
+      "reason": "CI أخضر على main عند 38fec2d8 والموقع سليم (/api/health)."
     }
   ],
   "tests_required": [
@@ -87,5 +99,5 @@
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI Agent 2 (sole implementer of the understanding order)",
   "migration_baseline": false,
-  "next_action": "مراجعة المالك للـPR #508 وCI أخضر على آخر commit؛ بعدها الدمج ثم MERGED_UNVERIFIED، وVERIFIED بعد فحص أخضر على main."
+  "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند 38fec2d8."
 }

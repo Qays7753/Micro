@@ -15,12 +15,15 @@ function makeRepo({ live, log }) {
 describe("check-current-state-size", () => {
   it("fails when the live file exceeds the cap", () => {
     const dir = makeRepo({
-      live: "# حالة\n" + "## 1. المصدر المعتمد والحالة العامة\n## 4. حدود مالية غير قابلة للتفاوض\n## 5. ما هو متوقف عمدًا\n## 8. التوسعة والخطوة التنفيذية التالية\n" + "أ".repeat(LIVE_MAX_BYTES),
+      live:
+        "# حالة\n" +
+        "## 1. المصدر المعتمد والحالة العامة\n## 4. حدود مالية غير قابلة للتفاوض\n## 5. ما هو متوقف عمدًا\n## 8. التوسعة والخطوة التنفيذية التالية\n" +
+        "أ".repeat(LIVE_MAX_BYTES),
       log: "**الحالة:** `HISTORICAL LOG / APPEND-ONLY — ليس المصدر الحالي`",
     });
     try {
       const findings = checkCurrentStateContract({ repoRoot: dir });
-      expect(findings.some((f) => f.kind === "size")).toBe(true);
+      expect(findings.some(f => f.kind === "size")).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -33,7 +36,7 @@ describe("check-current-state-size", () => {
     });
     try {
       const findings = checkCurrentStateContract({ repoRoot: dir });
-      expect(findings.some((f) => f.kind === "history-in-live")).toBe(true);
+      expect(findings.some(f => f.kind === "history-in-live")).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -46,7 +49,7 @@ describe("check-current-state-size", () => {
     });
     try {
       const findings = checkCurrentStateContract({ repoRoot: dir });
-      expect(findings.some((f) => f.kind === "log-banner")).toBe(true);
+      expect(findings.some(f => f.kind === "log-banner")).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

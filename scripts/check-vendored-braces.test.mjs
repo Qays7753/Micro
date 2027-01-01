@@ -74,7 +74,9 @@ describe("check-vendored-braces — scan (fixture-based)", () => {
     fs.symlinkSync(path.join(root, "tools", "shim"), linkDir, "dir");
     const result = scanForSignature(root);
     expect(result.ok).toBe(true);
-    expect(result.hits).toHaveLength(0); /* the only real copy lives outside node_modules; the link is skipped */
+    expect(result.hits).toHaveLength(
+      0,
+    ); /* the only real copy lives outside node_modules; the link is skipped */
     fs.rmSync(root, { recursive: true, force: true });
   });
 
@@ -120,7 +122,9 @@ describe("check-vendored-braces — baseline + evaluation", () => {
         { package: "gone-tool", version: "1.0.0", file: "dist/x.js" },
       ],
     };
-    const hits = [{ package: "known-tool", version: "1.0.0", file: "dist/a.js", key: "known-tool@1.0.0:dist/a.js" }];
+    const hits = [
+      { package: "known-tool", version: "1.0.0", file: "dist/a.js", key: "known-tool@1.0.0:dist/a.js" },
+    ];
     const verdict = evaluateInventory(hits, baseline);
     expect(verdict.exitCode).toBe(1);
     expect(verdict.missingEntries).toHaveLength(1);
@@ -132,7 +136,9 @@ describe("check-vendored-braces — baseline + evaluation", () => {
     const baseline = {
       known_vendored_copies: [{ package: "known-tool", version: "1.0.0", file: "dist/a.js" }],
     };
-    const hits = [{ package: "known-tool", version: "1.0.0", file: "dist/a.js", key: "known-tool@1.0.0:dist/a.js" }];
+    const hits = [
+      { package: "known-tool", version: "1.0.0", file: "dist/a.js", key: "known-tool@1.0.0:dist/a.js" },
+    ];
     const verdict = evaluateInventory(hits, baseline);
     expect(verdict.exitCode).toBe(0);
     expect(verdict.matched).toHaveLength(1);
@@ -155,7 +161,12 @@ describe("check-vendored-braces — live tree (reproducibility pin)", () => {
     expect(scan.ok).toBe(true);
     const verdict = evaluateInventory(scan.hits, baseline);
     if (verdict.exitCode !== 0) {
-      console.error("new:", verdict.newCopies.map(c => c.key), "missing:", verdict.missingEntries.map(c => c.key));
+      console.error(
+        "new:",
+        verdict.newCopies.map(c => c.key),
+        "missing:",
+        verdict.missingEntries.map(c => c.key),
+      );
     }
     expect(verdict.exitCode).toBe(0);
     /* the documented four copies (tsx removed from the graph in this PR), pinned by name.

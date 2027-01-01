@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ASK_NOTIFICATION_TYPES,
   DELIVERY_V2_NOTIFICATION_TYPES,
   OPS_NOTIFICATION_TYPES,
   SECURITY_NOTIFICATION_TYPES,
@@ -48,6 +49,7 @@ const SENT_TYPES: readonly string[] = [
   ...DELIVERY_V2_NOTIFICATION_TYPES,
   ...SECURITY_NOTIFICATION_TYPES,
   ...OPS_NOTIFICATION_TYPES,
+  ...ASK_NOTIFICATION_TYPES,
 ];
 
 const FALLBACK_DELIVERY = "لديك تحديث من التوصيل. افتحه لترى التفاصيل.";
