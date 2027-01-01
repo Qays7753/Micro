@@ -120,9 +120,12 @@ export async function seedProject(
   let rejected = 0;
   let operations = 0;
   const tryApply = async (make: () => OperationPlan, today: string): Promise<ManageOperationOutcome | null> => {
+    const started = Date.now();
     try {
       const outcome = await applied(make, today);
       if (outcome.outcome === "applied") operations += 1;
+      const elapsed = Date.now() - started;
+      if (elapsed > 2000) console.log(`[seed-slow] ${input.size} ${make().write.kind ?? "?"} took ${elapsed}ms at ${today}`);
       return outcome;
     } catch {
       rejected += 1;

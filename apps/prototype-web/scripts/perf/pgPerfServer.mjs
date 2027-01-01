@@ -100,7 +100,8 @@ export async function startPerfPg() {
       "-o",
       `-p ${PERF_PG_PORT} -c listen_addresses=127.0.0.1 -c max_connections=50` +
         " -c log_min_duration_statement=3000 -c log_lock_waits=on" +
-        " -c shared_preload_libraries=pg_stat_statements" +
+        " -c shared_preload_libraries=pg_stat_statements,auto_explain" +
+        " -c auto_explain.log_min_duration=3000 -c auto_explain.log_analyze=on -c auto_explain.log_buffers=on" +
         ` -c dynamic_library_path='${libDir}'`,
       "start",
     ]);
