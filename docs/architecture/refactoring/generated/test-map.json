@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+  "head": "ad10aa14d05d05ec895dc4658958eb51d094c9d2",
   "pages": {
-    "total": 137,
+    "total": 138,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -145,6 +145,12 @@
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
+      "pages/admin/AdminControlCenterPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminControlCenterPage.dom.test.tsx"
+        ]
+      },
       "pages/admin/AdminErrorsPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -160,6 +166,7 @@
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminPersonPage.delete.dom.test.tsx",
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
@@ -329,6 +336,7 @@
       "pages/delivery/DeliveryV2Gate.tsx": {
         "kind": "direct",
         "evidence": [
+          "components/controlCenter/SwitchGate.dom.test.tsx",
           "pages/delivery/DeliveryV2Gate.dom.test.tsx",
           "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
           "pages/delivery/DeliveryV2SoftReread.dom.test.tsx"
@@ -731,7 +739,8 @@
       "pages/manage/StartPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/StartPage.dom.test.tsx"
+          "pages/manage/StartPage.dom.test.tsx",
+          "pages/manage/StartPage.maintenance.dom.test.tsx"
         ]
       },
       "pages/manage/TrackerPage.tsx": {
@@ -1174,6 +1183,7 @@
       "src/domain/ask/understanding/planning.test.ts",
       "src/domain/ask/understanding/questionForms.test.ts",
       "src/domain/ask/understanding/understand.test.ts",
+      "src/domain/shared/businessTime.test.ts",
       "src/domain/shared/periodSummary.test.ts"
     ]
   }

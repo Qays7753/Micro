@@ -68,17 +68,39 @@ export async function adminDeleteIdentity(ctx: RouteContext, auth: Authenticated
     throw new HttpError(409, "conflict", { reason: "identity_not_suspended" });
   }
   /* بلاغ مفتوح عنه في السوق (على أحد إعلاناته) يمنع الحذف حتى يُعالج. */
-  const openReports = await db
+  const openMarketReports = await db
     .prepare(
       "SELECT COUNT(*) AS n FROM mk_report r WHERE r.status = 'open' AND r.listing_id IN " +
         "(SELECT l.id FROM mk_listing l WHERE l.vendor_id IN (SELECT v.id FROM mk_vendor v WHERE v.identity_id = ?))",
     )
     .bind(targetId)
     .first<{ n: number }>();
-  if (Number(openReports?.n ?? 0) > 0) {
+  /* ومثله في التوصيل: حالة إدارية غير محلولة محسوبة عليه (سائقاً أو صاحب
+   * مشروع) أو إشارة غير متجاهَلة ضده — تبقى حتى يعالجها الإدارة. */
+  const openDeliveryReports = await db
+    .prepare(
+      "SELECT " +
+        "(SELECT COUNT(*) FROM delivery_admin_case c JOIN delivery_booking b ON b.id = c.booking_id " +
+        "WHERE c.resolved_at IS NULL AND (" +
+        "(c.counted_on = 'driver' AND b.driver_profile_id IN (SELECT d.id FROM driver_profile d WHERE d.identity_id = ?)) OR " +
+        "(c.counted_on = 'project' AND b.project_id IN (SELECT p.id FROM network_project p WHERE p.owner_identity_id = ?)))) + " +
+        "(SELECT COUNT(*) FROM delivery_flag f WHERE f.ignored_at IS NULL AND (" +
+        "(f.side = 'driver' AND f.driver_profile_id IN (SELECT d.id FROM driver_profile d WHERE d.identity_id = ?)) OR " +
+        "(f.side = 'project' AND f.project_id IN (SELECT p.id FROM network_project p WHERE p.owner_identity_id = ?)))) AS n",
+    )
+    .bind(targetId, targetId, targetId, targetId)
+    .first<{ n: number }>();
+  const inMarket = Number(openMarketReports?.n ?? 0);
+  const inDelivery = Number(openDeliveryReports?.n ?? 0);
+  if (inMarket > 0 || inDelivery > 0) {
     throw new HttpError(409, "conflict", {
       reason: "open_report_blocks_deletion",
-      message: "يوجد بلاغ مفتوح عن هذا الحساب في السوق. عالجه أولاً ثم احذف الحساب.",
+      message:
+        inMarket > 0 && inDelivery > 0
+          ? "توجد بلاغات مفتوحة عن هذا الحساب في السوق والتوصيل. عالجها أولاً ثم احذف الحساب."
+          : inDelivery > 0
+            ? "توجد بلاغات مفتوحة عن هذا الحساب في التوصيل. عالجها أولاً ثم احذف الحساب."
+            : "يوجد بلاغ مفتوح عن هذا الحساب في السوق. عالجه أولاً ثم احذف الحساب.",
     });
   }
   const result = await deleteIdentityData(ctx.env, {

@@ -27409,5 +27409,101 @@
         "ocRef": "DOC-084"
       }
     }
+,
+    {
+      "id": "CONTROL-CENTER-2027-01-02-11",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 258,
+        "band": "NORMAL"
+      },
+      "reason": "مركز التحكم (البند 4): إعادة تصدير وقت عمّان المكتوب (ammanWallTimeToEpochMs وammanWallTimeOrNull) من نواة المجال لمستهلكي الواجهة — النمط الموثق نفسه لمستهلكي localDateInAmman؛ +4 أسطر صافية فوق آخر إرساء 254",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-12",
+      "date": "2027-01-02",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 948,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "مركز التحكم: تسجيل باب admin الموسّع (+7 قيم و+4 أنواع لقراءة القائمة وحفظها وفعل حذف الحساب الموقوف) وباب controlCenter الجديد (قيمتا علامة إغلاق الرسالة) — توسيع مقصود يظهر في الأساس بنفس الـPR بقاعدة الحارس",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "band-escalation rule — ملف بيانات أساس (JSON) لا كود؛ يعبر 800 بسطور التسجيل لا بمنطق (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-13",
+      "date": "2027-01-02",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 691,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم: تسجيل ملفَي بيت controlCenter الجديد في جسم القراءة المحروس (announcementDismissal.ts وindex.ts) بقاعدة الحارس نفسها؛ +7 أسطر",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-14",
+      "date": "2027-01-02",
+      "path": "src/domain/shared/businessTime.ts",
+      "from": {
+        "nbLoc": 61,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "reason": "مركز التحكم (البند 4): وقت عمّان المكتوب داخلاً وخارجًا (ammanWallTimeToEpochMs وammanWallTimeOrNull) في مالكه الكنوني — الصحة والحساب أعداد صحيحة من numeric.ts وإزاحة عمّان تُقرأ من Intl (ثبت الاختبار أنها +2 عام 1970)؛ كان أول تنفيذ في طبقة التطبيق بـDate.UTC فرفضه حارس ملكية حساب التاريخ R1 ونُقل إلى هنا",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-15",
+      "date": "2027-01-02",
+      "path": "src/domain/shared/index.ts",
+      "from": {
+        "nbLoc": 22,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 62,
+        "band": "NORMAL"
+      },
+      "reason": "مركز التحكم (البند 4): تصدير وقت عمّان المكتوب من برميل المجال المشترك (سطر تعليق + اسمان في تصدير businessTime)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    }
   ]
 }
