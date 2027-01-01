@@ -31,7 +31,12 @@ const ONE_BEFORE = cleanedGroup("قبله|قبلها|قبلهم");
 function periodBefore(period: AskUnderstanding["period"]): AskUnderstanding["period"] {
   if (period === null || period.from === null || period.to === null) return period;
   if (period.kind === "month") return monthShifted(period.from, -1);
-  if (period.kind === "week") return { kind: "week", from: localDatePlusDays(period.from, -7) ?? period.from, to: localDatePlusDays(period.to, -7) ?? period.to };
+  if (period.kind === "week")
+    return {
+      kind: "week",
+      from: localDatePlusDays(period.from, -7) ?? period.from,
+      to: localDatePlusDays(period.to, -7) ?? period.to,
+    };
   return period;
 }
 

@@ -7,6 +7,8 @@ import type { AskOperationDraft, AskTopic, AskUnderstanding } from "../conversat
 import { comparisonOf } from "./comparison.js";
 import { inGroup, isKnownWord, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
+import { normalizeArabic } from "./normalize.js";
+import { ASK_QUESTIONS } from "../questions.js";
 import type { Parts } from "./parts.js";
 import { ASK_PAIRS, type QuestionHit } from "./questionMatch.js";
 import { emptyUnderstanding } from "./recordPath.js";
@@ -28,6 +30,8 @@ export interface Message {
   openDraft: AskOperationDraft | null;
   lastAnswer: AskLastAnswer | null;
   words: string[];
+  /** الكلمات كما كُتبت (قبل التنظيم)، بنفس ترتيب `words`. */
+  original: string[];
   question: boolean;
 }
 
@@ -94,6 +98,35 @@ function personChoice(
       },
     })),
   };
+}
+
+/**
+ * العنوان المعتمد كما يُكتب في «كل الأسئلة» مع لاهه المكتوب («كم المتبقي على [اسم]؟»):
+ * يُفهم بسؤاله، واللاه الناقص يسأل عنه العميل («ممن؟»، «أي منتج؟») بأزرار المشروع.
+ */
+export function slottedTitle(text: string): AskUnderstanding | null {
+  const typed = normalizeArabic(text)
+    .text.replace(/[؟?,.]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (!typed) return null;
+  const slot = new RegExp(
+    `(?:\\[[^\\]]{1,14}\\]|(?:[\\p{Script=Arabic}]+(?: او [\\p{Script=Arabic}]+)?))`,
+    "u",
+  );
+  for (const question of ASK_QUESTIONS) {
+    if (!question.title.includes("[")) continue;
+    const literal = normalizeArabic(question.title)
+      .text.replace(/[؟?,.]/gu, " ")
+      .replace(/\s+/gu, " ")
+      .trim()
+      .split(/\[[^\]]*\]/gu)
+      .map(part => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+    const pattern = new RegExp(`^${literal.join(slot.source)}$`, "u");
+    if (pattern.test(typed))
+      return { ...emptyUnderstanding("question"), questionIds: [question.id], confident: true };
+  }
+  return null;
 }
 
 /** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */

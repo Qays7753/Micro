@@ -203,10 +203,7 @@ const DETECTORS: readonly Detect[] = [
   // «سلمى حولتلي 12»: المال وصلني فلا تحويل؛ و«حولي 50» أمر تحويل.
   when(
     words =>
-      has(words, OPS.transfer) &&
-      !has(words, MONEY.sold) &&
-      !has(words, MONEY.bought) &&
-      !paidToMe(words),
+      has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought) && !paidToMe(words),
     "transfer",
   ),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),

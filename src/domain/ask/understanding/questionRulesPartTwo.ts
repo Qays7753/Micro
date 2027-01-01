@@ -256,7 +256,11 @@ export const RULES_TWO: readonly QuestionRule[] = [
     none: [cleanedGroup("__i_owe__"), TOPIC.refund],
   },
   // «قديش المبلغ اللي على الزباين»: الزبون مع كلمة مبلغ؛ و«كم زبون» عدداً لا مبلغاً فلا يُجاب بسؤال المبلغ.
-  { id: 38, all: [OPS.customer, MONEY.money], none: [Q.who, cleanedGroup("__person__"), MONEY.spent, TOPIC.collectFirst] },
+  {
+    id: 38,
+    all: [OPS.customer, MONEY.money],
+    none: [Q.who, cleanedGroup("__person__"), MONEY.spent, TOPIC.collectFirst],
+  },
   // «المبالغ اللي لسا ما جاتني»: المستحق بمعنى ما لم يصلني بعد.
   {
     id: 38,

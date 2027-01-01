@@ -19,10 +19,10 @@ import {
 } from "./intent.js";
 import { ADVICE_TOPICS, anyIn, EDIT, inGroup, INTENT_WORDS, MONEY, OPS, Q, STOP, TOPIC } from "./lexicon.js";
 import { matchQuestions, type QuestionHit } from "./questionMatch.js";
-import { type AskLastAnswer, type Message, questionPath, unreadWords } from "./questionPath.js";
+import { type AskLastAnswer, type Message, questionPath, slottedTitle, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
 import { followupPath, isFollowup, mentionedBox, pointsBack } from "./followup.js";
-import { type Parts, readParts, wordsOf } from "./parts.js";
+import { originalWordsOf, type Parts, readParts, wordsOf } from "./parts.js";
 import { ASK_QUESTIONS } from "../questions.js";
 import { findNames } from "./names.js";
 import { PAID_VERB } from "./draftParts.js";
@@ -130,7 +130,9 @@ function editPath(
     amountFils: paidOnly ? openDraft.amountFils : (amounts.at(-1)?.fils ?? openDraft.amountFils),
     // «دفعلي 5» في بطاقة بيع مفتوحة: المدفوع 5.000 والمبلغ كما هو.
     paidFils: paidOnly
-      ? (half ? (openDraft.amountFils ?? 0) / 2 : (amounts.at(-1)?.fils ?? openDraft.paidFils))
+      ? half
+        ? (openDraft.amountFils ?? 0) / 2
+        : (amounts.at(-1)?.fils ?? openDraft.paidFils)
       : openDraft.paidFils,
     personName: person ?? openDraft.personName,
     box: box ?? openDraft.box,
@@ -294,12 +296,29 @@ function recordPath(message: Message, parts: Parts): AskUnderstanding {
         (reading.period.from > message.today || reading.period.to < message.today),
     )
     .map(reading => reading.raw);
-  const unread = [...outcome.unread, ...unreadWords(words, parts.known, []), ...wholePeriods];
+  const unknown = unreadWords(words, parts.known, []);
+  const unread = [...outcome.unread, ...unknown, ...wholePeriods];
+  // «بعت كيكة لرنا ب 5 وسمسرة»: الكلمة المجهولة باقية معلَّمة في خيارات السؤال، فلا تُسقط بعد اختيار الاسم.
+  const choice =
+    outcome.choice === null || unknown.length === 0
+      ? outcome.choice
+      : {
+          ...outcome.choice,
+          options: outcome.choice.options.map(option => ({
+            ...option,
+            understanding: {
+              ...option.understanding,
+              unread: [...option.understanding.unread, ...unknown],
+              confident: false,
+            },
+          })),
+        };
   return {
     ...emptyUnderstanding("record"),
     ...outcome,
+    choice,
     unread,
-    confident: outcome.choice === null && outcome.operations.length > 0 && unread.length === 0,
+    confident: choice === null && outcome.operations.length > 0 && unread.length === 0,
   };
 }
 
@@ -318,7 +337,12 @@ function questionOrUnknown(message: Message, parts: Parts, hits: readonly Questi
 
 function messageOf(input: UnderstandInput): Message {
   const words = wordsOf(input.text);
-  return { ...input, words, question: isQuestionForm(input.text, words) };
+  return {
+    ...input,
+    words,
+    original: originalWordsOf(input.text),
+    question: isQuestionForm(input.text, words),
+  };
 }
 
 /** «شو أخبارك»، «كيفك»: تحية قصيرة، لا سؤال ملخص ولا سؤال رصيد. */
@@ -404,7 +428,27 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
   // «مرحبا كم ربحت اليوم» سؤال، و«الساعة 5 مساء» وقت؛ والتحية وحدها تحية.
   const empty = !understood.confident && !understood.special && understood.questionIds.length === 0;
   const greeting = empty && understood.operations.length === 0 ? smalltalkKind(messageOf(input).words) : null;
-  return greeting ? emptyUnderstanding(greeting) : understood;
+  if (greeting) return emptyUnderstanding(greeting);
+  // «تأكّد منه» يعرض الكلمة كما كتبها الصاحب («وسمسره» المنظَّمة تصير «وسمرة» كما كتبها).
+  const message = messageOf(input);
+  const asTyped = (word: string): string => {
+    const index = message.words.indexOf(word);
+    return index >= 0 ? (message.original[index] ?? word) : word;
+  };
+  const unread = understood.unread.map(asTyped);
+  const choice =
+    understood.choice === null
+      ? null
+      : {
+          ...understood.choice,
+          options: understood.choice.options.map(option => ({
+            ...option,
+            understanding: { ...option.understanding, unread: option.understanding.unread.map(asTyped) },
+          })),
+        };
+  return unread.some((word, index) => word !== understood.unread[index]) || choice !== null
+    ? { ...understood, unread, choice }
+    : understood;
 }
 
 function understandContent(message: Message): AskUnderstanding {
@@ -432,13 +476,19 @@ function understandContent(message: Message): AskUnderstanding {
   ) {
     return specialPath(message.words);
   }
-  return (
+  const regular =
     directed(message, parts, hits) ??
     advicePath(message, parts, hits) ??
     (isRecord(message, parts) ? recordPath(message, parts) : null) ??
     (hits.length === 0 ? specialPath(message.words) : null) ??
-    outsideOrQuestion(message, parts, hits)
-  );
+    outsideOrQuestion(message, parts, hits);
+  // العنوان بلاهه المكتوب يُفهم بسؤاله إلا إن كان الفهم العادي واثقاً بالسؤال نفسه (فاللاه قيمة حقيقية).
+  const slotted = slottedTitle(message.text);
+  const sameQuestion =
+    regular.confident &&
+    regular.kind === "question" &&
+    slotted?.questionIds.every(id => regular.questionIds.includes(id));
+  return slotted !== null && !sameQuestion ? slotted : regular;
 }
 
 /** خارج الموضوع بذوق صاحبه («شو أحسن مطعم»)، وإلا سؤال أو «لم أفهم». */
