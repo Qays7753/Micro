@@ -1,0 +1,51 @@
+{
+  "id": "WS-281",
+  "title": "أمر المالك 1/1/2027 — «تقوية «اسأل مايكرو» بعد الدمج» (البنود 1 إلى 7) على fix/ask-hardening",
+  "status": "CLAIMED",
+  "items": [
+    "DOC-083"
+  ],
+  "branch": "fix/ask-hardening",
+  "base_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+  "areas": [
+    "src/domain/ask/",
+    "apps/prototype-web/client/src/application/ask/",
+    "apps/prototype-web/client/src/pages/AskMicro.tsx",
+    "apps/prototype-web/client/src/components/ask/",
+    "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.question.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
+    "apps/prototype-web/worker/application/ask/",
+    "apps/prototype-web/worker/tests/ask.screen.twenty.test.ts",
+    "docs/system/reports/ask-hardening-2027-01-01.md",
+    "docs/operations/control/items/DOC-083.json",
+    "docs/operations/control/workstreams/WS-281.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-round-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md",
+    "docs/ask/spec-2026-12-31/2-UNDERSTANDING.md",
+    "docs/ask/spec-2026-12-31/3-CALCULATIONS.md"
+  ],
+  "agent": "ZAI Agent 3 — ask-hardening (sole implementer under the owner's order 1/1/2027)",
+  "pr": null,
+  "started_at": "2027-01-02",
+  "updated_at": "2027-01-02",
+  "next_action": "البند 1: كتابة 400 جملة جديدة بالعامية الأردنية مع نتيجتها المتوقعة وسببها، والالتزام بها قبل أي تغيير في الكود؛ ثم البند 2 (النتيجة الأولى والإصلاح) ثم 3 إلى 7 واحداً بعد واحد.",
+  "notes": [
+    "الفرع fix/ask-hardening من main عند 2173ce71 (وفيه شاشة «اسأل مايكرو» مدموجة بالـPR #512).",
+    "الملكية: src/domain/ask وworker/application/ask وملفات «اسأل» في العميل. الكود المشترك خارجها لا يُلمس إلا إذا لم يعمل بند بدونه، ويُذكر في التقرير.",
+    "وكيلان آخران يعملان في الوقت نفسه: الوكيل 1 (سرعة الخادم وطلبات العميل) والوكيل 2 (وحدات النسخ وscheduledRun.ts)؛ ملفاتهما لا تُلمس.",
+    "لا دمج في main، ولا git add -A، ولا force-push، ولا ترحيل، ولا تشغيل المساعد الذكي أو الصوت، ولا حفظ بلا «تأكيد».",
+    "كل تغيير ينتمي إلى بند مرقّم، ورقمه في رسالة الالتزام."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "أمر المالك 1/1/2027 (تقوية «اسأل مايكرو»): مطالبة WS-281 وبند المتابعة DOC-083 كما نص الأمر، قبل أول سطر كود."
+    }
+  ],
+  "migration_baseline": false
+}
