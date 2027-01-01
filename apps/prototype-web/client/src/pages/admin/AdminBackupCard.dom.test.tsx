@@ -70,11 +70,12 @@ describe("بطاقة النسخ الاحتياطي المشفّر في صفحة 
     expect(screen.getByRole("alert").textContent).toContain("لا نسخة جيدة منذ أكثر من 26 ساعة");
   });
 
-  it("غير مُفعَّلة: تصرح بذلك بلا أرقام", async () => {
+  it("لم تُضبط بعد (لا نسخة جيدة مسجّلة): تصرح بذلك بلا أرقام وبلا ذكر ربط أو مفتاح", async () => {
     asAdmin(true);
     mockedFetch.mockResolvedValue({ configured: false, lastGood: null, stale: false, checkedAt: FINISHED });
     render(<AdminBackupCard />);
-    await waitFor(() => expect(screen.getByText(/غير مُفعَّل/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/غير مُفعَّل بعد: لم تُسجَّل أي نسخة جيدة/)).toBeTruthy());
+    expect(screen.queryByText(/ربط|مفتاح/)).toBeNull();
     expect(screen.queryByText(/آخر نسخة/)).toBeNull();
   });
 
@@ -82,7 +83,7 @@ describe("بطاقة النسخ الاحتياطي المشفّر في صفحة 
     asAdmin(true);
     mockedFetch.mockResolvedValue({ configured: true, lastGood: null, stale: false, checkedAt: FINISHED });
     render(<AdminBackupCard />);
-    await waitFor(() => expect(screen.getByText(/لم تُنشأ نسخة مشفّرة بعد/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/لم تُسجَّل نسخة مشفّرة جيدة بعد/)).toBeTruthy());
   });
 
   it("فشل القراءة: تنبيه خطأ صادق", async () => {

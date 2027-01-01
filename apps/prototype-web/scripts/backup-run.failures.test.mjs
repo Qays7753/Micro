@@ -146,7 +146,7 @@ describe("بند 2 — أمر النسخ: حالات الفشل", () => {
     }
   }, 60_000);
 
-  it("بيان على الوعاء بلا سجل في الحالة (نتيجة رفع غير واضحة): فشل صريح لا تخطٍّ يُقرأ كنجاح", async () => {
+  it("بيان على الوعاء بلا سجل في الحالة (نتيجة رفع غير واضحة): يُعاد الفحص قليلاً ثم فشل صريح لا تخطٍّ يُقرأ كنجاح", async () => {
     await freshDay();
     const settings = settingsFor({ dbUrl: sourceUrl, endpoint: fake.endpoint, publicKey });
     expect((await runCommand(settings)).code).toBe(0);
@@ -155,10 +155,10 @@ describe("بند 2 — أمر النسخ: حالات الفشل", () => {
     await sourceSql`DELETE FROM network_settings WHERE key = 'backup.state'`;
     const run = await runCommand(settings);
     expect(run.code).toBe(1);
-    expect(run.stderr).toContain("manifest_without_state");
-    expect(run.stderr).toContain("النتيجة: لا توجد نسخة جيدة");
+    expect(run.stderr).toContain("بيان لهذا اليوم على الوعاء دون أن تسجّله الحالة");
+    expect(run.stderr).toContain("النتيجة: لا تُعدّ نسخة هذا اليوم جيدة");
     expect(fake.manifests()).toHaveLength(1);
-  }, 90_000);
+  }, 120_000);
 
   it("عنوان القاعدة وكلمة المرور واسم المستخدم لا يظهران في المخرج حين يفشل الاتصال", async () => {
     // عنوان مبنيّ وقت الاختبار (لا يُكتب حرفياً في الملف) إلى منفذ مغلق.

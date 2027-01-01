@@ -95,3 +95,59 @@ export function seedTablesFromRepo(): Set<string> {
     .sort();
   return seedTablesIn(files.map(file => readFileSync(path.join(migrationsDir, file), "utf8")));
 }
+
+/** وعاء R2 في الذاكرة بالشكل الذي تستعمله وحدات النسخ والاختبارات — العامل لم
+ * يعد يحمل وعاء نسخ (الأمر الثاني بند 3، 2/1/2027). */
+export function memoryBucket(): {
+  put(key: string, value: ArrayBuffer | ArrayBufferView | string): Promise<unknown>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  head(
+    key: string,
+  ): Promise<{ httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> } | null>;
+  list(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<{
+    objects: Array<{ key: string; size: number }>;
+    truncated: boolean;
+    cursor?: string;
+  }>;
+  delete(key: string): Promise<void>;
+} {
+  const store = new Map<string, Uint8Array>();
+  const sorted = () => [...store.keys()].sort();
+  const toBytes = async (value: ArrayBuffer | ArrayBufferView | string) =>
+    value instanceof Uint8Array ? value : new Uint8Array(await new Response(value).arrayBuffer());
+  return {
+    async put(key, value) {
+      store.set(key, await toBytes(value));
+      return {};
+    },
+    async get(key) {
+      const bytes = store.get(key);
+      return bytes
+        ? {
+            arrayBuffer: async () =>
+              bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+          }
+        : null;
+    },
+    async head(key) {
+      const bytes = store.get(key);
+      return bytes ? { httpMetadata: undefined, customMetadata: undefined } : null;
+    },
+    async list(options) {
+      const prefix = options?.prefix ?? "";
+      const limit = options?.limit ?? 1000;
+      const all = sorted().filter(key => key.startsWith(prefix));
+      const start = options?.cursor ? all.indexOf(options.cursor) + 1 : 0;
+      const page = all.slice(start, start + limit);
+      const truncated = start + limit < all.length;
+      return {
+        objects: page.map(key => ({ key, size: store.get(key)!.length })),
+        truncated,
+        ...(truncated ? { cursor: page.at(-1) } : {}),
+      };
+    },
+    async delete(key) {
+      store.delete(key);
+    },
+  };
+}

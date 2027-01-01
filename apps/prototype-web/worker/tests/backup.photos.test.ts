@@ -16,13 +16,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../db/db.ts";
 import { rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { memoryBucket } from "./backup.helpers.ts";
 import {
   generateBackupKeyPair,
   importBackupPrivateKey,
   openObject,
 } from "../application/backup/backupCrypto.ts";
 import { PHOTO_PREFIX } from "../application/backup/backupFormat.ts";
-import { copyNewPhotos, photoStats } from "../application/backup/backupPhotos.ts";
+import { copyNewPhotos, photoStats, type PhotoStats } from "../application/backup/backupPhotos.ts";
 import type { R2Bucket } from "../env.ts";
 import {
   readBackupState,
@@ -57,7 +58,7 @@ interface SeededPhoto {
 function photosOf(result: NightlyBackupResult) {
   const photos = (result as { photos?: unknown }).photos;
   expect(photos).toBeDefined();
-  return photos;
+  return photos as PhotoStats;
 }
 
 describe("بند 4 — نسخ الصور", () => {
@@ -104,14 +105,13 @@ describe("بند 4 — نسخ الصور", () => {
     const pair = await generateBackupKeyPair(3072);
     publicPem = pair.publicPem;
     privateKey = await importBackupPrivateKey(pair.privatePem);
-    worker = await startWorker({
-      r2Buckets: ["BACKUPS"],
-      bindings: { BACKUP_PUBLIC_KEY: publicPem },
-    });
+    // العامل لم يعد يحمل وعاء نسخ ولا مفتاحاً (الأمر الثاني بند 3): وعاء النسخ
+    // هنا وعاء في الذاكرة بشكل R2Bucket — كما يراه أمر Node عبر محوّل S3.
+    worker = await startWorker();
     db = await rawDb(worker);
     await signInAs(worker, { sub: "photo-owner", email: "photo-owner@example.test" });
     media = (await worker.mf.getR2Bucket("MEDIA")) as unknown as TestBucket;
-    backups = (await worker.mf.getR2Bucket("BACKUPS")) as unknown as TestBucket;
+    backups = memoryBucket() as unknown as TestBucket;
     env = {
       MEDIA: media as unknown as R2Bucket,
       BACKUPS: backups as unknown as R2Bucket,

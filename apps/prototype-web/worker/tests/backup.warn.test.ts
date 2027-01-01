@@ -1,28 +1,59 @@
 /**
- * بند 5 من أمر النسخ الليلي المشفّر — اختبار القبول للتحذير وحالة الإدارة:
- *  - الميزة مُضبوطة ولا نسخة جيدة منذ 27 ساعة → كل عضو إدارة نشيط يصله
- *    إشعار **واحد** في اليوم عبر مركز الإشعارات (`network_notification`)،
- *    بنوع `ops_backup_stale`؛ وتشغيل آخر في اليوم نفسه لا يكرره؛ وفي اليوم
- *    التالي يصل واحد آخر.
- *  - نسخة جيدة قبل 10 ساعات → لا إشعار.
- *  - الميزة مطفأة → لا إشعار ولو مرّت أيام.
- *  - GET /api/admin/backup-status: الإدارة ترى آخر نسخة جيدة بأرقامها
- *    (الوقت والحجم والصفوف والصور) وحالة التأخر؛ وغير الإدارة 403؛ والضيف 401.
- *  - نص الإشعار موجود في كتالوج العميل (اختبار المراجعة يمرّ على النوع).
+ * بند 3 من الأمر الثاني للنسخ الليلي المشفّر (2/1/2027) — العامل يقرأ حالة
+ * النسخ ويرسل تحذير الـ26 ساعة فقط، ولا ينسخ ولا يلمس الصور:
+ *  - لم تُسجَّل نسخة جيدة قط: التشغيل المجدول ينجح ويقول `not_configured`، ولا
+ *    إشعار ولو مرّت أيام — والعامل بلا ربط R2 للنسخ وبلا مفتاح عام.
+ *  - نسخة جيدة قبل 10 ساعات: لا إشعار (`ok`)، وبطاقة الإدارة تعرض أرقامها.
+ *  - نسخة جيدة قبل 27 ساعة: إشعار **واحد** لكل عضو إدارة نشيط في اليوم عبر
+ *    مركز الإشعارات (`ops_backup_stale`)، ولا تكرار في اليوم نفسه، وواحد في اليوم
+ *    التالي (`warned`).
+ *  - قفل الحالة مشغول (أمر النسخ يعمل الآن): لا تحذير في هذه النبضة بلا انتظار
+ *    (`skipped`)، حتى لا يكتب العامل فوق حالة يكتبها الأمر.
+ *  - GET /api/admin/backup-status: الإدارة ترى آخر نسخة جيدة بأرقامها وحالة
+ *    التأخر؛ وغير الإدارة 403؛ والضيف 401.
  *
- * فوق عامل workerd حقيقي بوعاء R2 محلي وPostgreSQL حقيقية.
+ * فوق عامل workerd حقيقي وPostgreSQL حقيقية.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../db/db.ts";
+import type postgres from "postgres";
+import { sqlOf } from "../db/db.ts";
+import { ammanDateString } from "../clock.ts";
 import { apiGet, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { generateBackupKeyPair } from "../application/backup/backupCrypto.ts";
-import { BACKUP_STALE_AFTER_MS } from "../application/backup/backupWarn.ts";
-import { readBackupState, runNightlyBackup, writeBackupState } from "../application/backup/backupRun.ts";
-import type { BackupState } from "../application/backup/backupFormat.ts";
+import { BACKUP_STATE_KEY, BACKUP_STATE_LOCK } from "../application/backup/backupFormat.ts";
+import { readBackupState, writeBackupState } from "../application/backup/backupState.ts";
+import { BACKUP_STALE_AFTER_MS, runBackupWatch } from "../application/backup/backupWarn.ts";
+import type { LastGoodBackup } from "../application/backup/backupFormat.ts";
 
-const DAY = 24 * 60 * 60 * 1000;
-const T0 = Date.parse("2027-01-01T21:30:00.000Z"); // 00:30 بتوقيت عمّان 2/1/2027
+const DOOR_TOKEN = "unit-test-scheduled-token-not-a-real-secret";
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+const T0 = Date.parse("2027-01-02T21:30:00.000Z"); // 00:30 بتوقيت عمّان 3/1/2027
+
+/** حالة كما يسجّلها أمر النسخ بعد نسخة ناجحة انتهت في وقت معيّن. */
+function goodState(finishedAt: number) {
+  const lastGood: LastGoodBackup = {
+    backupId: "a".repeat(32),
+    day: "2027-01-03",
+    finishedAt,
+    bytes: 48_213,
+    rows: 899,
+    parts: 14,
+    photos: 2,
+  };
+  return {
+    lastGood,
+    lastAttemptAt: finishedAt,
+    photoCursor: null,
+    photoFailed: [],
+    photoOrphans: {},
+    photoCopied: 2,
+    photoScanAt: finishedAt,
+    photoScanCursor: null,
+    lastWarnedDay: null,
+  };
+}
 
 async function makeAdmin(db: Db, email: string): Promise<string> {
   await db
@@ -50,20 +81,16 @@ async function staleNotifications(
   ).results;
 }
 
-describe("بند 5 — تحذير الإدارة وحالة النسخ في صفحة الإدارة", () => {
+describe("بند 3 — العامل يراقب حالة النسخ ويتحذّر فقط", () => {
   let worker: WorkerInstance;
   let db: Db;
-  let env: Record<string, unknown>;
   let adminA: string;
   let adminB: string;
   let userCookie: string;
 
   beforeAll(async () => {
-    const pair = await generateBackupKeyPair(3072);
-    worker = await startWorker({
-      r2Buckets: ["BACKUPS"],
-      bindings: { BACKUP_PUBLIC_KEY: pair.publicPem },
-    });
+    // بلا أي ربط R2 إضافي ولا مفتاح عام: العامل لم يعد يحتاجهما.
+    worker = await startWorker({ bindings: { SCHEDULED_RUN_TOKEN: DOOR_TOKEN } });
     db = await rawDb(worker);
     await signInAs(worker, { sub: "warn-a", email: "warn-a@example.test" });
     await signInAs(worker, { sub: "warn-b", email: "warn-b@example.test" });
@@ -71,19 +98,36 @@ describe("بند 5 — تحذير الإدارة وحالة النسخ في صف
     adminA = await makeAdmin(db, "warn-a@example.test");
     adminB = await makeAdmin(db, "warn-b@example.test");
     userCookie = user.cookieHeader;
-    const backups = await worker.mf.getR2Bucket("BACKUPS");
-    const media = await worker.mf.getR2Bucket("MEDIA");
-    env = { MEDIA: media, BACKUPS: backups, BACKUP_PUBLIC_KEY: pair.publicPem };
   });
 
   afterAll(async () => {
     await worker.close();
   });
 
-  it("الميزة مُضبوطة ونسخة جيدة قبل 10 ساعات: لا إشعار، وبطاقة الإدارة تعرض أرقامها", async () => {
-    await runNightlyBackup(env as never, db, T0);
-    const fresh = await runNightlyBackup(env as never, db, T0 + 10 * 3600_000);
-    expect(fresh.status).toBe("skipped");
+  it("لم تُسجَّل نسخة جيدة قط: التشغيل المجدول ينجح ويقول not_configured، ولا إشعار ولو مرّت أيام", async () => {
+    await db.prepare("DELETE FROM network_settings WHERE key = ?").bind(BACKUP_STATE_KEY).run();
+    const response = await worker.fetch("/api/internal/delivery-v2/scheduled/run", {
+      method: "POST",
+      headers: { "x-micro-api": "1", "x-scheduled-token": DOOR_TOKEN },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      ok: boolean;
+      taskStatus: Record<string, string>;
+      nightlyBackup: Record<string, unknown>;
+    };
+    expect(body.ok).toBe(true);
+    expect(body.taskStatus["nightly-backup"]).toBe("ok");
+    expect(body.nightlyBackup).toEqual({ status: "not_configured" });
+    for (const days of [1, 5, 40]) {
+      expect(await runBackupWatch(db, T0 + days * DAY)).toEqual({ status: "not_configured" });
+    }
+    expect(await staleNotifications(db)).toEqual([]);
+  });
+
+  it("نسخة جيدة قبل 10 ساعات: لا إشعار (ok)، وبطاقة الإدارة تعرض أرقامها", async () => {
+    await writeBackupState(db, goodState(T0), T0);
+    expect(await runBackupWatch(db, T0 + 10 * HOUR)).toEqual({ status: "ok" });
     expect(await staleNotifications(db)).toEqual([]);
     const admin = await signInAs(worker, { sub: "warn-a", email: "warn-a@example.test" });
     const response = await apiGet(worker, admin.cookieHeader, "/api/admin/backup-status");
@@ -95,72 +139,59 @@ describe("بند 5 — تحذير الإدارة وحالة النسخ في صف
     };
     expect(body.configured).toBe(true);
     expect(body.stale).toBe(false);
-    expect(body.lastGood.day).toBe("2027-01-02");
-    expect(body.lastGood.rows).toBeGreaterThan(0);
+    expect(body.lastGood.day).toBe("2027-01-03");
+    expect(body.lastGood.rows).toBe(899);
+    expect(body.lastGood.bytes).toBe(48_213);
+    expect(body.lastGood.photos).toBe(2);
     expect(typeof body.lastGood.finishedAt).toBe("number");
-    expect(typeof body.lastGood.bytes).toBe("number");
-    expect(typeof body.lastGood.photos).toBe("number");
     expect(JSON.stringify(body)).not.toMatch(/BEGIN|KEY|postgres:\/\//);
   });
 
-  it("غير الإدارة 403 والضيف 401 على حالة النسخ", async () => {
-    expect((await apiGet(worker, userCookie, "/api/admin/backup-status")).status).toBe(403);
-    expect((await apiGet(worker, null, "/api/admin/backup-status")).status).toBe(401);
-  });
-
-  it("لا نسخة جيدة منذ 27 ساعة والنسخ تتعذر: إشعار واحد لكل عضو إدارة في اليوم، ولا تكرار في اليوم نفسه، وواحد في اليوم التالي", async () => {
-    // آخر نسخة جيدة قبل 27 ساعة، والنسخ اليومي يفشل (وعاء معطّل) — التحذير يجب أن يصل رغم فشل النسخ.
-    const state = await readBackupState(db);
-    const staleState: BackupState = {
-      ...state,
-      lastGood: state.lastGood === null ? null : { ...state.lastGood, finishedAt: T0 + DAY - 27 * 3600_000 },
-    };
-    await writeBackupState(db, staleState, T0 + DAY);
-    const broken = {
-      MEDIA: env.MEDIA,
-      BACKUPS: {
-        put: async () => {
-          throw new Error("simulated outage");
-        },
-        list: async () => ({ objects: [], truncated: false }),
-        delete: async () => undefined,
-      },
-      BACKUP_PUBLIC_KEY: env.BACKUP_PUBLIC_KEY,
-    };
-    await expect(runNightlyBackup(broken as never, db, T0 + DAY)).rejects.toThrow("simulated outage");
+  it("نسخة جيدة قبل 27 ساعة: إشعار واحد لكل عضو إدارة في اليوم، ولا تكرار في اليوم نفسه، وواحد في اليوم التالي", async () => {
+    const staleAt = T0 + 27 * HOUR;
+    expect(await runBackupWatch(db, staleAt)).toEqual({ status: "warned", admins: 2 });
     const afterFirst = await staleNotifications(db);
     expect(afterFirst).toHaveLength(2);
     expect(new Set(afterFirst.map(row => row.identity_id))).toEqual(new Set([adminA, adminB]));
     for (const row of afterFirst) {
       expect(row.type).toBe("ops_backup_stale");
-      expect(row.key).toBe(`ops_backup_stale:2027-01-03:${row.identity_id}`);
+      expect(row.key).toBe(`ops_backup_stale:${ammanDateString(staleAt)}:${row.identity_id}`);
     }
     // تشغيل آخر في اليوم نفسه: لا تكرار.
-    await expect(runNightlyBackup(broken as never, db, T0 + DAY + 60_000)).rejects.toThrow(
-      "simulated outage",
-    );
+    expect(await runBackupWatch(db, staleAt + 60_000)).toEqual({ status: "ok" });
     expect(await staleNotifications(db)).toHaveLength(2);
-    expect((await readBackupState(db)).lastWarnedDay).toBe("2027-01-03");
+    expect((await readBackupState(db)).lastWarnedDay).toBe(ammanDateString(staleAt));
     // اليوم التالي ما زالت الحالة متأخرة: إشعار جديد واحد لكل عضو.
-    await expect(runNightlyBackup(broken as never, db, T0 + 2 * DAY)).rejects.toThrow("simulated outage");
+    expect(await runBackupWatch(db, staleAt + DAY)).toEqual({ status: "warned", admins: 2 });
     expect(await staleNotifications(db)).toHaveLength(4);
-    expect((await readBackupState(db)).lastWarnedDay).toBe("2027-01-04");
-    expect(BACKUP_STALE_AFTER_MS).toBe(26 * 3600_000);
+    expect((await readBackupState(db)).lastWarnedDay).toBe(ammanDateString(staleAt + DAY));
+    expect(BACKUP_STALE_AFTER_MS).toBe(26 * HOUR);
   });
 
-  it("الميزة مطفأة: لا تحذير ولو مرّت أيام بلا نسخة", async () => {
-    const state = await readBackupState(db);
-    await writeBackupState(
-      db,
-      {
-        ...state,
-        lastGood: state.lastGood ? { ...state.lastGood, finishedAt: T0 - 10 * DAY } : null,
-        lastWarnedDay: null,
-      },
-      T0 + 3 * DAY,
-    );
-    const off = await runNightlyBackup({ BACKUP_PUBLIC_KEY: "x" }, db, T0 + 3 * DAY);
-    expect(off).toEqual({ status: "not_configured" });
-    expect(await staleNotifications(db)).toHaveLength(4);
+  it("قفل الحالة مشغول (أمر النسخ يعمل): لا تحذير في هذه النبضة ولا انتظار، ولا كتابة فوق الحالة", async () => {
+    const before = await readBackupState(db);
+    let release: () => void = () => undefined;
+    const holding = sqlOf(db).begin(async (tx: postgres.TransactionSql) => {
+      await tx`SELECT pg_advisory_xact_lock(${BACKUP_STATE_LOCK}::bigint)`;
+      await new Promise<void>(resolve => {
+        release = resolve;
+      });
+    });
+    // ننتظر حتى يُمسك القفل فعلاً (المعاملة مفتوحة الآن).
+    await new Promise(resolve => setTimeout(resolve, 300));
+    try {
+      expect(await runBackupWatch(db, T0 + 3 * DAY)).toEqual({ status: "skipped", reason: "state_busy" });
+      expect((await readBackupState(db)).lastWarnedDay).toBe(before.lastWarnedDay);
+    } finally {
+      release();
+      await holding;
+    }
+    // بعد تحرير القفل تعود النبضة إلى عملها.
+    expect((await runBackupWatch(db, T0 + 3 * DAY)).status).toBe("warned");
+  });
+
+  it("غير الإدارة 403 والضيف 401 على حالة النسخ", async () => {
+    expect((await apiGet(worker, userCookie, "/api/admin/backup-status")).status).toBe(403);
+    expect((await apiGet(worker, null, "/api/admin/backup-status")).status).toBe(401);
   });
 });

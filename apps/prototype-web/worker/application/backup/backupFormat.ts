@@ -14,9 +14,24 @@
  * (بلا بيان) لا تُعدّ وتُمسح في التنظيف.
  */
 
-import { sha256Hex, utf8 } from "./backupCrypto.ts";
 import type { SnapshotCatalog } from "./dbSnapshot.ts";
 
+/** أساسات تشفير صغيرة يحتاجها الملف الخفيف والعامل (WebCrypto متاح في workerd وNode). */
+const encoder = new TextEncoder();
+
+export function utf8(text: string): Uint8Array {
+  return encoder.encode(text);
+}
+
+export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
+}
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await sha256(bytes);
+  let hex = "";
+  for (const byte of digest) hex += byte.toString(16).padStart(2, "0");
+  return hex;
+}
 export const BACKUP_MANIFEST_FORMAT = "micro-backup/1";
 /** ما تبقى النسخة أياماً — بعد ذلك تغادر إلا أن كانت من آخر 7 جيدة. */
 export const BACKUP_RETENTION_DAYS = 30;
@@ -86,8 +101,6 @@ export interface BackupState {
   photoScanCursor: string | null;
   /** آخر يوم أُرسل فيه تحذير الإدارة (بند 5). */
   lastWarnedDay: string | null;
-  /** أول تشغيل والميزة مُضبوطة — منه تُحسب الـ26 ساعة إن لم توجد نسخة قط. */
-  enabledAt: number | null;
 }
 
 export const EMPTY_BACKUP_STATE: BackupState = {
@@ -100,7 +113,6 @@ export const EMPTY_BACKUP_STATE: BackupState = {
   photoScanAt: null,
   photoScanCursor: null,
   lastWarnedDay: null,
-  enabledAt: null,
 };
 
 /** يقرأ الحالة من نص JSON أو كائن مخزّن، ويتحمل التالف أو القديم (الناقص يُكمل). */
@@ -129,7 +141,6 @@ export function parseBackupState(stored: unknown): BackupState {
     photoScanAt: typeof raw.photoScanAt === "number" ? raw.photoScanAt : null,
     photoScanCursor: typeof raw.photoScanCursor === "string" ? raw.photoScanCursor : null,
     lastWarnedDay: typeof raw.lastWarnedDay === "string" ? raw.lastWarnedDay : null,
-    enabledAt: typeof raw.enabledAt === "number" ? raw.enabledAt : null,
   };
 }
 

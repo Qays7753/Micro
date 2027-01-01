@@ -67,7 +67,14 @@ export function redactor(secretValues) {
     parts.add(value);
     try {
       const url = new URL(value);
-      for (const piece of [url.host, url.hostname, url.port, url.pathname.slice(1), decodeURIComponent(url.username), decodeURIComponent(url.password)]) {
+      for (const piece of [
+        url.host,
+        url.hostname,
+        url.port,
+        url.pathname.slice(1),
+        decodeURIComponent(url.username),
+        decodeURIComponent(url.password),
+      ]) {
         if (piece && piece.length >= 3) parts.add(piece);
       }
     } catch {
@@ -87,7 +94,10 @@ export function redactor(secretValues) {
 
 function describeError(hide, error) {
   const name = error instanceof Error ? error.name : typeof error;
-  const code = typeof error?.code === "string" || typeof error?.code === "number" ? ` (${hide(String(error.code))})` : "";
+  const code =
+    typeof error?.code === "string" || typeof error?.code === "number"
+      ? ` (${hide(String(error.code))})`
+      : "";
   const message = error instanceof Error ? hide(error.message) : hide(String(error));
   return `${name}${code}: ${message}`;
 }
@@ -98,7 +108,9 @@ const iso = milliseconds => new Date(milliseconds).toISOString();
 export function reportResult(result, state, startedAt) {
   const lines = [];
   if (result.status === "done") {
-    lines.push(`تمّت النسخة: اليوم الأردني ${result.day} — الأجزاء ${result.parts} — الصفوف ${result.rows} — الحجم ${result.bytes} بايت — المدة ${result.seconds} ثانية.`);
+    lines.push(
+      `تمّت النسخة: اليوم الأردني ${result.day} — الأجزاء ${result.parts} — الصفوف ${result.rows} — الحجم ${result.bytes} بايت — المدة ${result.seconds} ثانية.`,
+    );
   } else {
     const last = state.lastGood;
     lines.push(
@@ -111,7 +123,9 @@ export function reportResult(result, state, startedAt) {
       `الصور: الحية ${result.photos.live} — المنسوخة ${result.photos.copied} — المتبقية ${result.photos.pending} — الفاشلة ${result.photos.failed}.`,
     );
   }
-  lines.push(`النتيجة: توجد نسخة جيدة لهذا اليوم. المجموع ${((Date.now() - startedAt) / 1000).toFixed(1)} ثانية.`);
+  lines.push(
+    `النتيجة: توجد نسخة جيدة لهذا اليوم. المجموع ${((Date.now() - startedAt) / 1000).toFixed(1)} ثانية.`,
+  );
   return lines;
 }
 
@@ -161,6 +175,7 @@ export async function runBackupCommand({
     };
     say(`النسخة الليلية: البدء ${iso(startedAt)} — اليوم الأردني ${ammanDateString(startedAt)}`);
     let waitedMs = 0;
+    let doubtfulChecks = 0;
     for (let step = 0; ; step += 1) {
       let result;
       try {
@@ -173,6 +188,21 @@ export async function runBackupCommand({
       if (result.status === "not_configured") {
         warn("فشل النسخ: الإعدادات لم تكتمل داخل وحدة النسخ.");
         return { code: EXIT.failed };
+      }
+      if (result.status === "skipped" && result.reason === "manifest_without_state") {
+        // بيان على الوعاء بلا سجل في الحالة: غالباً تشغيل آخر أنهى البيان للتو ولم يكتب
+        // حالته — ننتظر قليلاً ونعيد؛ فإن استمر فنتيجة رفع غير واضحة في تشغيل سابق
+        // (نسخة مشكوك فيها) وفشل صريح.
+        if (doubtfulChecks >= 3) {
+          warn(
+            "فشل النسخ: يوجد بيان لهذا اليوم على الوعاء دون أن تسجّله الحالة — نسخة مشكوك فيها (نتيجة رفع غير واضحة في تشغيل سابق).",
+          );
+          warn("النتيجة: لا تُعدّ نسخة هذا اليوم جيدة.");
+          return { code: EXIT.failed };
+        }
+        doubtfulChecks += 1;
+        await sleep(2000);
+        continue;
       }
       if (result.status === "skipped" && result.reason === "already_running") {
         if (waitedMs >= WAIT_TOTAL_MS) {
