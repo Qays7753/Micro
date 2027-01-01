@@ -884,6 +884,17 @@
   overflow-wrap: anywhere;
 }
 
+/* رسالة المستخدمين أعلى التطبيق (مركز التحكم — البند 4): النص وزر الإغلاق. */
+.announcement-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-3) 0;
+  overflow-wrap: anywhere;
+}
+
 .admin-control-confirm {
   display: flex;
   align-items: center;

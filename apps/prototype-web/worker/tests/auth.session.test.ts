@@ -35,7 +35,9 @@ describe("foundation: sessions and CSRF", () => {
   it("unauthenticated session is reported as such", async () => {
     const response = await apiGet(worker, null, "/api/auth/session");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ authenticated: false });
+    /* مركز التحكم (أمر 2/1/2027 — البند 3): المفاتيح العامة تصل في رد الجلسة
+     * للزائر أيضاً؛ الغير مسجل يبقى { authenticated: false } معها. */
+    expect(await response.json()).toMatchObject({ authenticated: false });
   });
 
   it("protected endpoints reject unauthenticated callers with 401", async () => {
@@ -200,7 +202,7 @@ describe("foundation: sessions and CSRF", () => {
     const out = await apiPost(worker, user.cookieHeader, "/api/auth/signout", {});
     expect(out.status).toBe(200);
     const after = await apiGet(worker, user.cookieHeader, "/api/auth/session");
-    expect(await after.json()).toEqual({ authenticated: false });
+    expect(await after.json()).toMatchObject({ authenticated: false });
   });
 
   it("an unknown API route returns 404 and an internal error never leaks a stack", async () => {

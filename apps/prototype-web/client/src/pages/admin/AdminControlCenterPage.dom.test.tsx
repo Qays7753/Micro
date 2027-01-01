@@ -321,6 +321,60 @@ describe("مركز التحكم — الشاشة", () => {
     ).toBe(true);
   });
 
+  it("معاينة رسالة المستخدمين: نص فارغ لا يظهر، ونص بلا وقت يظهر الآن، ونص قبل بدايته لا يظهر الآن", async () => {
+    const announcement = (
+      key: string,
+      type: string,
+      value: unknown,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      key,
+      field: null,
+      group: "announcement",
+      name: key,
+      description: "",
+      type,
+      default: value,
+      value,
+      unit: null,
+      min: null,
+      max: null,
+      maxLength: key === "announcement.text" ? 200 : null,
+      options: null,
+      confirmText: null,
+      confirmValues: [],
+      labels: null,
+      history: [],
+      ...extra,
+    });
+    serviceMocks.fetchControlCenter.mockResolvedValue({
+      groups: [{ id: "announcement", name: "رسالة للمستخدمين" }],
+      settings: [
+        announcement("announcement.text", "text", "صيانة يوم الجمعة."),
+        announcement("announcement.window", "window", { startAt: null, endAt: null }),
+      ],
+    });
+    render(<AdminControlCenterPage />);
+    await waitFor(() => expect(screen.getByTestId("admin-control-preview")).toBeTruthy());
+    expect(screen.getByTestId("admin-control-preview-text").textContent).toBe("صيانة يوم الجمعة.");
+    expect(screen.getByTestId("admin-control-preview-status").textContent).toBe("تظهر الآن أعلى التطبيق.");
+    /* بكتابة وقت بداية في المستقبل: المعاينة تقول إنها لا تظهر الآن. */
+    const future = new Date(Date.now() + 86_400_000);
+    const pad = (n: number): string => String(n).padStart(2, "0");
+    const amman = new Date(future.getTime() + 3 * 3600_000);
+    const startText = `${amman.getUTCFullYear()}-${pad(amman.getUTCMonth() + 1)}-${pad(amman.getUTCDate())}T${pad(amman.getUTCHours())}:${pad(amman.getUTCMinutes())}`;
+    fireEvent.change(screen.getByTestId("admin-control-window-start"), { target: { value: startText } });
+    await waitFor(() =>
+      expect(screen.getByTestId("admin-control-preview-status").textContent).toBe(
+        "لا تظهر الآن: قبل وقت البداية.",
+      ),
+    );
+    fireEvent.change(screen.getByTestId("admin-control-input"), { target: { value: "" } });
+    await waitFor(() =>
+      expect(screen.getByTestId("admin-control-preview-status").textContent).toBe("لا تظهر: النص فارغ."),
+    );
+  });
+
   it("غير المدير يرى الرفض ولا يُحمَّل شيء", async () => {
     mockedUseNetworkSession.mockReturnValue({
       session: { authenticated: true, isAdmin: false },
