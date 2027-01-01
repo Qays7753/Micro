@@ -1,17 +1,23 @@
 import { it } from "vitest";
-import { understandMessage, composeSpecial, type AskNamesResponse } from "@micro-domain/ask/index.js";
-const names: AskNamesResponse = {
-  people: [{ name: "رنا", owesMe: true, iOwe: false }, { name: "سارة", owesMe: false, iOwe: true }],
-  products: [{ id: "p1", name: "كيك شوكولاتة" }, { id: "p2", name: "كيك فانيليا" }],
-  components: ["طحين"],
-  schedules: [{ id: "s1", name: "اشتراك إنترنت" }],
-  boxes: ["cash", "account"],
-  firstOperationOn: "2026-11-01",
-};
+import { appendFileSync } from "node:fs";
+import { readAmounts } from "@micro-domain/ask/index.js";
+import { setField, newCard, nextQuestion } from "./askCard";
+import { EXPENSE_CATEGORY_KEYS } from "./askTexts";
 it("scratch", () => {
-  const texts = process.env.SCRATCH?.split("||") ?? [];
-  for (const text of texts) {
-    const u = understandMessage({ text, today: "2027-01-15", names, openDraft: null, lastAnswer: null });
-    console.log("IN " + text + "\nOUT " + JSON.stringify({ kind: u.kind, confident: u.confident, q: u.questionIds, ops: u.operations, choice: u.choice?.reason, unread: u.unread, special: u.special, guessedOther: u.guessedOther, params: u.params, period: u.period }) + (u.special ? "\nSPECIAL " + JSON.stringify(composeSpecial(u.special, [])) : ""));
-  }
+  const log = (k: string, v: unknown) => appendFileSync("/tmp/scratch-out.txt", k + " => " + JSON.stringify(v) + "\n");
+  log("readAmounts(5)", readAmounts("5").map(m => [m.kind, m.fils, m.value]));
+  log("readAmounts(10)", readAmounts("10").map(m => [m.kind, m.fils, m.value]));
+  log("readAmounts(2)", readAmounts("2").map(m => [m.kind, m.fils, m.value]));
+  const labels = Object.fromEntries(EXPENSE_CATEGORY_KEYS.map((k, i) => [k, `نوع ${i + 1}`]));
+  const ctx = { names: { people: [], products: [], components: [], schedules: [], boxes: [], firstOperationOn: null }, today: "2027-01-15", lastAnswer: null, labels };
+  const d = { type: "expense" as const, amountFils: null, unitPriceFils: null, quantityMilli: null, paidFils: null, category: null, personName: null, itemName: null, box: null, toBox: null, effectiveOn: null, timeMinutes: null, missing: ["amount" as const, "category" as const, "box" as const], guessed: [] };
+  let card = newCard("c", [d], [], true);
+  card = setField(card, 0, "amount", "5", ctx);
+  log("after amount", card.operations[0]);
+  card = setField(card, 0, "category", labels.utilities, ctx);
+  card = setField(card, 0, "box", "الكاش", ctx);
+  log("after box", card.operations[0]);
+  const t = { ...d, type: "transfer" as const, amountFils: 20000, missing: ["box" as const, "to_box" as const] };
+  let tc = newCard("c", [t], [], true);
+  log("transfer q", nextQuestion(tc, ctx));
 });
