@@ -26591,6 +26591,44 @@
         "trigger": "البندان أ1 (أي فترة) وأ2 (دالة الأرقام الواحدة تقرأ من الدالة نفسها) من الأمر — نمو مسجَّل بمرجع DOC-076",
         "ocRef": "DOC-076"
       }
+    },
+    {
+      "id": "WS275-2027-01-01-writes-planned-time",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 816,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275، المواصفة 3-CALCULATIONS.md القسم 6): دالة createSale لا ترسل وقت الموعد الذي يقبله الخادم (plannedTimeMinutes)، وtransferBetweenBoxes لا ترسل يوم التحويل الذي يقبله (effectiveOn) — أُضيف المدخلان الاختياريان وتمريرهما فقط.",
+      "authorization": {
+        "ownerReview": "أمر المالك «اسأل مايكرو» 31/12/2026 (WS-275/DOC-077) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند ف7 من أمر 31/12/2026: «طلب بوقت: الخادم يقبل وقت الموعد (plannedTimeMinutes)، ودالة createSale في writes.ts لا ترسله. يُضاف إليها» (3-CALCULATIONS.md §6).",
+        "ocRef": "WS-275"
+      }
+    },
+    {
+      "id": "WS275-2027-01-01-readwrite-corpus-recording-door",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 624,
+        "band": "WATCH"
+      },
+      "reason": "أمر «اسأل مايكرو» 31/12/2026 (البند ف7 من WS-275): باب بيت التسجيل الجديد ask/recording/index.ts (برميل إعادة تصدير قارئ حصراً) دخل جسم القراءة المحروس بتصنيف موثق في READ_LIKE_CORPUS_BASELINE نفس-الـPR، وهو ما يفرضه الحارس (D-04/R10A-F-019: ملف قراءة جديد يُرفض حتى يُصنف في نفس الـPR). النمو تعليق التصنيف المؤرخ ومفتاح الملف وحدهما؛ لا تغيير في منطق الحارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك «اسأل مايكرو» 31/12/2026 (WS-275/DOC-077) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند ف7 من أمر 31/12/2026: بيت التسجيل الجديد تحت application/ask/recording/؛ حارس قراءة/كتابة التطبيق يرفض ملف القراءة الجديد غير المصنف.",
+        "ocRef": "WS-275"
+      }
     }
   ]
 }

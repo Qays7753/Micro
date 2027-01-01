@@ -103,11 +103,20 @@ export function rangeOf(from: string, to: string): PeriodRange | null {
   return { kind: "range", from, to };
 }
 
-/** أ1: فترة المقارنة السابقة لأي فترة — «منذ البداية» بلا مقارنة؛ الفترات
- * الأربع بقاعدتها (previousComparisonRange)؛ فترة بتاريخين: منتهية تُقارن
- * بفترة كاملة بعدد أيامها نفسه تنتهي قبل أولها بيوم (1–10 كانون الثاني ←
- * 22–31 كانون الأول)، ولم تنتهِ فبالأيام نفسها التي مضت منها (اليوم 15:
- * 1–15 ← 16–31 كانون الأول). فترة لم تبدأ بعد: null (لا شيء يُقارن). */
+/** هل التاريخان أسبوع (الأحد–السبت) أو شهر أو سنة كاملة في التقويم؟ */
+function calendarUnitOf(range: PeriodRange): "week" | "month" | "year" | null {
+  if (range.from.slice(5) === "01-01" && range.to === `${range.from.slice(0, 4)}-12-31`) return "year";
+  if (range.from.slice(8) === "01" && range.to === localDateMonthEnd(range.from.slice(0, 7))) return "month";
+  const week = periodRangeOf("week", range.from);
+  return week.from === range.from && week.to === range.to ? "week" : null;
+}
+
+/** أ1: فترة المقارنة السابقة لأي فترة — «منذ البداية» بلا مقارنة.
+ *  - أسبوع أو شهر أو سنة بتاريخين: قاعدة الشاشة نفسها. لم تنتهِ ← الأيام
+ *    نفسها من السابقة (previousComparisonRange: 1–15 كانون الثاني ← 1–15
+ *    كانون الأول)؛ وانتهت ← السابقة كاملة (كانون الأول ← تشرين الثاني كله).
+ *  - غيرها: بعدد أيامها نفسه (أو ما مضى منها) تنتهي قبل أولها بيوم.
+ *  - فترة لم تبدأ بعد: null (لا شيء يُقارن). */
 export function previousRangeOf(range: PeriodRange, today: string): PeriodRange | null {
   if (range.kind === "since_start") return null;
   if (range.kind !== "range") return previousComparisonRange(range.kind, today);
@@ -115,6 +124,12 @@ export function previousRangeOf(range: PeriodRange, today: string): PeriodRange 
   const length = dayIndex(through) - dayIndex(range.from) + 1;
   if (length <= 0) return null;
   const to = dateFromDayIndex(dayIndex(range.from) - 1);
+  const unit = calendarUnitOf(range);
+  if (unit !== null) {
+    if (range.to < today) return { kind: "range", from: periodRangeOf(unit, to).from, to };
+    const same = previousComparisonRange(unit, today);
+    return same === null ? null : { kind: "range", from: same.from, to: same.to };
+  }
   return { kind: "range", from: dateFromDayIndex(dayIndex(to) - length + 1), to };
 }
 

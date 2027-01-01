@@ -17,8 +17,9 @@ import type {
   AskOperationDraft,
   AskOperationType,
 } from "../../../../../../src/domain/ask/index.js";
+import { HttpError } from "../../../http.js";
 import type { AskCall } from "./askCall.js";
-import { nameKey, personOfOperation } from "./askUnits.js";
+import { nameKey, personOfOperation, saleOfId } from "./askUnits.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,7 +27,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const OP_KIND_OF: Record<AskOperationType, string | null> = {
   expense: "OP-EXPENSE",
   credit_purchase: "OP-EXPENSE",
-  sale: "OP-DELIVER",
+  /* البيع المسلَّم: مبلغه على إنشاء الطلب (OP-DELIVER يُخزَّن بمبلغ 0). */
+  sale: "OP-SALE-CREATE",
   order: "OP-SALE-CREATE",
   collect: "OP-COLLECT",
   pay_debt: "OP-PAY",
@@ -55,10 +57,15 @@ function draftBoxEffect(draft: AskOperationDraft): Map<string, number> | null {
       if (paid === null) return null;
       effects.set(box, -paid);
       return effects;
+    /* شراء بالدين وطلب جديد: ما كُتب أنه مدفوع فقط (الباقي دين، والطلب
+     * بلا دفعة مقدمة لا يحرّك الصندوق). */
     case "credit_purchase":
+      effects.set(box, -(draft.paidFils ?? 0));
+      return effects;
+    case "order":
+      effects.set(box, draft.paidFils ?? 0);
       return effects;
     case "sale":
-    case "order":
       if (paid === null) return null;
       effects.set(box, paid);
       return effects;
@@ -106,11 +113,15 @@ function outstandingOf(call: AskCall, draft: AskOperationDraft): number | null {
 function duplicateOf(call: AskCall, draft: AskOperationDraft, now: number): AskDraftCheck["duplicateOf"] {
   const kind = OP_KIND_OF[draft.type];
   const amount = draft.amountFils;
-  /* الاسم بعد توحيده؛ بلا اسم في الاثنين يتطابق أيضاً. */
-  const person = nameKey(draftPerson(draft));
+  /* الاسم بعد توحيده؛ بلا اسم في الاثنين يتطابق أيضاً. الغرض («طحين») ليس
+   * اسم شخص، فلا يمنع التطابق. */
+  const person = nameKey(draft.personName);
   if (kind === null || amount === null || draft.effectiveOn === null) return null;
   for (const op of call.d.operations) {
     if (op.kind !== kind || op.effective_on !== draft.effectiveOn) continue;
+    /* الملغاة ليست مسجَّلة: من ألغى عملية ليعيد إدخالها لا يُنبَّه. */
+    if (op.status !== "active") continue;
+    if (op.sale_id !== null && saleOfId(call.d, op.sale_id)?.cancelled_on) continue;
     if (Number(op.created_ms) < now - DAY_MS) continue;
     if (op.amount_minor === null || Number(op.amount_minor) !== amount) continue;
     if (nameKey(personOfOperation(call.d, op)) !== person) continue;
@@ -130,6 +141,33 @@ function dueScheduleOf(call: AskCall, draft: AskOperationDraft): AskDraftCheck["
   return match === undefined || match.scheduleId === undefined
     ? null
     : { scheduleId: match.scheduleId, dueOn: match.dueOn, amountFils: match.amountFils };
+}
+
+const DRAFT_NUMBERS = ["amountFils", "unitPriceFils", "quantityMilli", "paidFils", "timeMinutes"] as const;
+const DRAFT_STRINGS = ["category", "personName", "itemName", "box", "toBox", "effectiveOn"] as const;
+const MAX_DRAFTS = 20;
+
+/** تحقق شكل المسودات القادمة من الهاتف: خطأ واضح 400 لا انهيار. */
+export function validateDrafts(operations: unknown): AskOperationDraft[] {
+  const fail = (reason: string): never => {
+    throw new HttpError(400, "bad_request", { field: "operations", reason });
+  };
+  if (!Array.isArray(operations)) return fail("not_array");
+  if (operations.length > MAX_DRAFTS) return fail("too_many_operations");
+  return operations.map((raw: unknown) => {
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail("operation_not_object");
+    const draft: Record<string, unknown> = { ...raw };
+    if (typeof draft.type !== "string" || !Object.hasOwn(OP_KIND_OF, draft.type)) return fail("unknown_type");
+    for (const field of DRAFT_NUMBERS) {
+      draft[field] ??= null;
+      if (draft[field] !== null && !Number.isSafeInteger(draft[field])) return fail(field);
+    }
+    for (const field of DRAFT_STRINGS) {
+      draft[field] ??= null;
+      if (draft[field] !== null && typeof draft[field] !== "string") return fail(field);
+    }
+    return draft as unknown as AskOperationDraft;
+  });
 }
 
 /** فحوص المسودات بالترتيب — رصيد الصندوق تراكمي داخل القائمة. */

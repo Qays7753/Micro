@@ -262,7 +262,9 @@ export const breakEven: ReportFn = input => {
 export const adsAndSales: ReportFn = input => {
   const call = input.call;
   const range = input.range ?? monthRangeOf(call);
-  const previous = previousRangeOf(range, call.today);
+  /* سابقة تبدأ قبل أول بيانات المشروع: لا مقارنة (null) لا أصفار. */
+  const candidate = previousRangeOf(range, call.today);
+  const previous = candidate !== null && candidate.from >= call.d.s.firstDate ? candidate : null;
   const expenses = (r: PeriodRange | null) => measureOf(input, "expenses", r, { category: "ads" });
   const sales = (r: PeriodRange | null) => measureOf(input, "sales", r);
   return reportAnswer(input, {

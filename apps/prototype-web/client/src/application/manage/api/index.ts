@@ -63,6 +63,7 @@ export {
   type SetupBoxOpening,
   type SetupBoxSlot,
 } from "./writes.js";
+export { saveManageRecord, type ManageRecordKind, type ManageRecordOutcome } from "./recordRunner.js";
 export {
   fetchManageFigures,
   fetchManageProject,
