@@ -339,7 +339,10 @@ export class AskRecording {
     if (result.failed === null) {
       this.update(turnId, current => ({ ...current, phase: "saved", failure: null }));
       /* «تم الحفظ» مع «تراجع» بالآلية الموجودة؛ بلا تراجع ممكن لا وعد به. */
-      const undo = undoOf(result.done);
+      const undo = undoOf(
+        result.done,
+        card.operations.map(draft => draft.type),
+      );
       if (undo) this.deps.announceSave?.({ text: "saved", undo });
       this.onSaved?.();
       return;
@@ -364,14 +367,49 @@ function failureText(error: unknown, deps: AskDependencies): string {
   return deps.writeErrorText?.(error) ?? FIGURES_FAILED;
 }
 
-/** «تراجع»: البيع كله بمعرّفات حفظه إن كان في البطاقة بيع، وإلا العمليات المفردة. */
-function undoOf(done: readonly DoneWrite[]): AskSaveUndo | null {
+/** أسماء عمليات البطاقة في «تم التراجع عن …» — بالعربية الفصحى المختصرة. */
+const UNDO_LABELS: Readonly<Record<string, string>> = {
+  sale: "البيع",
+  order: "الطلب",
+  collect: "التحصيل",
+  pay_debt: "السداد",
+  expense: "المصروف",
+  deposit: "الإيداع",
+  withdrawal: "السحب",
+  transfer: "التحويل",
+  pay_schedule: "دفع الموعد",
+  credit_purchase: "الشراء",
+};
+
+/** «تم التراجع عن البيع والتحصيل»: عمليات البطاقة كلها بالترتيب، إن كانت أكثر من واحدة. */
+function undoneTextOf(types: readonly string[]): string | undefined {
+  const labels = types.map(type => UNDO_LABELS[type] ?? "العملية");
+  return labels.length > 1 ? `تم التراجع عن ${labels.join(" و")}` : undefined;
+}
+
+/** «تراجع»: البيع كله بمعرّفات حفظه إن كان في البطاقة بيع، وإلا العمليات المفردة.
+ *  بطاقة ببيع وتحصيل: التحصيل عملية مفردة من الحفظ نفسه، فينقل مع البيع ليُعكسا معاً
+ *  في معاملة واحدة — الكل أو لا شيء (أمر 1/1/2027، البند 4). */
+function undoOf(done: readonly DoneWrite[], types: readonly string[]): AskSaveUndo | null {
   const saleId = done.find(write => write.outcome.result.data?.saleId)?.outcome.result.data?.saleId;
   if (typeof saleId === "string") {
+    const saleRequestIds = new Set(
+      done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId),
+    );
+    const operationIds = done.flatMap(write =>
+      !SALE_KINDS.has(write.kind) && write.outcome.result.operationId
+        ? [write.outcome.result.operationId]
+        : [],
+    );
     return {
       type: "sale",
       saleId,
-      requestIds: done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId),
+      requestIds: [
+        ...saleRequestIds,
+        ...done.filter(write => !SALE_KINDS.has(write.kind)).map(write => write.requestId),
+      ],
+      ...(operationIds.length === 0 ? {} : { operationIds }),
+      ...(undoneTextOf(types) === undefined ? {} : { undoneText: undoneTextOf(types) }),
     };
   }
   const operationIds = done.flatMap(write =>
