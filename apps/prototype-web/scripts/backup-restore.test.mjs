@@ -1,6 +1,7 @@
 /**
  * بند 6 من أمر النسخ الليلي المشفّر — اختبار القبول لسكربت الاستعادة
- * (scripts/backup-restore.mjs) على Node نفسه الذي يشغّل الاختبار:
+ * (scripts/backup-restore.mjs) على Node نفسه الذي يشغّل الاختبار (النسخة هنا
+ * من وحدة النسخ إلى خادم S3 محاكى؛ والعملية الكاملة في backup-run.test.mjs):
  *  1) قاعدة مزروعة (مشروع بصندوقين: نقدي 100.000 وحساب 50.000، عبر التخطيط
  *     الحقيقي) تُنسخ مشفّرة إلى الوعاء، ثم تُنزل ملفاتها إلى مجلد، ثم
  *     يستعيدها السكربت في قاعدة **ثانية فارغة مهاجَرة** → المخرج 0، ويطبع
@@ -25,6 +26,8 @@ import { isDataCopied, withSnapshot } from "../worker/application/backup/dbSnaps
 import { iterateTable } from "../worker/application/backup/dbPaging.ts";
 import { readBackupState, runNightlyBackup } from "../worker/application/backup/backupRun.ts";
 import { ammanDateString } from "../worker/clock.ts";
+import { createS3Bucket } from "./backup-s3.mjs";
+import { startFakeS3 } from "./backup-fake-s3.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "backup-restore.mjs");
 const NOW = Date.parse("2027-01-01T21:30:00.000Z");
@@ -88,6 +91,7 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
   let target;
   let sourceUrl;
   let bucket;
+  let fakeS3;
 
   beforeAll(async () => {
     dir = mkdtempSync(path.join(os.tmpdir(), "micro-restore-"));
@@ -96,9 +100,15 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
     writeFileSync(keyFile, pair.privatePem, { mode: 0o600 });
     strangerKeyFile = path.join(dir, "stranger-private.pem");
     writeFileSync(strangerKeyFile, (await generateBackupKeyPair(3072)).privatePem, { mode: 0o600 });
-    worker = await startWorker({
-      r2Buckets: ["BACKUPS"],
-      bindings: { BACKUP_PUBLIC_KEY: pair.publicPem },
+    // العامل بلا وعاء نسخ: النسخة تُصنع إلى خادم S3 محاكى كما يفعل أمر Node.
+    worker = await startWorker();
+    const fake = await startFakeS3();
+    fakeS3 = fake;
+    bucket = createS3Bucket({
+      endpoint: fake.endpoint,
+      accessKeyId: "test-key-id",
+      secretAccessKey: "test-secret",
+      bucket: "backups",
     });
     const db = await rawDb(worker);
     await signInAs(worker, { sub: "restore-owner", email: "restore-owner@example.test" });
@@ -118,8 +128,9 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
       ],
     });
     await sql.end();
-    bucket = await worker.mf.getR2Bucket("BACKUPS");
-    const media = await worker.mf.getR2Bucket("MEDIA");
+    const media = {
+      put: async (key, value) => fake.store.set(`media/${key}`, Buffer.from(value)),
+    };
     const result = await runNightlyBackup(
       { MEDIA: media, BACKUPS: bucket, BACKUP_PUBLIC_KEY: pair.publicPem },
       db,
@@ -136,7 +147,7 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
     expect(keys.map(object => object.key).some(key => key.endsWith("/m"))).toBe(true);
     for (const object of keys) {
       const name = object.key.slice(object.key.lastIndexOf("/") + 1);
-      const bytes = Buffer.from(await (await bucket.get(object.key)).arrayBuffer());
+      const bytes = Buffer.from(await new Response((await bucket.get(object.key)).body).arrayBuffer());
       writeFileSync(path.join(folder, name === "m" ? "m" : path.join("p", name)), bytes);
     }
     target = await createTargetDatabase();
@@ -144,6 +155,7 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
 
   afterAll(async () => {
     await target.drop();
+    await fakeS3?.close();
     await worker.close();
     rmSync(dir, { recursive: true, force: true });
   });

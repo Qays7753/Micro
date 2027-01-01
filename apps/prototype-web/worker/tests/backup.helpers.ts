@@ -101,7 +101,9 @@ export function seedTablesFromRepo(): Set<string> {
 export function memoryBucket(): {
   put(key: string, value: ArrayBuffer | ArrayBufferView | string): Promise<unknown>;
   get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
-  head(key: string): Promise<{ httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> } | null>;
+  head(
+    key: string,
+  ): Promise<{ httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> } | null>;
   list(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<{
     objects: Array<{ key: string; size: number }>;
     truncated: boolean;
@@ -121,7 +123,10 @@ export function memoryBucket(): {
     async get(key) {
       const bytes = store.get(key);
       return bytes
-        ? { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }
+        ? {
+            arrayBuffer: async () =>
+              bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+          }
         : null;
     },
     async head(key) {

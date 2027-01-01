@@ -215,9 +215,7 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   /* أمر النسخ الليلي المشفّر (WS-279 — الأمر الثاني بند 3، 2/1/2027): العامل
    * يقرأ حالة النسخ ويرسل تحذير الـ26 ساعة فقط؛ النسخ نفسه بأمر Node خارج
    * العامل. قبل أول نسخة جيدة مسجّلة ينجح التشغيل قائلاً not_configured. */
-  const nightlyBackup = await runScheduledTask("nightly-backup", () =>
-    runBackupWatch(ctx.env.DB, nowMs()),
-  );
+  const nightlyBackup = await runScheduledTask("nightly-backup", () => runBackupWatch(ctx.env.DB, nowMs()));
   taskStatus["nightly-backup"] = nightlyBackup.ok ? "ok" : "error";
   const nightlyBackupSummary = nightlyBackup.ok
     ? nightlyBackup.value

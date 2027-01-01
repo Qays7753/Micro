@@ -14,7 +14,7 @@ import { readBackupState } from "../application/backup/backupState.ts";
 import { backupConfigured, backupIsStale } from "../application/backup/backupWarn.ts";
 
 export async function adminBackupStatus(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-    requireAdmin(auth);
+  requireAdmin(auth);
   const state = await readBackupState(ctx.env.DB);
   const now = nowMs();
   return jsonResponse({

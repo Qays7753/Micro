@@ -1,0 +1,68 @@
+# قالب سير عمل النسخ الليلي المشفّر — أمر النسخ الليلي المشفّر (DOC-081/WS-279)،
+# الأمر الثاني، البند 4 (2/1/2027).
+#
+# يُنسخ هذا الملف إلى المستودع **الخاص** الذي ينشئه مساعد المالك، باسم
+#   .github/workflows/nightly-backup.yml
+# ولا يُوضع في مستودع Micro العام أبداً: من يستطيع قراءة سير العمل في المستودع
+# الخاص وحده يرى أسماء الأسرار، وقيمها لا تُكتب في أي ملف.
+# الدليل الكامل خطوة خطوة: docs/operations/backup-runbook.md.
+#
+# ما يفعله: كل ليلة الساعة 23:40 UTC (02:40 بتوقيت عمّان) ينزّل Micro عند التزام
+# محدَّد، ويشغّل أمر النسخ مرة واحدة. الأمر يخرج برقم غير صفري إن لم توجد نسخة
+# جيدة، فيظهر التشغيل أحمر. وزر «Run workflow» يشغّله يدوياً عند الحاجة.
+
+name: nightly-encrypted-backup
+
+on:
+  schedule:
+    - cron: "40 23 * * *"
+  workflow_dispatch: {}
+
+# أقل صلاحيات: لا شيء. السير العمل لا يحتاج قراءة المستودع الخاص ولا كتابته.
+permissions: {}
+
+# تشغيلان في اللحظة نفسها لا يتعارضان: الثاني ينتظر، وأمر النسخ نفسه يسمح بنسخة
+# واحدة في اليوم الأردني.
+concurrency:
+  group: nightly-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: تنزيل Micro عند التزام محدَّد
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Qays7753/Micro
+          # التزام كامل بأربعين خانة — لا اسم فرع. لتحديث الأمر المستخدَم يُغيَّر
+          # هذا الرقم إلى التزام أحدث (انظر «نقل التزام التعيين» في الدليل).
+          ref: "0000000000000000000000000000000000000000"
+          # لا يُحفظ أي بيان اعتماد في مجلد التنزيل.
+          persist-credentials: false
+
+      - name: تجهيز pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: تجهيز Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: تثبيت اعتمادات Micro
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # الأسرار تُمرَّر إلى هذه الخطوة وحدها. أسماؤها هي أسماء الإعدادات التي
+      # يقرأها الأمر؛ إن نقص أحدها يسمّيه الأمر ويخرج بـ2 دون أن يطبع قيمته.
+      - name: النسخة المشفّرة
+        env:
+          MICRO_BACKUP_DB_URL: ${{ secrets.MICRO_BACKUP_DB_URL }}
+          MICRO_BACKUP_R2_ENDPOINT: ${{ secrets.MICRO_BACKUP_R2_ENDPOINT }}
+          MICRO_BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.MICRO_BACKUP_R2_ACCESS_KEY_ID }}
+          MICRO_BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.MICRO_BACKUP_R2_SECRET_ACCESS_KEY }}
+          MICRO_BACKUP_MEDIA_BUCKET: ${{ secrets.MICRO_BACKUP_MEDIA_BUCKET }}
+          MICRO_BACKUP_BUCKET: ${{ secrets.MICRO_BACKUP_BUCKET }}
+          MICRO_BACKUP_PUBLIC_KEY: ${{ secrets.MICRO_BACKUP_PUBLIC_KEY }}
+        run: node apps/prototype-web/scripts/backup-run.mjs

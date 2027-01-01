@@ -62,12 +62,11 @@ export class BackupCryptoError extends Error {
   }
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
+import { sha256, sha256Hex, utf8 } from "./backupFormat.ts";
 
-export function utf8(text: string): Uint8Array {
-  return encoder.encode(text);
-}
+export { sha256Hex, utf8 };
+
+const decoder = new TextDecoder("utf-8", { fatal: true });
 
 export function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -93,17 +92,6 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
     offset += part.length;
   }
   return out;
-}
-
-export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
-}
-
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await sha256(bytes);
-  let hex = "";
-  for (const byte of digest) hex += byte.toString(16).padStart(2, "0");
-  return hex;
 }
 
 /** مفتاح بيانات جديد — يُستدعى مرة لكل نسخة. */

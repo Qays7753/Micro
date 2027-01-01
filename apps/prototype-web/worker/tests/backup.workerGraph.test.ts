@@ -26,7 +26,8 @@ const HEAVY = [
   "application/backup/restoreReport.ts",
 ];
 
-const IMPORT = /(?:import|export)\s+(?:type\s+)?(?:[^"']*?\sfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
+/** استيراد فعلي (وقت التشغيل) — `import type` يُمحى عند البناء فلا يدخل الحزمة. */
+const IMPORT = /(?:import|export)\s+(?!type\b)(?:[^"']*?\sfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
 
 function resolveImport(fromFile: string, specifier: string): string | null {
   const base = path.resolve(path.dirname(fromFile), specifier);

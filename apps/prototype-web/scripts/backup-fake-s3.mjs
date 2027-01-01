@@ -17,7 +17,9 @@ function rawQuery(search) {
     .filter(Boolean)
     .map(pair => {
       const index = pair.indexOf("=");
-      return index === -1 ? [decodeURIComponent(pair), ""] : [decodeURIComponent(pair.slice(0, index)), decodeURIComponent(pair.slice(index + 1))];
+      return index === -1
+        ? [decodeURIComponent(pair), ""]
+        : [decodeURIComponent(pair.slice(0, index)), decodeURIComponent(pair.slice(index + 1))];
     });
 }
 
@@ -53,7 +55,14 @@ export async function startFakeS3({
       const [, bucket, ...rest] = raw.split("/");
       const key = rest.join("/");
       const body = Buffer.concat(chunks);
-      requests.push({ method: request.method, bucket, key, search: url.search, headers: request.headers, bytes: body.length });
+      requests.push({
+        method: request.method,
+        bucket,
+        key,
+        search: url.search,
+        headers: request.headers,
+        bytes: body.length,
+      });
 
       const authorization = request.headers.authorization ?? "";
       const signedHeaders = /SignedHeaders=([^,]+)/.exec(authorization)?.[1] ?? "";
@@ -71,7 +80,9 @@ export async function startFakeS3({
         secretAccessKey,
       });
       if (authorization !== expected.authorization) {
-        response.writeHead(403, { "content-type": "application/xml" }).end("<Error><Code>SignatureDoesNotMatch</Code></Error>");
+        response
+          .writeHead(403, { "content-type": "application/xml" })
+          .end("<Error><Code>SignatureDoesNotMatch</Code></Error>");
         return;
       }
 
@@ -86,7 +97,10 @@ export async function startFakeS3({
         return;
       }
       if (request.method === "DELETE") {
-        if (failDeletes) return response.writeHead(500, { "content-type": "application/xml" }).end("<Error><Code>InternalError</Code></Error>");
+        if (failDeletes)
+          return response
+            .writeHead(500, { "content-type": "application/xml" })
+            .end("<Error><Code>InternalError</Code></Error>");
         store.delete(`${bucket}/${key}`);
         response.writeHead(204).end();
         return;
@@ -99,19 +113,26 @@ export async function startFakeS3({
         const start = token ? all.indexOf(`${bucket}/${token}`) + 1 : 0;
         const page = all.slice(start, start + pageSize);
         const truncated = start + pageSize < all.length;
-        response.writeHead(200, { "content-type": "application/xml" }).end(
-          `<ListBucketResult><IsTruncated>${truncated}</IsTruncated><NextContinuationToken>${
-            truncated ? page.at(-1).slice(bucket.length + 1) : ""
-          }</NextContinuationToken>${page
-            .map(name => `<Contents><Key>${name.slice(bucket.length + 1)}</Key><Size>${store.get(name).length}</Size></Contents>`)
-            .join("")}</ListBucketResult>`,
-        );
+        response
+          .writeHead(200, { "content-type": "application/xml" })
+          .end(
+            `<ListBucketResult><IsTruncated>${truncated}</IsTruncated><NextContinuationToken>${
+              truncated ? page.at(-1).slice(bucket.length + 1) : ""
+            }</NextContinuationToken>${page
+              .map(
+                name =>
+                  `<Contents><Key>${name.slice(bucket.length + 1)}</Key><Size>${store.get(name).length}</Size></Contents>`,
+              )
+              .join("")}</ListBucketResult>`,
+          );
         return;
       }
       if (request.method === "GET" || request.method === "HEAD") {
         const value = store.get(`${bucket}/${key}`);
         if (!value) return response.writeHead(404).end("<Error><Code>NoSuchKey</Code></Error>");
-        response.writeHead(200, { "content-length": String(value.length) }).end(request.method === "HEAD" ? undefined : value);
+        response
+          .writeHead(200, { "content-length": String(value.length) })
+          .end(request.method === "HEAD" ? undefined : value);
         return;
       }
       response.writeHead(400).end();

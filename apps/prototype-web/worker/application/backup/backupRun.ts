@@ -86,7 +86,13 @@ export interface BackupEnv {
 
 export type NightlyBackupResult =
   | { status: "not_configured" }
-  | { status: "skipped"; reason: "already_running" | "already_done_today"; day: string; photos?: PhotoStats }
+  | {
+      status: "skipped";
+      /** already_running: قفل اللقطة مشغول؛ manifest_without_state: بيان بلا سجل (يُعاد فحصه). */
+      reason: "already_running" | "already_done_today" | "manifest_without_state";
+      day: string;
+      photos?: PhotoStats;
+    }
   | {
       status: "done";
       backupId: string;
@@ -100,19 +106,8 @@ export type NightlyBackupResult =
 
 export const DEFAULT_BACKUP_SNAPSHOT: SnapshotOptions = { pageRows: 1000, pageBytes: 1024 * 1024 };
 
-/** خطأ تشغيل النسخ برمز صريح — المستدعي (أمر Node) يترجمه إلى مخرج غير صفري. */
-export type BackupRunErrorCode = "manifest_without_state";
-export class BackupRunError extends Error {
-  readonly code: BackupRunErrorCode;
-  constructor(code: BackupRunErrorCode) {
-    super(`backup run failed: ${code}`);
-    this.name = "BackupRunError";
-    this.code = code;
-  }
-}
-
 type SnapshotOutcome =
-  | { kind: "skipped"; reason: "already_running" | "already_done_today" }
+  | { kind: "skipped"; reason: "already_running" | "already_done_today" | "manifest_without_state" }
   | { kind: "done"; backupId: string; parts: number; rows: number; bytes: number; finishedAt: number };
 
 /** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
@@ -169,10 +164,13 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
         if (state.lastGood?.day === day) {
           return { kind: "skipped" as const, reason: "already_done_today" as const };
         }
-        // بيان على الوعاء لليوم دون أن تسجّله الحالة = نتيجة رفع غير واضحة في
-        // تشغيل سابق: نسخة «مشكوك فيها» فشل صريح لا تخطٍّ يُقرأ كنجاح (والخادم
-        // لا يملك المفتاح الخاص ليقرأ البيان ويستعيد أرقامه).
-        if (await hasManifestOnDay(bucket, day)) throw new BackupRunError("manifest_without_state");
+        // بيان على الوعاء لليوم دون أن تسجّله الحالة: إما تشغيل آخر أنهى البيان
+        // للتو ولم يكتب حالته بعد (فجوة بين معاملتين)، وإذا نتيجة رفع غير واضحة
+        // في تشغيل سابق (نسخة «مشكوك فيها»). هنا يُتخطى بهذا السبب؛ والمستدعي
+        // (أمر Node) يعيد الفحص قليلاً فإن استمر أعلن الفشل — لا يُقرأ كنجاح.
+        if (await hasManifestOnDay(bucket, day)) {
+          return { kind: "skipped" as const, reason: "manifest_without_state" as const };
+        }
         // مفتاح بيانات جديد لهذه النسخة وحدها، مغلف بالمفتاح العام مرة واحدة.
         const backupId = newBackupId();
         const dataKey = await createDataKey();

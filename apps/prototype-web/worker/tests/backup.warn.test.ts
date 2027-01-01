@@ -23,10 +23,7 @@ import { ammanDateString } from "../clock.ts";
 import { apiGet, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { BACKUP_STATE_KEY, BACKUP_STATE_LOCK } from "../application/backup/backupFormat.ts";
 import { readBackupState, writeBackupState } from "../application/backup/backupState.ts";
-import {
-  BACKUP_STALE_AFTER_MS,
-  runBackupWatch,
-} from "../application/backup/backupWarn.ts";
+import { BACKUP_STALE_AFTER_MS, runBackupWatch } from "../application/backup/backupWarn.ts";
 import type { LastGoodBackup } from "../application/backup/backupFormat.ts";
 
 const DOOR_TOKEN = "unit-test-scheduled-token-not-a-real-secret";

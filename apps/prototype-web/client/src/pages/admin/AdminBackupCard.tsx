@@ -46,9 +46,10 @@ export default function AdminBackupCard() {
   } else if (status === null) {
     body = "جارٍ قراءة حالة النسخ الاحتياطي…";
   } else if (!status.configured) {
-    body = "النسخ الاحتياطي المشفّر غير مُفعَّل: لا يوجد ربط بالوعاء أو مفتاح تشفير.";
+    body =
+      "النسخ الاحتياطي المشفّر غير مُفعَّل بعد: لم تُسجَّل أي نسخة جيدة حتى الآن. تُسجَّل الأولى عند أول تشغيل ناجح لأمر النسخ الليلي.";
   } else if (status.lastGood === null) {
-    body = "لم تُنشأ نسخة مشفّرة بعد. تُنشأ الأولى عند أول تشغيل مجدول.";
+    body = "لم تُسجَّل نسخة مشفّرة جيدة بعد.";
   } else {
     const good = status.lastGood;
     body =

@@ -31,7 +31,12 @@ import {
   type BackupManifest,
 } from "../application/backup/backupFormat.ts";
 import { planRetention } from "../application/backup/backupRetention.ts";
-import { readBackupState, runNightlyBackup, type BackupBucket, type BackupEnv } from "../application/backup/backupRun.ts";
+import {
+  readBackupState,
+  runNightlyBackup,
+  type BackupBucket,
+  type BackupEnv,
+} from "../application/backup/backupRun.ts";
 
 /** الوعاء كما يراه الاختبار. */
 type TestBucket = BackupBucket & {
@@ -107,16 +112,22 @@ describe("قواعد التخزين في وحدة النسخ", () => {
     db = await rawDb(worker);
     await signInAs(worker, { sub: "backup-owner", email: "backup-owner@example.test" });
     bucket = memoryBucket() as unknown as TestBucket;
-    env = { MEDIA: memoryBucket(), BACKUPS: bucket, BACKUP_PUBLIC_KEY: publicPem } as unknown as BackupEnv;
+    env = {
+      MEDIA: memoryBucket() as unknown as TestBucket,
+      BACKUPS: bucket,
+      BACKUP_PUBLIC_KEY: publicPem,
+    } as unknown as BackupEnv;
   });
   afterAll(async () => {
     await worker.close();
   });
 
   it("بلا وعاء أو بلا مفتاح عام: not_configured ولا كتابة", async () => {
-    expect(await runNightlyBackup({ BACKUP_PUBLIC_KEY: publicPem }, db, NOW)).toEqual({ status: "not_configured" });
+    expect(await runNightlyBackup({ BACKUP_PUBLIC_KEY: publicPem }, db, NOW)).toEqual({
+      status: "not_configured",
+    });
     const bare = memoryBucket();
-    expect(await runNightlyBackup({ BACKUPS: bare as unknown as TestBucket }, db, NOW)).toEqual({
+    expect(await runNightlyBackup({ BACKUPS: bare } as unknown as BackupEnv, db, NOW)).toEqual({
       status: "not_configured",
     });
     expect(await bare.list({})).toEqual({ objects: [], truncated: false, cursor: undefined });
@@ -134,7 +145,9 @@ describe("قواعد التخزين في وحدة النسخ", () => {
 
     const keys = await keysOf(bucket);
     // وعاء الصور لم يُلمس: النسخ في الوعاء المنفصل فقط.
-    expect((await keysOf(env.MEDIA)).filter(key => key.startsWith("b/"))).toEqual([]);
+    expect((await keysOf(env.MEDIA as unknown as TestBucket)).filter(key => key.startsWith("b/"))).toEqual(
+      [],
+    );
     const state = await readBackupState(db);
     expect(state.lastGood?.backupId).toBe(backupId);
     const day = state.lastGood!.day;
@@ -205,7 +218,8 @@ describe("قواعد التخزين في وحدة النسخ", () => {
     const statuses = [first.status, second.status].sort();
     expect(statuses).toEqual(["done", "skipped"]);
     const skipped = [first, second].find(run => run.status === "skipped") as { reason: string };
-    expect(["already_running", "already_done_today"]).toContain(skipped.reason);
+    // السبب أيٌّ من ثلاثة: القفل مشغول، أو الحالة سجّلت، أو البيان كُتب ولم تُكتب حالته بعد.
+    expect(["already_running", "already_done_today", "manifest_without_state"]).toContain(skipped.reason);
     expect((await keysOf(fresh)).filter(key => parseBackupKey(key)?.kind === "manifest")).toHaveLength(1);
     // الحالة بعد النداءين تسجّل النسخة الجديدة: النداء المتخطى لا يكتب فوقها بحالة أقدم.
     const state = await readBackupState(db);
@@ -264,6 +278,7 @@ describe("قواعد التخزين في وحدة النسخ", () => {
     it("انقطاع في منتصف النسخ: لا بيان يُكتب (لا نسخة تُعدّ) والنواة ترمي الخطأ؛ ثم يعود التشغيل", async () => {
       {
         const { db, pair } = await newWorker();
+        await db.prepare("DELETE FROM network_settings WHERE key = ?").bind("backup.state").run();
         const failing = fakeBucket(1);
         await expect(
           runNightlyBackup(
@@ -297,6 +312,7 @@ describe("قواعد التخزين في وحدة النسخ", () => {
     it("فشل التنظيف لا يُسقط نسخة تمّ بيانها: البيان موجود والحالة تسجّلها", async () => {
       {
         const { db, pair } = await newWorker();
+        await db.prepare("DELETE FROM network_settings WHERE key = ?").bind("backup.state").run();
         const bucket = fakeBucket(null, true);
         // يتيمة قديمة تجعل التنظيف يحاول المسح في هذا التشغيل — والمسح مرفوض.
         await bucket.put(`b/2026-12-01/${"e".repeat(32)}/p/0000`, new Uint8Array(4));
