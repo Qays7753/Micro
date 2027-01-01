@@ -208,6 +208,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * والتبعيات)، وفُصل الشرح والمصطلحات والحالات الخاصة في `askGuidance.ts`. */
 
   "ask/askButtons.ts",
+  /* الأمر نفسه (ح4): نموذج بطاقة التسجيل وقيم أجوبته المكتوبة وفحص ما قبل الحفظ
+   * وعرضه — ثلاثة ملفات نقية بلا كتابة (شبكة الفحص في المتحكّم `askRecording.ts`
+   * وهو كاتب نصي: يستدعي دالة الحفظ المحقونة `saveRecord`). */
+  "ask/askCard.ts",
+  "ask/askCardAnswers.ts",
+  "ask/askCardChecks.ts",
   "ask/askConversation.ts",
   "ask/askGuidance.ts",
   "ask/askQuestion.ts",

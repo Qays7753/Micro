@@ -25,6 +25,7 @@ import {
   type AskFilter,
   type AskLastAnswer,
   type AskNamesResponse,
+  type AskOperationDraft,
   type AskOperationRef,
   type AskPeriod,
   type AskQuestionNeed,
@@ -33,8 +34,13 @@ import {
   type ComposedLine,
 } from "@micro-domain/ask/index.js";
 import {
+  choiceLabels,
   failureOutcome,
   howToOutcome,
+  nearQuestions,
+  notUnderstood,
+  PRESS_CONFIRM_TEXT,
+  recordingChoiceAsk,
   outsideOutcome,
   smalltalkOutcome,
   specialOutcome,
@@ -102,6 +108,10 @@ export type AskOutcome =
   | { kind: "answers"; items: AskAnswerItem[]; understanding: AskUnderstanding }
   | { kind: "ask"; ask: AskAsk }
   | { kind: "line"; line: AskLine }
+  /** فهم تسجيل (ح4): بطاقة عملياته عند المتحكّم، مع ما لم يُقرأ وثقة الفهم. */
+  | { kind: "record"; operations: AskOperationDraft[]; unread: string[]; confident: boolean }
+  /** تعديل بالكلام على عملية مفتوحة (ح4). */
+  | { kind: "edit"; draft: AskOperationDraft }
   | { kind: "offline" }
   | { kind: "failed" }
   | { kind: "signed-out" };
@@ -292,39 +302,6 @@ export function choiceUnderstanding(
   return pending.choice.options[index]?.understanding ?? null;
 }
 
-/** عنوان كل خيار في `choice`: الاسم أو المنتج أو السؤال الذي يحمله. */
-export function choiceLabels(pending: Extract<AskPending, { kind: "choice" }>): string[] {
-  return pending.choice.options.map(option => {
-    const { understanding } = option;
-    return (
-      option.understanding.params.personName ??
-      understanding.params.productId ??
-      understanding.questionIds.map(id => QUESTION_OF.get(id)?.title ?? "").find(title => title.length > 0) ??
-      ""
-    );
-  });
-}
-
-/** أسئلة قريبة لسؤال لم يُفهم: عناوين أرقامه المفهومة إن وُجدت. */
-export function nearQuestions(understanding: AskUnderstanding): NonNullable<AskLine["nearQuestions"]> {
-  return understanding.questionIds
-    .map(id => ({ id, title: QUESTION_OF.get(id)?.title ?? "" }))
-    .filter(question => question.title.length > 0)
-    .slice(0, 3);
-}
-
-function notUnderstood(understanding: AskUnderstanding): AskOutcome {
-  const line = composeSpecial("لم يُفهم");
-  return {
-    kind: "line",
-    line: {
-      text: line?.text ?? "",
-      buttons: line?.buttons ?? [],
-      nearQuestions: nearQuestions(understanding),
-    },
-  };
-}
-
 /** يجيب عن فهم واثق بسؤال أو متابعة. وحدات الجواب بالترتيب: سؤالان في رسالة
  * جوابان (الفهم يسأل «أي سؤال تريد؟» والأمر يوجب الجوابين)، وعدة فترات بلا
  * مقارنة جواب لكل فترة (`splitByPeriod`)، وسؤال وضع اليوم معه فترة يُجاب عن
@@ -395,17 +372,37 @@ export async function answerUnderstanding(
   return { kind: "answers", items, understanding };
 }
 
-/** يوجّه الفهم إلى طريقه. التسجيل والتعديل والمساعد والاعتراض في بابهم (ح4، ح5). */
+/** يوجّه الفهم إلى طريقه. المساعد والاعتراض في بابهما (ح5). */
 export async function routeUnderstanding(
   understanding: AskUnderstanding,
   spoken: string,
   ctx: AskQuestionContext,
   api: AskFiguresPort,
 ): Promise<AskOutcome> {
-  if (understanding.kind === "question" || understanding.kind === "followup") {
+  const { kind } = understanding;
+  if (kind === "question" || kind === "followup") {
     return answerUnderstanding(understanding, ctx, api);
   }
-  if (understanding.kind === "howto") return howToOutcome(spoken);
+  /* ---------- التسجيل (ح4): بطاقة عند المتحكّم؛ وحالاتها الخاصة وتردّدها بنصوص القسم 3. ---------- */
+  if (kind === "record") {
+    if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
+    if (!understanding.confident && understanding.choice) return recordingChoiceAsk(understanding);
+    return {
+      kind: "record",
+      operations: understanding.operations,
+      unread: understanding.unread,
+      confident: understanding.confident,
+    };
+  }
+  if (kind === "edit") {
+    /* «نعم» مكتوبة وبطاقة مفتوحة: نص الأمر حرفياً — لا حفظ بلا زر «تأكيد». */
+    if (understanding.special === "press_confirm")
+      return { kind: "line", line: { text: PRESS_CONFIRM_TEXT, buttons: [] } };
+    if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
+    if (understanding.operations[0]) return { kind: "edit", draft: understanding.operations[0] };
+    return notUnderstood(understanding);
+  }
+  if (kind === "howto") return howToOutcome(spoken);
   if (understanding.kind === "term") return termOutcome(spoken, ctx, api);
   if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
   if (understanding.kind === "smalltalk") return smalltalkOutcome(spoken);

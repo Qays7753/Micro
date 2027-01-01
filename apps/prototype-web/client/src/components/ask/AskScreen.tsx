@@ -11,10 +11,11 @@ import { Button, EmptyState, Field, LoadingState, Notice, Row } from "@/componen
 import { ALL_QUESTIONS, type AskTurn, type AskViewState } from "@/application/ask";
 import { maskAmounts } from "./askMask";
 import { AskAllQuestions, AskStartSection, type AskStartEvents } from "./AskStart";
+import { AskCardView, type AskCardEvents } from "./AskCardView";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
-export interface AskScreenEvents extends AskStartEvents {
+export interface AskScreenEvents extends AskStartEvents, AskCardEvents {
   back(): void;
   retry(): void;
   refreshSession(): void;
@@ -223,6 +224,9 @@ function AskTurnView({
         ) : null}
       </div>
     );
+  }
+  if (turn.kind === "card") {
+    return <AskCardView turn={turn} amountsHidden={amountsHidden} on={on} />;
   }
   if (turn.kind === "line") {
     return (

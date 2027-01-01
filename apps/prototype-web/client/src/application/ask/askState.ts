@@ -9,6 +9,7 @@
 import type { AskLastAnswer, AskNamesResponse } from "@micro-domain/ask/index.js";
 import type { AskApi } from "./askApi";
 import { groupQuestions, type QuestionGroupView, type StartView } from "./askStart";
+import type { DraftWriteKind, WriteOutcome } from "./recording/draftWrites";
 import type { AskTurn } from "./askTurns";
 
 export interface AskDependencies {
@@ -23,7 +24,22 @@ export interface AskDependencies {
   navigate?: (to: string) => void;
   /** إظهار المبالغ (زر «أظهر المبالغ»). */
   showAmounts?: () => void;
+  /* ---------- التسجيل (ح4): دوال مانج يمرّرها الفتح من بابه، فلا يستورد بيت «اسأل» من بيت مانج (R9). ---------- */
+  /** حفظ كتابة واحدة من البطاقة (`saveManageRecord`): نوعها ومفتاحها الثابت ومدخلها. */
+  saveRecord?: (
+    kind: DraftWriteKind,
+    requestId: string,
+    input: Record<string, unknown>,
+  ) => Promise<WriteOutcome>;
+  /** إعلان «تم الحفظ» مع «تراجع» بالآلية الموجودة في مايكرو (`announceSave`). */
+  announceSave?: (input: { text: "saved"; undo: AskSaveUndo }) => void;
+  /** نص خطأ كتابة من خادم مانج بخريطة أخطائه (`manageErrorText`). */
+  writeErrorText?: (error: unknown) => string;
 }
+
+/** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
+export type AskSaveUndo =
+  { type: "operations"; operationIds: string[] } | { type: "sale"; saleId: string; requestIds: string[] };
 
 export type AskPhase = "opening" | "ready" | "no-project" | "failed";
 

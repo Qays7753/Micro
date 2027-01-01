@@ -5,6 +5,8 @@
  */
 import { formatDate, formatMoney } from "@micro-domain/ask/index.js";
 import type { AskAnswerItem, AskLine } from "./askQuestion";
+import type { AskCard } from "./askCard";
+import type { AskCardView } from "./askCardChecks";
 import { operationKindName } from "./askTexts";
 
 /** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
@@ -28,7 +30,8 @@ export type AskTurn =
       operationsOpen: boolean;
     }
   | { id: string; who: "micro"; kind: "ask"; text: string; buttons: string[] }
-  | { id: string; who: "micro"; kind: "line"; line: AskLine };
+  | { id: string; who: "micro"; kind: "line"; line: AskLine }
+  | { id: string; who: "micro"; kind: "card"; card: AskCard; view: AskCardView };
 
 let sequence = 0;
 /** معرّف رسالة جديد في هذه الجلسة. */

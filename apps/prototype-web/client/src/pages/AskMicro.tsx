@@ -18,6 +18,9 @@ import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { AskController, askApi, BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "@/application/ask";
 import { todayInAmman } from "@/application/time";
 import { t, type ManageStringKey } from "@/application/manage/strings";
+import { saveManageRecord } from "@/application/manage/api";
+import { announceSave } from "@/application/manage";
+import { manageErrorText } from "@/application/manage/presentation";
 import { useOptionalMoneyVisibility } from "@/contexts/MoneyVisibilityContext";
 import { amountsHiddenNow } from "@/lib/moneyVisibility";
 import { AskScreen, type AskSessionState } from "@/components/ask/AskScreen";
@@ -51,6 +54,10 @@ export default function AskMicro() {
         onSignedOut: () => void refreshRef.current(),
         navigate: to => navigateRef.current(to),
         showAmounts: () => showAmountsRef.current?.(),
+        /* التسجيل (ح4): دوال مانج من أبوابها — بيت «اسأل» لا يستورد بيت مانج (R9). */
+        saveRecord: saveManageRecord,
+        announceSave,
+        writeErrorText: manageErrorText,
       }),
     [],
   );
@@ -89,6 +96,19 @@ export default function AskMicro() {
     searchChange: (value: string) => controller.dispatch({ type: "search-change", value }),
     example: (key: "figure" | "record" | "advice") => controller.dispatch({ type: "example", key }),
     askQuestion: (questionId: number) => controller.dispatch({ type: "ask-question", questionId }),
+    /* بطاقة التسجيل (ح4) */
+    cardAnswer: (turnId: string, label: string) =>
+      controller.dispatch({ type: "card-answer", turnId, label }),
+    cardReview: (turnId: string, answer: string) =>
+      controller.dispatch({ type: "card-review", turnId, answer }),
+    cardNotice: (turnId: string, index: number, label: string) =>
+      controller.dispatch({ type: "card-notice", turnId, index, label }),
+    cardEdit: (turnId: string, operation: number, field: string, value: string) =>
+      controller.dispatch({ type: "card-edit", turnId, operation, field, value }),
+    cardConfirm: (turnId: string) => controller.dispatch({ type: "card-confirm", turnId }),
+    cardRetry: (turnId: string) => controller.dispatch({ type: "card-retry", turnId }),
+    cardRecheck: (turnId: string) => controller.dispatch({ type: "card-recheck", turnId }),
+    cardCancel: (turnId: string) => controller.dispatch({ type: "card-cancel", turnId }),
     important: () => controller.dispatch({ type: "important" }),
     startAction: () => controller.dispatch({ type: "start-action" }),
   };
