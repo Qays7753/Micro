@@ -1,0 +1,80 @@
+{
+  "id": "WS-277",
+  "title": "أمر المالك 31/12/2026 — «شاشة اسأل مايكرو الأولى» (ح1 إلى ح9) على feat/ask-screen",
+  "status": "IN_REVIEW",
+  "items": [
+    "DOC-079"
+  ],
+  "branch": "feat/ask-screen",
+  "base_sha": "bce61d399fb2339fb113beca63645616df80585d",
+  "areas": [
+    "apps/prototype-web/client/src/pages/AskMicro.tsx",
+    "apps/prototype-web/client/src/application/ask/",
+    "apps/prototype-web/client/src/components/ask/",
+    "apps/prototype-web/client/src/components/layout/AppHeader.tsx",
+    "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/",
+    "apps/prototype-web/client/src/AskMicro.noFinancialDraft.dom.test.tsx",
+    "apps/prototype-web/client/src/AskMicro.noFinancialDraft.scan.test.ts",
+    "apps/prototype-web/client/src/pages/AskMicro.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.governance.dom.test.tsx",
+    "apps/prototype-web/client/src/storage/local/types.ts",
+    "apps/prototype-web/client/src/storage/local/askHistory.ts",
+    "apps/prototype-web/client/src/storage/local/IndexedDbLocalStore.ts",
+    "apps/prototype-web/client/src/storage/local/MemoryLocalStore.ts",
+    "apps/prototype-web/scripts/ask-screen-e2e.mjs",
+    "docs/ask/README.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/ask-screen-2026-12-31.md",
+    "docs/operations/control/items/DOC-079.json",
+    "docs/operations/control/workstreams/WS-277.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-screen-2026-12-31.md",
+    "docs/system/orders/ask-round-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md"
+  ],
+  "agent": "ZAI Agent 4 — ask-screen (sole implementer under the owner's order 31/12/2026)",
+  "pr": 512,
+  "started_at": "2027-01-01",
+  "updated_at": "2027-01-01",
+  "next_action": "تنفيذ ح1 إلى ح9 واحداً بعد واحد على feat/ask-screen (اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند)؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر.",
+  "notes": [
+    "الفرع feat/ask-screen من آخر main عند bce61d39، وفيه المحرّكات الثلاثة مدموجة (#507 و#508 و#509) وأمر الشاشة بقسمه «بعد دمج المحرّكات».",
+    "فصل تام بين الشكل والعمل: كل المنطق والشبكة والتخزين في client/src/application/ask/؛ ومكونات client/src/components/ask/ تأخذ props وترجع أحداثاً فقط (بلا شبكة ولا تخزين ولا حساب)، حتى تُستبدل لاحقاً بمكونات المكتبة.",
+    "لا تعاد كتابة أي محرّك (فهم ولا صياغة ولا أرقام ولا مساعد)؛ والنصوص حرفياً من 1-TEXTS.md ومن الأمر؛ ولا حفظ إلا من زر «تأكيد».",
+    "بيت «اسأل» لا يستورد من بيت مانج (حارس R9): الصفحة تمرّر saveManageRecord وundoSaleSave وcancelOperation وfetchExpenseOccurrenceSuggestion من باب manage/api إلى منطق «اسأل».",
+    "المسار القديم POST /api/ask يبقى كما هو في الخادم؛ والصفحة القديمة تُعاد كتابتها في مكانها بلا حذف ملف؛ والاختبارات القديمة التي تمنع بطاقة التسجيل تتحول إلى القاعدة الجديدة (لا كتابة مالية بلا ضغط «تأكيد»).",
+    "المساعد والصوت مطفأان: لا تشغيل ولا اتصال بنموذج حقيقي؛ والاختبارات بمزوّد وهمي.",
+    "وكيلان آخران يعملان معاً على استعادة المشروع (importTransfer.ts وشاشة تنزيل البيانات) والنسخ الليلي: ملفاتهما لا تُلمس.",
+    "بلا دمج في main، وبلا git add -A، وبلا force-push، وبلا لمس فرع آخر غير save/ask-4.",
+    "العقد المشترك src/domain/ask/ لا يُمسّ في هذا الأمر (يملكه WS-276 الذي ما زال IN_REVIEW وPR صاحبه #509 مدموج)؛ إن لزم حقل اختياري يُضاف وقتها ويُذكر في التقرير.",
+    "PR #512 إلى main بلا دمج (01/01/2027)؛ آخر commit في الرد. ما وجده السكربت خارج الأمر (تنبيه التكرار بلا تاريخ، وعناوين معتمدة لا تُفهم مكتوبة، وجملة قصيرة بعد جواب تصير متابعة) في سجل العمل للمالك."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): مطالبة WS-277 وبند المتابعة DOC-079 كما نص الأمر، قبل أول سطر كود."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "بدء تنفيذ ح1 إلى ح9 على feat/ask-screen (أمر المالك 31/12/2026)؛ ح1 منتهٍ عند 685fedf9."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): البنود ح1–ح9 منتهية باختباراتها، والتجربة الكاملة على التطبيق الفعلي 27/27، والفحوص كاملة (ومنها فحص نوع التطبيق الذي كشف 24 خطأ أُصلحت) — PR #512 مفتوح إلى main بلا دمج."
+    }
+  ],
+  "migration_baseline": false
+}

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "98ef29ff898eacdc68072bb55cb3655ddd20d459",
+  "head": "d0a917fc2531c4f2934012ac1f42cd2cab19a6d6",
   "pages": {
     "total": 136,
     "map": {
@@ -8,8 +8,15 @@
         "kind": "direct",
         "evidence": [
           "AskMicro.noFinancialDraft.dom.test.tsx",
+          "pages/AskMicro.assistant.dom.test.tsx",
           "pages/AskMicro.dom.test.tsx",
+          "pages/AskMicro.entry.dom.test.tsx",
           "pages/AskMicro.governance.dom.test.tsx",
+          "pages/AskMicro.history.dom.test.tsx",
+          "pages/AskMicro.question.dom.test.tsx",
+          "pages/AskMicro.record.dom.test.tsx",
+          "pages/AskMicro.start.dom.test.tsx",
+          "pages/AskMicro.voice.dom.test.tsx",
           "pages/SharedShell.phaseE.dom.test.tsx"
         ]
       },
@@ -82,6 +89,7 @@
         "kind": "direct",
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
+          "Settings.assistant.dom.test.tsx",
           "Settings.entries.dom.test.tsx",
           "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
@@ -1152,6 +1160,7 @@
     "src/domain/ (colocated)": [
       "src/domain/ask/answers/compose.test.ts",
       "src/domain/ask/understanding/amounts.test.ts",
+      "src/domain/ask/understanding/conversation.test.ts",
       "src/domain/ask/understanding/independent.test.ts",
       "src/domain/ask/understanding/normalize.test.ts",
       "src/domain/ask/understanding/numberWords.test.ts",

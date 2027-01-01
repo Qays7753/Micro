@@ -180,7 +180,7 @@ describe("F-10 — Notice announcement role is derived from the tone (R10-B4 on 
 /* ---- Cross-feature navigation: the four entry points in the shared shell ---- */
 
 describe("shared shell navigation — four product entry points (EX-D19/EX-D21)", () => {
-  it("owner context: the bottom bar carries Manage home + Delivery + Market among the five seats, and the logo menu carries Ask Micro (not a sixth seat)", async () => {
+  it("owner context: the bottom bar carries Manage home + Delivery + Market among the five seats, and the ask entry is a header button, never a bar seat nor a menu item (order 31/12/2026)", async () => {
     sessionSessionResponder(OWNER_SESSION);
     render(
       <Host>
@@ -193,31 +193,42 @@ describe("shared shell navigation — four product entry points (EX-D19/EX-D21)"
     const nav = screen.getByRole("navigation", { name: "التنقل الرئيسي" });
     const labels = Array.from(nav.querySelectorAll("button span")).map(span => span.textContent);
     expect(labels).toEqual(["المالية", "الطلبات", "مشروعي الآن", "التوصيل", "السوق"]);
-    // Ask Micro lives in the logo menu — never a sixth bar seat (contract 26 §9).
-    expect(labels).not.toContain("اسأل Micro");
+    // «اسأل مايكرو» is never a sixth bar seat (contract 26 §9)…
+    expect(labels).not.toContain("اسأل مايكرو");
+    // …and no longer a logo-menu item either: it has its own header button on
+    // finance pages (order 31/12/2026, DOC-079/WS-277 ح1). The market page (the
+    // Host's route) carries no entry at all.
+    expect(screen.queryByRole("button", { name: "اسأل مايكرو" })).toBeNull();
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
-    expect(screen.getByRole("menuitem", { name: "اسأل Micro" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /اسأل/ })).toBeNull();
     // A driver-portal entry appears ONLY for driver-role accounts — this
     // owner account has no driver hat.
     expect(screen.queryByRole("menuitem", { name: "بوابة السائق" })).toBeNull();
   });
 
-  it("a driver-role account gets the explicit بوابة السائق context-switch entry in the same menu", async () => {
+  it("a finance page carries the «اسأل مايكرو» header button that opens /ask with a return path; a driver-role account gets the explicit بوابة السائق menu entry", async () => {
     sessionSessionResponder(DRIVER_HAT_SESSION);
-    render(
-      <Host>
-        <p>سطح</p>
-      </Host>,
-    );
-    await waitFor(() => {
-      expect(screen.getByTestId("micro-logo-menu-button")).toBeTruthy();
-    });
-    fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
-    expect(screen.getByRole("menuitem", { name: "اسأل Micro" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "بوابة السائق" })).toBeTruthy();
+    wouterState.location = "/manage/finance";
+    try {
+      render(
+        <Host>
+          <p>سطح المالية</p>
+        </Host>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("micro-logo-menu-button")).toBeTruthy();
+      });
+      const entry = await screen.findByRole("button", { name: "اسأل مايكرو" });
+      expect(entry.querySelector("[data-brand-mark]")).not.toBeNull();
+      fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
+      expect(screen.queryByRole("menuitem", { name: /اسأل/ })).toBeNull();
+      expect(screen.getByRole("menuitem", { name: "بوابة السائق" })).toBeTruthy();
+    } finally {
+      wouterState.location = "/market";
+    }
   });
 
-  it("Ask Micro (/ask) is a focused space with no bottom bar in both contexts — it opens on demand and returns to its origin", async () => {
+  it("«اسأل مايكرو» (/ask) is a focused space with no bottom bar in both contexts — it opens on demand and returns to its origin, and carries no entry button itself", async () => {
     sessionSessionResponder(OWNER_SESSION);
     wouterState.location = "/ask";
     render(
@@ -229,7 +240,9 @@ describe("shared shell navigation — four product entry points (EX-D19/EX-D21)"
       expect(screen.getByTestId("ask-surface")).toBeTruthy();
     });
     expect(screen.queryByRole("navigation", { name: "التنقل الرئيسي" })).toBeNull();
-    // The owner header stays available for the way back (logo menu).
+    // The owner header stays available for the way back (logo menu)…
     expect(screen.getByTestId("micro-logo-menu-button")).toBeTruthy();
+    // …and the ask page itself carries no entry button (showsAskEntry is false on /ask).
+    expect(screen.queryByTestId("ask-entry")).toBeNull();
   });
 });

@@ -26,7 +26,6 @@ export const STOP = cleanedGroup(
     "هاي",
     "هيك",
     "اللي",
-    "الي",
     "ال",
     "لو",
     "ان",
@@ -116,7 +115,6 @@ export const STOP = cleanedGroup(
     "زالت",
     "تغير",
     "تتغير",
-    "بعد",
     "صافي",
     "الكلي",
     "ناحيه",
@@ -129,7 +127,6 @@ export const STOP = cleanedGroup(
     "افتتحت",
     "بلشت",
     "بلش",
-    "بدات",
     "بدات",
     "منذ",
     "اطلع",
@@ -144,7 +141,6 @@ export const STOP = cleanedGroup(
     "نهارده",
     "بارح",
     "والبارح",
-    "لحد",
     "الا",
     "اي",
     "اشي",
@@ -342,6 +338,12 @@ export const STOP = cleanedGroup(
     "عالشهر",
     "بتستحق",
     "اكيد",
+    "يوجد",
+    "توجد",
+    "تحدد",
+    "طلبا",
+    "جديدا",
+    "ودفعاته",
   ].join("|"),
 );
 
@@ -354,7 +356,7 @@ export const SMALLTALK = {
 
 /** أفعال خطرة لا تنتج عملية: توجيه إلى الصفحة. */
 export const DANGER = {
-  cancel: cleanedGroup("الغي|الغاء|كانسل|الغيها|الغيها"),
+  cancel: cleanedGroup("الغي|الغ|الغاء|كانسل|الغيها"),
   delete: cleanedGroup("امسح|مسح|حذف|احذف|نحذف|نمسح|امسحي|مسحي"),
   undo: cleanedGroup("رجعها|تراجع|رجوع|رجعوها"),
   discount: cleanedGroup("خصم|خصومات|خصم"),
@@ -374,7 +376,9 @@ export const EDIT = {
 export const INTENT_WORDS = {
   howto: cleanedGroup("كيف|شلون|ازاي|وين الاقي|وين القى|وين احصل|وين اللاقي"),
   term: cleanedGroup("يعني|معنى|معني|الفرق|تعريف|شو هو|ما هو|ايش هو"),
-  advice: cleanedGroup("برايك|رايك|راي|اقترح|اقتراح|نصيحه|نصيحة|شو اعمل|شو اسوي|كيف ازيد|كيف اقلل"),
+  advice: cleanedGroup(
+    "انصحني|انصحيني|نصحني|بتنصحني|برايك|رايك|راي|اقترح|اقتراح|نصيحه|نصيحة|شو اعمل|شو اسوي|كيف ازيد|كيف اقلل",
+  ),
   forecast: cleanedGroup("رح|راح|سوف|هربح|هخسر|متوقع|توقع"),
   concern: cleanedGroup("حاسس|حاسه|احس|خايف|قلق|قلقان|متعب|تعبان|تعب|عم بخسر|عم بخسر"),
   taxLoan: cleanedGroup("ضريبه|ضرايب|ضرائب|زكاه|قرض|قروض|قانون|محامي|رسوم"),
@@ -389,7 +393,7 @@ export const INTENT_WORDS = {
 /** موضوع الاستشارة. */
 export const ADVICE_TOPICS = {
   grow_profit: cleanedGroup("ازيد|ارفع|زود|تحسين|حسن"),
-  cut_expenses: cleanedGroup("اقلل|قلل|نقص|وفر|توفير|اقطع"),
+  cut_expenses: cleanedGroup("اقلل|قلل|نقص|وفر|اوفر|توفير|اقطع"),
   big_purchase: cleanedGroup("اشتري|فرن|جهاز|معدات|عدات|الات|ماكينه"),
   recurring_cost: cleanedGroup("اوظف|وظف|وظيف|توظيف|موظف|عامل|راتب|رواتب"),
   bulk_or_price: cleanedGroup("علبه|علب|كميه|كمية|اوافق|عرض|بده|بدو"),

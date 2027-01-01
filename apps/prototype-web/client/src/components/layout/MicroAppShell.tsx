@@ -13,8 +13,10 @@ import {
   getNavigationLabel,
   primaryNavigation,
   shellDocumentTitleFor,
+  showsAskEntry,
   storageTruthNoteFor,
 } from "@/app/navigation";
+import { withReturnTo } from "@/app/navigationContract";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { resolveActiveSurface, saveActiveSurface, type ActiveSurface } from "@/application/session";
@@ -368,6 +370,16 @@ function ShellContent({ location, children }: { location: string; children: Reac
         /* 6.5 (SYS-49/92): جملة حفظ البيانات حسب السياق. */
         storageNote={storageTruthNoteFor(pathname)}
         onNavigate={requestNavigation}
+        /* أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): الزر في صفحات المالية
+         * وحدها، ويفتح /ask راجعًا إلى الصفحة التي جاء منها عبر حارس
+         * التنقل نفسه. */
+        askEntry={
+          showsAskEntry(pathname)
+            ? {
+                onOpen: () => requestNavigation(withReturnTo("/ask", pathname)),
+              }
+            : null
+        }
       />
       <main
         className="micro-main"

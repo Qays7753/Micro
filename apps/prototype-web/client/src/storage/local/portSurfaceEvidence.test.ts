@@ -4,7 +4,7 @@
  *
  * ما يثبته هذا الملف (الفجوة المقررة في بطاقة P-04):
  *  1) واجهة `PrototypeLocalStore` في `storage/local/types.ts` تحمل بالضبط
- *     33 توقيع طريقة — العدّ استخراج AST من المصدر نفسه (لا نسخ يدوي)،
+ *     35 توقيع طريقة — العدّ استخراج AST من المصدر نفسه (لا نسخ يدوي)،
  *     والقائمة المثبتة أدناه تطابقها عضويًا في الاتجاهين؛ أي إضافة/حذف
  *     يفشل الاختبار حتى إعادة إرساء موثقة (نمط راتشة، لا تعديل صامت).
  *     M6.1 (المرحلة ٦ — جرد الحذف، قرار D-7/IMPACT §3.3): إعادة إرساء موثقة
@@ -15,7 +15,7 @@
  *     ملخصات الفترة واستكمال الحسابات) نقلت العدّ من 154 إلى 33؛ الباقي
  *     المخازن الثمانية المحفوظة ومساراتها فقط.
  *  2) محوّلا التخزين (IndexedDbLocalStore وMemoryLocalStore) يعرضان على
- *     نماذجهما بالضبط الأسماء لـ33 ذاتها — مطابقة السطح التنفيذية
+ *     نماذجهما بالضبط الأسماء لـ35 ذاتها — مطابقة السطح التنفيذية
  *     للعقد الكتابي (P-01/P-02 conformance).
  *  3) ثابتا الإصدار كما هما بالقيمة: localSchemaVersion = 42 و
  *     localExportVersion = 35 (محروسان بقرار مالك وdiff مزدوج — AGENTS §10؛ 35 منذ M6.1).
@@ -37,18 +37,24 @@ import { IndexedDbLocalStore } from "./IndexedDbLocalStore";
 
 const TYPES_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "types.ts");
 
-/** الجرد المثبت للـ33 طريقة (مرتب حرفيًا؛ إعادة الإرساء تتطلب توثيقًا بنفس الـPR).
+/** الجرد المثبت للـ35 طريقة (مرتب حرفيًا؛ إعادة الإرساء تتطلب توثيقًا بنفس الـPR).
+ * أمر «شاشة اسأل مايكرو الأولى» ح7 (31/12/2026 — DOC-079/WS-277): طريقتان
+ * لمخزن سجل اسأل القائم (deleteAskHistoryEntry لحذف محادثة، وclearAskHistory
+ * لحذف كل محادثات حساب) بلا مخزن ولا فهرس جديد — 33 ← 35، بإعادة إرساء
+ * موثقة نفس-الـPR.
  * M6.1 (المرحلة ٦ — جرد الحذف): أُزيلت عائلات مانج المالية القديمة بإعادة
  * إرساء موثقة نفس-الـPR (قرار D-7/IMPACT §3.3) — 154 ← 33. */
 export const PINNED_PORT_METHODS: readonly string[] = [
   "abortReplacementIntent",
   "beginReplacementIntent",
+  "clearAskHistory",
   "clearFormDrafts",
   "commitCostEstimateCreate",
   "commitPreferencesUpdate",
   "commitProfileCreate",
   "commitProfileRename",
   "commitReplacementIntent",
+  "deleteAskHistoryEntry",
   "deleteCostEstimate",
   "deleteFormDraft",
   "deleteLocalSecurity",
@@ -117,17 +123,17 @@ function publicMethodNames(prototype: object): string[] {
 }
 
 describe("P-04 — أدلة سطح منفذ التخزين المحلي (OD-PRESERVE؛ بلا تقسيم أو نقل)", () => {
-  it("واجهة PrototypeLocalStore تحمل بالضبط 33 طريقة — والقائمة المثبتة مطابقة عضويًا في الاتجاهين", () => {
+  it("واجهة PrototypeLocalStore تحمل بالضبط 35 طريقة — والقائمة المثبتة مطابقة عضويًا في الاتجاهين", () => {
     const live = extractInterfaceMethodNames();
-    expect(live).toHaveLength(33);
+    expect(live).toHaveLength(35);
     expect(live).toEqual([...PINNED_PORT_METHODS]);
   });
 
-  it("P-01: نموذج IndexedDbLocalStore يعرض بالضبط الأسماء لـ33 ذاتها (مطابقة السطح التنفيذية)", () => {
+  it("P-01: نموذج IndexedDbLocalStore يعرض بالضبط الأسماء لـ35 ذاتها (مطابقة السطح التنفيذية)", () => {
     expect(publicMethodNames(IndexedDbLocalStore.prototype)).toEqual([...PINNED_PORT_METHODS]);
   });
 
-  it("P-02: نموذج MemoryLocalStore يعرض الأسماء لـ33 ذاتها + مساعد TS-private/protected موثق واحد فقط", () => {
+  it("P-02: نموذج MemoryLocalStore يعرض الأسماء لـ35 ذاتها + مساعد TS-private/protected موثق واحد فقط", () => {
     /* حدّ موثق: `private`/`protected` في TypeScript زمن ترجمة لا زمن تشغيل —
      * المساعد يظهر على النموذج؛ نثبته بالاسم فأي مساعد جديد (خاص أو عام)
      * يفشل الاختبار حتى توثيقه هنا — لا سطح خفي خلف العقد.

@@ -17,7 +17,7 @@ export function cleanedGroup(group: string): ReadonlySet<string> {
 /** أدوات السؤال والعطف. */
 export const Q = {
   howMuch: cleanedGroup("كم|قديش|قداش|قدس|شقد|كام|قده"),
-  who: cleanedGroup("مين|منو|حدا|لمين|لمن|منين|منين|لحدي|لحدى|لحدا"),
+  who: cleanedGroup("مين|ممن|منو|حدا|لمين|لمن|منين|منين|لحدي|لحدى|لحدا"),
   why: cleanedGroup("ليش|ليه|لماذا|سبب|خلى|خلي"),
   what: cleanedGroup("شو|ايش|شنو|ايه|ماذا|كيف|شلون|ازاي|وش|هل"),
   when: cleanedGroup("ايمتي|متى|امتي"),

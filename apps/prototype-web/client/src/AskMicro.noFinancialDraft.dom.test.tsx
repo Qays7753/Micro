@@ -1,14 +1,13 @@
 /** @vitest-environment jsdom */
 
-/* M1.3 (حدود النطاق / IMPACT S3 — أمر تنفيذ المرحلة ١، الموجة A): إزالة
- * المسودة المالية من «اسأل Micro» — الاختبار الدخاني على السلوك من جهة
- * الواجهة: اقتراح الخادم لمسودة «حدث مالي» لا يُنشئ أي سطح كتابة — لا
- * بطاقة مسودة ولا زر تسجيل ولا أي نداء إلى عائلة /api/manage/records.
- * مسح المصدر المقابل للقبول الحرفي في الملف الملاصق
- * AskMicro.noFinancialDraft.scan.test.ts. */
+/* M1.3 (حدود النطاق / IMPACT S3 — 2026-11-26) ثم أمر «شاشة اسأل مايكرو»
+ * 31/12/2026 (DOC-079/WS-277 — القرار D-044): القاعدة الجديدة بدل القديمة.
+ * كانت القاعدة: لا بطاقة تسجيل في «اسأل». وصارت: بطاقة التسجيل موجودة (ح4)،
+ * ولا كتابة مالية إلا من زر «تأكيد» يضغطه المستخدم؛ و«نعم» مكتوبة لا تحفظ.
+ * مسح المصدر المقابل في AskMicro.noFinancialDraft.scan.test.ts. */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -25,6 +24,16 @@ vi.mock("wouter", () => ({
   Link: () => null,
 }));
 
+const sessionState = {
+  loading: false,
+  failed: false,
+  session: { authenticated: true },
+  refresh: vi.fn().mockResolvedValue(undefined),
+  signIn: vi.fn(),
+  signOutAndRefresh: vi.fn(),
+};
+vi.mock("@/app/useNetworkSession", () => ({ useNetworkSession: () => sessionState }));
+
 interface FetchCall {
   path: string;
   init?: RequestInit;
@@ -34,85 +43,64 @@ let posted: FetchCall[] = [];
 const fetchMock = vi.fn();
 
 function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-const OWNER_SESSION = {
-  authenticated: true,
-  identity: { email: "owner@example.test", displayName: "المالك" },
-  isAdmin: false,
-  workspaces: [
-    {
-      id: "ws_1",
-      displayName: "مشروع المالك",
-      role: "owner",
-      capabilities: { market: true, delivery: true },
-    },
-  ],
-  vendor: null,
-  driver: null,
+const NAMES = {
+  people: [],
+  products: [],
+  components: [],
+  schedules: [],
+  boxes: ["cash"],
+  firstOperationOn: null,
 };
 
-function statusWith(governance: unknown): unknown {
-  return {
-    available: true,
-    configured: true,
-    governance,
-    context: {
-      principal: { displayName: "المالك", email: "owner@example.test" },
-      roles: { owner: true, vendor: false, driver: false, admin: false },
-      workspaces: OWNER_SESSION.workspaces,
-      permittedRecordSummary: { ownerPendingDecisions: 0, vendorListings: 0, driverOpenTasks: 0 },
-    },
-  };
-}
-
-/* مسودة حدث مالية كما يقترحها الخادم — البنية نفسها التي كانت تُعرض
- * بطاقتها قبل القطع؛ تبقى الإجابة ومصادرها، ويُهمل اقتراح المسودة. */
-const FINANCIAL_DRAFT = {
-  kind: "manage-financial-event" as const,
-  title: "مسودة حدث مالي",
-  fields: [
-    {
-      name: "eventType",
-      label: "نوع الحدث المالي",
-      type: "enum" as const,
-      required: true,
-      value: null,
-      options: ["operating_expense_cash"],
-    },
-    { name: "amountJod", label: "المبلغ (دينار)", type: "decimal" as const, required: true, value: null },
-    { name: "occurredOn", label: "تاريخ الوقوع", type: "date" as const, required: true, value: null },
-    { name: "note", label: "البيان", type: "text" as const, required: true, value: null },
-    { name: "counterparty", label: "الطرف", type: "text" as const, required: false, value: null },
-  ],
+const NO_CHECK = {
+  duplicateOf: null,
+  boxAfterFils: null,
+  outstandingFils: null,
+  personKnown: null,
+  dueSchedule: null,
 };
+
+const MANAGE_WRITE = /^\/api\/manage(?:-v2)?\/.*|^\/api\/ask\/draft-check/;
 
 const mockedUsePrototypeServices = vi.mocked(usePrototypeServices);
+
+/** شبكة الاختبار: الأسماء، وفحص ما قبل الحفظ سليم، وكتابات مانج تُحسب ثم تنجح. */
+function stubApi(): void {
+  fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.startsWith("/api/ask/names")) return jsonResponse(NAMES);
+    if (init?.method && init.method !== "GET") posted.push({ path, init });
+    if (path === "/api/ask/draft-check") {
+      return jsonResponse({
+        today: "2027-01-15",
+        checks: (JSON.parse(String(init?.body)) as { operations: unknown[] }).operations.map(() => NO_CHECK),
+      });
+    }
+    /* كتابة مانج: تُحسب ثم تُجاب بنجاح. */
+    if (path.startsWith("/api/manage")) {
+      return jsonResponse({ outcome: "applied", result: { operationId: `op-${posted.length}` } });
+    }
+    return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
+  });
+}
 
 beforeEach(() => {
   posted = [];
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  const askHistoryStub = {
-    loadHistory: async () => [{ id: "ask-1", askedAt: 1, question: "سؤال سابق", answer: "جواب سابق" }],
-    recordExchange: async (question: string, answer: string) => ({
-      id: "ask-2",
-      askedAt: 2,
-      question,
-      answer,
-    }),
-  };
+  stubApi();
   const servicesStub = {
     preferences: {
       load: async () => ({ ok: true, preference: { theme: "light" } }),
       save: async () => ({ ok: true }),
     },
     dataVersion: 0,
-    askHistory: askHistoryStub,
+    askHistory: {
+      loadHistory: async () => [],
+      recordExchange: async () => null,
+    },
   } as unknown as ReturnType<typeof usePrototypeServices>;
   mockedUsePrototypeServices.mockImplementation(() => servicesStub);
 });
@@ -122,42 +110,57 @@ afterEach(() => {
   cleanup();
 });
 
-describe("M1.3 (IMPACT S3) — لا سطح مسودة مالية في «اسأل Micro»", () => {
-  it("اقتراح مسودة حدث مالي لا يعرض أي بطاقة ولا يكتب شيئًا إلى عائلة السجلات المالية", async () => {
-    fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
-      if (path === "/api/auth/session") return jsonResponse(OWNER_SESSION);
-      if (path === "/api/ask/status") {
-        return jsonResponse(
-          statusWith({
-            consent: "granted",
-            daily: { questionsUsed: 0, questionCap: 20, neuronsUsed: 0, neuronsCap: 10000 },
-          }),
-        );
-      }
-      if (path === "/api/ask" && init?.method === "POST") {
-        posted.push({ path, init });
-        return jsonResponse({ answer: "جاهز لتسجيل الحدث.", sources: [], draft: FINANCIAL_DRAFT });
-      }
-      if (path.startsWith("/api/manage/records/")) {
-        posted.push({ path, init });
-        return jsonResponse({ saved: true });
-      }
-      return jsonResponse({});
-    });
+describe("لا كتابة مالية بلا ضغط «تأكيد» (القرار D-044)", () => {
+  it("جملة تسجيل بلا «تأكيد»: لا كتابة إلى عائلة السجلات المالية", async () => {
     render(
       <ThemeProvider>
         <AskMicro />
       </ThemeProvider>,
     );
-    const textarea = await screen.findByPlaceholderText("اكتب سؤالك عن أعمالك داخل سياقك…");
-    fireEvent.change(textarea, { target: { value: "سجّل لي مصروف تشغيل نقدي" } });
-    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
-    /* الإجابة تصل وتُعرض — اقتراح المسودة يُهمل ولا يُعرض منه شيء. */
-    const answer = await screen.findByTestId("ask-answer");
-    expect(answer.textContent).toContain("جاهز لتسجيل الحدث.");
-    await waitFor(() => expect(screen.queryByTestId("ask-draft-card")).toBeNull());
+    await screen.findByTestId("ask-composer");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "سجّل مصروف تشغيل نقدي" } });
+    fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(""));
     expect(screen.queryByTestId("ask-draft-saved")).toBeNull();
-    expect(screen.queryByRole("button", { name: /تسجيل الحدث/ })).toBeNull();
-    expect(posted.filter(call => call.path.startsWith("/api/manage/records/"))).toHaveLength(0);
+    /* القاعدة الجديدة (ح4): بطاقة التسجيل ظاهرة وتنتظر، ولم تُكتب كتابة. */
+    expect(screen.getByTestId("ask-card")).toBeTruthy();
+    expect(
+      posted.filter(call => MANAGE_WRITE.test(call.path) && !call.path.endsWith("/draft-check")),
+    ).toHaveLength(0);
+  });
+
+  it("إغلاق الصفحة قبل «تأكيد»: لا شيء محفوظ", async () => {
+    const { unmount } = render(
+      <ThemeProvider>
+        <AskMicro />
+      </ThemeProvider>,
+    );
+    await screen.findByTestId("ask-composer");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "سحبت 10 من الكاش" } });
+    fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", {
+      name: "تأكيد",
+    });
+    expect(confirm.hasAttribute("disabled")).toBe(false);
+    unmount();
+    expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(0);
+  });
+
+  it("بعد «تأكيد»: كتابة واحدة لكل عملية، ولا كتابة قبلها", async () => {
+    render(
+      <ThemeProvider>
+        <AskMicro />
+      </ThemeProvider>,
+    );
+    await screen.findByTestId("ask-composer");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "سحبت 10 من الكاش" } });
+    fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+    const confirm = await within(await screen.findByTestId("ask-card")).findByRole("button", {
+      name: "تأكيد",
+    });
+    await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
+    expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(0);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(posted.filter(call => call.path.startsWith("/api/manage"))).toHaveLength(1));
   });
 });
