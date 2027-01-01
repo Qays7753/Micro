@@ -4,6 +4,7 @@
  * «|» تفصل المرادفات. العبارات المركّبة («لسا ما سلمتها»، «على الحساب») في phraseRules.
  */
 import { normalizeArabic, stripClitic } from "./normalize.js";
+import { numberWordValue } from "./numberWords.js";
 
 export function cleanedGroup(group: string): ReadonlySet<string> {
   return new Set(
@@ -53,9 +54,11 @@ export const MONEY = {
     "صرفت|صرف|عبيت|شحنت|صلحت|طبعت|مصروف|مصاريف|مصروفات|انفقت|انفاق|نفقات|نفقه|بصرف|بصرفه|بصرفها|بصرفو|بمشي|امشي",
   ),
   bought: cleanedGroup(
-    "اشتريت|جبت|شريت|اخذت|اشتري|شراء|اشترت|يشتري|اشترى|بياخذ|ياخذ|اشتراه|اشترتها|اشتريات|جابت|جاب|جابتها|جابوا|بياخد|ياخد|باخد|اخد|ياخدون|بياخدوا",
+    "اشتريت|جبت|شريت|اخذت|اخذ|اشتري|شراء|اشترت|يشتري|اشترى|بياخذ|ياخذ|اشتراه|اشترتها|اشتريات|جابت|جاب|جابتها|جابوا|بياخد|ياخد|باخد|اخد|ياخدون|بياخدوا",
   ),
-  sold: cleanedGroup("بعت|بيع|مبيعات|انباع|نباع|بيتبع|بيبيع|ببيع|مبيع|بيعي|مبيعاتي|ابيع|بعتاه|بيعت|الغاءات"),
+  sold: cleanedGroup(
+    "بعت|بيع|مبيعات|انباع|نباع|بيتبع|بيبيع|ببيع|مبيع|بيعي|مبيعاتي|ابيع|بعتاه|بيعت|الغاءات|بعنا|بيعنا|نبعنا|انباعت|بيعتت",
+  ),
 } as const;
 
 /** أنواع العمليات بالكلمات. */
@@ -66,14 +69,16 @@ export const OPS = {
   customer: cleanedGroup("زبون|زبونه|زباين|زبائن|عميل|عملاء|زبونا"),
   supplier: cleanedGroup("مورد|موردين|موردي"),
   prepayment: cleanedGroup("عربون|عرابين|رعبون|مقدم|مقدمه|مقدمات|عربونات|العربون"),
-  collected: cleanedGroup("لميت|حصيله|تحصيل|لمي|المحصل|رجعتلي|رجعولي|رجعلي|رجعوا|لمني|لمنيت|قبضت|قبض"),
+  collected: cleanedGroup(
+    "لميت|حصيله|تحصيل|لمي|المحصل|رجعتلي|رجعولي|رجعلي|رجعوا|لمني|لمنيت|قبضت|قبض|حصلت|تحصلت|استحصلت|حصلة",
+  ),
   paidDebt: cleanedGroup("وفيت|وفي"),
   withdrawal: cleanedGroup("سحبت|سحب|لنفسي|لالي|ليا|مصروف البيت|سحوبات|اخذت|اخدت"),
   deposit: cleanedGroup("حطيت|حاطط|دخلت|ادخلت|اودعت|ايداع|راس|راس مال|وديعه|زرعت|زرع|ايداعات|الايداعات"),
   transfer: cleanedGroup("حولت|نقلت|نزلت|حوّلت"),
 } as const;
 
-const CLITIC_PREFIXES = ["وال", "بال", "كال", "فال", "لل", "هال", "عال", "و", "ب", "ل", "ك", "ف"];
+const CLITIC_PREFIXES = ["وبال", "ولل", "فبال", "وال", "بال", "كال", "فال", "لل", "هال", "عال", "و", "ب", "ل", "ك", "ف"];
 
 /** حروف الضمائر التي تتصل بآخر الفعل أو الاسم: «بعتها»، «اشتريته»، «مصاريفي». */
 const SUFFIXES = [
@@ -116,7 +121,8 @@ const PREPOSITIONS = new Set([
 /** الكلمة نفسها في المجموعة، أو نواتها بعد «ال» أو البادئة اللاصقة. */
 function stemInGroup(words: ReadonlySet<string>, text: string): boolean {
   if (words.has(text)) return true;
-  if (text.startsWith("ال") && words.has(text.slice(2))) return true;
+  // «ال» التعريف على كلمة من حرفين فأكثر: «الو» ليست «و».
+  if (text.startsWith("ال") && text.length > 3 && words.has(text.slice(2))) return true;
   // «عالحساب» = على + الحساب.
   if (text.startsWith("عال") && words.has(text.slice(3, 5) === "ال" ? text.slice(5) : text.slice(3)))
     return true;
@@ -130,7 +136,7 @@ function stemInGroup(words: ReadonlySet<string>, text: string): boolean {
 
 /** الكلمة أو نواتها بعد «ال»، بلا بادئة لاصقة. */
 function bareInGroup(words: ReadonlySet<string>, text: string): boolean {
-  return words.has(text) || (text.startsWith("ال") && words.has(text.slice(2)));
+  return words.has(text) || (text.startsWith("ال") && text.length > 3 && words.has(text.slice(2)));
 }
 
 /** النوات بعد نزع ضمير متصل أو اثنين: «سلمتها» ← «سلمت» ← «سلم». */
@@ -153,6 +159,8 @@ export function inGroupBare(words: ReadonlySet<string>, text: string): boolean {
 /** الكلمة تطابق المجموعة مع «ال» والبادئة اللاصقة وضمير المتصل أو بدونها. */
 export function inGroup(words: ReadonlySet<string>, text: string): boolean {
   if (text.length >= 3 && text.startsWith("و") && PREPOSITIONS.has(text.slice(1))) return false;
+  // كلمة عدد («الفين» ألفان) لا تُنزع «ال» منها ولا تُطابق بنواتها: ليست «فين».
+  if (numberWordValue(text) !== null) return words.has(text);
   if (stemInGroup(words, text)) return true;
   return inGroupBare(words, text);
 }

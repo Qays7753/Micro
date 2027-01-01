@@ -124,6 +124,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
 
   /* الزبائن والمورد */
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)], none: [OPS.customer] },
+  // «مين أكتر واحد باخد منه»: الأخذ ممن يُعطى بضمير المتكلم («منه») سؤال المورد.
+  { id: 74, all: [cleanedGroup("__from_supplier__"), union(Q.moreLess, Q.who)], none: [OPS.customer] },
   // «أكثر مورد مصاريف»: المورد مع المصروف.
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid), union(MONEY.spent, MONEY.money)] },
   { id: 88, all: [Q.what, MONEY.bought, cleanedGroup("__person__")] },
@@ -172,7 +174,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
   },
   { id: 70, all: [OPS.customer, Q.moreLess], none: [Q.howMuch] },
   // «من الزبائن مين بيشتري أكثر؟»: الشراء مع الزبون وصيغة «أكثر».
-  { id: 70, all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess] },
+  // «أكبر طلب كان لمين» أعلى طلب (س28)، لا ترتيب زبائن.
+  { id: 70, all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess], none: [OPS.order] },
   // «اي زبون بياخد مني كتير»: كثرة الشراء بلا صيغة مقارنة.
   { id: 70, all: [OPS.customer, MONEY.bought, A_LOT], none: [Q.howMuch] },
 
@@ -208,6 +211,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
     none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.dataGaps, TOPIC.difference, TOPIC.loss],
   },
   { id: 92, all: [TOPIC.lastOperation, Q.where] },
+  // «آخر عملية كانت ايمتى»: وقت آخر عملية.
+  { id: 92, all: [TOPIC.lastOperation, Q.when], none: [Q.howMuch, TOPIC.reconcile] },
   // «اخر تسجيل عندي»، «اخر عملية بالسجل»، «آخر حركة بالحساب»: الآخر مع الرصيد أو السجل أو الحساب.
   {
     id: 92,

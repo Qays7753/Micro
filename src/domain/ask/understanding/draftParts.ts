@@ -145,24 +145,50 @@ export function readPaid(
   return null;
 }
 
-export function boxOf(words: readonly string[], allowPersonal: boolean): AskBox | "personal" | null {
+/** «الصندوق» في الإيداع والتحويل هو الصندوق عامة (كاش أم حساب؟)، لا الكاش وحده. */
+const GENERIC_BOX = cleanedGroup("الصندوق|صندوق");
+
+export function boxOf(
+  words: readonly string[],
+  allowPersonal: boolean,
+  genericBoxCounts = true,
+): AskBox | "personal" | null {
   if (allowPersonal && has(words, PERSONAL)) return "personal";
   if (has(words, MONEY.account)) return "account";
-  if (has(words, RECORD_CASH)) return "cash";
+  const cashWords = genericBoxCounts
+    ? words
+    : words.filter(word => !inGroup(GENERIC_BOX, word));
+  if (has(cashWords, RECORD_CASH)) return "cash";
   return null;
 }
 
-/** التحويل: صندوقان مذكوران فالأول منه والثاني إليه؛ وواحد فإليه، والمنه الكاش تخميناً. */
+/** التحويل: صندوق مسبوق بـ«من» فهو المصدر، ومسبوق بـ«ل» فهو الهدف؛ وصندوقان بلا حرفين فالأول منه والثاني إليه. */
 export function transferBoxes(words: readonly string[]): {
   box: AskBox | null;
   toBox: AskBox | null;
   guessed: boolean;
 } {
-  const boxes = words
-    .filter(word => inGroup(MONEY.account, word) || inGroup(RECORD_CASH, word))
-    .map(word => (inGroup(MONEY.account, word) ? "account" : "cash"));
-  if (boxes.length >= 2) return { box: boxes[0] ?? null, toBox: boxes[1] ?? null, guessed: false };
-  if (boxes.length === 1) return { box: "cash", toBox: boxes[0] ?? null, guessed: true };
+  const boxOf = (word: string): AskBox | null =>
+    inGroup(MONEY.account, word) ? "account" : inGroup(RECORD_CASH, word) ? "cash" : null;
+  const mentions = words.flatMap((word, index) => {
+    const box = boxOf(word);
+    return box === null
+      ? []
+      : [{ box, from: words[index - 1] === "من", to: inGroup(cleanedGroup("ل|الي|لى|الى|لل|علي|على"), words[index - 1] ?? "") }];
+  });
+  const boxes = mentions.map(mention => mention.box);
+  if (mentions.length >= 2) {
+    const source = mentions.find(mention => mention.from)?.box ?? boxes[0] ?? null;
+    const target = mentions.find(mention => mention.to)?.box ?? boxes[1] ?? null;
+    return { box: source, toBox: target, guessed: false };
+  }
+  if (mentions.length === 1) {
+    const only = mentions[0];
+    if (!only) return { box: null, toBox: null, guessed: false };
+    // «حولت من الحساب 50»: المصدر معروف والهدف يُسأل؛ «نزلت عالحساب 80»: الهدف معروف والمصدر الكاش تخميناً.
+    if (only.from) return { box: only.box, toBox: null, guessed: false };
+    return { box: "cash", toBox: only.box, guessed: true };
+  }
   return { box: null, toBox: null, guessed: false };
 }
 

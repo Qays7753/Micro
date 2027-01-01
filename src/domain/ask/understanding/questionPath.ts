@@ -67,6 +67,31 @@ function askPair(hits: readonly QuestionHit[]): AskUnderstanding["choice"] {
   return { reason: "which_question", options };
 }
 
+/** اسم يحتمل شخصين («رنا» و«رنا الحسن»): سؤال أيهما، وخيار كل واحد باسمه. */
+function personChoice(
+  options: readonly string[],
+  ids: readonly number[],
+  period: AskUnderstanding["period"],
+  parts: Parts,
+  params: AskReportParams,
+): AskUnderstanding["choice"] {
+  if (options.length < 2) return null;
+  return {
+    reason: "which_person",
+    options: options.map(name => ({
+      label: "",
+      understanding: {
+        ...emptyUnderstanding("question"),
+        questionIds: [...ids],
+        period,
+        filter: { ...parts.filter, personName: name },
+        params: { ...params, personName: name },
+        confident: true,
+      },
+    })),
+  };
+}
+
 /** «قديش طلعت هالشهر»: ربح أم مبيعات؟ */
 function vagueAmountChoice(words: readonly string[], parts: Parts): AskUnderstanding["choice"] {
   const specific = [TOPIC.profit, MONEY.spent, TOPIC.average, OPS.order, OPS.customer].some(group =>
@@ -105,7 +130,9 @@ export function questionPath(message: Message, parts: Parts, hits: readonly Ques
   // «بنزل سعر الكيكة لدينارين»: السعر الجديد هو الرقم المذكور مع المنتج.
   if (hits.some(hit => hit.id === 64) && parts.amount !== null) params.newPriceFils = parts.amount;
   const ids = hits.map(hit => hit.id);
-  const choice = askPair(hits) ?? vagueAmountChoice(words, parts);
+  // «قديش ضايل على رنا» و«رنا» اسمان في المشروع: أيهما؟ (أمر 1/1/2027، 3أ).
+  const who = personChoice(parts.facts.personOptions, ids, parts.readings[0]?.period ?? null, parts, params);
+  const choice = who ?? askPair(hits) ?? vagueAmountChoice(words, parts);
   return {
     ...emptyUnderstanding("question"),
     ...periodsOf(parts),

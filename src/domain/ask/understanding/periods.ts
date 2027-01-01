@@ -50,6 +50,7 @@ import {
   directionAt,
   match,
   numberAt,
+  yearAt,
   word,
   type Direction,
   type Match,
@@ -126,6 +127,12 @@ function unitPeriod(s: Scanner, unit: ReadonlySet<string>, direction: Direction 
   return null;
 }
 
+/** «سنة 2026»: الوحدة متبوعة بسنة مكتوبة فتكون هي الفترة. */
+function explicitYear(s: Scanner, first: number): AskPeriod | null {
+  const year = yearAt(s, first + 1);
+  return year === null ? null : yearPeriod(year);
+}
+
 function partsYear(date: string): number {
   return Number(date.slice(0, 4));
 }
@@ -135,8 +142,15 @@ function matchUnit(s: Scanner, i: number): Match | null {
   const thisFirst = at(s, i, THIS_WORDS);
   const first = thisFirst ? i + 1 : i;
   const unit = [WEEK_WORDS, MONTH_WORDS, YEAR_WORDS].find(words => at(s, first, words));
+  // «كل شهر» و«كل يوم» تكرار لا فترة.
+  if (!unit || word(s, i - 1) === "كل") return null;
+  // «سنة 2026» سنة برقمها.
+  if (unit === YEAR_WORDS && !thisFirst) {
+    const explicit = explicitYear(s, first);
+    if (explicit) return match(i, first + 2, explicit);
+  }
   // «شهر 9» شهر برقمه، لا «هذا الشهر».
-  if (!unit || (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null)) return null;
+  if (unit === MONTH_WORDS && !thisFirst && numberAt(s, first + 1) !== null) return null;
   // «شهر رمضان»: الفترة رمضان لا هذا الشهر.
   if (!thisFirst && at(s, first + 1, RAMADAN_WORDS)) return null;
   const dir = directionAt(s, first + 1);
@@ -151,7 +165,14 @@ function matchFromFirst(s: Scanner, i: number): Match | null {
   if (!at(s, i, FROM_WORDS) || !at(s, i + 1, FIRST_WORDS)) return null;
   const unit = [MONTH_WORDS, YEAR_WORDS].find(words => at(s, i + 2, words));
   if (!unit) return null;
+  // «من أول واحد» ليس فترة: الوحدة شهر أو سنة فقط.
   return match(i, i + 3, unitPeriod(s, unit, null) ?? monthOf(s.today));
+}
+
+/** «أول امبارح»، «أول أمس»: أول أمس هو اليوم الذي قبل أمس. */
+function matchFirstAgo(s: Scanner, i: number): Match | null {
+  if (!at(s, i, FIRST_WORDS) || !at(s, i + 1, YESTERDAY_WORDS)) return null;
+  return match(i, i + 2, dayPeriod(shiftDays(s.today, -2)));
 }
 
 /** «بقية الشهر»: من اليوم إلى آخر الشهر. */
@@ -197,7 +218,7 @@ function matchLast(s: Scanner, i: number): Match | null {
 
 /* ---------- المسح ---------- */
 
-const MATCHERS = [matchSince, matchFromFirst, matchRest, matchUnit, matchLast, matchSimple];
+const MATCHERS = [matchSince, matchFromFirst, matchRest, matchUnit, matchLast, matchFirstAgo, matchSimple];
 
 function matchAt(s: Scanner, i: number): Match | null {
   for (const matcher of MATCHERS) {

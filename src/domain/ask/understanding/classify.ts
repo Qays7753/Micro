@@ -77,12 +77,13 @@ function dateBefore(n: Neighbors, previous: NumberKind | null): boolean {
   return RANGE_WORDS.has(n.prev) && previous === "date";
 }
 
-/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد»: «يوم» ليست مدة. */
+/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد» و«كهربا 10 يوم 5/1»: «يوم» تقدم تاريخاً لا مدة. */
 function dateAfter(n: Neighbors): boolean {
   if (n.next === null) return false;
   if (inSet(MONTH_HEADS, n.next)) return true;
   const weekdayFollows = n.next2 !== null && inSet(WEEKDAY_WORDS, n.next2);
-  return inSet(DURATION_WORDS, n.next) && !weekdayFollows;
+  const dateFollows = n.next2 !== null && /^[\d]/u.test(n.next2);
+  return inSet(DURATION_WORDS, n.next) && !weekdayFollows && !dateFollows;
 }
 
 /** «الساعة 5» و«7:30 م» و«5 صباحا». */

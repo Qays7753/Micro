@@ -17,7 +17,7 @@ import {
   smalltalkKind,
   specialCase,
 } from "./intent.js";
-import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, MONEY, OPS, Q, TOPIC } from "./lexicon.js";
+import { ADVICE_TOPICS, anyIn, inGroup, INTENT_WORDS, MONEY, OPS, Q, STOP, TOPIC } from "./lexicon.js";
 import { matchQuestions, type QuestionHit } from "./questionMatch.js";
 import { type AskLastAnswer, type Message, questionPath, unreadWords } from "./questionPath.js";
 import { QUESTION_RULES } from "./questionRules.js";
@@ -193,14 +193,17 @@ function isRecordSentence(message: Message): boolean {
   return pastVerb || !questionish;
 }
 
-/** تسجيل: بطاقة أو أكثر، أو سؤال قصير. «مبيعات 5» بلا فعل تسأل: هل تسجّل؟ */
-function recordPath(message: Message): AskUnderstanding {
+/** تسجيل: بطاقة أو أكثر، أو سؤال قصير. «مبيعات 5» بلا فعل تسأل: هل تسجّل؟
+ * وكل كلمة مهمة لم تُفهم («للزونة»، «سمسرة»، اسم غير مسجل) تُظهر البطاقة غير واثقة مع «تأكّد منه». */
+function recordPath(message: Message, parts: Parts): AskUnderstanding {
   const { text, words, today, names } = message;
   const outcome = recordOutcome(text, words, today, names, { verbless: !recordVerbIn(words) });
+  const unread = [...outcome.unread, ...unreadWords(words, parts.known, [])];
   return {
     ...emptyUnderstanding("record"),
     ...outcome,
-    confident: outcome.choice === null && outcome.operations.length > 0 && outcome.unread.length === 0,
+    unread,
+    confident: outcome.choice === null && outcome.operations.length > 0 && unread.length === 0,
   };
 }
 
@@ -226,7 +229,7 @@ function messageOf(input: UnderstandInput): Message {
 function beforeParts(message: Message): AskUnderstanding | null {
   const { words, openDraft } = message;
   if (isHowto(words)) return emptyUnderstanding("howto");
-  const danger = dangerCase(words, message.question);
+  const danger = dangerCase(words, message.question, message.names);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
   if (!pressConfirm(words)) return null;
   return {
@@ -236,10 +239,18 @@ function beforeParts(message: Message): AskUnderstanding | null {
   };
 }
 
+/** رسالة كلماتها كلها سياق (صندوق أو فترة أو نوع أو اسم أو حشو): «وبالحساب»، «وفي الكاش» تصفية للجواب السابق لا سؤال جديد. */
+function onlyContext(parts: Parts, words: readonly string[]): boolean {
+  const contextWord = (word: string, index: number): boolean =>
+    parts.known.has(index) || inGroup(MONEY.cash, word) || inGroup(MONEY.account, word) || STOP.has(word);
+  return words.length > 0 && words.every(contextWord);
+}
+
 /** رسالة لها معناها وحدها: تسجيل، أو استشارة، أو حالة خاصة، أو سؤال جديد مفهوم كله. */
 function standsAlone(message: Message, parts: Parts, hits: readonly QuestionHit[]): boolean {
   if (isRecord(message, parts) || advicePath(message, parts, hits) !== null) return true;
   if (specialCase(message.words) !== null || anyIn(INTENT_WORDS.outsideTaste, message.words)) return true;
+  if (onlyContext(parts, message.words)) return false;
   return hits.length > 0 && !pointsBack(message.words) && questionPath(message, parts, hits).confident;
 }
 
@@ -290,7 +301,7 @@ function understandContent(message: Message): AskUnderstanding {
   return (
     directed(message, parts, hits) ??
     advicePath(message, parts, hits) ??
-    (isRecord(message, parts) ? recordPath(message) : null) ??
+    (isRecord(message, parts) ? recordPath(message, parts) : null) ??
     (hits.length === 0 ? specialPath(message.words) : null) ??
     outsideOrQuestion(message, parts, hits)
   );

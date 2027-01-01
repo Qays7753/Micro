@@ -44,6 +44,8 @@ const CATEGORY_TYPES: readonly AskOperationType[] = ["expense", "credit_purchase
 
 export interface DraftBuild {
   draft: AskOperationDraft;
+  /** كلمات الجزء: جزء بلا وصف («و 3») رقم زائد لا عملية. */
+  words: readonly string[];
   /** تاريخ قادم: لا يُسجَّل، ويُعرض إضافة موعد دفع. */
   future: boolean;
   /** أسماء متعددة طابقت: يحتاج سؤالاً قصيراً. */
@@ -76,10 +78,29 @@ function tookFromPerson(words: readonly string[], people: readonly string[]): bo
 
 /** «سامر دفعلي 15»، «رنا عطتني 20»: المال وصلني من شخص، فهو تحصيل. */
 const PAID_ME = cleanedGroup("دفعلي|دفعتلي|سددلي|سددتلي|عطاني|عطتني|اعطاني|اعطتني|حولي|حولتلي");
+/** «رجعت لابو علي 30»: ردّ المال لمن له عليّ سداد، لا مرتجعاً. */
+const PAID_BACK = cleanedGroup("رجعت|رجع");
+/** المال وصل من شخص بفعل قبض أو دفع: تحصيل إن كان عليه لي، وإلا بيع مسدَّد. */
+const RECEIVED_FROM = new Set([
+  ...cleanedGroup("قبضت|حصلت|لميت|استلمت|دفع|دفعت|دفعوا|دفعو"),
+  ...PAID_ME,
+]);
 
 const SENT_ME = cleanedGroup("بعتلي|بعتتلي|بعثلي|بعثتلي");
 
 /** «سامر دفع 15»: الشخص قبل الفعل مباشرة وبلا «له»، فهو من دفع. */
+/** «رجعت لابو علي»: ردّ لشخص له عليّ، بلا منتج («رجعت الكيكة»). */
+function paidBackTo(words: readonly string[], iOwe: readonly string[], products: readonly string[]): boolean {
+  if (!has(words, PAID_BACK) || !has(words, cleanedGroup("ل|الي|الى|لل"))) return false;
+  if (findNames(words, products).length > 0) return false;
+  return iOwe.some(name => findNames(words, [name]).length > 0);
+}
+
+/** المال وصل من شخص بفعل قبض أو دفع. */
+export function receivedFrom(words: readonly string[]): boolean {
+  return words.some(word => RECEIVED_FROM.has(word));
+}
+
 function personPaid(words: readonly string[], people: readonly string[]): boolean {
   return findNames(words, people).some(hit => {
     const verb = words[(hit.indexes.at(-1) ?? -1) + 1];
@@ -147,6 +168,9 @@ export function wantsItem(words: readonly string[]): boolean {
 interface WordsContext {
   words: readonly string[];
   people: readonly string[];
+  /** من لهم عليّ مستحق: الردّ لهم سداد. */
+  iOwe: readonly string[];
+  products: readonly string[];
   inherited: AskOperationType | null;
 }
 
@@ -158,6 +182,7 @@ const when =
 
 /** ترتيب الفحص مهم: الفعل الأخص قبل الأعم. */
 const DETECTORS: readonly Detect[] = [
+  context => (paidBackTo(context.words, context.iOwe, context.products) ? "pay_debt" : null),
   context => (paidToSomeone(context.words, context.people) ? "expense" : null),
   when(words => has(words, OPS.transfer), "transfer"),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
@@ -185,23 +210,37 @@ export function detectType(
   words: readonly string[],
   inherited: AskOperationType | null,
   people: readonly string[],
+  iOwe: readonly string[] = [],
+  products: readonly string[] = [],
 ): AskOperationType | null {
-  const context = { words, people, inherited };
+  const context = { words, people, iOwe, products, inherited };
   return DETECTORS.map(detect => detect(context)).find(type => type !== null) ?? null;
+}
+
+/** «رنا» حين في المشروع «رنا الحسن» أيضاً: الاسمان يحتملان، فيُسأل أيهما (أمر 1/1/2027، 3أ). */
+export function withPrefixTwins(persons: readonly string[], people: readonly string[]): string[] {
+  const twins = persons.flatMap(person =>
+    people.filter(other => other !== person && other.startsWith(`${person} `)),
+  );
+  return [...new Set([...persons, ...twins])];
 }
 
 function namesOf(
   words: readonly string[],
   names: AskNamesResponse,
 ): { persons: string[]; schedule: string | null } {
-  const persons = [
-    ...new Set(
-      findNames(
-        words,
-        names.people.map(person => person.name),
-      ).map(hit => hit.name),
-    ),
-  ];
+  const people = names.people.map(person => person.name);
+  const persons = withPrefixTwins(
+    [
+      ...new Set(
+        findNames(
+          words,
+          people,
+        ).map(hit => hit.name),
+      ),
+    ],
+    people,
+  );
   const schedule = findNames(
     words,
     names.schedules.map(item => item.name),
@@ -216,7 +255,9 @@ function namesOnly(word: string, name: string): boolean {
 
 /** الصندوق: التحويل له صندوقان، والنوع المصروفي يقبل «من مالي الخاص». */
 function boxFor(type: AskOperationType, words: readonly string[], transfer: { box: AskBox | null }) {
-  return type === "transfer" ? transfer.box : boxOf(words, CATEGORY_TYPES.includes(type));
+  if (type === "transfer") return transfer.box;
+  // «حطيت 200 من جيبي بالصندوق»: الصندوق عامة، فيُسأل كاش أم حساب (المواصفة، جملة 144).
+  return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit");
 }
 
 function guessedFields(category: boolean, time: boolean, box: boolean): AskDraftField[] {
@@ -307,7 +348,8 @@ function contextOf(
 ): Context | null {
   const words = segment.words;
   const people = names.people.map(person => person.name);
-  const verbType = detectType(words, inherited, people);
+  const iOwe = names.people.filter(person => person.iOwe).map(person => person.name);
+  const verbType = detectType(words, inherited, people, iOwe, names.products.map(item => item.name));
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
@@ -321,11 +363,19 @@ function contextOf(
   const persons = named.persons.filter(
     name => detected !== "expense" || !category || !namesOnly(words[category.index] ?? "", name),
   );
+  // «رنا الحسن عطتني 20» ممن ليس عليه لي شيء: المال بيع مسدَّد، لا تحصيلاً.
+  const owesNobody =
+    persons.length > 0 &&
+    detected === "collect" &&
+    receivedFrom(words) &&
+    !has(words, cleanedGroup("اخذت|اخذ|اخدت")) &&
+    persons.every(name => names.people.find(person => person.name === name)?.owesMe !== true);
+  const effective = owesNobody ? "sale" : detected;
   const { itemName, otherItems, dual } = itemsOf(words, names);
   if (dual && money.quantityMilli === null) money.quantityMilli = 2000;
   return {
-    type: finalType(detected, words, money, segmentText),
-    detected,
+    type: owesNobody ? "sale" : finalType(detected, words, money, segmentText),
+    detected: effective,
     money,
     day: dayOf(segmentText, detected, today),
     persons,
@@ -336,7 +386,7 @@ function contextOf(
     category: category?.category ?? null,
     categoryGuessed: category?.guessed === true,
     allOutstanding: detected === "collect" && has(words, ALL_OUTSTANDING),
-    paidFils: paidOf(detected, words, money, segmentText),
+    paidFils: owesNobody ? money.amount : paidOf(detected, words, money, segmentText),
     transfer: transferBoxes(words),
   };
 }
@@ -397,6 +447,7 @@ export function buildDraft(
   if (!context) return null;
   return {
     draft: draftOf(context, today),
+    words: segment.words,
     future: isFuture(context, today),
     personOptions: context.persons,
     alternatives: context.money.alternatives,
