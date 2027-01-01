@@ -270,7 +270,7 @@ await scenario("صندوق يصير سالباً: تنبيه قبل الحفظ",
   await open();
   await send("صرفت 100000 كهرباء كاش");
   await card().waitFor();
-  await expectText(card(), /الصندوق يصير سالباً/u);
+  await expectText(card(), /سيصبح سالباً بعد هذه العملية/u);
   await confirmCard({ prefer: ["الكاش"] });
 });
 
