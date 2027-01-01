@@ -412,7 +412,6 @@ function contextOf(
   return {
     type: owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText),
     detected: effective,
-    money,
     day: dayOf(segmentText, detected, today),
     persons,
     schedule,

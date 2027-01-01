@@ -1062,8 +1062,10 @@ describe("ت4 — بطاقة «اسأل» ببيع وتحصيل: «تراجع» 
     );
     expect(String(outcome)).not.toBe("applied");
     expect(await saleStatusOf(ctx, card.saleId)).not.toBe("cancelled");
-    const stillActive = await withSql(sql => operationRows(sql, ctx.projectId, [card.collectOperationId]));
-    expect(stillActive.every(row => row.status === "active")).toBe(true);
+    const stillActive = (await withSql(sql => operationRows(sql, ctx.projectId))).find(
+      row => row.id === card.collectOperationId,
+    );
+    expect(stillActive?.status).toBe("active");
     expect(await moneyOf(ctx)).not.toEqual(before);
   });
 

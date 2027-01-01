@@ -474,7 +474,8 @@ function understandContent(message: Message): AskUnderstanding {
     !isRecord(message, parts) &&
     (REDIRECTING.has(redirect) || (mood && (hits.length === 0 || future)))
   ) {
-    return specialPath(message.words);
+    const special = specialPath(message.words);
+    if (special) return special;
   }
   const regular =
     directed(message, parts, hits) ??

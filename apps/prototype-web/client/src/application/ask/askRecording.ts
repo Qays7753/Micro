@@ -22,7 +22,7 @@ import {
   type CardQuestion,
 } from "./askCard";
 import { typedAnswer } from "./askCardAnswers";
-import { canConfirm, cardView, checkNotices, noticeAction } from "./askCardChecks";
+import { canConfirm, cardView, checkNotices, noticeAction, OCCURRENCE_BUTTONS } from "./askCardChecks";
 import type { AskQuestionContext } from "./askQuestion";
 import { FIGURES_FAILED } from "./askTexts";
 import { insertTurns, nextTurnId, type AskTurn } from "./askTurns";
@@ -207,9 +207,44 @@ export class AskRecording {
   }
 
   /** «نعم» على «هل تسجّل هذه العملية؟» تُتم المراجعة؛ و«لا» تلغي البطاقة. */
+  /** موعد دفع مفتوح بنوع المصروف: اقتراح في البطاقة، غير محدد، ولا يحفظ شيئاً وحده (البند 5). */
+  private async suggestOccurrence(turnId: string): Promise<void> {
+    const card = this.cardOf(turnId);
+    const fetchOccurrence = this.deps.fetchOccurrence;
+    if (!card || !fetchOccurrence) return;
+    const draft = card.operations.find(
+      operation => operation.type === "expense" && operation.category !== null,
+    );
+    const category = draft?.category;
+    if (!draft || !category) return;
+    try {
+      const response = await fetchOccurrence(category);
+      this.update(turnId, current =>
+        sameOperations(current.operations, card.operations)
+          ? { ...current, occurrence: response.occurrence }
+          : current,
+      );
+    } catch {
+      /* تعذّر الاقتراح لا يمنع الحفظ: لا اقتراح. */
+    }
+  }
+
   review(turnId: string, answer: string): void {
     const card = this.cardOf(turnId);
-    if (!card || card.reviewed || !(card.unread.length > 0 || card.notConfident)) return;
+    if (!card) return;
+    if (
+      card.occurrence !== null &&
+      !card.occurrenceAnswered &&
+      (OCCURRENCE_BUTTONS as readonly string[]).includes(answer)
+    ) {
+      this.update(turnId, current => ({
+        ...current,
+        occurrenceAnswered: true,
+        linkOccurrence: answer === OCCURRENCE_BUTTONS[0],
+      }));
+      return;
+    }
+    if (card.reviewed || !(card.unread.length > 0 || card.notConfident)) return;
     if (answer === "لا") {
       this.cancel(turnId);
       return;
@@ -272,6 +307,7 @@ export class AskRecording {
       this.update(turnId, current =>
         sameOperations(current.operations, card.operations) ? { ...current, checks } : current,
       );
+      await this.suggestOccurrence(turnId);
     } catch (error) {
       this.update(turnId, current => ({
         ...current,
@@ -312,6 +348,10 @@ export class AskRecording {
         `${card.id}-${index}`,
         catalog,
         card.checks[index]?.dueSchedule ?? null,
+        /* المصروف المربوط بالموعد المقترح باختيار الصاحب فقط. */
+        card.linkOccurrence && draft.type === "expense" && card.occurrence !== null
+          ? { scheduleId: card.occurrence.scheduleId, dueOn: card.occurrence.dueOn }
+          : null,
       );
       if ("writes" in plan) {
         planned.push({ operation: index, writes: plan.writes });
