@@ -26,8 +26,9 @@ export function draftOf(setting: ControlSettingView): Draft {
     };
     return {
       kind: "window",
-      start: ammanWallTimeOrNull(window.startAt),
-      end: ammanWallTimeOrNull(window.endAt),
+      /* اللحظة الغائبة (بداية أو نهاية مفتوحة) حقل فارغ لا نص. */
+      start: window.startAt === null ? "" : (ammanWallTimeOrNull(window.startAt) ?? ""),
+      end: window.endAt === null ? "" : (ammanWallTimeOrNull(window.endAt) ?? ""),
     };
   }
   return { kind: "text", value: String(setting.value ?? "") };
