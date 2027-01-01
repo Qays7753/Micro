@@ -7,6 +7,9 @@
 /** اسم زر «كيف حُسب؟» (نص الأمر ح2 حرفياً). */
 export const HOW_COMPUTED = "كيف حُسب؟";
 
+/** زر القسم 2: «المبالغ مخفية. [أظهر المبالغ]». */
+export const SHOW_AMOUNTS = "أظهر المبالغ";
+
 /** نص الفشل حين تتعذر الأرقام بخطأ ليس انقطاع اتصال (نص موجود في العميل: apiClient). */
 export const FIGURES_FAILED = "تعذر الوصول إلى الخدمة الآن. أعد المحاولة.";
 
@@ -57,8 +60,8 @@ export const BOX_NAMES: Readonly<Record<string, string>> = { cash: "الكاش",
 /** أزرار معتمدة تفتح صفحة في مايكرو (النص ← المسار). */
 export const BUTTON_PAGES: Readonly<Record<string, string>> = {
   "أضف الرصيد": "/manage/balances/add-prior",
-  "أكملها": "/manage/products",
-  "المنتجات": "/manage/products",
+  أكملها: "/manage/products",
+  المنتجات: "/manage/products",
   "طابق الرصيد": "/manage/reconcile",
   "أضف موعداً": "/manage/payment-dates",
   "افتح المواعيد": "/manage/payment-dates",

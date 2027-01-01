@@ -43,7 +43,24 @@ async function withSql<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
   }
 }
 
-type Screen = Record<string, any>;
+/** حقول شاشة المالية التي تُقارن بها الأجوبة، كما يعيدها الخادم للهاتف. */
+interface Figure {
+  fils: number;
+}
+interface Screen {
+  netProfit: Figure;
+  expenses: Figure;
+  sales: Figure;
+  totalBalance: Figure;
+  receivables: Figure;
+  payables: Figure;
+  netWorth: Figure;
+  personalWithdrawals: Figure;
+  ownerDeposits: Figure;
+  dailyFigures: { orderAverage: { averageFils: number } };
+  orderRatios: { collection: { numeratorFils: number }; payment: { numeratorFils: number } };
+  boxes: Array<{ kind: string; balanceFils: number | null }>;
+}
 
 interface Case {
   id: number;
@@ -61,28 +78,168 @@ interface Case {
  * رواتب 1.200؛ كهرباء 2.000؛ سداد 1.500؛ تحصيل 1.000 و3.500؛ شطب 500؛ تغليف 1.500؛
  * سحب 2.000؛ إيداع 3.000؛ دفعة مقدمة 1.000؛ تحويل 4.000. */
 const CASES: readonly Case[] = [
-  { id: 11, group: "profit", text: "كم صافي الربح هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: (m) => m.netProfit.fils }, calc: "شاشة المالية: صافي الربح لهذا الشهر" },
-  { id: 17, group: "profit", text: "كم صافي الربح منذ البداية؟", pick: a => a.value?.amount, oracle: { screen: (_m, _w, all) => all.netProfit.fils }, calc: "شاشة المالية بفترة «منذ البداية»" },
-  { id: 29, group: "expenses", text: "كم مصاريف هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: m => m.expenses.fils }, calc: "شاشة المالية: المصاريف لهذا الشهر" },
-  { id: 85, group: "sales", text: "كم مبيعات هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: m => m.sales.fils }, calc: "شاشة المالية: المبيعات لهذا الشهر" },
-  { id: 22, group: "sales", text: "كم مبيعات هذا الأسبوع؟", pick: a => a.value?.amount, oracle: { screen: (_m, w) => w.sales.fils }, calc: "شاشة المالية بفترة الأسبوع" },
-  { id: 21, group: "sales", text: "كم مبيعات اليوم مقارنة بأمس؟", pick: a => a.value?.amount, oracle: { manual: 2_500 }, calc: "اليوم 15/1: س6 2.500 وحدها" },
-  { id: 25, group: "sales", text: "كم متوسط قيمة الطلب؟", pick: a => a.value?.amount, oracle: { screen: m => m.dailyFigures.orderAverage.averageFils }, calc: "قائمة الدخل: متوسط الطلب" },
-  { id: 26, group: "sales", text: "كم طلب سلمت هذا الشهر؟", pick: a => a.value?.amount, oracle: { manual: 4 }, calc: "س4 وس9 وس5 وس6 = 4 مبيعات مسلّمة في يناير" },
-  { id: 1, group: "balance", text: "كم الرصيد المتوفر الآن؟", pick: a => a.value?.amount, oracle: { screen: m => m.totalBalance.fils }, calc: "شاشة المالية: الرصيد الإجمالي" },
+  {
+    id: 11,
+    group: "profit",
+    text: "كم صافي الربح هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.netProfit.fils },
+    calc: "شاشة المالية: صافي الربح لهذا الشهر",
+  },
+  {
+    id: 17,
+    group: "profit",
+    text: "كم صافي الربح منذ البداية؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: (_m, _w, all) => all.netProfit.fils },
+    calc: "شاشة المالية بفترة «منذ البداية»",
+  },
+  {
+    id: 29,
+    group: "expenses",
+    text: "كم مصاريف هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.expenses.fils },
+    calc: "شاشة المالية: المصاريف لهذا الشهر",
+  },
+  {
+    id: 85,
+    group: "sales",
+    text: "كم مبيعات هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.sales.fils },
+    calc: "شاشة المالية: المبيعات لهذا الشهر",
+  },
+  {
+    id: 22,
+    group: "sales",
+    text: "كم مبيعات هذا الأسبوع؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: (_m, w) => w.sales.fils },
+    calc: "شاشة المالية بفترة الأسبوع",
+  },
+  {
+    id: 21,
+    group: "sales",
+    text: "كم مبيعات اليوم مقارنة بأمس؟",
+    pick: a => a.value?.amount,
+    oracle: { manual: 2_500 },
+    calc: "اليوم 15/1: س6 2.500 وحدها",
+  },
+  {
+    id: 25,
+    group: "sales",
+    text: "كم متوسط قيمة الطلب؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.dailyFigures.orderAverage.averageFils },
+    calc: "قائمة الدخل: متوسط الطلب",
+  },
+  {
+    id: 26,
+    group: "sales",
+    text: "كم طلب سلمت هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { manual: 4 },
+    calc: "س4 وس9 وس5 وس6 = 4 مبيعات مسلّمة في يناير",
+  },
+  {
+    id: 1,
+    group: "balance",
+    text: "كم الرصيد المتوفر الآن؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.totalBalance.fils },
+    calc: "شاشة المالية: الرصيد الإجمالي",
+  },
   /* ملاحظة (خارج الأمر): عنوان السؤال 2 نفسه يجعل الفهم يصفّي بالحساب وحده، فالجواب
    * رصيد الحساب لا الصندوقين؛ قُورن برصيد الحساب في الشاشة (مبلغاه 53.500). */
-  { id: 2, group: "balance", text: "كم الرصيد في الكاش وفي الحساب؟", pick: a => a.value?.amount, oracle: { screen: m => m.boxes.find((b: { kind: string }) => b.kind === "account")?.balanceFils }, calc: "شاشة المالية: رصيد الحساب" },
-  { id: 3, group: "balance", text: "كم يتبقى بعد دفعات هذا الشهر؟", pick: a => a.facts.balanceFils as number | null, oracle: { screen: m => m.totalBalance.fils }, calc: "الرصيد قبل دفعات الشهر = الرصيد الحالي" },
-  { id: 38, group: "receivables", text: "كم إجمالي المستحقات لي؟", pick: a => a.value?.amount, oracle: { screen: m => m.receivables.fils }, calc: "شاشة المالية: المستحقات لك" },
-  { id: 43, group: "receivables", text: "كم المبالغ المحصَّلة هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: m => m.orderRatios.collection.numeratorFils }, calc: "قائمة الدخل: المحصَّل (التحصيل يشمل ما قُبض عند التسليم)" },
-  { id: 45, group: "payables", text: "كم المستحق علي؟", pick: a => a.value?.amount, oracle: { screen: m => m.payables.fils }, calc: "شاشة المالية: المستحق عليك" },
-  { id: 50, group: "payables", text: "كم المبالغ المسددة هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: m => m.orderRatios.payment.numeratorFils }, calc: "قائمة الدخل: المسدَّد" },
-  { id: 58, group: "orders", text: "ما نسبة التسليم في الموعد؟", pick: a => a.value?.amount, oracle: { screen: m => m.orderRatios.onTime.ratioPercentCenti }, calc: "قائمة الدخل: نسبة التسليم في الموعد" },
-  { id: 61, group: "products", text: "ما المنتجات الأكثر مبيعاً؟", pick: a => a.rows[0]?.value.amount, oracle: { screen: m => m.topSellers[0]?.valueFils }, calc: "شاشة المالية: الأعلى مبيعاً (قيمة منتجه)" },
-  { id: 75, group: "owner", text: "كم السحوبات الشخصية هذا الشهر؟", pick: a => a.value?.amount, oracle: { screen: m => m.personalWithdrawals.fils }, calc: "شاشة المالية: السحب الشخصي = 2.000 (09-01)" },
-  { id: 77, group: "owner", text: "كم أودعت في المشروع من مالي الخاص؟", pick: a => a.value?.amount, oracle: { screen: m => m.ownerDeposits.fils }, calc: "شاشة المالية: الإيداع" },
-  { id: 78, group: "owner", text: "كم صافي قيمة المشروع؟", pick: a => a.value?.amount, oracle: { screen: m => m.netWorth.fils }, calc: "شاشة المالية: صافي القيمة" },
+  {
+    id: 2,
+    group: "balance",
+    text: "كم الرصيد في الكاش وفي الحساب؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.boxes.find(b => b.kind === "account")?.balanceFils ?? null },
+    calc: "شاشة المالية: رصيد الحساب",
+  },
+  {
+    id: 3,
+    group: "balance",
+    text: "كم يتبقى بعد دفعات هذا الشهر؟",
+    pick: a => a.facts.balanceFils as number | null,
+    oracle: { screen: m => m.totalBalance.fils },
+    calc: "الرصيد قبل دفعات الشهر = الرصيد الحالي",
+  },
+  {
+    id: 38,
+    group: "receivables",
+    text: "كم إجمالي المستحقات لي؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.receivables.fils },
+    calc: "شاشة المالية: المستحقات لك",
+  },
+  {
+    id: 43,
+    group: "receivables",
+    text: "كم المبالغ المحصَّلة هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.orderRatios.collection.numeratorFils },
+    calc: "قائمة الدخل: المحصَّل (التحصيل يشمل ما قُبض عند التسليم)",
+  },
+  {
+    id: 45,
+    group: "payables",
+    text: "كم المستحق علي؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.payables.fils },
+    calc: "شاشة المالية: المستحق عليك",
+  },
+  {
+    id: 50,
+    group: "payables",
+    text: "كم المبالغ المسددة هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.orderRatios.payment.numeratorFils },
+    calc: "قائمة الدخل: المسدَّد",
+  },
+  {
+    id: 4,
+    group: "balance",
+    text: "كم المقبوض والمدفوع هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { manual: 21_000 },
+    calc: "المقبوض في يناير: 3.000 + 2.000 + 5.000 + 2.500 (مبيعات كاش) + إيداع 3.000 + دفعة مقدمة 1.000 + تحصيل 1.000 + 3.500 = 21.000",
+  },
+  {
+    id: 61,
+    group: "products",
+    text: "ما المنتجات الأكثر مبيعاً؟",
+    pick: a => a.rows[0]?.value.amount,
+    oracle: { manual: 5_000 },
+    calc: "الأكثر مبيعاً بالكمية: كيك فانيليا 1 (س9) + 4 (س5) = 5 وحدات = 5.000 بالألف",
+  },
+  {
+    id: 75,
+    group: "owner",
+    text: "كم السحوبات الشخصية هذا الشهر؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.personalWithdrawals.fils },
+    calc: "شاشة المالية: السحب الشخصي = 2.000 (09-01)",
+  },
+  {
+    id: 77,
+    group: "owner",
+    text: "كم أودعت في المشروع من مالي الخاص؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: (_m, _w, all) => all.ownerDeposits.fils },
+    calc: "شاشة المالية بفترة «منذ البداية»: الإيداع 3.800 (3.000 + أدوات 800 من المال الخاص)",
+  },
+  {
+    id: 78,
+    group: "owner",
+    text: "كم صافي قيمة المشروع؟",
+    pick: a => a.value?.amount,
+    oracle: { screen: m => m.netWorth.fils },
+    calc: "شاشة المالية: صافي القيمة",
+  },
 ];
 
 describe("ح2 — 20 سؤالاً من أقسام مختلفة: رقم كل جواب يساوي شاشته في مايكرو بالفلس", () => {
@@ -109,7 +266,13 @@ describe("ح2 — 20 سؤالاً من أقسام مختلفة: رقم كل جو
 
     /* كما في الشاشة: نداء لكل رسالة (حتى 6 طلبات في النداء)، والأجوبة بترتيب الطلبات. */
     for (const c of CASES) {
-      const understood = understandMessage({ text: c.text, today: ASK_TODAY, names, openDraft: null, lastAnswer: null });
+      const understood = understandMessage({
+        text: c.text,
+        today: ASK_TODAY,
+        names,
+        openDraft: null,
+        lastAnswer: null,
+      });
       const plan = planQuestion(understood, ASK_TODAY);
       /* الشاشة لا ترسل طلباً ناقصاً: كل سؤال من العشرين واثق وكامل الطلبات. */
       expect(understood.confident, `س${c.id} واثق`).toBe(true);

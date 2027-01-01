@@ -18,7 +18,8 @@ import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { AskController, askApi, BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "@/application/ask";
 import { todayInAmman } from "@/application/time";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { useMoneyVisibility } from "@/contexts/MoneyVisibilityContext";
+import { useOptionalMoneyVisibility } from "@/contexts/MoneyVisibilityContext";
+import { amountsHiddenNow } from "@/lib/moneyVisibility";
 import { AskScreen, type AskSessionState } from "@/components/ask/AskScreen";
 
 /** أسماء مفاتيح الخادم بالعربية لأنواع المصروف (كتالوج مانج) والصناديق (النصوص المعتمدة). */
@@ -31,10 +32,12 @@ export default function AskMicro() {
   const { loading: sessionLoading, session, failed: sessionFailed, refresh, signIn } = useNetworkSession();
   const returnTo = useReturnPath();
   const [, navigate] = useLocation();
-  const { hidden: amountsHidden, toggleAmountsHidden } = useMoneyVisibility();
+  const visibility = useOptionalMoneyVisibility();
+  const amountsHidden = visibility?.hidden ?? amountsHiddenNow();
   /* 401 يخبر مزوّد الجلسة عبر مرجع ثابت، فالمتحكّم يُنشأ مرة واحدة. */
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
+  const toggleAmountsHidden = visibility?.toggleAmountsHidden;
   const showAmountsRef = useRef(toggleAmountsHidden);
   showAmountsRef.current = toggleAmountsHidden;
   const navigateRef = useRef(navigate);
@@ -47,7 +50,7 @@ export default function AskMicro() {
         labels: ASK_LABELS,
         onSignedOut: () => void refreshRef.current(),
         navigate: to => navigateRef.current(to),
-        showAmounts: () => showAmountsRef.current(),
+        showAmounts: () => showAmountsRef.current?.(),
       }),
     [],
   );
@@ -79,7 +82,7 @@ export default function AskMicro() {
     toggleOperations: (turnId: string) => controller.dispatch({ type: "toggle-operations", turnId }),
     openOperation: (operationId: string) => controller.dispatch({ type: "open-operation", operationId }),
     showAmounts: () => {
-      if (amountsHidden) toggleAmountsHidden();
+      if (amountsHidden) toggleAmountsHidden?.();
     },
   };
 

@@ -125,7 +125,10 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
             </Notice>
           ) : null}
           {state.trouble ? (
-            <Notice tone="error" data-testid={state.trouble.kind === "offline" ? "ask-offline" : "ask-failed"}>
+            <Notice
+              tone="error"
+              data-testid={state.trouble.kind === "offline" ? "ask-offline" : "ask-failed"}
+            >
               <span>{state.trouble.text}</span>{" "}
               {state.trouble.kind === "failed" ? (
                 <Button action="secondary" data-testid="ask-retry" onClick={on.retryMessage}>
@@ -135,7 +138,9 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
             </Notice>
           ) : null}
           <div className="micro-ask-thread" data-testid="ask-thread">
-            {state.turns.map(turn => <AskTurnView key={turn.id} turn={turn} amountsHidden={amountsHidden} on={on} />)}
+            {state.turns.map(turn => (
+              <AskTurnView key={turn.id} turn={turn} amountsHidden={amountsHidden} on={on} />
+            ))}
           </div>
           {state.busy ? <LoadingState label="…" data-testid="ask-busy" /> : null}
           <form
@@ -176,7 +181,15 @@ export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps)
   );
 }
 
-function AskTurnView({ turn, amountsHidden, on }: { turn: AskTurn; amountsHidden: boolean; on: AskScreenEvents }) {
+function AskTurnView({
+  turn,
+  amountsHidden,
+  on,
+}: {
+  turn: AskTurn;
+  amountsHidden: boolean;
+  on: AskScreenEvents;
+}) {
   if (turn.who === "user") {
     return (
       <div className="micro-ask-turn micro-ask-turn--user" data-testid="ask-turn-user">
@@ -264,7 +277,11 @@ function AskTurnView({ turn, amountsHidden, on }: { turn: AskTurn; amountsHidden
           </Button>
         ))}
         {item.operationsTotal > 0 ? (
-          <Button action="quiet" data-testid="ask-how-computed" onClick={() => on.button(HOW_COMPUTED, turn.id)}>
+          <Button
+            action="quiet"
+            data-testid="ask-how-computed"
+            onClick={() => on.button(HOW_COMPUTED, turn.id)}
+          >
             {HOW_COMPUTED}
             {turn.operationsOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
           </Button>

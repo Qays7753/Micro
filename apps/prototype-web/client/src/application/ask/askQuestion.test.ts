@@ -5,7 +5,12 @@
  * مع كل شكل من أشكال العقد.
  */
 import { describe, expect, it } from "vitest";
-import type { AskFigureAnswer, AskFigureRequest, AskUnderstanding } from "@micro-domain/ask/index.js";
+import type {
+  AskFigureAnswer,
+  AskFigureRequest,
+  AskNamesResponse,
+  AskUnderstanding,
+} from "@micro-domain/ask/index.js";
 import { ApiError } from "./askApi";
 import {
   answerUnderstanding,
@@ -16,7 +21,7 @@ import {
 } from "./askQuestion";
 
 const TODAY = "2027-01-15";
-const names = {
+const names: AskNamesResponse = {
   people: [{ name: "رنا", owesMe: true, iOwe: false }],
   products: [
     { id: "p1", name: "كيك شوكولاتة" },
@@ -27,7 +32,12 @@ const names = {
   boxes: ["cash", "account"],
   firstOperationOn: "2026-11-01",
 };
-const ctx: AskQuestionContext = { names, today: TODAY, lastAnswer: null, labels: { rent: "إيجار", cash: "الكاش", account: "الحساب" } };
+const ctx: AskQuestionContext = {
+  names,
+  today: TODAY,
+  lastAnswer: null,
+  labels: { rent: "إيجار", cash: "الكاش", account: "الحساب" },
+};
 
 function understanding(patch: Partial<AskUnderstanding>): AskUnderstanding {
   return {
@@ -97,7 +107,11 @@ describe("ح2 — من الفهم إلى الجواب", () => {
     expect(outcome.items.map(item => item.questionId)).toEqual([11, 85]);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toEqual([
-      { type: "measure", measure: "net_profit", period: { kind: "month", from: "2027-01-01", to: "2027-01-31" } },
+      {
+        type: "measure",
+        measure: "net_profit",
+        period: { kind: "month", from: "2027-01-01", to: "2027-01-31" },
+      },
       { type: "measure", measure: "sales", period: { kind: "month", from: "2027-01-01", to: "2027-01-31" } },
     ]);
     expect(outcome.items[0]!.text).toBe("صافي ربحك هذا الشهر 1.000.");
@@ -154,7 +168,11 @@ describe("ح2 — من الفهم إلى الجواب", () => {
   });
 
   it("انقطاع الاتصال وخطأ الخادم وجلوس منتهية: ثلاث نتائج مختلفة لا جواب فيها", async () => {
-    const offline = await answerUnderstanding(understanding({ questionIds: [11] }), ctx, fakeApi(() => new TypeError("x")).api);
+    const offline = await answerUnderstanding(
+      understanding({ questionIds: [11] }),
+      ctx,
+      fakeApi(() => new TypeError("x")).api,
+    );
     expect(offline.kind).toBe("offline");
     const failed = await answerUnderstanding(
       understanding({ questionIds: [11] }),

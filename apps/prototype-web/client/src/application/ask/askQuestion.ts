@@ -11,6 +11,7 @@
 import {
   ASK_QUESTIONS,
   composeAnswer,
+  defaultPeriod,
   composeSpecial,
   composeTerm,
   formatDate,
@@ -109,7 +110,8 @@ function wordsFor(questionId: number, answers: readonly AskFigureAnswer[], ctx: 
   const first = answers[0];
   const row = first?.rows[0];
   const words: Record<string, string | number> = {};
-  const text = (value: unknown): string | null => (typeof value === "string" && value.length > 0 ? value : null);
+  const text = (value: unknown): string | null =>
+    typeof value === "string" && value.length > 0 ? value : null;
   const fils = (value: unknown): number | null => (typeof value === "number" ? value : null);
   switch (questionId) {
     case 17:
@@ -144,7 +146,8 @@ function wordsFor(questionId: number, answers: readonly AskFigureAnswer[], ctx: 
       if (operation?.title) words.description = operation.title;
       /* الوقت يقبل «HH:MM» فقط (حد معلن في تقرير الفهم). */
       const recordedAt = text(first?.facts.recordedAt);
-      if (recordedAt && /^\d{2}:\d{2}$/u.test(recordedAt.slice(11, 16))) words.time = recordedAt.slice(11, 16);
+      if (recordedAt && /^\d{2}:\d{2}$/u.test(recordedAt.slice(11, 16)))
+        words.time = recordedAt.slice(11, 16);
       break;
     }
   }
@@ -166,8 +169,8 @@ function composeOne(
   const previousText = previous ? periodLabel(previous) : null;
   /* …وفقط لفترة أخرى غير شهر اليوم («هذا الشهر» يبقى كما هو إن كان هو المقصود). */
   const stated = understanding.period;
-  const otherMonth =
-    stated !== null && !(stated.from === monthStart(ctx.today) && stated.to === monthEnd(ctx.today));
+  const thisMonth = defaultPeriod("this_month", ctx.today);
+  const otherMonth = stated !== null && !(stated.from === thisMonth.from && stated.to === thisMonth.to);
   const sentencePeriod = otherMonth ? periodLabel(stated) : null;
   const sentencePrevious = otherMonth && previous ? periodLabel(previous) : null;
   const composed = question
@@ -199,7 +202,11 @@ function composeOne(
 }
 
 /** يملأ الناقص في الفهم ويكمل: الاسم والمنتج في المدخلات، والنوع في التصفية. */
-export function fillNeed(understanding: AskUnderstanding, need: AskQuestionNeed, value: string): AskUnderstanding {
+export function fillNeed(
+  understanding: AskUnderstanding,
+  need: AskQuestionNeed,
+  value: string,
+): AskUnderstanding {
   const params: AskReportParams = { ...understanding.params };
   const filter: AskFilter = { ...understanding.filter };
   switch (need) {
@@ -236,9 +243,17 @@ function askFor(need: AskQuestionNeed, ctx: AskQuestionContext): Omit<AskAsk, "p
       return { text: "أي نوع مصروف؟", buttons: keys.map(key => labels[key] ?? key), values: keys };
     }
     case "personName":
-      return { text: "ممن؟", buttons: names.people.map(person => person.name), values: names.people.map(person => person.name) };
+      return {
+        text: "ممن؟",
+        buttons: names.people.map(person => person.name),
+        values: names.people.map(person => person.name),
+      };
     case "personOrOrder":
-      return { text: "لمن، أو أي طلب؟", buttons: names.people.map(person => person.name), values: names.people.map(person => person.name) };
+      return {
+        text: "لمن، أو أي طلب؟",
+        buttons: names.people.map(person => person.name),
+        values: names.people.map(person => person.name),
+      };
     case "productId":
       return {
         text: "أي منتج؟",
@@ -267,7 +282,10 @@ export function readNeedValue(need: AskQuestionNeed, text: string, names: AskNam
 }
 
 /** فهم الخيار المضغوط في `choice`؛ null إن خرج عن الخيارات. */
-export function choiceUnderstanding(pending: Extract<AskPending, { kind: "choice" }>, index: number): AskUnderstanding | null {
+export function choiceUnderstanding(
+  pending: Extract<AskPending, { kind: "choice" }>,
+  index: number,
+): AskUnderstanding | null {
   return pending.choice.options[index]?.understanding ?? null;
 }
 
@@ -296,7 +314,11 @@ function notUnderstood(understanding: AskUnderstanding): AskOutcome {
   const line = composeSpecial("لم يُفهم");
   return {
     kind: "line",
-    line: { text: line?.text ?? "", buttons: line?.buttons ?? [], questionTitles: nearQuestions(understanding) },
+    line: {
+      text: line?.text ?? "",
+      buttons: line?.buttons ?? [],
+      questionTitles: nearQuestions(understanding),
+    },
   };
 }
 
@@ -338,7 +360,11 @@ export async function answerUnderstanding(
   for (const part of parts) {
     const plan = planQuestion(part, ctx.today);
     if (plan.unsupported) {
-      units.push({ part: { ...part, period: null }, plan: planQuestion({ ...part, period: null }, ctx.today), todayOnly: true });
+      units.push({
+        part: { ...part, period: null },
+        plan: planQuestion({ ...part, period: null }, ctx.today),
+        todayOnly: true,
+      });
     } else {
       units.push({ part, plan, todayOnly: false });
     }
@@ -439,19 +465,16 @@ const TERM_MEASURES: Readonly<Record<string, readonly string[]>> = {
   "صافي قيمة المشروع": ["net_worth"],
 };
 
-function monthStart(today: string): string {
-  return `${today.slice(0, 7)}-01`;
-}
-
-function monthEnd(today: string): string {
-  return `${today.slice(0, 7)}-${String(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()).padStart(2, "0")}`;
-}
-
+/** فترة الشهر الحالي من نواة التاريخ (حارس ملكية حساب التاريخ: لا حساب تاريخ هنا). */
 function monthPeriod(today: string): AskPeriod {
-  return { kind: "month", from: monthStart(today), to: monthEnd(today) };
+  return defaultPeriod("this_month", today);
 }
 
-async function termOutcome(spoken: string, ctx: AskQuestionContext, api: AskFiguresPort): Promise<AskOutcome> {
+async function termOutcome(
+  spoken: string,
+  ctx: AskQuestionContext,
+  api: AskFiguresPort,
+): Promise<AskOutcome> {
   const key = TERMS.find(([pattern]) => pattern.test(spoken))?.[1];
   const measures = key ? TERM_MEASURES[key] : undefined;
   if (!key || !measures) {
@@ -463,12 +486,17 @@ async function termOutcome(spoken: string, ctx: AskQuestionContext, api: AskFigu
   let answers: AskFigureAnswer[];
   try {
     answers = (
-      await api.postFigures(measures.map(measure => ({ type: "measure", measure, period }) as AskFigureRequest))
+      await api.postFigures(
+        measures.map(measure => ({ type: "measure", measure, period }) as AskFigureRequest),
+      )
     ).answers;
   } catch (error) {
     return failureOutcome(error);
   }
-  const term = composeTerm(key, answers.map(answer => ({ value: answer.value?.amount ?? null, unit: answer.value?.unit ?? "fils" })));
+  const term = composeTerm(
+    key,
+    answers.map(answer => ({ value: answer.value?.amount ?? null, unit: answer.value?.unit ?? "fils" })),
+  );
   return {
     kind: "line",
     line: {
@@ -490,15 +518,19 @@ async function specialOutcome(
   /* القيمة الغائبة تُمرَّر خاماً بلا قيمة، فيختار المحرّك «لا جواب» بدل اختلاق رقم. */
   const MISSING = { value: null, unit: "text" as const };
   const line = (key: Parameters<typeof composeSpecial>[0], values: (string | number | null)[] = []) => {
-    const composed = composeSpecial(key, values.map(value => (value === null ? MISSING : value)));
+    const composed = composeSpecial(
+      key,
+      values.map(value => (value === null ? MISSING : value)),
+    );
     return { kind: "line" as const, line: { text: composed?.text ?? "", buttons: composed?.buttons ?? [] } };
   };
   switch (special) {
     case "concern": {
       let answer: AskFigureAnswer | undefined;
       try {
-        answer = (await api.postFigures([{ type: "measure", measure: "net_profit", period: monthPeriod(ctx.today) }]))
-          .answers[0];
+        answer = (
+          await api.postFigures([{ type: "measure", measure: "net_profit", period: monthPeriod(ctx.today) }])
+        ).answers[0];
       } catch (error) {
         return failureOutcome(error);
       }

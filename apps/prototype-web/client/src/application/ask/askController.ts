@@ -10,8 +10,6 @@
  */
 import {
   composeFailure,
-  formatDate,
-  formatMoney,
   understandMessage,
   type AskLastAnswer,
   type AskNamesResponse,
@@ -30,7 +28,21 @@ import {
   type AskPending,
   type AskQuestionContext,
 } from "./askQuestion";
-import { BUTTON_PAGES, FIGURES_FAILED, HOW_COMPUTED, operationKindName } from "./askTexts";
+import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
+import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
+import {
+  answerTurn,
+  askTurn,
+  insertTurns,
+  lastUserText,
+  lastUserTurnId,
+  lineTurn,
+  nextTurnId,
+  userTurn,
+  type AskTurn,
+} from "./askTurns";
+
+export type { AskOperationRow, AskTurn } from "./askTurns";
 
 export interface AskDependencies {
   api: AskApi;
@@ -45,29 +57,6 @@ export interface AskDependencies {
   /** إظهار المبالغ (زر «أظهر المبالغ»). */
   showAmounts?: () => void;
 }
-
-/** عملية دخلت في الرقم، بصيغة عرضها (لا تُحفظ). */
-export interface AskOperationRow {
-  operationId: string;
-  title: string;
-  date: string | null;
-  /** المبلغ بإشارته بصيغة المحرك (ثلاث منازل). */
-  amount: string;
-}
-
-/** رسالة في خيط المحادثة. */
-export type AskTurn =
-  | { id: string; who: "user"; text: string }
-  | {
-      id: string;
-      who: "micro";
-      kind: "answer";
-      item: AskAnswerItem;
-      operations: AskOperationRow[];
-      operationsOpen: boolean;
-    }
-  | { id: string; who: "micro"; kind: "ask"; text: string; buttons: string[] }
-  | { id: string; who: "micro"; kind: "line"; line: AskLine };
 
 export type AskPhase = "opening" | "ready" | "no-project" | "failed";
 
@@ -113,10 +102,14 @@ const initial: AskViewState = {
 
 const OFFLINE_TEXT = composeFailure("لا إنترنت").text;
 
-const EMPTY_NAMES: AskNamesResponse = { people: [], products: [], components: [], schedules: [], boxes: [], firstOperationOn: null };
-
-let sequence = 0;
-const nextId = (): string => `t${++sequence}`;
+const EMPTY_NAMES: AskNamesResponse = {
+  people: [],
+  products: [],
+  components: [],
+  schedules: [],
+  boxes: [],
+  firstOperationOn: null,
+};
 
 /** ما ينتظر جواب المستخدم: سؤال ناقص أو خيار، والقيم التي ترجعها أزراره. */
 interface Waiting {
@@ -231,7 +224,10 @@ export class AskController {
     this.set({ composer: "" });
     /* سؤال ناقصه مبلغ أو نسبة: الرسالة المكتوبة هي قيمته. */
     const waiting = this.waiting;
-    if (waiting?.pending.kind === "missing" && (waiting.pending.need === "newPriceFils" || waiting.pending.need === "markupCenti")) {
+    if (
+      waiting?.pending.kind === "missing" &&
+      (waiting.pending.need === "newPriceFils" || waiting.pending.need === "markupCenti")
+    ) {
       const value = readNeedValue(waiting.pending.need, text, this.state.names ?? EMPTY_NAMES);
       if (value !== null) {
         await this.resolveMissing(waiting.pending, value);
@@ -239,7 +235,7 @@ export class AskController {
       }
     }
     this.waiting = null;
-    const user: AskTurn = { id: nextId(), who: "user", text };
+    const user = userTurn(text);
     this.set({ turns: [...this.state.turns, user], trouble: null });
     await this.run(text, user.id);
   }
@@ -258,7 +254,10 @@ export class AskController {
     if (understood) await this.run(understood, waiting.afterTurnId);
   }
 
-  private async resolveMissing(pending: Extract<AskPending, { kind: "missing" }>, value: string): Promise<void> {
+  private async resolveMissing(
+    pending: Extract<AskPending, { kind: "missing" }>,
+    value: string,
+  ): Promise<void> {
     await this.run(fillNeed(pending.understanding, pending.need, value), this.userTurnBefore());
   }
 
@@ -269,13 +268,8 @@ export class AskController {
     await this.run(text, this.userTurnBefore());
   }
 
-  /** آخر رسالة من المستخدم في الخيط: ما يُوضع بعدها من جواب. */
   private userTurnBefore(): string | undefined {
-    for (let at = this.state.turns.length - 1; at >= 0; at -= 1) {
-      const turn = this.state.turns[at];
-      if (turn?.who === "user") return turn.id;
-    }
-    return undefined;
+    return lastUserTurnId(this.state.turns);
   }
 
   /** ينفّذ الطريق على نص أو فهم جاهز، ويضع نتيجته بعد رسالتها (بلا خلط عند التأخر). */
@@ -305,34 +299,21 @@ export class AskController {
   private context(): AskQuestionContext {
     const names = this.state.names;
     if (!names) throw new Error("ask: names missing");
-    return { names, today: this.deps.today(), lastAnswer: this.state.lastAnswer, labels: this.deps.labels ?? {} };
+    return {
+      names,
+      today: this.deps.today(),
+      lastAnswer: this.state.lastAnswer,
+      labels: this.deps.labels ?? {},
+    };
   }
 
   /** يضع نتيجة رسالة بعد رسالتها: أجوبة بالترتيب، أو سؤالاً، أو سطراً. */
   private present(outcome: AskOutcome, afterTurnId: string | undefined): void {
-    const insert = (turns: AskTurn[]): AskTurn[] => {
-      const at = this.state.turns.findIndex(turn => turn.id === afterTurnId);
-      if (at < 0) return [...this.state.turns, ...turns];
-      /* بعد رسالتها وما أُدرج بعدها من جوابها (سؤالان في رسالة: جوابان متتاليان). */
-      let end = at + 1;
-      while (end < this.state.turns.length && this.state.turns[end]?.who === "micro") end += 1;
-      return [...this.state.turns.slice(0, end), ...turns, ...this.state.turns.slice(end)];
-    };
+    const turns = this.state.turns;
+    const insert = (added: AskTurn[]): AskTurn[] => insertTurns(turns, afterTurnId, added);
     switch (outcome.kind) {
       case "answers": {
-        const answers: AskTurn[] = outcome.items.map(item => ({
-          id: nextId(),
-          who: "micro",
-          kind: "answer",
-          item,
-          operations: item.operations.map(operation => ({
-            operationId: operation.operationId,
-            title: operation.title ?? operation.personName ?? operationKindName(operation.kind) ?? "",
-            date: formatDate(operation.effectiveOn),
-            amount: formatMoney(operation.signedFils) ?? "",
-          })),
-          operationsOpen: false,
-        }));
+        const answers = outcome.items.map(answerTurn);
         const last = outcome.items[outcome.items.length - 1];
         this.set({
           turns: insert(answers),
@@ -350,30 +331,31 @@ export class AskController {
         return;
       }
       case "ask": {
-        const id = nextId();
-        this.waiting = { pending: outcome.ask.pending, values: outcome.ask.values, afterTurnId: afterTurnId ?? id };
-        this.set({ turns: insert([{ id, who: "micro", kind: "ask", text: outcome.ask.text, buttons: outcome.ask.buttons }]) });
+        const turn = askTurn(outcome.ask.text, outcome.ask.buttons);
+        this.waiting = {
+          pending: outcome.ask.pending,
+          values: outcome.ask.values,
+          afterTurnId: afterTurnId ?? turn.id,
+        };
+        this.set({ turns: insert([turn]) });
         return;
       }
-      case "line": {
-        this.set({ turns: insert([{ id: nextId(), who: "micro", kind: "line", line: outcome.line }]) });
+      case "line":
+        this.set({ turns: insert([lineTurn(outcome.line)]) });
         return;
-      }
       case "offline": {
-        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسد رسالته من الخيط. */
-        const user = this.state.turns.find(turn => turn.id === afterTurnId);
-        const text = user?.who === "user" ? user.text : this.failedText;
+        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسح رسالته من الخيط. */
+        const text = this.userTextOf(afterTurnId) ?? this.failedText;
         this.failedText = text;
         this.set({
           trouble: { kind: "offline", text: OFFLINE_TEXT },
-          turns: this.state.turns.filter(turn => turn.id !== afterTurnId),
+          turns: turns.filter(turn => turn.id !== afterTurnId),
           composer: this.state.composer.length === 0 ? text : this.state.composer,
         });
         return;
       }
       case "failed": {
-        const user = this.state.turns.find(turn => turn.id === afterTurnId);
-        this.failedText = user?.who === "user" ? user.text : this.failedText;
+        this.failedText = this.userTextOf(afterTurnId) ?? this.failedText;
         this.set({ trouble: { kind: "failed", text: FIGURES_FAILED } });
         return;
       }
@@ -383,18 +365,23 @@ export class AskController {
     }
   }
 
+  private userTextOf(turnId: string | undefined): string | undefined {
+    const turn = this.state.turns.find(item => item.id === turnId);
+    return turn?.who === "user" ? turn.text : undefined;
+  }
+
   /* ---------- أزرار الجواب ---------- */
 
-  /** زر معتمد إلى فعله: صفحة في مايكرو، أو إظهار المبالغ، أو «كيف حُسب؟». */
+  /** زر معتمد إلى فعله: صفحة في مايكرو، أو سؤال يُجاب، أو إظهار المبالغ، أو «كيف حُسب؟». */
   private async press(label: string, turnId: string): Promise<void> {
     const turn = this.state.turns.find(item => item.id === turnId);
     if (!turn || turn.who !== "micro" || (turn.kind !== "answer" && turn.kind !== "line")) return;
-    if (label === "أظهر المبالغ") {
-      this.deps.showAmounts?.();
-      return;
-    }
     if (label === HOW_COMPUTED) {
       this.dispatch({ type: "toggle-operations", turnId });
+      return;
+    }
+    if (label === ACTION_LABELS.showAmounts) {
+      this.deps.showAmounts?.();
       return;
     }
     if (label === "أعد المحاولة") {
@@ -402,20 +389,16 @@ export class AskController {
       return;
     }
     if (label === "أرسل السؤال لتحسين مايكرو") {
-      const user = this.state.turns.filter(item => item.who === "user").at(-1);
-      if (user?.who === "user") await this.deps.api.sendImprovement(user.text);
+      const text = lastUserText(this.state.turns);
+      if (text !== undefined) await this.deps.api.sendImprovement(text);
       return;
     }
-    if (label === "اعرضها") {
-      await this.run("ما المنتجات الأكثر مبيعاً؟", turnId);
+    const question = BUTTON_QUESTIONS[label];
+    if (question) {
+      await this.run(question, turnId);
       return;
     }
-    if (label === "قارن") {
-      await this.run("ما المنتجات الأكثر ربحاً؟", turnId);
-      return;
-    }
-    const page = turn.kind === "line" && label === "افتحها" ? turn.line.page : BUTTON_PAGES[label];
+    const page = pageForButton(label, turn);
     if (page) this.deps.navigate?.(page);
   }
 }
-

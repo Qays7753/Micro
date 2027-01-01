@@ -212,7 +212,9 @@ describe("ح2 — السؤال والجواب", () => {
 
   it("سؤالان في رسالة: جوابان بالترتيب من نداء واحد للأرقام", async () => {
     figuresHandler = requests =>
-      requests.map(request => answer(request.type === "measure" && request.measure === "sales" ? 230_000 : 235_000));
+      requests.map(request =>
+        answer(request.type === "measure" && request.measure === "sales" ? 230_000 : 235_000),
+      );
     await ready();
     await send("كم المبيعات وكم صافي الربح هذا الشهر؟");
     const texts = await screen.findAllByTestId("ask-answer-text");
@@ -315,7 +317,14 @@ describe("ح2 — السؤال والجواب", () => {
     figuresHandler = () => [
       answer(235_000, {
         operations: [
-          { operationId: "op-1", kind: "sale", effectiveOn: "2027-01-15", title: "كيك", personName: null, signedFils: 2_500_000 },
+          {
+            operationId: "op-1",
+            kind: "sale",
+            effectiveOn: "2027-01-15",
+            title: "كيك",
+            personName: null,
+            signedFils: 2_500_000,
+          },
         ],
         operationsTotal: 1,
       }),
