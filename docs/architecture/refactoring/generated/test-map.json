@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "19d45a0c0bc4c4edcf091f20fe794513d850e90d",
+  "head": "114b97f0c4cdd0d1da0a2a2710b6d2c9805fd3ad",
   "pages": {
     "total": 134,
     "map": {
@@ -85,6 +85,7 @@
           "Settings.entries.dom.test.tsx",
           "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
+          "Settings.projectRestore.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },

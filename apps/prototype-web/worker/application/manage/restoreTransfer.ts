@@ -35,7 +35,7 @@ import {
 } from "./exportDelete.js";
 import { assertEnvelopeInvariants, type ManageImportEnvelope } from "./importTransfer.js";
 import { validateProjectName } from "../delivery/projects.js";
-import { PROJECT_RESTORE_FILE_MAX_BYTES } from "../../../../../src/domain/manage/restoreFileLimit.js";
+import { PROJECT_RESTORE_FILE_MAX_BYTES } from "../../../../../src/domain/shared/projectRestoreFileLimit.js";
 
 export type RestoreRefusalReason =
   /** ليس ملف نسخة من Micro. */
@@ -71,7 +71,7 @@ export const RESTORE_MIN_VERSION = 3;
 export const RESTORE_TEXT_MAX_UNITS = 20_000;
 
 /** حد حجم ملف الاسترجاع على الخادم بالبايتات — من قياس (راجع الثابت المشترك
- * في src/domain/manage/restoreFileLimit.ts حيث القياس والاشتقاق). */
+ * في src/domain/shared/projectRestoreFileLimit.ts حيث القياس والاشتقاق). */
 export const RESTORE_FILE_MAX_BYTES = PROJECT_RESTORE_FILE_MAX_BYTES;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

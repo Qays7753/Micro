@@ -138,7 +138,10 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
     await openDataSection();
 
     const button = await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" });
-    expect(screen.getByText("للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً.")).toBeTruthy();
+    /* أمر «استرجاع المشروع» (1/1/2027): الجملة صادقة الآن — النسخة تُسترجع من القسم نفسه. */
+    expect(
+      screen.getByText("احفظها في مكان آمن خارج هذا الجهاز؛ يمكنك استرجاعها من هذا القسم."),
+    ).toBeTruthy();
     fireEvent.click(button);
 
     await waitFor(() => expect(serviceMocks.exportAccountMange).toHaveBeenCalledTimes(1));

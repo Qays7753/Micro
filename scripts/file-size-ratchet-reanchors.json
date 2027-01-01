@@ -26629,6 +26629,101 @@
         "trigger": "البند ف7 من أمر 31/12/2026: بيت التسجيل الجديد تحت application/ask/recording/؛ حارس قراءة/كتابة التطبيق يرفض ملف القراءة الجديد غير المصنف.",
         "ocRef": "WS-275"
       }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-01",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1037,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): الصفحة تربط متحكم الاسترجاع (useProjectRestore) بحقل اختيار الملف وتمريرهما لقسم البيانات، وتحدّث جملة إتمام التنزيل لأن النسخة صارت تُسترجع؛ الشاشة نفسها في ملف جديد SettingsProjectRestoreSection.tsx.",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند 6 من أمر 1/1/2027 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-02",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
+      "from": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تصدير دالة assertEnvelopeInvariants وحدها (كلمة export وسطرا تعليق) ليستخدمها قارئ الاسترجاع restoreTransfer.ts؛ لا تغيير في منطق الاستيراد.",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند 6 من أمر 1/1/2027 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-03",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 632,
+        "band": "WATCH"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تسجيل مسارَي المعاينة والاسترجاع بسطر واحد (registerProjectRestoreRoutes) وسيطري استيراد وتعليق بجوار مسارَي التنزيل والمسح؛ المسارات أنفسهم في ملف جديد api/projectRestore.ts.",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند 6 من أمر 1/1/2027 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-04",
+      "date": "2027-01-01",
+      "path": "src/domain/shared/index.ts",
+      "from": {
+        "nbLoc": 22,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 54,
+        "band": "NORMAL"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تصدير ثابت حد ملف الاسترجاع المشترك بين الخادم والهاتف من برميل المجال المشترك (سطر تصدير وتعليقان).",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "حارس حدود الوحدات R1/R10: العميل يستورد المجال المشترك من برميله لا بعمق، ولا يلمس مجال مانج.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-05-readwrite-corpus-restore-service",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): خدمة العميل الجديدة network/projectRestoreService.ts صنّفت في READ_LIKE_CORPUS_BASELINE في نفس-الـPR كما يفرضه الحارس (D-04/R10A-F-019). النمو تعليق التصنيف المؤرخ ومفتاح الملف وحدهما؛ لا تغيير في منطق الحارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "حارس قراءة/كتابة التطبيق يرفض ملف الخدمة القراءة الجديد غير المصنف.",
+        "ocRef": "WS-278"
+      }
     }
   ]
 }
