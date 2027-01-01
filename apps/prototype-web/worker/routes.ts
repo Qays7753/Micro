@@ -72,7 +72,7 @@ import {
   setProjectPhoto,
 } from "./api/accountPhotos.ts";
 import { getNotificationPreferences, saveNotificationPreference } from "./api/notificationPreferences.ts";
-import { deleteAccount } from "./api/accountDelete.ts";
+import { adminDeleteIdentity, deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { runScheduledInternal } from "./api/scheduledRun.ts";
@@ -557,6 +557,15 @@ export function buildRouter(): ApiRouter {
     command(
       "admin-identity-suspend",
       authedRoute((ctx, auth) => suspendIdentity(ctx, auth)),
+    ),
+  );
+  /* مركز التحكم (أمر 2/1/2027 — البند 7): حذف حساب موقوف بطلب من صاحبه —
+   * بعد تحقق الإدارة، بالكود والعوائق نفسها، وبتأكيد صريح عن البيانات المالية. */
+  router.post(
+    "api/admin/panel/identities/:id/delete",
+    command(
+      "admin-identity-delete",
+      authedRoute((ctx, auth) => adminDeleteIdentity(ctx, auth)),
     ),
   );
   // Owner supplement §10.1-2 (2026-11-22): the audited Admin lift of an

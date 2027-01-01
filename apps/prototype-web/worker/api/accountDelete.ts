@@ -59,6 +59,7 @@ import { sqlOf, withDbTransaction } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { ADMIN_REASON_MIN, requireAdmin } from "../auth/admin.ts";
 import { audit } from "../audit.ts";
 import { DRIVER_UNSETTLED_MONEY_CONDITION, DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE } from "./accountRoles.ts";
 import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
@@ -67,10 +68,6 @@ import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateVi
 /* أمر «أبلغ عن مشكلة» (30/12/2026): حذف بلاغات المستخدم مع حسابه — والتحقق
  * من وجود الجدول قبل الحذف حتى لا يفشل الحذف كله عند غياب ترحيل 0058. */
 import { problemReportsTableExists } from "../application/problemReports.ts";
-
-function db(ctx: RouteContext): Db {
-  return ctx.env.DB;
-}
 
 /** The explicit confirmation token — the same phrase the UI's field shows. */
 export const ACCOUNT_DELETE_CONFIRM_TOKEN = "حذف حسابي";
@@ -149,14 +146,62 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       message: "للتأكيد، اكتب عبارة «حذف حسابي» كما هي.",
     });
   }
-  const identityId = auth.identityId;
-  const now = nowMs();
-  const database = db(ctx);
   const mangeExportDigest =
     typeof body.mangeExportDigest === "string" && body.mangeExportDigest.length > 0
       ? body.mangeExportDigest
       : null;
+  const result = await deleteIdentityData(ctx.env, {
+    identityId: auth.identityId,
+    mangeExportDigest,
+    requireExport: true,
+    actor: { identityId: auth.identityId, action: "account_deleted", reason: "owner_confirmed" },
+    now: nowMs(),
+  });
+  return jsonResponse({
+    ok: true,
+    deleted: result.counts,
+    retained: {
+      sharedBookingRecords: Number(result.retainedRows?.shared_bookings ?? 0),
+      counterpartyMask: "مستخدم سابق",
+      auditHistory: true,
+      mediaReferencedBySharedRecords: Number(result.retainedRows?.shared_media ?? 0) > 0,
+      identityTombstone:
+        "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
+      deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",
+    },
+    deletedAt: result.now,
+  });
+}
 
+/**
+ * مركز التحكم (أمر 2/1/2027 — البند 7): الكود الواحد لحذف هوية بكل
+ * بياناتها — يستدعيه مسار صاحب الحساب (deleteAccount أعلاه) ومسار الإدارة
+ * لحساب موقوف (adminDeleteIdentity) فلا يوجد حذف ثانٍ ولا عوائق ثانية:
+ * الحجز الجاري، ومال السائق غير المسوّى، وهضم تصدير مانج إن طُلب — كلها
+ * داخل المعاملة الواحدة كما كانت. الفرق الوحيد بين المسارين في الخيارات:
+ * من يطلب التصدير أولاً، ومن يُسجَّل فاعلاً في التدقيق وبأي سبب.
+ */
+export interface DeleteIdentityOptions {
+  identityId: string;
+  mangeExportDigest: string | null;
+  /** مسار صاحب الحساب: لا حذف بيانات مالية إلا بهضم تصدير حال. الإدارة
+   * تؤكد بدلاً منه أن صاحب الحساب لا يريد نسخة أو استلمها (البند 7ج). */
+  requireExport: boolean;
+  actor: { identityId: string; action: "account_deleted" | "admin_account_deleted"; reason: string };
+  now: number;
+}
+
+export async function deleteIdentityData(
+  env: RouteContext["env"],
+  options: DeleteIdentityOptions,
+): Promise<{
+  counts: DeleteCounts;
+  retainedRows: { shared_bookings: number; shared_media: number } | null;
+  now: number;
+}> {
+  const { identityId, now } = options;
+  const database = env.DB;
+  const mangeExportDigest = options.mangeExportDigest;
   /* أمر «اسأل مايكرو» (31/12/2026): جدول أسئلة التحسين غائب قبل ترحيل 0060. */
   const askTables = {
     ask_improvement_question: await askTableExists(database, "ask_improvement_question"),
@@ -213,7 +258,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
      * حية والمستخدم يستطيع التصدير وإعادة المحاولة فوراً. */
     const manageProjectRows = await txSql`SELECT id FROM project WHERE owner_account_id = ${identityId}`;
     const manageProjectId = manageProjectRows[0] as { id: string } | undefined;
-    if (manageProjectId !== undefined && mangeExportDigest === null) {
+    if (options.requireExport && manageProjectId !== undefined && mangeExportDigest === null) {
       throw new HttpError(409, "conflict", {
         reason: "export_required",
         message: "لديك بيانات مالية محفوظة في حسابك. نزّل نسخة منها أولاً، ثم أكّد الحذف.",
@@ -428,12 +473,12 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       await audit(
         txDb,
         {
-          actorIdentityId: identityId,
-          action: "account_deleted",
+          actorIdentityId: options.actor.identityId,
+          action: options.actor.action,
           objectType: "network_identity",
           objectId: identityId,
           result: "success",
-          meta: { reason: "owner_confirmed" },
+          meta: { reason: options.actor.reason },
         },
         now,
       );
@@ -462,20 +507,99 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   });
 
   /* مراجعة PR #479 (الخطأ 2): ملفات R2 بعد المعاملة — الفشل مسجَّل بلا يُفشل الحذف. */
-  await deleteAccountPhotoObjects(ctx.env, photoR2Keys);
+  await deleteAccountPhotoObjects(env, photoR2Keys);
+  return { counts, retainedRows, now };
+}
 
-  return jsonResponse({
-    ok: true,
-    deleted: counts,
-    retained: {
-      sharedBookingRecords: Number(retainedRows?.shared_bookings ?? 0),
-      counterpartyMask: "مستخدم سابق",
-      auditHistory: true,
-      mediaReferencedBySharedRecords: Number(retainedRows?.shared_media ?? 0) > 0,
-      identityTombstone:
-        "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
-      deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",
-    },
-    deletedAt: now,
+/** كلمة التأكيد المكتوبة ل حذف الإدارة (غير كلمة صاحب الحساب). */
+export const ADMIN_ACCOUNT_DELETE_CONFIRM_TOKEN = "حذف الحساب";
+
+/**
+ * POST /api/admin/panel/identities/:id/delete — مركز التحكم (البند 7):
+ * حذف حساب **موقوف** بطلب من صاحبه بعد أن تتحقق الإدارة. لا يُستعمل إلا
+ * لحساب موقوف فعلاً (غير الموقوف يحذف حسابه بنفسه من صفحته)، ويُرفض مع
+ * بلاغ مفتوح عنه في السوق، ويطلب سبباً وكلمة «حذف الحساب» وتأكيداً صريحاً
+ * أن صاحب الحساب لا يريد نسخة من بياناته المالية أو أنه استلمها — فلا
+ * تحتاج الإدارة إلى رؤية بياناته المالية أو تنزيلها أبداً. ثم الكود نفسه
+ * والعوائق نفسها (حجز جارٍ، مال غير مسوّى) داخل المعاملة الواحدة.
+ * الحذف ليس مخرجاً من الإيقاف: صف الهوية وإيقافه يبقيان (شاهد القبر)،
+ * فالدخول بGoogle نفسها بعده يبقى مرفوضاً بالإيقاف.
+ */
+export async function adminDeleteIdentity(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  requireAdmin(auth);
+  const body = (await readJsonBody(ctx.request)) as {
+    reason?: unknown;
+    confirm?: unknown;
+    financialDataConfirmed?: unknown;
+  };
+  const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+  if (reason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
+  if (body.confirm !== ADMIN_ACCOUNT_DELETE_CONFIRM_TOKEN) {
+    throw new HttpError(400, "bad_request", {
+      field: "confirm",
+      reason: "confirmation_token_required",
+      message: "للتأكيد، اكتب عبارة «حذف الحساب» كما هي.",
+    });
+  }
+  if (body.financialDataConfirmed !== true) {
+    throw new HttpError(400, "bad_request", {
+      field: "financialDataConfirmed",
+      reason: "financial_data_confirmation_required",
+      message: "أكّد صاحب الحساب أنه لا يريد نسخة من بياناته المالية، أو أنه استلمها.",
+    });
+  }
+  const targetId = ctx.params.id!;
+  const db = ctx.env.DB;
+  const now = nowMs();
+  const target = await db
+    .prepare(
+      "SELECT i.id, i.deleted_at, " +
+        "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
+        "(SELECT COUNT(*) FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL) AS active_suspension " +
+        "FROM network_identity i WHERE i.id = ?",
+    )
+    .bind(targetId)
+    .first<Record<string, unknown>>();
+  if (!target) throw new HttpError(404, "not_found");
+  if (Number(target.is_admin) > 0) {
+    throw new HttpError(403, "forbidden", { reason: "admin_identity_not_deletable" });
+  }
+  if (Number(target.active_suspension) === 0) {
+    throw new HttpError(409, "conflict", { reason: "identity_not_suspended" });
+  }
+  /* بلاغ مفتوح عنه في السوق (على أحد إعلاناته) يمنع الحذف حتى يُعالج. */
+  const openReports = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM mk_report r WHERE r.status = 'open' AND r.listing_id IN " +
+        "(SELECT l.id FROM mk_listing l WHERE l.vendor_id IN (SELECT v.id FROM mk_vendor v WHERE v.identity_id = ?))",
+    )
+    .bind(targetId)
+    .first<{ n: number }>();
+  if (Number(openReports?.n ?? 0) > 0) {
+    throw new HttpError(409, "conflict", {
+      reason: "open_report_blocks_deletion",
+      message: "يوجد بلاغ مفتوح عن هذا الحساب في السوق. عالجه أولاً ثم احذف الحساب.",
+    });
+  }
+  const result = await deleteIdentityData(ctx.env, {
+    identityId: targetId,
+    /* الإدارة أكدت بدلاً من الهضم: لا يُمرَّر هضم فلا يُتحقق منه ولا يُحتاج. */
+    mangeExportDigest: null,
+    requireExport: false,
+    actor: { identityId: auth.identityId, action: "admin_account_deleted", reason },
+    now,
   });
+  await audit(
+    db,
+    {
+      actorIdentityId: auth.identityId,
+      action: "admin_account_delete_requested",
+      objectType: "network_identity",
+      objectId: targetId,
+      result: "success",
+      meta: { reason, financialDataConfirmed: true, wasAlreadyDeleted: target.deleted_at !== null },
+    },
+    now,
+  );
+  return jsonResponse({ ok: true, deleted: result.counts, deletedAt: result.now, identityId: targetId });
 }

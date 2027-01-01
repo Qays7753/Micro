@@ -83,6 +83,8 @@ export {
   ADMIN_LISTING_STATUS_LABELS,
   adminSearchKindOf,
   adminSearchReady,
+  adminDeleteIdentity,
+  ADMIN_DELETE_CONFIRM_WORDS,
   cancelAdminBooking,
   fetchAdminBookingView,
   fetchAdminPerson,
