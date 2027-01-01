@@ -101,6 +101,8 @@ export interface AskLine {
   nearQuestions?: Array<{ id: number; title: string }>;
   /** صفحة يفتحها الزر (حالة السوق أو التوصيل). */
   page?: string;
+  /** سطر «لم يُفهم»: مايكرو لم يفهم الرسالة، فيطلب المساعد حين يعمل (ح5). */
+  notUnderstood?: boolean;
 }
 
 /** ما ينتج عن رسالة واحدة، بالترتيب. */
@@ -112,6 +114,8 @@ export type AskOutcome =
   | { kind: "record"; operations: AskOperationDraft[]; unread: string[]; confident: boolean }
   /** تعديل بالكلام على عملية مفتوحة (ح4). */
   | { kind: "edit"; draft: AskOperationDraft }
+  /** سؤال رأي أو استشارة (ح5): جوابه من المساعد الذكي. */
+  | { kind: "advice"; understanding: AskUnderstanding }
   | { kind: "offline" }
   | { kind: "failed" }
   | { kind: "signed-out" };
@@ -402,6 +406,7 @@ export async function routeUnderstanding(
     if (understanding.operations[0]) return { kind: "edit", draft: understanding.operations[0] };
     return notUnderstood(understanding);
   }
+  if (kind === "advice") return { kind: "advice", understanding };
   if (kind === "howto") return howToOutcome(spoken);
   if (understanding.kind === "term") return termOutcome(spoken, ctx, api);
   if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);

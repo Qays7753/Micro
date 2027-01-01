@@ -6,7 +6,7 @@
  * التبعيات نفسها — فتبقى الشاشة حالة واحدة يشترك فيها الصفحة (subscribe/getState).
  * بلا React ولا DOM.
  */
-import type { AskLastAnswer, AskNamesResponse } from "@micro-domain/ask/index.js";
+import type { AskAssistantStatus, AskFigureRequest, AskLastAnswer, AskNamesResponse } from "@micro-domain/ask/index.js";
 import type { AskApi } from "./askApi";
 import { groupQuestions, type QuestionGroupView, type StartView } from "./askStart";
 import type { DraftWriteKind, WriteOutcome } from "./recording/draftWrites";
@@ -35,6 +35,8 @@ export interface AskDependencies {
   announceSave?: (input: { text: "saved"; undo: AskSaveUndo }) => void;
   /** نص خطأ كتابة من خادم مانج بخريطة أخطائه (`manageErrorText`). */
   writeErrorText?: (error: unknown) => string;
+  /** المبالغ مخفية الآن (الاستشارة تحتاجها ظاهرة). */
+  amountsHidden?: () => boolean;
 }
 
 /** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
@@ -62,6 +64,10 @@ export interface AskViewState {
   allQuestionsOpen: boolean;
   search: string;
   questions: QuestionGroupView[];
+  /** حالة المساعد الذكي من الخادم عند الفتح (ح5)؛ null = مطفأ أو تعذّر. */
+  assistant: AskAssistantStatus | null;
+  /** طلبات أرقام آخر جواب ظاهر، يسأل عنها «لماذا؟» (الشرح تحت الرقم). */
+  lastRequests: AskFigureRequest[];
 }
 
 const initial: AskViewState = {
@@ -77,6 +83,8 @@ const initial: AskViewState = {
   allQuestionsOpen: false,
   search: "",
   questions: groupQuestions(""),
+  assistant: null,
+  lastRequests: [],
 };
 
 /** مخزن الحالة: قراءة واشتراك وكتابة بدمج جزئي؛ كل كتابة تخبر المشتركين. */

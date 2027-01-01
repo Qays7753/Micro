@@ -23,7 +23,7 @@ import type { AskQuestionContext } from "./askQuestion";
 import { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
 import { amountOf, boxOf, categoryOf, quantityOf, timeOf, typedAnswer } from "./askCardAnswers";
 
-export type CardPhase = "asking" | "review" | "saving" | "saved" | "partial" | "failed";
+type CardPhase = "asking" | "review" | "saving" | "saved" | "partial" | "failed";
 
 /** سؤال البطاقة الحالي: عملية البطاقة (بترتيبها) وحقلها ونصّه المعتمد وأزراره. */
 export interface CardQuestion {
@@ -174,7 +174,7 @@ export function cardRows(draft: AskOperationDraft, ctx: AskQuestionContext): Car
 }
 
 /** الباقي بعد المدفوع، حيث للاثنين معنى. */
-export function remainingFils(draft: AskOperationDraft): number | null {
+function remainingFils(draft: AskOperationDraft): number | null {
   return draft.amountFils !== null && draft.paidFils !== null ? draft.amountFils - draft.paidFils : null;
 }
 

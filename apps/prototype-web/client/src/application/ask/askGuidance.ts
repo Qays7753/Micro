@@ -59,6 +59,7 @@ export function notUnderstood(understanding: AskUnderstanding): AskOutcome {
       text: line?.text ?? "",
       buttons: line?.buttons ?? [],
       nearQuestions: nearQuestions(understanding),
+      notUnderstood: true,
     },
   };
 }
