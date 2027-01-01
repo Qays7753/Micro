@@ -18,7 +18,7 @@ import {
   transferBoxes,
   type Money,
 } from "./draftParts.js";
-import { inGroup, MONEY, OPS } from "./lexicon.js";
+import { inGroup, MONEY, OPS, TOPIC } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import { findNames, isDualOf } from "./names.js";
 import { readPeriods } from "./periods.js";
@@ -30,7 +30,7 @@ const WITHDRAWAL_VERB = cleanedGroup(
   "سحبت|سحب|سحبوا|سحبون|لنفسي|لالي|ليا|مصروف البيت|سحوبات|بسحب|اسحب|راتبي",
 );
 const EXPENSE_VERB = cleanedGroup("اعطيت|عملت|بدفع|ادفع|بصرف|اصرف|سجل");
-const HOUSEHOLD = cleanedGroup("البيت|بيت|الدار|دار");
+const HOUSEHOLD = TOPIC.household;
 /** «سددت» و«سدد»: سداد، أو تحصيل إن سبقه اسم زبون. */
 const SETTLED = cleanedGroup("سددت|سدد|سددها");
 const DEBT = cleanedGroup("دين|الدين");
@@ -38,7 +38,7 @@ const CUSTOMER_TOOK = cleanedGroup("اخذ|اخذت|اخد|اخدت|اشترى|�
 const GOT_PAID = cleanedGroup("قبضت|استلمت|حصلت");
 const TILL = cleanedGroup("المشروع|المحل|الكاش|كاش|الدرج|الصندوق|الحساب|البنك");
 const WENT_OUT = cleanedGroup("طلعت|طالعت");
-const HOME = cleanedGroup("البيت|بيت|الدار|للبيت|للدار");
+const HOME = TOPIC.household;
 const TOOK = cleanedGroup("اخذت|اخذ|اخدت");
 const PAID_TYPES: readonly AskOperationType[] = ["sale", "order", "expense", "credit_purchase"];
 const CATEGORY_TYPES: readonly AskOperationType[] = ["expense", "credit_purchase", "pay_schedule"];
@@ -163,14 +163,35 @@ function expenseOrInherited(
   return has(words, MONEY.spent) || has(words, EXPENSE_VERB) ? "expense" : inherited;
 }
 
+/** «سامر اخذ كيكة»، «اخذ سامر كيكة»: «اخذ» المجرّدة فعل أخذ الزبون المنتج فبيع؛
+ *  وبلا منتج («اخذ 10»، «سامر اخذ 10») غامضة فلا تكون فعل عملية ولا يُخمَّن نوعها. */
+export function tookItem(words: readonly string[], products: readonly string[]): boolean {
+  return words.some(
+    (word, index) => word === "اخذ" && findNames(words.slice(index + 1), products).length > 0,
+  );
+}
+
 /** «رنا اخذت كنافة ب 9»: الزبون هو من أخذ، فهو بيع لا شراء. */
 function personTook(words: readonly string[], people: readonly string[]): boolean {
   return findNames(words, people).some(hit => CUSTOMER_TOOK.has(words[(hit.indexes.at(-1) ?? -1) + 1] ?? ""));
 }
 
+/** «حوّلي 50 من الكاش للحساب»: «حوالي» و«حولي» بعد التنظيم أمر تحويل، ولا يُفهم كذلك إلا بمصدر
+ *  وهدف معلومين؛ وبلا صندوقين («حوالي 10 دنانير مصاريف»، «حوالي 50»، «حولي 50») ظرف تقريب أو غموض لا فعل. */
+export function transferImperative(words: readonly string[]): boolean {
+  if (!words.some(word => word === "حوالي" || word === "حولي")) return false;
+  const { box, toBox, guessed } = transferBoxes(words);
+  return box !== null && toBox !== null && !guessed && box !== toBox;
+}
+
+/** فعل تحويل في الكلمات: صيغة ماضية، أو الأمر «حوّلي» بمصدره وهدفه. */
+function hasTransfer(words: readonly string[]): boolean {
+  return has(words, OPS.transfer) || transferImperative(words);
+}
+
 /** «حولت 50 لسامر»: دفعة لشخص أو مورد، لا تحويل بين صندوقين. */
 function paidToSomeone(words: readonly string[], people: readonly string[]): boolean {
-  return has(words, OPS.transfer) && (has(words, OPS.supplier) || findNames(words, people).length > 0);
+  return hasTransfer(words) && (has(words, OPS.supplier) || findNames(words, people).length > 0);
 }
 
 /** «رنا بدها كيكة الخميس ب 40»: طلب جديد. */
@@ -200,10 +221,11 @@ const DETECTORS: readonly Detect[] = [
   // «سلمى حولتلي 12»: المال وصلني من سلمى، فليس دفعاً له.
   context => (paidToSomeone(context.words, context.people) && !paidToMe(context.words) ? "expense" : null),
   // «بعت مبارح ب 40 حولوها كليك»: التحويل هنا كيف دُفع البيع، لا عملية تحويل.
-  // «سلمى حولتلي 12»: المال وصلني فلا تحويل؛ و«حولي 50» أمر تحويل.
+  // «سلمى حولتلي 12»: المال وصلني فلا تحويل؛ و«حوّلي 50 من الكاش للحساب» أمر تحويل بمصدره وهدفه.
   when(
     words =>
-      has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought) && !paidToMe(words),
+      transferImperative(words) ||
+      (has(words, OPS.transfer) && !has(words, MONEY.sold) && !has(words, MONEY.bought) && !paidToMe(words)),
     "transfer",
   ),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
@@ -221,6 +243,7 @@ const DETECTORS: readonly Detect[] = [
   when(words => has(words, PAID_ME), "collect"),
   context => (personPaid(context.words, context.people) ? "collect" : null),
   context => (personTook(context.words, context.people) ? "sale" : null),
+  context => (tookItem(context.words, context.products) ? "sale" : null),
   context => (has(context.words, MONEY.bought) ? boughtType(context.words) : null),
   context => paidType(context.words, context.people),
   context => expenseOrInherited(context.words, context.inherited),
@@ -271,19 +294,25 @@ function boxFor(type: AskOperationType, words: readonly string[], transfer: { bo
   return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit", type !== "deposit");
 }
 
-function guessedFields(category: boolean, time: boolean, box: boolean): AskDraftField[] {
+function guessedFields(category: boolean, time: boolean, box: boolean, date: boolean): AskDraftField[] {
   const fields: AskDraftField[] = [];
   if (category) fields.push("category");
   if (time) fields.push("time");
   if (box) fields.push("box");
+  if (date) fields.push("date");
   return fields;
 }
 
-/** تاريخ الجزء: في الطلب الجديد أقرب يوم قادم، وفي غيره أقرب يوم مضى. */
-function dayOf(segmentText: string, type: AskOperationType, today: string): string | null {
+/** تاريخ الجزء: في الطلب الجديد أقرب يوم قادم، وفي غيره أقرب يوم مضى.
+ *  والتاريخ المستنتج («يوم 20» قالها في 15 من الشهر فأُخذ من الشهر الماضي) يُعلَّم ليُتأكد منه. */
+function dayOf(
+  segmentText: string,
+  type: AskOperationType,
+  today: string,
+): { from: string | null; known: boolean } {
   const dayMode = type === "order" ? "future" : "past";
   const reading = readPeriods(segmentText, today, { dayMode }).find(item => item.period.kind === "day");
-  return reading?.period.from ?? null;
+  return { from: reading?.period.from ?? null, known: reading?.yearKnown !== false };
 }
 
 /** المدفوع داخل البيع والطلب والشراء؛ والشراء الذي بقي بعضه دين. */
@@ -381,6 +410,8 @@ interface Context {
   paidNow: number | null;
   paidFils: number | null;
   transfer: { box: AskBox | null; toBox: AskBox | null; guessed: boolean };
+  /** «يوم 20» بلا شهر والرقم بعد يوم اليوم: الشهر مُستنتج فالتاريخ «تأكّد منه». */
+  dateGuessed: boolean;
 }
 
 /** المنتج الأول للبطاقة، وما ذُكر غيره، و«كيكتين» مثنى كميته في الكلمة نفسها. */
@@ -456,7 +487,8 @@ function contextOf(
   return {
     type,
     detected: effective,
-    day: dayOf(segmentText, detected, today),
+    day: dayOf(segmentText, detected, today).from,
+    dateGuessed: !dayOf(segmentText, detected, today).known,
     persons,
     schedule,
     words,
@@ -543,6 +575,7 @@ function draftOf(context: Context, today: string): AskOperationDraft {
       context.categoryGuessed,
       money.timeGuessed,
       type === "transfer" && transfer.guessed,
+      context.dateGuessed,
     ),
   };
   return { ...draft, missing: missingFields(type, draft, context.allOutstanding) };

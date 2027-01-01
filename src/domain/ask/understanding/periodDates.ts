@@ -16,6 +16,7 @@ import {
 } from "./calendar.js";
 import { currencyOf } from "./currencies.js";
 import {
+  DAY_HEADS,
   FIRST_WORDS,
   FROM_WORDS,
   MONTH_NAMES,
@@ -41,6 +42,8 @@ import {
 
 const MIN_MONTH = 1;
 const MAX_MONTH = 12;
+const MIN_DAY = 1;
+const MAX_DAY = 31;
 
 interface MonthMatch {
   month: number;
@@ -276,6 +279,36 @@ function matchBareYear(s: Scanner, i: number): Match | null {
   return match(i, i + 1, yearPeriod(year));
 }
 
+/** اليوم الذي يعنيه «يوم N»: رقم اليوم في الشهر الجاري إن كان قد مضى (أو سيأتي في الطلب)،
+ *  وإلا في الشهر المجاور؛ ويعود `inThisMonth` لتُعلم النتيجة هل الشهر مذكور أم مستنتج. */
+function bareDayDate(
+  today: string,
+  day: number,
+  dayMode: "past" | "future",
+): { date: string; inThisMonth: boolean } | null {
+  const { year, month, day: todayDay } = partsOf(today);
+  const inThisMonth = dayMode === "future" ? day >= todayDay : day <= todayDay;
+  const shifted = month + (inThisMonth ? 0 : dayMode === "future" ? 1 : -1);
+  // الشهر المجاور: 13 يصير 1 من السنة التالية، و0 يصير 12 من السنة الماضية.
+  const wrappedYear = shifted > MAX_MONTH ? year + 1 : shifted < MIN_MONTH ? year - 1 : year;
+  const wrappedMonth = shifted > MAX_MONTH ? MIN_MONTH : shifted < MIN_MONTH ? MAX_MONTH : shifted;
+  const date = dateOf(wrappedYear, wrappedMonth, day);
+  return isValidLocalDate(date) ? { date, inThisMonth } : null;
+}
+
+/** «يوم 12» و«تاريخ 12»: رقم يوم بلا شهر — أقرب ماضٍ في التسجيل وأقرب قادم في الطلب.
+ *  الشهر غير مذكور: إن كان الرقم في الشهر الجاري قبل اليوم (أو بعده في الطلب) فالشهر معلوم،
+ *  وإلا فالشهر مُستنتج («تأكّد منه»). «يوم 12 دينار» مبلغ لا تاريخ. */
+function matchBareDay(s: Scanner, i: number): Match | null {
+  if (!at(s, i, DAY_HEADS)) return null;
+  const day = numberAt(s, i + 1);
+  const after = word(s, i + 2);
+  if (day === null || day < MIN_DAY || day > MAX_DAY) return null;
+  if (after !== null && currencyOf(after) !== null) return null;
+  const resolved = bareDayDate(s.today, day, s.dayMode);
+  return resolved ? match(i, i + 2, dayPeriod(resolved.date), { yearKnown: resolved.inThisMonth }) : null;
+}
+
 /** التواريخ المفردة، مرتبة من الأخص إلى الأعم. */
 export function matchDate(s: Scanner, i: number): Match | null {
   return (
@@ -285,6 +318,7 @@ export function matchDate(s: Scanner, i: number): Match | null {
     matchDateToken(s, i) ??
     matchMonth(s, i, monthNameAt(s, i)) ??
     matchMonth(s, i, monthNumberAt(s, i)) ??
+    matchBareDay(s, i) ??
     matchWeekday(s, i) ??
     matchBareYear(s, i)
   );

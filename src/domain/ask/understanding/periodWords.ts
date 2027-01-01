@@ -72,6 +72,9 @@ export const WEEKDAY_INDEX: ReadonlyMap<string, number> = new Map(
 
 export const RAMADAN_WORDS = cleaned(["رمضان"]);
 
+/** «يوم 12» و«تاريخ 12»: كلمة تقدّم رقماً بوصفه يوماً من الشهر. */
+export const DAY_HEADS = cleaned(["يوم", "تاريخ"]);
+
 /**
  * رمضان في الأردن، تقريبياً (± يوم بحسب الرؤية). للعرض مع «تأكّد منه» فقط،
  * وليس للحساب المالي. المفتاح السنة الميلادية التي يبدأ فيها الشهر.
