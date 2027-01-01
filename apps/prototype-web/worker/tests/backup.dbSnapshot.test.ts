@@ -29,12 +29,12 @@ import {
 } from "./backup.helpers.ts";
 import {
   isDataCopied,
-  iterateTable,
   readCatalog,
   withSnapshot,
   type SnapshotCatalog,
   type SnapshotOptions,
 } from "../application/backup/dbSnapshot.ts";
+import { iterateTable } from "../application/backup/dbPaging.ts";
 import {
   RestoreRefused,
   restoreIntoDatabase,

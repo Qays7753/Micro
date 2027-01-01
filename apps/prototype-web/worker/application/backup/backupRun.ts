@@ -25,14 +25,8 @@ import type postgres from "postgres";
 import type { R2Bucket } from "../../env.ts";
 import { ammanDateString } from "../../clock.ts";
 import { getSetting, putSetting, sqlOf, type Db } from "../../db/db.ts";
-import {
-  encodeRow,
-  isDataCopied,
-  iterateTable,
-  withSnapshot,
-  type SnapshotCatalog,
-  type SnapshotOptions,
-} from "./dbSnapshot.ts";
+import { isDataCopied, withSnapshot, type SnapshotCatalog, type SnapshotOptions } from "./dbSnapshot.ts";
+import { encodeRow, iterateTable } from "./dbPaging.ts";
 import {
   createDataKey,
   gzip,

@@ -1400,6 +1400,8 @@ export const DL_STRING_KEYS = [
   // ─── الجزء 3ج: نصوص الإشعارات (§12.2/§12.3/§12.4) ───
   "n.ifc_driver",
   "n.ifc_admin",
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): مصدر إشعارات التشغيل في المركز. */
+  "n.ifc_system",
   "n.o_driver_confirmed",
   "n.o_driver_offered_other_price",
   "n.o_driver_declined",
