@@ -105,7 +105,7 @@ function describeError(hide, error) {
 const iso = milliseconds => new Date(milliseconds).toISOString();
 
 /** يصيغ تقرير النجاح: أرقام وأحجام وأوقات فقط. */
-export function reportResult(result, state, startedAt) {
+export function reportResult(result, state, startedAt, now = Date.now) {
   const lines = [];
   if (result.status === "done") {
     lines.push(
@@ -123,9 +123,7 @@ export function reportResult(result, state, startedAt) {
       `الصور: الحية ${result.photos.live} — المنسوخة ${result.photos.copied} — المتبقية ${result.photos.pending} — الفاشلة ${result.photos.failed}.`,
     );
   }
-  lines.push(
-    `النتيجة: توجد نسخة جيدة لهذا اليوم. المجموع ${((Date.now() - startedAt) / 1000).toFixed(1)} ثانية.`,
-  );
+  lines.push(`النتيجة: توجد نسخة جيدة لهذا اليوم. المجموع ${((now() - startedAt) / 1000).toFixed(1)} ثانية.`);
   return lines;
 }
 
@@ -220,7 +218,7 @@ export async function runBackupCommand({
         warn("فشل النسخ: النتيجة تقول إن اليوم له نسخة والحالة لا تسجّلها.");
         return { code: EXIT.failed };
       }
-      for (const line of reportResult(result, state, startedAt)) say(line);
+      for (const line of reportResult(result, state, startedAt, now)) say(line);
       return { code: EXIT.good };
     }
   } catch (error) {
