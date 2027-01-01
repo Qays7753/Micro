@@ -1,0 +1,99 @@
+{
+  "id": "DOC-079",
+  "title": "أمر المالك 31/12/2026 (ask-screen): «شاشة اسأل مايكرو الأولى» — ح1 إلى ح9 على feat/ask-screen — بمكونات مايكرو الحالية، وفصل تام بين الشكل والعمل، وبلا ترحيل",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "ask-screen-20261231",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 31/12/2026) / ZAI (Agent 4, sole implementer under the order)",
+  "status": "CLAIMED",
+  "summary": "تنفيذ أمر المالك docs/system/orders/ask-screen-2026-12-31.md: الشاشة الأولى لـ«اسأل مايكرو» فوق المحرّكات الثلاثة المدموجة (الأرقام، والفهم والصياغة، والمساعد والصوت المطفأين). المدخل زر بشعار مايكرو أعلى صفحات المالية؛ والسؤال يُفهم على الهاتف ثم يُرسل إلى /api/ask/figures ويُصاغ من النصوص المعتمدة؛ والتسجيل بطاقة لكل نوع لا تُحفظ إلا من زر «تأكيد»؛ والمساعد الذكي مطفأ يعرض نصوصه المعتمدة ويعمل بخادم وهمي؛ والصوت زر يظهر حين يعمل فقط؛ والمحادثات على الهاتف 21 يوماً؛ وقسم في صفحة الخصوصية؛ وتجربة كاملة من 25 موقفاً على التطبيق الفعلي.",
+  "root_cause": "لا شاشة حقيقية لـ«اسأل مايكرو»: الصفحة الحالية (AskMicro.tsx) ترسل النص إلى المسار القديم POST /api/ask الذي يعيد 501، ولا تستعمل المحرّكات المدموجة (understandMessage وplanQuestion وcomposeAnswer وplanDraftWrites).",
+  "source": {
+    "report": "docs/system/orders/ask-screen-2026-12-31.md",
+    "discovered_at_sha": "bce61d39",
+    "evidence": [
+      "docs/system/orders/ask-screen-2026-12-31.md",
+      "docs/system/orders/ask-round-2026-12-31.md",
+      "docs/ask/spec-2026-12-31/1-TEXTS.md"
+    ]
+  },
+  "acceptance": [
+    "ح1: زر «اسأل مايكرو» 44×44 على الأقل بشعار مايكرو أعلى صفحات المالية على اليسار، ولا يغطي شيئاً على عرض 320، ولا يظهر في السوق ولا التوصيل ولا الإدارة؛ ومن ليس له مشروع يرى نصّه المعتمد مع [أنشئ مشروعك].",
+    "ح2: 20 سؤالاً من أقسام مختلفة على مشروع اختبار، ورقم كل جواب يساوي شاشته في مايكرو بالفلس؛ وسؤالان في رسالة جوابان بالترتيب؛ ولا خلط عند رسالة جديدة أثناء الانتظار؛ ولا رقم في الجملة ولا العمليات ولا البداية ولا اسم المحادثة حين المبالغ مخفية.",
+    "ح3: مشروع فارغ لا يعرض رقماً ولا سطراً مهماً بل «سجّل أول عملية»؛ وسؤال ناقصه اسم أو منتج يسأل عنه بأزرار؛ و«كل الأسئلة» الـ92 بأقسامها مع بحث.",
+    "ح4: كل نوع عملية يُحفظ ويظهر في شاشته بالقيم نفسها؛ وضغطتان على «تأكيد» أو انقطاع ثم إعادة محاولة: عملية واحدة؛ وإغلاق الصفحة قبل «تأكيد»: لا شيء محفوظ؛ والاختبارات القديمة تتحول إلى القاعدة الجديدة (لا كتابة مالية بلا ضغط «تأكيد»).",
+    "ح5: بخادم وهمي: كل حالة من حالات عقد المساعد لها اختبار DOM؛ وبالمساعد مطفأً: صفر طلب إلى understand وexplain وtranscribe.",
+    "ح6: اختبار DOM لكل حالة من حالات الصوت، وعلى صيغتي audio/webm وaudio/mp4؛ وvoiceEnabled = false: لا زر ولا طلب إذن ميكروفون.",
+    "ح7: حساب ثانٍ على الهاتف نفسه لا يرى محادثات الأول؛ وإيقاف الإذن يوقف الطلب التالي فوراً.",
+    "ح8: قسم «المساعد الذكي» ظاهر في /privacy حرفياً، وبقية الصفحة بلا تغيير.",
+    "ح9: 25 موقفاً ناجحة على التطبيق الفعلي بقاعدة اختبار محلية، والمساعد الوهمي مطفأً ويعمل؛ وصور على عرض 320 و360 وبخط 200% بلا قص ولا تمرير أفقي (الصور في التسليم لا في المستودع).",
+    "كل المنطق والشبكة والتخزين في client/src/application/ask/، ومكونات client/src/components/ask/ تأخذ props وترجع أحداثاً فقط.",
+    "PR واحد إلى main وCI أخضر على آخر commit، بلا دمج وبلا ترحيل على الإنتاج."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/pages/AskMicro.tsx",
+    "apps/prototype-web/client/src/application/ask/",
+    "apps/prototype-web/client/src/components/ask/",
+    "apps/prototype-web/client/src/components/layout/AppHeader.tsx",
+    "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/",
+    "apps/prototype-web/client/src/AskMicro.noFinancialDraft.dom.test.tsx",
+    "apps/prototype-web/client/src/AskMicro.noFinancialDraft.scan.test.ts",
+    "apps/prototype-web/client/src/pages/AskMicro.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/AskMicro.governance.dom.test.tsx",
+    "apps/prototype-web/client/src/storage/local/types.ts",
+    "apps/prototype-web/client/src/storage/local/askHistory.ts",
+    "apps/prototype-web/client/src/storage/local/IndexedDbLocalStore.ts",
+    "apps/prototype-web/client/src/storage/local/MemoryLocalStore.ts",
+    "apps/prototype-web/scripts/ask-screen-e2e.mjs",
+    "docs/ask/README.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/ask-screen-2026-12-31.md",
+    "docs/operations/control/items/DOC-079.json",
+    "docs/operations/control/workstreams/WS-277.json"
+  ],
+  "contracts": [
+    "docs/system/orders/ask-screen-2026-12-31.md",
+    "docs/system/orders/ask-round-2026-12-31.md",
+    "docs/ask/spec-2026-12-31/1-TEXTS.md"
+  ],
+  "evidence": [
+    "docs/system/orders/ask-screen-2026-12-31.md",
+    "docs/system/reports/ask-screen-2026-12-31.md"
+  ],
+  "dependencies": [
+    "DOC-076",
+    "DOC-077",
+    "DOC-078"
+  ],
+  "related_items": [],
+  "owner_decision": "قرار المالك D-044 (docs/ask/decisions-log.md): مايكرو يحسب والذكاء لا يحسب ولا يكتب في بيانات المشروع؛ لا حفظ إلا من زر «تأكيد»؛ لا تخمين صامت؛ المحادثات على الهاتف؛ النصوص من 1-TEXTS.md حرفياً؛ المساعد والصوت يبقيان مطفأين حتى يجرّبهما المالك.",
+  "updated_at": "2027-01-01",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2027-01-01",
+      "actor": "zai-agent-4",
+      "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): بند المتابعة DOC-079 ومطالبة WS-277 كما نص الأمر؛ العمل على feat/ask-screen بنداً بعد بند (ح1 إلى ح9)."
+    }
+  ],
+  "tests_required": [
+    "لكل بند من ح1 إلى ح9: اختبار قبول يفشل قبل التغيير وينجح بعده (العميل: DOM بـjsdom ومزوّد وهمي؛ ح9: Playwright على التطبيق الفعلي بقاعدة الاختبار المحلية).",
+    "اختبارات البند وtypecheck فقط محلياً بعد كل بند؛ الفيصل CI على آخر commit.",
+    "الإغلاق: typecheck الجذر وtsc لـtsconfig.node.json وlint وformat:check وguards وknip وoperations-control:check واختبارات scripts/*.test.mjs."
+  ],
+  "layers": [
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ ح1 إلى ح9 واحداً بعد واحد على feat/ask-screen: اختبار قبول يفشل ثم ينجح، ثم commit وpush؛ ثم الإغلاق (دمج origin/main، الفحوص، مراجعة الـdiff، PR واحد، CI أخضر)."
+}
