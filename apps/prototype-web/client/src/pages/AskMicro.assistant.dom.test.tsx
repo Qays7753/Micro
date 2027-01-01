@@ -619,6 +619,22 @@ describe("ح5 — المساعد الذكي يعمل", () => {
     expect(callsTo("/api/ask/understand")).toHaveLength(2);
   });
 
+  it("إيقاف الإذن (من الإعدادات) يوقف الطلب التالي فوراً: لا شرح ولا استشارة ولا فهم، ونص «رُفض الإذن»", async () => {
+    status = { ...ON, consent: "revoked" };
+    await ready();
+    await send("كيف أزيد ربحي؟");
+    await screen.findByText("هذا السؤال يحتاج إلى المساعد الذكي، وهو متوقف.");
+    expect(screen.queryByTestId("ask-assistant")).toBeNull();
+    /* وما لم يفهمه مايكرو بعده لا يُفهم بالمساعد: نص «رُفض الإذن» نفسه، لا بطاقة ولا فهم. */
+    await send("طق طق طق طق طق طق طق");
+    await waitFor(() =>
+      expect(screen.getAllByText("هذا السؤال يحتاج إلى المساعد الذكي، وهو متوقف.")).toHaveLength(2),
+    );
+    expect(screen.queryByTestId("ask-consent")).toBeNull();
+    expect(callsTo("/api/ask/explain")).toHaveLength(0);
+    expect(callsTo("/api/ask/understand")).toHaveLength(0);
+  });
+
   it("خارج الموضوع من المساعد: النص المعتمد بمثاله", async () => {
     granted();
     explainReplies = [{ status: "outside" }];

@@ -26878,26 +26878,26 @@
       }
     },
     {
-      "id": "ASK-SCREEN-2027-01-01-17",
+      "id": "ASK-SCREEN-2027-01-01-19",
       "date": "2027-01-01",
-      "path": "scripts/check-application-readwrite.mjs",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
       "from": {
-        "nbLoc": 557,
+        "nbLoc": 704,
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 671,
+        "nbLoc": 1071,
         "band": "WATCH"
       },
-      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح6، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — ملفات بيت ask القرآئية الجديدة تُصنَّف بتعليق مؤرخ (557→671 nbLOC فوق أساس main)",
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح7، DOC-079/WS-277، 01/01/2027): توسيع مقصود موثق نفس-الـPR — الصفحة تركيب فقط (704→1071 nbLOC فوق أساس main، وتشمل إرساءات أوامر سابقة على الفرع)",
       "authorization": {
         "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
-        "trigger": "ح6 الصوت (01/01/2027): ثلاثة ملفات قراءة جديدة في بيت ask (منسّق الصوت وباب تسجيل المتصفح ونصوصه) تُصنَّف في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ",
+        "trigger": "ح7 (01/01/2027): قسم «المساعد الذكي» في مجموعة البيانات بصفحة الإعدادات — جذر تركيب فقط (منسّق القسم من بيت التطبيق askSettings) نحو 35 سطراً",
         "ocRef": "DOC-079"
       }
     },
     {
-      "id": "ASK-SCREEN-2027-01-01-18",
+      "id": "ASK-SCREEN-2027-01-01-20",
       "date": "2027-01-01",
       "path": "scripts/application-door-surfaces-baseline.json",
       "from": {
@@ -26905,13 +26905,32 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 913,
+        "nbLoc": 919,
         "band": "WATCH"
       },
-      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح6، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — أسطح باب ask المسجلة (786→913 nbLOC فوق أساس main)",
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح7، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — أسطح باب ask المسجلة (786→919 nbLOC فوق أساس main)",
       "authorization": {
         "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
-        "trigger": "ح6 الصوت (01/01/2027): باب ask يصدّر browserVoicePort وAskVoicePort، فيكبر أساس أسطح الأبواب بسطرين مع ملاحظة مؤرخة",
+        "trigger": "ح7 (01/01/2027): باب ask يصدّر AskSettings وHISTORY وSETTINGS وثلاثة أنواع، فيكبر أساس أسطح الأبواب مع ملاحظة مؤرخة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-21",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 677,
+        "band": "WATCH"
+      },
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح7، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — ملفات بيت ask القرآئية تُصنَّف بتعليق مؤرخ (557→677 nbLOC فوق أساس main)",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "ح7 (01/01/2027): ملفا نصوص المحادثات والإعدادات في بيت ask يُصنَّفان في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ",
         "ocRef": "DOC-079"
       }
     }

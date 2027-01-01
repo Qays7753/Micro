@@ -234,6 +234,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "ask/askVoice.ts",
   "ask/askVoicePort.ts",
   "ask/askVoiceTexts.ts",
+  /* الأمر نفسه (ح7، المحادثات والإعدادات): نصوص المحادثات وقائمة حالتها، ونصوص
+   * قسم «المساعد الذكي» — نقية بلا شبكة. أما منسّقا المحادثات والإعدادات
+   * (`askHistory.ts` و`askSettings.ts`) فكاتبان نصيان بمفردات الحارس (يستدعيان
+   * `deleteEntry` و`clearAll` من باب المخزن المحقون) فخارج الجسم كالخدمة نفسها. */
+  "ask/askHistoryTexts.ts",
+  "ask/askSettingsTexts.ts",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): خدمة العميل v1
    * deliveryService.ts غادرت الشجرة بملفها مع صفحات v1 السبع — الخدمة
    * كانت قارئة خادمية (HTTP) فأُدرجت هنا عند ولادتها؛ بيت ديليفري الحي

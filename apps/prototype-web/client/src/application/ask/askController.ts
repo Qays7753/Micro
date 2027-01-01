@@ -14,6 +14,7 @@ import { pageForButton } from "./askButtons";
 import { AskAssistant } from "./askAssistant";
 import { AskConversation } from "./askConversation";
 import { AskVoice } from "./askVoice";
+import { AskHistory } from "./askHistory";
 import { AskRecording } from "./askRecording";
 import {
   EXAMPLE_ADVICE,
@@ -67,6 +68,16 @@ export type AskEvent =
   | { type: "voice-toggle" }
   /** [إلغاء] أثناء التسجيل. */
   | { type: "voice-cancel" }
+  /* ---------- المحادثات (ح7) ---------- */
+  /** فتح قائمة المحادثات أو إغلاقها. */
+  | { type: "history-toggle" }
+  /** فتح محادثة قديمة في الخيط. */
+  | { type: "history-open"; id: string }
+  | { type: "history-delete"; id: string }
+  /** «احذف كل المحادثات»: أول ضغطة تعرض التأكيد. */
+  | { type: "history-delete-all" }
+  | { type: "history-confirm-all" }
+  | { type: "history-cancel-all" }
   /** مثال من أمثلة البداية، بنصّه المعتمد. */
   | { type: "example"; key: "figure" | "record" | "advice" }
   /** عنوان مختار من «كل الأسئلة»: يُجاب عن سؤاله برقمه. */
@@ -85,6 +96,7 @@ export class AskController {
   private readonly recording: AskRecording;
   private readonly assistant: AskAssistant;
   private readonly voice: AskVoice;
+  private readonly history: AskHistory;
   private openToken = 0;
 
   constructor(private readonly deps: AskDependencies) {
@@ -93,6 +105,8 @@ export class AskController {
     this.assistant = new AskAssistant(this.store, deps);
     this.conversation = new AskConversation(this.store, deps, this.recording, this.assistant);
     this.voice = new AskVoice(this.store, deps, this.assistant);
+    this.history = new AskHistory(this.store, deps);
+    this.conversation.history = this.history;
     /* فهم المساعد يُوجَّه كرسالة مايكرو، وانقطاع الاتصال في طلبه بطريق الشاشة الموحّد. */
     this.assistant.route = (understanding, afterTurnId) =>
       this.conversation.runUnderstanding(understanding, afterTurnId);
@@ -250,6 +264,25 @@ export class AskController {
         return;
       case "voice-cancel":
         this.voice.cancel();
+        return;
+      /* ---------- المحادثات (ح7) ---------- */
+      case "history-toggle":
+        void this.history.toggle();
+        return;
+      case "history-open":
+        this.history.open(event.id);
+        return;
+      case "history-delete":
+        void this.history.remove(event.id);
+        return;
+      case "history-delete-all":
+        this.history.askDeleteAll();
+        return;
+      case "history-confirm-all":
+        void this.history.confirmDeleteAll();
+        return;
+      case "history-cancel-all":
+        this.history.cancelDeleteAll();
         return;
       case "back":
       case "create-project":
