@@ -201,7 +201,7 @@ export const READ_LIKE_CORPUS_BASELINE = [
   /* الأمر نفسه (ح3): بداية الشاشة و«كل الأسئلة» — طلبات السطر المهم وصياغته
    * من أجوبة الخادم، وتقسيم الأسئلة الـ92 مع البحث؛ نقي بلا كتابة. */
   "ask/askStart.ts",
-  /* الأمر نفسه (ح2): منطق السؤال والجواب وأزراره ونصوصه وخيط رسائله — سبعة
+  /* الأمر نفسه (ح2): منطق السؤال والجواب وأزراره ونصوصه وخيط رسائله — ستة
    * ملفات نقية بلا كتابة على منفذ التخزين (شبكتها بحقن `postFigures`). في ح3
    * فُصل المتحكّم التزاماً بحاتم الحجم (ملف جديد دون 400 سطراً غير فارغ):
    * `askConversation.ts` (المحادثة على المخزن) و`askState.ts` (الحالة والمخزن
@@ -211,7 +211,6 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "ask/askConversation.ts",
   "ask/askGuidance.ts",
   "ask/askQuestion.ts",
-  "ask/askStart.ts",
   "ask/askState.ts",
   "ask/askTexts.ts",
   "ask/askTurns.ts",

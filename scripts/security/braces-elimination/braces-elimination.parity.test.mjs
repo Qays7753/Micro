@@ -334,7 +334,12 @@ test(
      * المعلّقة عن admin-market.css لأمر حارس حجم الملفات؛ نظيف كذلك: صفر
      * تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث بإدخال
      * الملف في موضعه الأبجدي وإعادة أسر الشريحة الخام نفس-الـPR). */
-    assert.equal(actualGlob.report.length, 28, "the Micro CSS file set must be exactly 28 files");
+    /* أمر «شاشة اسأل مايكرو الأولى» (ح1، DOC-079/WS-277، نفس-الـPR 01/01/2027):
+     * 28→29 — أُضيف styles/ask.css (وضع صفحة «اسأل مايكرو» وأزرار البداية
+     * وقائمة الأسئلة على التوكنات وحدها؛ نظيف: صفر تحذيرات). الأساس في
+     * fixtures/stylelint-runs.json حُدّث بإدخال الملف في موضعه الأبجدي
+     * وإعادة أسر الشريحة الخام نفس-الـPR.) */
+    assert.equal(actualGlob.report.length, 29, "the Micro CSS file set must be exactly 29 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",
