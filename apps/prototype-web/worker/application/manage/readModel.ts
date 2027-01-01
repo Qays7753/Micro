@@ -207,7 +207,13 @@ export interface SaleLineRow {
 /** أ1 (أمر «اسأل مايكرو» 31/12/2026): اللقطة تُصدَّر لقراءة أرقام «اسأل
  * مايكرو» — قراءة واحدة للبيانات لكل نداء، ثم كل الطلبات منها. */
 export interface Snapshot {
+  /** كل قيود المشروع — محمّلة كاملة في مسار «اسأل مايكرو» فقط (أ1)؛ ومسار
+   * الأرقام (البند 3 من أمر حدود الخطة المجانية) يتركها فارغة ويحمل
+   * `aggregates` المجمعّة في SQL بدلًا منها. */
   postings: PostingRow[];
+  /** المجاميع المسبقة (اختيارية): إن غابت تُبنى بمرور واحد على `postings`
+   * فتبقى الصيغ نفسها تعمل على المسارين بنتيجة واحدة. */
+  aggregates?: PostingAggregates;
   boxes: BoxRow[];
   lines: LineRow[];
   sales: SaleRow[];
@@ -234,6 +240,174 @@ interface SnapshotIndexes {
   deliveredOn: Map<string, string>;
   saleDeliveryCost: Map<string, number>;
   saleLinesBySale: Map<string, SaleLineRow[]>;
+}
+
+/* ── المجاميع المسبقة (أمر حدود الخطة المجانية، البند 3) ──────────────────
+ * كل رقم في هذا الموديول هو مجموع صحيح لدلتا القيود على مجموعة تحددها
+ * أعمدة القيد نفسها (الحساب، نوع الإيراد، التصنيف، اليوم، المرجع، نوع
+ * العملية، فعّال أم لا). لذا يجوز جمع القيود مسبقًا — مرة واحدة في SQL
+ * (GROUP BY) أو بمرور واحد على القيود المحمّلة — ثم قراءة المجاميع، بدل
+ * تمرير كل القيود في كل مجموع. المجموع الصحيح واحد في الحالتين بالفلس.
+ *
+ *  - `cube`: Σ دلتا لكل (حساب، نوع إيراد، تصنيف، يوم) — يخدم مجموعات
+ *    الفترات والمخططات اليومية وتصنيفات المصاريف.
+ *  - `liveBox`: Σ دلتا BOX لكل (نوع عملية، يوم) للقيود الفعّالة غير المعكوسة
+ *    وغير مرايا Q20 (ر8) — الشرط نفسه الذي كان يُفحص لكل قيد.
+ *  - `accountRefSum`: Σ لكل (حساب، مرجع) — أرصدة الصناديق ومتبقي الذمم
+ *    وصافي إيراد الطلب.
+ *  - `deliveredOn`: أول قيد تسليم فعّال لكل بيع (تاريخه).
+ *  - `saleDeliveryCost`: Σ تكلفة توصيل البيع (المعيار نفسه كما كان).
+ *  - `firstDate`: أقدم تاريخ فعالية — أو اليوم حين لا قيود. */
+export interface CubeEntry {
+  revKind: string;
+  category: string;
+  day: string;
+  delta: number;
+}
+
+export interface PostingAggregates {
+  /** لكل حساب: مدخلات Σ (نوع إيراد، تصنيف، يوم). */
+  cube: Map<string, CubeEntry[]>;
+  liveBox: Map<string, number>;
+  accountRefSum: Map<string, number>;
+  deliveredOn: Map<string, string>;
+  saleDeliveryCost: Map<string, number>;
+  firstDate: string;
+}
+
+const liveBoxKey = (kind: string, day: string): string => `${kind}|${day}`;
+
+/** بمرور واحد على القيود المحمّلة — المسار الذي يملأ اللقطة كاملة (اسأل). */
+function aggregatePostings(postings: PostingRow[], today: string): PostingAggregates {
+  const cube = new Map<string, Map<string, number>>();
+  const liveBox = new Map<string, number>();
+  const accountRefSum = new Map<string, number>();
+  const deliveredOn = new Map<string, string>();
+  const saleDeliveryCost = new Map<string, number>();
+  let firstDate = today;
+  for (let index = 0; index < postings.length; index += 1) {
+    const p = postings[index]!;
+    const delta = Number(p.delta_minor);
+    let bucket = cube.get(p.account);
+    if (bucket === undefined) {
+      bucket = [];
+      cube.set(p.account, bucket);
+    }
+    bucket.push({ revKind: p.rev_kind ?? "", category: p.category ?? "", day: p.effective_on, delta });
+    if (p.ref_id !== null) {
+      const refKey = `${p.account}|${p.ref_id}`;
+      accountRefSum.set(refKey, (accountRefSum.get(refKey) ?? 0) + delta);
+    }
+    if (isLiveBoxPosting(p)) {
+      const boxKey = liveBoxKey(p.operation_kind, p.effective_on);
+      liveBox.set(boxKey, (liveBox.get(boxKey) ?? 0) + delta);
+    }
+    /* تاريخ التسليم: أول قيد فعّال مطابق بترتيب الصفوف — كما كان find. */
+    if (
+      p.is_active &&
+      p.entry_type === "Q5" &&
+      p.account === "REV" &&
+      p.ref_id !== null &&
+      p.rev_kind === "delivery" &&
+      !deliveredOn.has(p.ref_id)
+    ) {
+      deliveredOn.set(p.ref_id, p.effective_on);
+    }
+    if (
+      p.is_active &&
+      p.entry_type !== "Q20" &&
+      p.operation_kind === "OP-SALE-DELIVERY-COST" &&
+      p.operation_sale_id !== null &&
+      p.account === "EXP" &&
+      p.category === "sale_delivery"
+    ) {
+      saleDeliveryCost.set(p.operation_sale_id, (saleDeliveryCost.get(p.operation_sale_id) ?? 0) + delta);
+    }
+    if (p.effective_on < firstDate) firstDate = p.effective_on;
+  }
+  return { cube, liveBox, accountRefSum, deliveredOn, saleDeliveryCost, firstDate };
+}
+
+/** في SQL — مسار الأرقام: خمسة استعلامات مجمّعة تُعيد صفوفًا بعدد
+ * (الحسابات × الأنواع × التصنيفات × الأيام) لا بعدد القيود. */
+async function loadPostingAggregates(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+): Promise<PostingAggregates> {
+  const cubeRows = await sql`
+    SELECT p.account, p.rev_kind, p.category, e.effective_on::text AS effective_on,
+           SUM(p.delta_minor)::bigint AS delta
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    WHERE p.project_id = ${projectId}
+    GROUP BY p.account, p.rev_kind, p.category, e.effective_on`;
+  const liveBoxRows = await sql`
+    SELECT o.kind, e.effective_on::text AS effective_on, SUM(p.delta_minor)::bigint AS delta
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    JOIN operation o ON o.id = e.operation_id
+    WHERE p.project_id = ${projectId} AND p.account = 'BOX' AND e.entry_type <> 'Q20' AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+    GROUP BY o.kind, e.effective_on`;
+  const refRows = await sql`
+    SELECT p.account, p.ref_id, SUM(p.delta_minor)::bigint AS delta
+    FROM ledger_posting p
+    WHERE p.project_id = ${projectId} AND p.ref_id IS NOT NULL
+    GROUP BY p.account, p.ref_id`;
+  const deliveredRows = await sql`
+    SELECT p.ref_id, MIN(e.effective_on)::text AS effective_on
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    WHERE p.project_id = ${projectId} AND p.account = 'REV' AND p.rev_kind = 'delivery'
+      AND e.entry_type = 'Q5' AND p.ref_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+    GROUP BY p.ref_id`;
+  const deliveryCostRows = await sql`
+    SELECT o.sale_id, SUM(p.delta_minor)::bigint AS delta
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    JOIN operation o ON o.id = e.operation_id
+    WHERE p.project_id = ${projectId} AND p.account = 'EXP' AND p.category = 'sale_delivery'
+      AND o.kind = 'OP-SALE-DELIVERY-COST' AND o.sale_id IS NOT NULL AND e.entry_type <> 'Q20'
+      AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+    GROUP BY o.sale_id`;
+  const firstRows = await sql`
+    SELECT MIN(e.effective_on)::text AS first_date
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    WHERE p.project_id = ${projectId}`;
+
+  const cube = new Map<string, CubeEntry[]>();
+  for (const row of cubeRows as Array<{ account: string; rev_kind: string | null; category: string | null; effective_on: string; delta: string | number }>) {
+    let bucket = cube.get(row.account);
+    if (bucket === undefined) {
+      bucket = [];
+      cube.set(row.account, bucket);
+    }
+    bucket.push({ revKind: row.rev_kind ?? "", category: row.category ?? "", day: row.effective_on, delta: Number(row.delta) });
+  }
+  const liveBox = new Map<string, number>();
+  for (const row of liveBoxRows as Array<{ kind: string; effective_on: string; delta: string | number }>) {
+    liveBox.set(liveBoxKey(row.kind, row.effective_on), Number(row.delta));
+  }
+  const accountRefSum = new Map<string, number>();
+  for (const row of refRows as Array<{ account: string; ref_id: string; delta: string | number }>) {
+    accountRefSum.set(`${row.account}|${row.ref_id}`, Number(row.delta));
+  }
+  const deliveredOn = new Map<string, string>();
+  for (const row of deliveredRows as Array<{ ref_id: string; effective_on: string }>) {
+    deliveredOn.set(row.ref_id, row.effective_on);
+  }
+  const saleDeliveryCost = new Map<string, number>();
+  for (const row of deliveryCostRows as Array<{ sale_id: string; delta: string | number }>) {
+    saleDeliveryCost.set(row.sale_id, Number(row.delta));
+  }
+  const firstDate = String((firstRows[0] as { first_date: string | null } | undefined)?.first_date ?? today);
+  return { cube, liveBox, accountRefSum, deliveredOn, saleDeliveryCost, firstDate: firstDate ?? today };
+}
+
+/** مجاميع اللقطة: المحمّلة مسبقًا (مسار الأرقام) أو بمرور واحد على القيود. */
+function aggregatesOf(s: Snapshot): PostingAggregates {
+  return s.aggregates ?? aggregatePostings(s.postings, s.firstDate);
 }
 
 function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]): SnapshotIndexes {
@@ -281,21 +455,17 @@ function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]):
   return { accountRefSum, deliveredOn, saleDeliveryCost, saleLinesBySale };
 }
 
-export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
-  // M3.8's §8 fix (a latent M2.11 gap, exposed by the price correction):
-  // "Only active entries AND THEIR REVERSALS both count — a reversal nets
-  // its original to zero" — the sums must see EVERY posting (the original
-  // and its Q20 cancel naturally); excluding reversed ENTRIES loses the
-  // original's contribution and keeps only the mirror. The entry-level
-  // activity checks (delivered, has-active-return) filter the flag below.
-  const postings = (await sql`
-    SELECT p.account, p.ref_id, p.category, p.rev_kind, p.delta_minor, e.effective_on::text AS effective_on,
-           e.entry_type, o.kind AS operation_kind, o.sale_id AS operation_sale_id, o.id::text AS operation_id,
-           NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id) AS is_active
-    FROM ledger_posting p
-    JOIN ledger_entry e ON e.id = p.entry_id
-    JOIN operation o ON o.id = e.operation_id
-    WHERE p.project_id = ${projectId}`) as unknown as PostingRow[];
+/** The rows every snapshot carries besides the postings (boxes, lines,
+ * sales, sale lines, absences, the first-operation flag, the last box). */
+async function loadSnapshotRows(sql: postgres.Sql, projectId: string, today: string): Promise<{
+  boxes: BoxRow[];
+  lines: LineRow[];
+  sales: SaleRow[];
+  saleLines: SaleLineRow[];
+  absences: Array<{ startedOn: string; endedOn: string; complete: boolean | null }>;
+  hasNonSetupOperation: boolean;
+  lastBoxKind: "cash" | "account" | null;
+}> {
   const boxes = (await sql`
     SELECT id, kind, status, opening_status FROM box WHERE project_id = ${projectId}`) as unknown as BoxRow[];
   const lines = (await sql`
@@ -350,7 +520,6 @@ export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: 
   const nonSetup = await sql`
     SELECT 1 FROM operation WHERE project_id = ${projectId}
       AND kind NOT IN ('OP-SETUP', 'OP-ADD-BOX') LIMIT 1`;
-  const dates = postings.map(p => p.effective_on).sort();
   /* M5.8 (C-02/C-03): آخر صندوق استُخدم — آخر عملية فعلية لها صندوق
    * (بترتيب الإنشاء؛ عمليات ما قبل اليوم تنتمي للماضي لا للنموذج). */
   const lastBox = (await sql`
@@ -359,17 +528,72 @@ export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: 
     WHERE o.project_id = ${projectId} AND o.box_id IS NOT NULL
     ORDER BY o.created_at DESC LIMIT 1`) as Array<{ kind: string }>;
   return {
-    postings,
     boxes,
     lines,
     sales,
     saleLines,
     absences,
     hasNonSetupOperation: nonSetup.length > 0,
-    firstDate: dates[0] ?? today,
     lastBoxKind: lastBox[0] === undefined ? null : lastBox[0].kind === "account" ? "account" : "cash",
+  };
+}
+
+export async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
+  // M3.8's §8 fix (a latent M2.11 gap, exposed by the price correction):
+  // "Only active entries AND THEIR REVERSALS both count — a reversal nets
+  // its original to zero" — the sums must see EVERY posting (the original
+  // and its Q20 cancel naturally); excluding reversed ENTRIES loses the
+  // original's contribution and keeps only the mirror. The entry-level
+  // activity checks (delivered, has-active-return) filter the flag below.
+  const postings = (await sql`
+    SELECT p.account, p.ref_id, p.category, p.rev_kind, p.delta_minor, e.effective_on::text AS effective_on,
+           e.entry_type, o.kind AS operation_kind, o.sale_id AS operation_sale_id, o.id::text AS operation_id,
+           NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id) AS is_active
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    JOIN operation o ON o.id = e.operation_id
+    WHERE p.project_id = ${projectId}`) as unknown as PostingRow[];
+  const rows = await loadSnapshotRows(sql, projectId, today);
+  const dates = postings.map(p => p.effective_on).sort();
+  return {
+    postings,
+    boxes: rows.boxes,
+    lines: rows.lines,
+    sales: rows.sales,
+    saleLines: rows.saleLines,
+    absences: rows.absences,
+    hasNonSetupOperation: rows.hasNonSetupOperation,
+    firstDate: dates[0] ?? today,
+    lastBoxKind: rows.lastBoxKind,
     /* M-21: الفهارس بمرور واحد — لا قاعدة حساب واحدة تتغير. */
-    indexes: buildSnapshotIndexes(postings, saleLines),
+    indexes: buildSnapshotIndexes(postings, rows.saleLines),
+  };
+}
+
+/** أمر حدود الخطة المجانية (البند 3): لقطة الأرقام — الصفوف نفسها، لكن
+ * القيود لا تُحمَّل؛ تُستبدل بمجاميعها في SQL (loadPostingAggregates)، فلا
+ * يمرّ على السلك ولا في المعالج إلا صفوف بعدد المجموعات لا بعدد القيود.
+ * `figuresOfSnapshot` يعمل على اللقطتين بالنتيجة نفسها (اختبار التطابق). */
+async function loadFiguresSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
+  const aggregates = await loadPostingAggregates(sql, projectId, today);
+  const rows = await loadSnapshotRows(sql, projectId, today);
+  return {
+    postings: [],
+    aggregates,
+    boxes: rows.boxes,
+    lines: rows.lines,
+    sales: rows.sales,
+    saleLines: rows.saleLines,
+    absences: rows.absences,
+    hasNonSetupOperation: rows.hasNonSetupOperation,
+    firstDate: aggregates.firstDate,
+    lastBoxKind: rows.lastBoxKind,
+    indexes: {
+      accountRefSum: aggregates.accountRefSum,
+      deliveredOn: aggregates.deliveredOn,
+      saleDeliveryCost: aggregates.saleDeliveryCost,
+      saleLinesBySale: buildSnapshotIndexes([], rows.saleLines).saleLinesBySale,
+    },
   };
 }
 
@@ -414,38 +638,67 @@ function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
 }
 
 function sumAccount(s: Snapshot, account: string, range?: PeriodRange): number {
-  return s.postings
-    .filter(p => p.account === account && (range === undefined || inPeriod(p, range)))
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  return sumCube(s, account, range === undefined ? {} : { range });
 }
 
-/** Σ of an account over rows matching a predicate. */
+/** Σ of an account over its aggregate entries matching a predicate on the
+ * entry's own columns (rev kind / category) and an optional period. */
 function sumWhere(
   s: Snapshot,
   account: string,
-  predicate: (p: PostingRow) => boolean,
+  predicate: (entry: Pick<CubeEntry, "revKind" | "category">) => boolean,
   range?: PeriodRange,
 ): number {
-  return s.postings
-    .filter(p => p.account === account && predicate(p) && (range === undefined || inPeriod(p, range)))
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  let sum = 0;
+  for (const entry of aggregatesOf(s).cube.get(account) ?? []) {
+    if (!predicate(entry)) continue;
+    if (range !== undefined && !inPeriod(entry, range)) continue;
+    sum += entry.delta;
+  }
+  return sum;
+}
+
+function sumCube(
+  s: Snapshot,
+  account: string,
+  match: { revKinds?: ReadonlySet<string>; category?: string; range?: PeriodRange },
+): number {
+  let sum = 0;
+  for (const entry of aggregatesOf(s).cube.get(account) ?? []) {
+    if (match.revKinds !== undefined && !match.revKinds.has(entry.revKind)) continue;
+    if (match.category !== undefined && entry.category !== match.category) continue;
+    if (match.range !== undefined && !inPeriod(entry, match.range)) continue;
+    sum += entry.delta;
+  }
+  return sum;
+}
+
+/* أنواع الإيراد للمبيعات والمرتجعات — تعريف isSalesRev/isReturnRev نفسه،
+ * على مدخل المجموع المسبق (revKind بدل rev_kind). */
+const SALES_REV_KINDS: ReadonlySet<string> = new Set(["delivery", "kept_prepayment", "overpayment"]);
+const RETURN_REV_KINDS: ReadonlySet<string> = new Set(["return", "write_off"]);
+function isSalesEntry(entry: Pick<CubeEntry, "revKind">): boolean {
+  return SALES_REV_KINDS.has(entry.revKind);
+}
+function isReturnEntry(entry: Pick<CubeEntry, "revKind">): boolean {
+  return RETURN_REV_KINDS.has(entry.revKind);
 }
 
 function boxBalanceFils(s: Snapshot, boxId: string): number {
   /* M-21: فهرس (حساب + مرجع) — كان فحص كل القيود لكل صندوق. */
-  return s.indexes.accountRefSum.get(`BOX|${boxId}`) ?? 0;
+  return aggregatesOf(s).accountRefSum.get(`BOX|${boxId}`) ?? 0;
 }
 
 function lineOutstandingFils(s: Snapshot, lineId: string, direction: "to_me" | "by_me"): number {
   /* M-21: الفهرس نفسه — كان فحص كل القيود لكل سطر. */
   const account = direction === "to_me" ? "AR" : "AP";
-  return s.indexes.accountRefSum.get(`${account}|${lineId}`) ?? 0;
+  return aggregatesOf(s).accountRefSum.get(`${account}|${lineId}`) ?? 0;
 }
 
 /** The sale's delivered_on: the effective date of its active Q5 (§3.4). */
 function deliveredOn(s: Snapshot, saleId: string): string | null {
   /* M-21: فهرس أول قيد فعّال بترتيب الصفوف — كما كان find تماماً. */
-  return s.indexes.deliveredOn.get(saleId) ?? null;
+  return aggregatesOf(s).deliveredOn.get(saleId) ?? null;
 }
 
 /** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term).
@@ -455,7 +708,7 @@ function deliveredOn(s: Snapshot, saleId: string): string | null {
  * التقارير. */
 function saleDeliveryCostFils(s: Snapshot, saleId: string): number {
   /* M-21: فهرس تكلفة التوصيل لكل بيع — كان فحص كل القيود لكل طلب. */
-  return s.indexes.saleDeliveryCost.get(saleId) ?? 0;
+  return aggregatesOf(s).saleDeliveryCost.get(saleId) ?? 0;
 }
 
 /** §6 sale status, derived from the ledger state. */
@@ -728,7 +981,7 @@ export function topProductEntries(
      * نفسه بلا صيغة ثانية. */
     if (saleFilter !== undefined && !saleFilter(sale)) continue;
     /* صافي الإيراد بعد التصحيح والمرتجع — صفر أو أقل لا يدخل. */
-    const netRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
+    const netRevenue = aggregatesOf(s).accountRefSum.get(`REV|${sale.id}`) ?? 0;
     if (netRevenue <= 0) continue;
     const lines = s.indexes.saleLinesBySale.get(sale.id) ?? [];
     if (lines.length === 0) continue;
@@ -804,10 +1057,9 @@ function expenseCategories(
   biggest: { category: string; fils: number; text: string } | null;
 } {
   const sums = new Map<string, number>();
-  for (const p of s.postings) {
-    if (p.account !== "EXP" || !inPeriod(p, range)) continue;
-    const category = p.category ?? "";
-    sums.set(category, (sums.get(category) ?? 0) + Number(p.delta_minor));
+  for (const entry of aggregatesOf(s).cube.get("EXP") ?? []) {
+    if (!inPeriod(entry, range)) continue;
+    sums.set(entry.category, (sums.get(entry.category) ?? 0) + entry.delta);
   }
   const byCategory = [...sums.entries()]
     .map(([category, fils]) => ({ category, fils, text: moneyFigure(fils).text }))
@@ -951,7 +1203,7 @@ export async function computeManageFiguresInRange(
   today: string,
   range: PeriodRange,
 ): Promise<ManageFiguresResponse> {
-  const s = await loadSnapshot(sql, projectId, today);
+  const s = await loadFiguresSnapshot(sql, projectId, today);
   return figuresOfSnapshot(s, today, range);
 }
 
@@ -1009,8 +1261,8 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
   })();
 
   // The period figures (§8).
-  const salesFils = sumWhere(s, "REV", isSalesRev, range);
-  const returnsFils = -sumWhere(s, "REV", isReturnRev, range) + 0;
+  const salesFils = sumWhere(s, "REV", isSalesEntry, range);
+  const returnsFils = -sumWhere(s, "REV", isReturnEntry, range) + 0;
   const netSalesFils = salesFils - returnsFils;
   const expensesFils = sumAccount(s, "EXP", range);
   const netProfitFils = netSalesFils - expensesFils;
@@ -1026,8 +1278,8 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
     lineFigures.reduce((sum, l) => sum + l.outstanding * (l.line.direction === "to_me" ? 1 : -1), 0) -
     Math.max(sumAccount(s, "PRE"), 0);
   const netProfitSinceStart =
-    sumWhere(s, "REV", isSalesRev, sinceStart) +
-    sumWhere(s, "REV", isReturnRev, sinceStart) -
+    sumWhere(s, "REV", isSalesEntry, sinceStart) +
+    sumWhere(s, "REV", isReturnEntry, sinceStart) -
     sumAccount(s, "EXP", sinceStart);
   /* المصادر (§8): الافتتاح وحده مجهول مع صندوق مجهول (§8.2 — P-33 يعرض
    * «غير معروف حتى المطابقة» على الرصيد الافتتاحي وصافي القيمة فقط، وباقي
@@ -1092,8 +1344,8 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
       : profitBarsOf(range.kind, today, s.firstDate)
   ).map(bar => {
     const barRange: PeriodRange = { kind: range.kind, from: bar.from, to: bar.to };
-    const barSales = sumWhere(s, "REV", isSalesRev, barRange);
-    const barReturns = -sumWhere(s, "REV", isReturnRev, barRange);
+    const barSales = sumWhere(s, "REV", isSalesEntry, barRange);
+    const barReturns = -sumWhere(s, "REV", isReturnEntry, barRange);
     return {
       label: bar.label,
       from: bar.from,
@@ -1116,17 +1368,15 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
   const salesByDay = new Map<string, number>();
   const returnsByDay = new Map<string, number>();
   const expByDay = new Map<string, number>();
-  for (const p of s.postings) {
-    const delta = Number(p.delta_minor);
-    if (p.account === "REV") {
-      if (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment") {
-        salesByDay.set(p.effective_on, (salesByDay.get(p.effective_on) ?? 0) + delta);
-      } else if (p.rev_kind === "return" || p.rev_kind === "write_off") {
-        returnsByDay.set(p.effective_on, (returnsByDay.get(p.effective_on) ?? 0) - delta);
-      }
-    } else if (p.account === "EXP") {
-      expByDay.set(p.effective_on, (expByDay.get(p.effective_on) ?? 0) + delta);
+  for (const entry of aggregatesOf(s).cube.get("REV") ?? []) {
+    if (entry.revKind === "delivery" || entry.revKind === "kept_prepayment" || entry.revKind === "overpayment") {
+      salesByDay.set(entry.day, (salesByDay.get(entry.day) ?? 0) + entry.delta);
+    } else if (entry.revKind === "return" || entry.revKind === "write_off") {
+      returnsByDay.set(entry.day, (returnsByDay.get(entry.day) ?? 0) - entry.delta);
     }
+  }
+  for (const entry of aggregatesOf(s).cube.get("EXP") ?? []) {
+    expByDay.set(entry.day, (expByDay.get(entry.day) ?? 0) + entry.delta);
   }
 
   /* ق5: اليوم وأمس — بتعريف المبيعات نفسه؛ تاريخ الفعالية كُتب بتوقيت
@@ -1154,8 +1404,8 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
    * القيم والمعادلات كما كانت حرفياً، والمكان وحده تغيّر. */
   const previousFigures = (() => {
     if (previousRange === null || s.firstDate > previousRange.from) return null;
-    const salesFils = sumWhere(s, "REV", isSalesRev, previousRange);
-    const returnsFils = -sumWhere(s, "REV", isReturnRev, previousRange) + 0;
+    const salesFils = sumWhere(s, "REV", isSalesEntry, previousRange);
+    const returnsFils = -sumWhere(s, "REV", isReturnEntry, previousRange) + 0;
     const expensesFils = sumAccount(s, "EXP", previousRange);
     return {
       salesFils,
@@ -1330,12 +1580,15 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
      * وإعادة النشر تحت عملية واحدة بنوع العملية الأصلية نفسه
      * (correct.ts يأخذ kind من subPlan)، فمرايا Q20 الفعّالة بلا هذا
      * الشرط تلغي إعادة النشر ويعود السداد مصفّراً؛ والإلغاء مراياه
-     * تحت OP-CANCEL-OPERATION فلا تدخل أصلاً. */
-    for (const p of s.postings) {
-      if (!isLiveBoxPosting(p) || !inPeriod(p, range)) {
-        continue;
-      }
-      opsBoxFils.set(p.operation_kind, (opsBoxFils.get(p.operation_kind) ?? 0) + Number(p.delta_minor));
+     * تحت OP-CANCEL-OPERATION فلا تدخل أصلاً. المجموع المسبق
+     * `liveBox` يحمل الشرط نفسه (isLiveBoxPosting) مفتاحه نوع العملية
+     * واليوم. */
+    for (const [key, delta] of aggregatesOf(s).liveBox) {
+      const separator = key.lastIndexOf("|");
+      const day = key.slice(separator + 1);
+      if (!inPeriod({ effective_on: day }, range)) continue;
+      const kind = key.slice(0, separator);
+      opsBoxFils.set(kind, (opsBoxFils.get(kind) ?? 0) + delta);
     }
     /* ‎+0 بالنمط المتبع: سالب الصفر ليس صفراً في toEqual والمقام الفارغ
      * يظهر بسطه صفراً صريحاً (ر8 — مقام صفر: النسبة فارغة). */

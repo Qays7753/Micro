@@ -95,9 +95,16 @@ interface OpenLine {
 
 export async function seedProject(
   sql: postgres.Sql,
-  input: { projectId: string; owner: string; size: ProjectSize; today: string },
+  input: {
+    projectId: string;
+    owner: string;
+    size: ProjectSize;
+    today: string;
+    /** عدد العمليات المستهدف — الافتراضي مقاس البند 1؛ الاختبارات تصغّره. */
+    target?: number;
+  },
 ): Promise<SeedResult> {
-  const target = SIZE_OPERATIONS[input.size];
+  const target = input.target ?? SIZE_OPERATIONS[input.size];
   const random = prng(20270101 + input.size.length * 7919 + target);
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const between = (min: number, max: number): number => min + Math.floor(random() * (max - min + 1));

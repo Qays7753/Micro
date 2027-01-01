@@ -9,8 +9,15 @@
  *
  * NOT a test file: vitest runs `*.test.ts` only.
  */
+import type postgres from "postgres";
 import { startCountingProxy, type CountingProxy } from "../../scripts/perf/countingProxy.mjs";
 import { fileDatabaseUrl, startWorker, type WorkerInstance } from "./harness.ts";
+import {
+  computeManageFiguresInRange,
+  figuresOfSnapshot,
+  loadSnapshot,
+} from "../application/manage/readModel.js";
+import { periodRangeOf } from "../../../../../src/domain/manage/figures/index.js";
 
 export interface CountedWorker {
   worker: WorkerInstance;
@@ -47,4 +54,41 @@ export async function startCountedWorker(): Promise<CountedWorker> {
       await proxy.close();
     },
   };
+}
+
+/**
+ * أمر حدود الخطة المجانية (البند 3): إثبات تطابق طريقَي الأرقام — الطريق
+ * الكامل (loadSnapshot: كل القيود محمّلة ثم figuresOfSnapshot — الطريق الذي
+ * ما زال يخدم «اسأل مايكرو») والطريق المجمَّع في SQL (computeManageFiguresInRange)
+ * — على مشروع واحد وكل الفترات الأربع، بالفلس. يعيد عدد المقارنات؛ ويرمي
+ * عند أول اختلاف مع رقم الفلس مختلف.
+ */
+export async function assertFiguresPathsEqual(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+): Promise<number> {
+  const full = await loadSnapshot(sql, projectId, today);
+  let compared = 0;
+  for (const kind of ["week", "month", "year", "since_start"] as const) {
+    const range = periodRangeOf(kind, today);
+    const oldPath = figuresOfSnapshot(full, today, range);
+    const newPath = await computeManageFiguresInRange(sql, projectId, today, range);
+    compared += 1;
+    const before = JSON.stringify(oldPath);
+    const after = JSON.stringify(newPath);
+    if (before !== after) {
+      const at = firstDifference(before, after);
+      throw new Error(`figures differ for period ${kind} at char ${at.index}: ${before.slice(at.index, at.index + 80)} ≠ ${after.slice(at.index, at.index + 80)}`);
+    }
+  }
+  return compared;
+}
+
+function firstDifference(a: string, b: string): { index: number } {
+  const length = Math.min(a.length, b.length);
+  for (let index = 0; index < length; index += 1) {
+    if (a[index] !== b[index]) return { index };
+  }
+  return { index: length };
 }
