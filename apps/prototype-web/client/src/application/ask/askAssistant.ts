@@ -309,7 +309,7 @@ export class AskAssistant {
     try {
       response = await this.deps.api.understand({ text: request.text, recent: this.recent() });
     } catch (error) {
-      return this.offlineOrFailed(error, request);
+      return { kind: this.offlineOrFailed(error, request) };
     }
     if (response.status !== "ok") {
       this.unavailable(response.reason, request);
@@ -407,16 +407,11 @@ export class AskAssistant {
   }
 
   /** انقطاع الاتصال: طريق الشاشة الموحّد؛ وغيره «تعذّر الشرح الآن.» مع [أعد المحاولة]. */
-  private offlineOrFailed(
-    error: unknown,
-    request: AssistantRequest,
-  ): { kind: "shown" } | { kind: "offline" } {
-    if (isOfflineError(error)) {
-      this.offline?.(request.afterTurnId);
-      return { kind: "offline" };
-    }
-    this.failed(request);
-    return { kind: "shown" };
+  private offlineOrFailed(error: unknown, request: AssistantRequest): "offline" | "shown" {
+    const offline = isOfflineError(error);
+    if (offline) this.offline?.(request.afterTurnId);
+    else this.failed(request);
+    return offline ? "offline" : "shown";
   }
 
   /** نص التعذّر المعتمد لكل سبب؛ ونقص الإذن بطاقة الإذن. */

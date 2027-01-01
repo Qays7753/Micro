@@ -11,7 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { startApp, OUT_DIR } from "./ask-screen-e2e.harness.mjs";
+import { startApp, OUT_DIR, expectPageText, ratePacer, shoot } from "./ask-screen-e2e.harness.mjs";
 
 const results = [];
 const only = process.env.ASK_E2E_ONLY ? new RegExp(process.env.ASK_E2E_ONLY) : null;
@@ -45,18 +45,11 @@ async function scenario(name, run) {
 let page;
 let app;
 
-/* حد الخادم: 30 نداء أرقام أو أسماء أو فحص مسودة في الدقيقة لكل حساب (نافذة
- * ثابتة). السكربت أسرع من مستخدم حقيقي، فينتظر قبل النداء إن اقترب من الحد. */
-const counted = [];
-const pace = async () => {
-  for (;;) {
-    const recent = counted.filter(at => Date.now() - at < 60_000);
-    if (recent.length < 24) return;
-    const wait = 60_000 - (Date.now() - Math.min(...recent)) + 1000;
-    console.log(`  … انتظار ${Math.round(wait / 1000)} ثانية قبل حد المعدل`);
-    await page.waitForTimeout(wait);
-  }
-};
+/* أدوات الحامل التي تحتاج الصفحة: انتظار نص، وضبط معدل النداء، والتصوير. */
+let pacer = null;
+const pace = () => pacer.wait();
+const expectText = (locator, pattern, timeout) => expectPageText(page, locator, pattern, timeout);
+const shot = (name, width, fontScale) => shoot(page, name, width, fontScale);
 
 /** يفتح صفحة وينتظر علامة جاهزيتها: «اسأل» (الخانة أو البوابة)، أو الإعدادات، أو الخصوصية. */
 async function open(path = "/ask") {
@@ -87,18 +80,6 @@ async function send(text) {
   await page.locator("[data-testid='ask-send']").click();
   await page.waitForTimeout(100);
   await idle();
-}
-
-/** ينتظر حتى يطابق نص العنصر النمط (يُقرأ النص من جديد في كل محاولة). */
-async function expectText(locator, pattern, timeout = 15000) {
-  await locator.waitFor({ state: "visible", timeout });
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const text = (await locator.textContent()) ?? "";
-    if (pattern.test(text)) return text;
-    if (Date.now() > deadline) throw new Error(`«${text.slice(0, 120)}» لا يطابق ${pattern}`);
-    await page.waitForTimeout(200);
-  }
 }
 
 /** يجيب أسئلة المحادثة والبطاقة حتى يُفعَّل «تأكيد»، ثم يضغطه وينتظر «تم الحفظ.» */
@@ -147,33 +128,6 @@ async function confirmCard({ prefer = ["الكاش", "كهرباء ومياه", 
   await expectText(card().locator("[data-testid='ask-card-saved']"), /تم الحفظ/u);
 }
 
-/** صورة بعرض وبخط، مع فحص ألا يوجد تمرير أفقي ولا عنصر يخرج عن العرض. */
-async function shot(name, width, fontScale = 1) {
-  /* شاشة البداية (الشعار) تختفي بعد وقت محدود؛ لا تُصوَّر الشاشة وهي فوقها. */
-  await page.locator(".micro-launch-splash").waitFor({ state: "detached", timeout: 10000 });
-  await page.setViewportSize({ width, height: 720 });
-  const style =
-    fontScale === 1 ? null : await page.addStyleTag({ content: `html{font-size:${fontScale * 100}%}` });
-  await page.waitForTimeout(250);
-  const overflow = await page.evaluate(() => {
-    const width = document.documentElement.clientWidth;
-    const scroll = document.documentElement.scrollWidth;
-    const clipped = [...document.querySelectorAll("[data-testid='ask-surface'] *")]
-      .filter(element => {
-        const box = element.getBoundingClientRect();
-        return box.width > 0 && (box.right > width + 1 || box.left < -1);
-      })
-      .slice(0, 3)
-      .map(element => `${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]}`);
-    return { scroll, width, clipped };
-  });
-  const file = join(OUT_DIR, `${name}-${width}${fontScale === 1 ? "" : `-font${fontScale * 100}`}.png`);
-  await page.screenshot({ path: file, fullPage: true });
-  if (style) await style.evaluate(node => node.remove());
-  if (overflow.scroll > overflow.width || overflow.clipped.length > 0)
-    throw new Error(`تمرير أفقي أو قصّ في ${name} (${width}, خط ${fontScale}): ${JSON.stringify(overflow)}`);
-}
-
 const answered = () => expectText(lastAnswer(), /\S/u);
 const answerHasNumber = () => expectText(lastAnswer(), /\d/u);
 
@@ -191,11 +145,8 @@ const context = await browser.newContext({
 await context.addCookies([app.cookie]);
 page = await context.newPage();
 page.setDefaultTimeout(15000);
-page.on("response", response => {
-  const path = new URL(response.url()).pathname;
-  if (path === "/api/ask/figures" || path === "/api/ask/names" || path === "/api/ask/draft-check")
-    counted.push(Date.now());
-});
+pacer = ratePacer(page);
+page.on("response", response => pacer.note(new URL(response.url()).pathname));
 if (process.env.ASK_E2E_DEBUG) {
   page.on("console", message => console.log(`[console:${message.type()}] ${message.text().slice(0, 200)}`));
   page.on("pageerror", error => console.log(`[pageerror] ${String(error).slice(0, 200)}`));

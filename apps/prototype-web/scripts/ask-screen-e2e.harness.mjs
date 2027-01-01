@@ -203,3 +203,63 @@ export async function startApp({ port = 4317 } = {}) {
     },
   };
 }
+
+/** ينتظر حتى يطابق نص العنصر النمط (يُقرأ النص من جديد في كل محاولة). */
+export async function expectPageText(page, locator, pattern, timeout = 15000) {
+  await locator.waitFor({ state: "visible", timeout });
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const text = (await locator.textContent()) ?? "";
+    if (pattern.test(text)) return text;
+    if (Date.now() > deadline) throw new Error(`«${text.slice(0, 120)}» لا يطابق ${pattern}`);
+    await page.waitForTimeout(200);
+  }
+}
+
+/** ضبط معدل النداء: حد الخادم 30 نداء أرقام أو أسماء أو فحص مسودة في الدقيقة لكل
+ * حساب (نافذة ثابتة)، والسكربت أسرع من مستخدم حقيقي — فينتظر قبل النداء إن اقترب. */
+const COUNTED_PATHS = new Set(["/api/ask/figures", "/api/ask/names", "/api/ask/draft-check"]);
+export function ratePacer(page) {
+  const counted = [];
+  return {
+    note(path) {
+      if (COUNTED_PATHS.has(path)) counted.push(Date.now());
+    },
+    async wait() {
+      for (;;) {
+        const recent = counted.filter(at => Date.now() - at < 60_000);
+        if (recent.length < 24) return;
+        const wait = 60_000 - (Date.now() - Math.min(...recent)) + 1000;
+        console.log(`  … انتظار ${Math.round(wait / 1000)} ثانية قبل حد المعدل`);
+        await page.waitForTimeout(wait);
+      }
+    },
+  };
+}
+
+/** صورة بعرض وبخط، مع فحص ألا يوجد تمرير أفقي ولا عنصر يخرج عن العرض. */
+export async function shoot(page, name, width, fontScale = 1) {
+  /* شاشة البداية (الشعار) تختفي بعد وقت محدود؛ لا تُصوَّر الشاشة وهي فوقها. */
+  await page.locator(".micro-launch-splash").waitFor({ state: "detached", timeout: 10000 });
+  await page.setViewportSize({ width, height: 720 });
+  const style =
+    fontScale === 1 ? null : await page.addStyleTag({ content: `html{font-size:${fontScale * 100}%}` });
+  await page.waitForTimeout(250);
+  const overflow = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const scroll = document.documentElement.scrollWidth;
+    const clipped = [...document.querySelectorAll("[data-testid='ask-surface'] *")]
+      .filter(element => {
+        const box = element.getBoundingClientRect();
+        return box.width > 0 && (box.right > width + 1 || box.left < -1);
+      })
+      .slice(0, 3)
+      .map(element => `${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]}`);
+    return { scroll, width, clipped };
+  });
+  const file = join(OUT_DIR, `${name}-${width}${fontScale === 1 ? "" : `-font${fontScale * 100}`}.png`);
+  await page.screenshot({ path: file, fullPage: true });
+  if (style) await style.evaluate(node => node.remove());
+  if (overflow.scroll > overflow.width || overflow.clipped.length > 0)
+    throw new Error(`تمرير أفقي أو قصّ في ${name} (${width}, خط ${fontScale}): ${JSON.stringify(overflow)}`);
+}
