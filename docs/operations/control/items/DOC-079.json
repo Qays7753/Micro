@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 31/12/2026) / ZAI (Agent 4, sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/ask-screen-2026-12-31.md: الشاشة الأولى لـ«اسأل مايكرو» فوق المحرّكات الثلاثة المدموجة (الأرقام، والفهم والصياغة، والمساعد والصوت المطفأين). المدخل زر بشعار مايكرو أعلى صفحات المالية؛ والسؤال يُفهم على الهاتف ثم يُرسل إلى /api/ask/figures ويُصاغ من النصوص المعتمدة؛ والتسجيل بطاقة لكل نوع لا تُحفظ إلا من زر «تأكيد»؛ والمساعد الذكي مطفأ يعرض نصوصه المعتمدة ويعمل بخادم وهمي؛ والصوت زر يظهر حين يعمل فقط؛ والمحادثات على الهاتف 21 يوماً؛ وقسم في صفحة الخصوصية؛ وتجربة كاملة من 25 موقفاً على التطبيق الفعلي.",
   "root_cause": "لا شاشة حقيقية لـ«اسأل مايكرو»: الصفحة الحالية (AskMicro.tsx) ترسل النص إلى المسار القديم POST /api/ask الذي يعيد 501، ولا تستعمل المحرّكات المدموجة (understandMessage وplanQuestion وcomposeAnswer وplanDraftWrites).",
   "source": {
@@ -75,7 +75,7 @@
   ],
   "related_items": [],
   "owner_decision": "قرار المالك D-044 (docs/ask/decisions-log.md): مايكرو يحسب والذكاء لا يحسب ولا يكتب في بيانات المشروع؛ لا حفظ إلا من زر «تأكيد»؛ لا تخمين صامت؛ المحادثات على الهاتف؛ النصوص من 1-TEXTS.md حرفياً؛ المساعد والصوت يبقيان مطفأين حتى يجرّبهما المالك.",
-  "updated_at": "2027-01-01",
+  "updated_at": "2027-01-02",
   "status_history": [
     {
       "status": "CLAIMED",
@@ -94,6 +94,18 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-4",
       "reason": "أمر المالك 31/12/2026: البنود ح1–ح9 منتهية باختباراتها والتجربة الكاملة 27/27 — PR #512 مفتوح إلى main بلا دمج، وينتظر المراجعة المستقلة وCI أخضر على آخر commit."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #512 مدموج في main (2173ce71) والبند بقي IN_REVIEW، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر النسخ الليلي (WS-279)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #512 مدموج في main (2173ce71) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
   "tests_required": [
@@ -107,5 +119,7 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة PR #512 المستقلة ثم الدمج بقرار المالك؛ بعد الدمج MERGED_UNVERIFIED ثم VERIFIED باختبار على main فقط."
+  "next_action": "منتهٍ على main (2173ce71).",
+  "merge_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+  "verified_on_main_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4"
 }

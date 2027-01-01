@@ -1,7 +1,7 @@
 {
   "id": "WS-277",
   "title": "أمر المالك 31/12/2026 — «شاشة اسأل مايكرو الأولى» (ح1 إلى ح9) على feat/ask-screen",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-079"
   ],
@@ -42,8 +42,8 @@
   "agent": "ZAI Agent 4 — ask-screen (sole implementer under the owner's order 31/12/2026)",
   "pr": 512,
   "started_at": "2027-01-01",
-  "updated_at": "2027-01-01",
-  "next_action": "تنفيذ ح1 إلى ح9 واحداً بعد واحد على feat/ask-screen (اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند)؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر.",
+  "updated_at": "2027-01-02",
+  "next_action": "منتهٍ على main (2173ce71).",
   "notes": [
     "الفرع feat/ask-screen من آخر main عند bce61d39، وفيه المحرّكات الثلاثة مدموجة (#507 و#508 و#509) وأمر الشاشة بقسمه «بعد دمج المحرّكات».",
     "فصل تام بين الشكل والعمل: كل المنطق والشبكة والتخزين في client/src/application/ask/؛ ومكونات client/src/components/ask/ تأخذ props وترجع أحداثاً فقط (بلا شبكة ولا تخزين ولا حساب)، حتى تُستبدل لاحقاً بمكونات المكتبة.",
@@ -74,7 +74,25 @@
       "changed_at": "2027-01-01",
       "actor": "zai-agent-4",
       "reason": "أمر المالك 31/12/2026 (شاشة اسأل مايكرو): البنود ح1–ح9 منتهية باختباراتها، والتجربة الكاملة على التطبيق الفعلي 27/27، والفحوص كاملة (ومنها فحص نوع التطبيق الذي كشف 24 خطأ أُصلحت) — PR #512 مفتوح إلى main بلا دمج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #512 مدموج في main (2173ce71) والبند بقي IN_REVIEW، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر النسخ الليلي (WS-279)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #512 مدموج في main (2173ce71) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+  "verified_on_main_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/commit/2173ce71fcb392cf3bb5006e2050c3b08a22fde4/checks",
+    "https://github.com/Qays7753/Micro/pull/512"
+  ]
 }

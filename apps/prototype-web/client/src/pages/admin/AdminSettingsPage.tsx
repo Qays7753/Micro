@@ -19,6 +19,7 @@ import { ApiError } from "@/application/network";
 import { t } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
+import AdminBackupCard from "@/pages/admin/AdminBackupCard";
 
 const SETTING_KEY = "delivery_v2_testers";
 
@@ -154,6 +155,9 @@ export default function AdminSettingsPage() {
         <h1>إعدادات الإدارة</h1>
         <p>الحسابات المسموح لها بتجربة التوصيل الجديد قبل إطلاقه للجميع.</p>
       </div>
+
+      {/* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): بطاقة آخر نسخة جيدة. */}
+      <AdminBackupCard />
 
       {/* أ.8: السطر الثابت فوق الإعدادات. */}
       <p className="admin-settings-steady-line" data-testid="admin-settings-steady-line">
