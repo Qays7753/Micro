@@ -34,6 +34,8 @@ import type { BoundRestoreIntent, TransferSummary } from "@/application/transfer
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
+import { SettingsProjectRestoreSection } from "@/components/settings/SettingsProjectRestoreSection";
+import type { ProjectRestoreController } from "@/components/settings/useProjectRestore";
 import { t } from "@/application/profile/strings";
 import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
 /**
@@ -98,6 +100,9 @@ export type SettingsDataProtectionSectionProps = {
   onToggleBackupReminder: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
   confirmImport: () => Promise<void>;
+  /* أمر «استرجاع المشروع» (1/1/2027): متحكم الاسترجاع وحقل اختيار ملفه. */
+  projectRestore: ProjectRestoreController;
+  restoreInputRef: RefObject<HTMLInputElement | null>;
 };
 
 export function SettingsDataProtectionSection({
@@ -134,6 +139,8 @@ export function SettingsDataProtectionSection({
   onToggleBackupReminder,
   inputRef,
   confirmImport,
+  projectRestore,
+  restoreInputRef,
 }: SettingsDataProtectionSectionProps) {
   return (
     <details
@@ -201,19 +208,23 @@ export function SettingsDataProtectionSection({
         {/* M-32 (أمر حماية البيانات 26/12/2026): زر مستقل «نزّل نسخة من
          * بيانات مشروعك» — تصدير الخادم الموجود بلا مسح وبلا خطوة بعده؛
          * يظهر فقط لمن له مشروع مانج على الخادم، والجملة تحته صادقة:
-         * للاحتفاظ فقط لا استعادة داخل Micro في هذا الإصدار. */}
+         * للاحتفاظ فقط لا استعادة داخل Micro في هذا الإصدار. أمر «استرجاع المشروع»
+         * (1/1/2027): الجملة تحته صادقة — النسخة تُسترجع من هذا القسم. */}
         <div id={SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR} data-download-project-copy="">
           {hasServerManageProject ? (
             <StorageRow
               icon={CloudDownload}
               title="نزّل نسخة من بيانات مشروعك"
-              text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
+              text="احفظها في مكان آمن خارج هذا الجهاز؛ يمكنك استرجاعها من هذا القسم."
               actionLabel="نزّل نسخة"
               label="نزّل نسخة من بيانات مشروعك"
               disabled={isWorking}
               onClick={downloadManageServerCopy}
             />
           ) : null}
+          {/* أمر «استرجاع المشروع» (1/1/2027): سطر الاسترجاع ومعاينته — في موضع
+              التنزيل نفسه، ويظهر لكل مالك (من لا مشروع له يحتاجه أولاً). */}
+          <SettingsProjectRestoreSection controller={projectRestore} inputRef={restoreInputRef} />
           {/* ش4 (أمر المالك 31/12/2026 — DOC-074): تنبيه «من يفقد حساب Google
            * يفقد بياناته» — نص عادي من كتالوج pf.* تحت الزر مباشرة، بلا نافذة
            * ولا إشعار وبلا وعد باستعادة. المرساة تبقى موجودة بلا زر (من لا
@@ -427,7 +438,7 @@ export function SettingsDataProtectionSection({
           <StorageRow
             icon={RotateCcw}
             title="امسح بيانات المشروع"
-            text="يمسح بيانات المشروع من هذا الجهاز ومن الخادم بعد حفظ نسخة منها. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. لا يمكن استعادة البيانات داخل Micro بعد المسح."
+            text="يمسح بيانات المشروع من هذا الجهاز ومن الخادم بعد حفظ نسخة منها. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. يمكنك استرجاع بيانات المشروع من نسخة الخادم التي نُزّلت إلى جهازك."
             actionLabel="ابدأ"
             label="بدء مسح بيانات المشروع"
             disabled={isWorking}
@@ -474,13 +485,14 @@ export function SettingsDataProtectionSection({
             {phoneOnlyReset ? (
               <p className="micro-field-error">
                 ستُمسح جميع بيانات Micro من هذا الهاتف: ملف المشروع وبياناتك الشخصية والتفضيلات وحسابات
-                التكلفة والمسودات. لا يمكن استعادتها داخل Micro، والملف الذي نُزّل إلى جهازك هو نسختك الوحيدة.
+                التكلفة والمسودات. الملف الذي نُزّل إلى جهازك هو نسختك الوحيدة.
               </p>
             ) : (
               <p className="micro-field-error">
                 ستُمسح بيانات المشروع من الخادم ومن هذا الجهاز: الطلبات والحركات المالية والصناديق والمخزون
-                والتقديرات والمسودات. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. لا يمكن استعادة
-                البيانات داخل Micro، والملفان اللذان نُزّلا إلى جهازك هما نسختك الوحيدة.
+                والتقديرات والمسودات. يبقى المشروع واسمه، ولا يشمل المسح السوق ولا التوصيل. يمكنك استرجاع
+                بيانات المشروع من نسخة الخادم التي نُزّلت إلى جهازك، والملفان اللذان نُزّلا إليه هما نسختك
+                الوحيدة.
               </p>
             )}
             <div className="micro-form-actions">

@@ -125,3 +125,15 @@ export { fetchAccountPhotos, setAccountPhoto, removeAccountPhoto } from "./accou
 export type { AccountPhotos } from "./accountPhotoService";
 export { fetchNotificationPreferences, saveNotificationPreference } from "./notificationPreferenceService";
 export type { NotificationPreference, PreferenceCategory } from "./notificationPreferenceService";
+export {
+  previewProjectRestore,
+  restoreProject,
+  restoreRefusalMessage,
+  restoreRefusalOf,
+  isWithinRestoreFileBytes,
+} from "./projectRestoreService";
+export type {
+  ProjectRestorePreview,
+  ProjectRestoreResult,
+  ProjectRestoreRefusal,
+} from "./projectRestoreService";

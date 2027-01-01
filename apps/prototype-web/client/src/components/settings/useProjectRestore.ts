@@ -126,10 +126,7 @@ export function useProjectRestore(onRestored: () => void): ProjectRestoreControl
 
   const retry = useCallback(async () => {
     if (flow.phase !== "interrupted") return;
-    await send(
-      { preview: flow.preview, fileText: flow.fileText, idempotencyKey: flow.idempotencyKey },
-      true,
-    );
+    await send({ preview: flow.preview, fileText: flow.fileText, idempotencyKey: flow.idempotencyKey }, true);
   }, [flow, send]);
 
   const cancel = useCallback(() => setFlow({ phase: "idle" }), []);

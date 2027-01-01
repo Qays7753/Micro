@@ -32,6 +32,7 @@ import { localDiagnostics } from "@/application/diagnostics";
 /* 4ج — شرط الإطلاق: وجه الخادم لبوابة «ابدأ من جديد» (تصدير بيانات
  * مانج الخادمية ثم مسحها) — نفس باب الشبكة، بلا أي كتابة محلية. */
 import { exportAccountMange, resetAccountMange } from "@/application/network";
+import { useProjectRestore } from "@/components/settings/useProjectRestore";
 /* M-32 (أمر حماية البيانات والتوصيل 26/12/2026): زر مستقل «نزّل نسخة من
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
@@ -246,6 +247,10 @@ export default function SettingsPage() {
     };
   }, [preferences, transfers, dataVersion]);
   const inputRef = useRef<HTMLInputElement>(null);
+  /* أمر «استرجاع المشروع» (1/1/2027): اختيار ملف نسخة بيانات المشروع ثم
+   * معاينته واسترجاعه — الحالة في useProjectRestore، والشاشة في قسم البيانات. */
+  const restoreInputRef = useRef<HTMLInputElement>(null);
+  const projectRestore = useProjectRestore(notifyDataChanged);
   const [preview, setPreview] = useState<BoundRestoreIntent | null>(null);
   /* S3-11: الإشعار يُعرض داخل القسم الذي أنتجه — لا في أسفل صفحة بطول ٨٤١ سطرًا. */
   const [notice, setNotice] = useState<{
@@ -536,7 +541,7 @@ export default function SettingsPage() {
       serverLink.click();
       /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
       globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
-      setStorageNotice("completion", "نُزّلت نسخة من بيانات مشروعك. لا يمكن استعادتها داخل Micro.");
+      setStorageNotice("completion", "نُزّلت نسخة من بيانات مشروعك. يمكنك استرجاعها من هذا القسم.");
     } catch {
       setStorageNotice("error", "تعذّر تنزيل النسخة. تحقّق من اتصالك وحاول مرة أخرى. لم تتغير بياناتك.");
     }
@@ -1031,6 +1036,8 @@ export default function SettingsPage() {
               onToggleBackupReminder={toggleBackupReminder}
               inputRef={inputRef}
               confirmImport={confirmImport}
+              projectRestore={projectRestore}
+              restoreInputRef={restoreInputRef}
             />
           ) : null}
 

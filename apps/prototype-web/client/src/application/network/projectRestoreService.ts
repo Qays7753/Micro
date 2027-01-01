@@ -9,7 +9,7 @@
  * على الهاتف قبل رفعه إن كان أكبر من حد الخادم نفسه (الثابت المشترك).
  */
 import { ApiError, apiFetch, type ApiCallOptions } from "./apiClient";
-import { PROJECT_RESTORE_FILE_MAX_BYTES } from "@/domain/manage/restoreFileLimit";
+import { PROJECT_RESTORE_FILE_MAX_BYTES } from "@micro-domain/shared/index.js";
 
 /** ما يعرضه الخادم عن الملف قبل التأكيد — الأرقام من صفوف الملف نفسها. */
 export interface ProjectRestorePreview {
@@ -116,4 +116,3 @@ const REFUSAL_MESSAGES: Record<ProjectRestoreRefusal | "network" | "unknown", st
 export function restoreRefusalMessage(reason: ProjectRestoreRefusal | "network" | "unknown"): string {
   return REFUSAL_MESSAGES[reason];
 }
-
