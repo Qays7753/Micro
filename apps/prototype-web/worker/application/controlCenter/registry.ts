@@ -89,7 +89,6 @@ export function validateText(value: unknown, minLength: number, maxLength: numbe
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (trimmed.length < minLength || trimmed.length > maxLength) return null;
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(trimmed)) return null;
   return trimmed;
 }
@@ -128,7 +127,10 @@ function booleanSetting(
 }
 
 function textSetting(
-  base: Omit<ControlSetting, "type" | "validate" | "read" | "write" | "default" | "minLength" | "maxLength"> & {
+  base: Omit<
+    ControlSetting,
+    "type" | "validate" | "read" | "write" | "default" | "minLength" | "maxLength"
+  > & {
     default: string;
     maxLength: number;
     minLength?: number;
@@ -147,13 +149,17 @@ function textSetting(
   };
 }
 
-function enumSetting(base: Omit<ControlSetting, "type" | "validate" | "read" | "write"> & { options: readonly ControlOption[] }) {
+function enumSetting(
+  base: Omit<ControlSetting, "type" | "validate" | "read" | "write"> & { options: readonly ControlOption[] },
+) {
   const values = base.options.map(option => option.value);
   return {
     ...base,
     type: "enum" as const,
-    validate: (value: unknown): string | null => (typeof value === "string" && values.includes(value) ? value : null),
-    read: (raw: unknown): string => (typeof raw === "string" && values.includes(raw) ? raw : String(base.default)),
+    validate: (value: unknown): string | null =>
+      typeof value === "string" && values.includes(value) ? value : null,
+    read: (raw: unknown): string =>
+      typeof raw === "string" && values.includes(raw) ? raw : String(base.default),
     write: (value: unknown): unknown => value,
   };
 }
@@ -161,7 +167,10 @@ function enumSetting(base: Omit<ControlSetting, "type" | "validate" | "read" | "
 /** حدّ رقمي كائني المفتاح: حقل واحد داخل كائن rate.limits. */
 function limitField(
   field: string,
-  base: Omit<ControlSetting, "key" | "field" | "type" | "validate" | "read" | "write" | "scale" | "default" | "min" | "max"> & {
+  base: Omit<
+    ControlSetting,
+    "key" | "field" | "type" | "validate" | "read" | "write" | "scale" | "default" | "min" | "max"
+  > & {
     scale?: number;
     default: number;
     min: number;
@@ -190,7 +199,10 @@ function limitField(
 /** حدّ رقمي في mk_settings (حدود السوق المزروعة). */
 function marketLimit(
   key: string,
-  base: Omit<ControlSetting, "key" | "store" | "type" | "validate" | "read" | "write" | "scale" | "default" | "min" | "max"> & {
+  base: Omit<
+    ControlSetting,
+    "key" | "store" | "type" | "validate" | "read" | "write" | "scale" | "default" | "min" | "max"
+  > & {
     scale?: number;
     default: number;
     min: number;
@@ -216,7 +228,9 @@ function marketLimit(
 }
 
 function rawObject(raw: unknown): Record<string, unknown> {
-  return raw !== null && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return raw !== null && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
 }
 
 /** مفاتيح rate.limits السبعة المقبولة في الكائن القديم (كما كانت اليوم). */
@@ -308,7 +322,9 @@ export const CONTROL_SETTINGS: readonly ControlSetting[] = [
       /* القيم القديمة true/false تبقى مقبولة كما كانت (true = للجميع، false = للمختبرين). */
       if (value === true) return "everyone";
       if (value === false) return "testers";
-      return typeof value === "string" && (DELIVERY_MODES as readonly string[]).includes(value) ? value : null;
+      return typeof value === "string" && (DELIVERY_MODES as readonly string[]).includes(value)
+        ? value
+        : null;
     },
     read: (raw: unknown): string => deliveryModeOf(raw),
     write: (value: string): unknown => value,
@@ -556,20 +572,18 @@ export const CONTROL_SETTINGS: readonly ControlSetting[] = [
     write: (value: unknown): unknown => value,
   },
   /* إعدادات التوصيل القديمة: تبقى مقبولة في المسار (سلوك اليوم) ولا تُرسم. */
-  ...LEGACY_DELIVERY_KEYS.map(
-    (key): ControlSetting => ({
-      key,
-      group: "limits",
-      name: key,
-      description: "إعداد توصيل قديم — مقبول في المسار كما كان اليوم.",
-      type: "text",
-      default: null,
-      exposed: false,
-      validate: (value: unknown): unknown => validateDeliveryV2SettingValue(key, value),
-      read: (raw: unknown): unknown => raw,
-      write: (value: unknown): unknown => value,
-    }),
-  ),
+  ...LEGACY_DELIVERY_KEYS.map((key): ControlSetting => ({
+    key,
+    group: "limits",
+    name: key,
+    description: "إعداد توصيل قديم — مقبول في المسار كما كان اليوم.",
+    type: "text",
+    default: null,
+    exposed: false,
+    validate: (value: unknown): unknown => validateDeliveryV2SettingValue(key, value),
+    read: (raw: unknown): unknown => raw,
+    write: (value: unknown): unknown => value,
+  })),
 ];
 
 /** المفاتيح التي تُقرأ في استجابة الجلسة وفي بوابات المسار (المفاتيح العامة). */
@@ -594,7 +608,10 @@ export function findControlSetting(
   key: string,
   field?: string,
 ): ControlSetting | undefined {
-  return settings.find(setting => setting.key === key && (field === undefined ? setting.field === undefined : setting.field === field));
+  return settings.find(
+    setting =>
+      setting.key === key && (field === undefined ? setting.field === undefined : setting.field === field),
+  );
 }
 
 /** المدخلات المعروضة في المركز (بترتيب القائمة). */

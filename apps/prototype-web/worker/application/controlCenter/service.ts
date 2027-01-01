@@ -17,7 +17,7 @@
  */
 import type { Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
-import { deliveryModeOf } from "../delivery/settings.ts";
+import { deliveryModeOf, readTesterEmails } from "../delivery/settings.ts";
 import {
   ASK_CLOSED_MESSAGE_DEFAULT,
   CONTROL_GROUPS,
@@ -34,7 +34,10 @@ import {
 const REASON_MIN = 3;
 
 export interface SettingHistoryEntry {
+  /** القيمة بعد التغيير. */
   value: unknown;
+  /** القيمة قبل التغيير — بها تُعرف «القيمة السابقة» بدقة. */
+  before: unknown;
   actorName: string | null;
   at: number;
   reason: string | null;
@@ -55,6 +58,8 @@ export interface ControlSettingView {
   maxLength: number | null;
   options: Array<{ value: string; label: string }> | null;
   confirmText: string | null;
+  /** القيم التي تطلب التأكيد الثاني (تُحسب من القائمة، فلا قاعدة في العميل). */
+  confirmValues: string[];
   labels: { true: string; false: string } | null;
   history: SettingHistoryEntry[];
 }
@@ -86,14 +91,21 @@ interface StoredRow {
   value: unknown;
 }
 
-async function readStoredRows(db: Db, settings: readonly ControlSetting[]): Promise<Map<ControlSetting, StoredRow>> {
-  const networkKeys = [...new Set(settings.filter(s => (s.store ?? "network") === "network").map(s => s.key))];
+async function readStoredRows(
+  db: Db,
+  settings: readonly ControlSetting[],
+): Promise<Map<ControlSetting, StoredRow>> {
+  const networkKeys = [
+    ...new Set(settings.filter(s => (s.store ?? "network") === "network").map(s => s.key)),
+  ];
   const mkKeys = [...new Set(settings.filter(s => s.store === "mk").map(s => s.key))];
   const networkRows = new Map<string, string>();
   const mkRows = new Map<string, unknown>();
   if (networkKeys.length > 0) {
     const rows = await db
-      .prepare(`SELECT key, value_json FROM network_settings WHERE key IN (${networkKeys.map(() => "?").join(", ")})`)
+      .prepare(
+        `SELECT key, value_json FROM network_settings WHERE key IN (${networkKeys.map(() => "?").join(", ")})`,
+      )
       .bind(...networkKeys)
       .all<{ key: string; value_json: string }>();
     for (const row of rows.results) networkRows.set(row.key, row.value_json);
@@ -109,10 +121,20 @@ async function readStoredRows(db: Db, settings: readonly ControlSetting[]): Prom
   for (const setting of settings) {
     if ((setting.store ?? "network") === "network") {
       const text = networkRows.get(setting.key);
-      out.set(setting, text === undefined ? { exists: false, rawText: null, value: undefined } : { exists: true, rawText: text, value: parseJson(text) });
+      out.set(
+        setting,
+        text === undefined
+          ? { exists: false, rawText: null, value: undefined }
+          : { exists: true, rawText: text, value: parseJson(text) },
+      );
     } else {
       const value = mkRows.get(setting.key);
-      out.set(setting, value === undefined ? { exists: false, rawText: null, value: undefined } : { exists: true, rawText: value, value });
+      out.set(
+        setting,
+        value === undefined
+          ? { exists: false, rawText: null, value: undefined }
+          : { exists: true, rawText: value, value },
+      );
     }
   }
   return out;
@@ -135,13 +157,28 @@ async function readHistory(
         "LEFT JOIN network_identity i ON i.id = e.actor_identity_id " +
         `WHERE e.action = 'admin_setting_update' AND e.object_type = 'network_settings' ` +
         `AND e.object_id IN (${keys.map(() => "?").join(", ")}) ` +
-        "ORDER BY e.created_at DESC, e.id DESC LIMIT " + HISTORY_PAGE_ROWS,
+        "ORDER BY e.created_at DESC, e.id DESC LIMIT " +
+        HISTORY_PAGE_ROWS,
     )
     .bind(...keys)
-    .all<{ object_id: string; meta_json: string | null; created_at: number; display_name: string | null; deleted_at: Date | string | null }>();
+    .all<{
+      object_id: string;
+      meta_json: string | null;
+      created_at: number;
+      display_name: string | null;
+      deleted_at: Date | string | null;
+    }>();
   const bySetting = new Map<ControlSetting, SettingHistoryEntry[]>();
   for (const row of rows.results) {
-    const meta = parseJson(row.meta_json) as { key?: unknown; field?: unknown; after?: unknown; reason?: unknown } | undefined;
+    const meta = parseJson(row.meta_json) as
+      | {
+          key?: unknown;
+          field?: unknown;
+          before?: unknown;
+          after?: unknown;
+          reason?: unknown;
+        }
+      | undefined;
     if (meta === undefined || typeof meta !== "object") continue;
     const field = typeof meta.field === "string" ? meta.field : undefined;
     const setting = settings.find(candidate => candidate.key === row.object_id && candidate.field === field);
@@ -152,6 +189,7 @@ async function readHistory(
     const deleted = row.deleted_at !== null && row.deleted_at !== undefined;
     list.push({
       value: meta.after,
+      before: meta.before,
       actorName: deleted ? "حساب محذوف" : row.display_name,
       at: Number(row.created_at),
       reason: typeof meta.reason === "string" ? meta.reason : null,
@@ -177,6 +215,12 @@ function viewOf(setting: ControlSetting, value: unknown, history: SettingHistory
     maxLength: setting.maxLength ?? null,
     options: setting.options ? setting.options.map(option => ({ ...option })) : null,
     confirmText: setting.confirmText ?? null,
+    confirmValues:
+      setting.type === "enum"
+        ? (setting.options ?? [])
+            .filter(option => setting.confirmWhen?.(option.value) === true)
+            .map(option => option.value)
+        : [],
     labels: setting.labels ?? null,
     history,
   };
@@ -191,7 +235,9 @@ export async function readControlCenter(
   const [stored, history] = await Promise.all([readStoredRows(db, shown), readHistory(db, shown)]);
   return {
     groups: CONTROL_GROUPS.map(group => ({ ...group })),
-    settings: shown.map(setting => viewOf(setting, settingValueOf(setting, stored.get(setting)!), history.get(setting) ?? [])),
+    settings: shown.map(setting =>
+      viewOf(setting, settingValueOf(setting, stored.get(setting)!), history.get(setting) ?? []),
+    ),
   };
 }
 
@@ -243,7 +289,11 @@ export async function saveControlSetting(
    * يُفحص على القيمة كما أُرسلت: الشكل القديم (true للتوصيل) يبقى كما كان
    * اليوم بلا تأكيد، والشكل الجديد ("everyone") هو الذي يطلبه. */
   if (setting.confirmWhen?.(input.value) === true && input.confirm !== true) {
-    throw new HttpError(400, "bad_request", { field: "confirm", reason: "confirmation_required", message: setting.confirmText });
+    throw new HttpError(400, "bad_request", {
+      field: "confirm",
+      reason: "confirmation_required",
+      message: setting.confirmText,
+    });
   }
 
   const stored = (await readStoredRows(db, [setting])).get(setting)!;
@@ -274,7 +324,13 @@ export async function saveControlSetting(
           "ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, " +
           "updated_by = excluded.updated_by WHERE network_settings.value_json IS NOT DISTINCT FROM ?",
       )
-      .bind(setting.key, JSON.stringify(storedValue), now, actor.identityId, stored.exists ? String(stored.rawText) : null);
+      .bind(
+        setting.key,
+        JSON.stringify(storedValue),
+        now,
+        actor.identityId,
+        stored.exists ? String(stored.rawText) : null,
+      );
   } else {
     writeStatement = db
       .prepare(
@@ -299,7 +355,12 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 export interface ControlSwitches {
   market: { enabled: boolean; message: string };
-  delivery: { mode: "closed" | "testers" | "everyone"; message: string };
+  delivery: {
+    mode: "closed" | "testers" | "everyone";
+    /** هل يرى التوصيل هذا الحساب تحديداً (للمختبرين فقط: إن كان منهم). */
+    enabled: boolean;
+    message: string;
+  };
   ask: { enabled: boolean; message: string };
   signup: { enabled: boolean; message: string };
   maintenance: { enabled: boolean; message: string };
@@ -312,13 +373,17 @@ export interface ControlSwitches {
  * مفتوح، التوصيل للمختبرين، اسأل مايكرو يعمل، التسجيل مفتوح، لا صيانة، لا
  * رسالة) — فلا يُقفل المالك ولا مستخدموه خارج التطبيق بخطأ قراءة.
  */
-export async function readControlSwitches(db: Db, now: number): Promise<ControlSwitches> {
-  const settings = new Map(CONTROL_SWITCH_KEYS.map(key => [key, undefined]) as Array<[string, unknown]>);
+export async function readControlSwitches(
+  db: Db,
+  now: number,
+  /** بريد الحساب الحالي لحساب وصول المختبرين؛ null للزائر وبوابات المسار. */
+  email: string | null = null,
+): Promise<ControlSwitches> {
+  const keys = [...CONTROL_SWITCH_KEYS, "delivery_v2_testers"];
+  const settings = new Map(keys.map(key => [key, undefined]) as Array<[string, unknown]>);
   const rows = await db
-    .prepare(
-      `SELECT key, value_json FROM network_settings WHERE key IN (${CONTROL_SWITCH_KEYS.map(() => "?").join(", ")})`,
-    )
-    .bind(...CONTROL_SWITCH_KEYS)
+    .prepare(`SELECT key, value_json FROM network_settings WHERE key IN (${keys.map(() => "?").join(", ")})`)
+    .bind(...keys)
     .all<{ key: string; value_json: string }>();
   for (const row of rows.results) {
     if (!settings.has(row.key)) continue;
@@ -344,16 +409,27 @@ export async function readControlSwitches(db: Db, now: number): Promise<ControlS
   const endAt = typeof rawWindow?.endAt === "number" ? rawWindow.endAt : null;
   const active =
     announcementText.length > 0 && (startAt === null || startAt <= now) && (endAt === null || endAt > now);
+  const deliveryMode = deliveryModeOf(settings.get("delivery_v2"));
+  const testers = readTesterEmails(settings.get("delivery_v2_testers"));
   return {
     market: {
-      enabled: (settings.get("market.enabled") as { market_enabled?: unknown } | undefined)?.market_enabled !== false,
+      enabled:
+        (settings.get("market.enabled") as { market_enabled?: unknown } | undefined)?.market_enabled !==
+        false,
       message: message("market.closed_message", MARKET_CLOSED_MESSAGE_DEFAULT),
     },
     delivery: {
-      mode: deliveryModeOf(settings.get("delivery_v2")),
+      mode: deliveryMode,
+      /* الجلسة تحمل بريد الهوية الحالي، فمطابقته للقائمة يعادل فحص الهوية في deliveryV2Access. */
+      enabled:
+        deliveryMode === "everyone" ||
+        (deliveryMode === "testers" && email !== null && testers.includes(email.trim().toLowerCase())),
       message: message("delivery.closed_message", DELIVERY_CLOSED_MESSAGE_DEFAULT),
     },
-    ask: { enabled: flag("ask.enabled", true), message: message("ask.closed_message", ASK_CLOSED_MESSAGE_DEFAULT) },
+    ask: {
+      enabled: flag("ask.enabled", true),
+      message: message("ask.closed_message", ASK_CLOSED_MESSAGE_DEFAULT),
+    },
     signup: {
       enabled: flag("signup.enabled", true),
       message: message("signup.closed_message", SIGNUP_CLOSED_MESSAGE_DEFAULT),

@@ -10,7 +10,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { CONTROL_SETTINGS, exposedControlSettings, type ControlSetting } from "../application/controlCenter/registry.ts";
+import {
+  CONTROL_SETTINGS,
+  exposedControlSettings,
+  type ControlSetting,
+} from "../application/controlCenter/registry.ts";
 import { readControlCenter, saveControlSetting } from "../application/controlCenter/service.ts";
 
 const ADMIN_EMAIL = "cc-admin@example.test";
@@ -48,7 +52,8 @@ function valuesOf(settings: Array<{ key: string; field: string | null; value: un
 
 beforeAll(async () => {
   worker = await startWorker({ bindings: { BOOTSTRAP_OWNER_EMAIL: ADMIN_EMAIL } });
-  adminCookie = (await signInAs(worker, { sub: "cc-admin", email: ADMIN_EMAIL, name: "مدير المركز" })).cookieHeader;
+  adminCookie = (await signInAs(worker, { sub: "cc-admin", email: ADMIN_EMAIL, name: "مدير المركز" }))
+    .cookieHeader;
   userCookie = (
     await signInAs(worker, { sub: "cc-user", email: "cc-user@example.test", name: "مستخدم عادي" })
   ).cookieHeader;
@@ -73,7 +78,9 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     expect(keys).not.toContain("delivery_v2_testers");
     expect(keys).not.toContain("delivery.max_fare_minor");
     /* الكائن القديم كاملاً لا يُرسم؛ حقله وحدها تُرسم. */
-    expect(shown.filter(setting => setting.key === "rate.limits").every(setting => setting.field !== undefined)).toBe(true);
+    expect(
+      shown.filter(setting => setting.key === "rate.limits").every(setting => setting.field !== undefined),
+    ).toBe(true);
     /* المفاتيح القديمة ما زالت مقبولة في المسار. */
     const legacy = await putSetting(adminCookie, "/api/admin/settings/delivery.max_fare_minor", {
       value: 5000,
@@ -93,7 +100,13 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       groups: Array<{ id: string; name: string }>;
-      settings: Array<{ key: string; field: string | null; name: string; value: unknown; history: unknown[] }>;
+      settings: Array<{
+        key: string;
+        field: string | null;
+        name: string;
+        value: unknown;
+        history: unknown[];
+      }>;
     };
     expect(body.groups.map(group => group.id)).toEqual(["parts", "maintenance", "announcement", "limits"]);
     expect(body.settings.length).toBe(exposedControlSettings(CONTROL_SETTINGS).length);
@@ -128,10 +141,18 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     await expect(
       saveControlSetting(db, madeUp, { value: "yes", expected: false, reason: "قيمة غير صالحة" }, actor, 1),
     ).rejects.toMatchObject({ status: 400 });
-    expect((await readControlCenter(db, registry)).settings.find(s => s.key === "test.made_up")?.value).toBe(false);
+    expect((await readControlCenter(db, registry)).settings.find(s => s.key === "test.made_up")?.value).toBe(
+      false,
+    );
 
     /* قيمة صالحة: تُحفظ وتدخل السجل. */
-    const saved = await saveControlSetting(db, madeUp, { value: true, expected: false, reason: "تجربة الإعداد المصطنع" }, actor, 1_700_000_000_000);
+    const saved = await saveControlSetting(
+      db,
+      madeUp,
+      { value: true, expected: false, reason: "تجربة الإعداد المصطنع" },
+      actor,
+      1_700_000_000_000,
+    );
     expect(saved).toEqual({ before: false, after: true });
     const after = await readControlCenter(db, registry);
     const entryAfter = after.settings.find(setting => setting.key === "test.made_up");
@@ -155,18 +176,32 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     expect(noExpected.status).toBe(400);
     expect(await errorCodeOf(noExpected)).toBe("bad_request");
 
-    const stale = await putSetting(adminCookie, path, { value: false, expected: false, reason: "رأى قيمة ليست الحالية" });
+    const stale = await putSetting(adminCookie, path, {
+      value: false,
+      expected: false,
+      reason: "رأى قيمة ليست الحالية",
+    });
     expect(stale.status).toBe(409);
-    const staleBody = (await stale.json()) as { error: { details: { reason: string; currentValue: unknown } } };
+    const staleBody = (await stale.json()) as {
+      error: { details: { reason: string; currentValue: unknown } };
+    };
     expect(staleBody.error.details).toEqual({ reason: "setting_changed", currentValue: true });
     expect(await auditRows("ask.enabled")).toEqual([]);
 
-    const first = await putSetting(adminCookie, path, { value: false, expected: true, reason: "إيقاف مؤقت للاختبار" });
+    const first = await putSetting(adminCookie, path, {
+      value: false,
+      expected: true,
+      reason: "إيقاف مؤقت للاختبار",
+    });
     expect(first.status).toBe(200);
     expect(((await first.json()) as { before: unknown; value: unknown }).before).toBe(true);
 
     /* المدير الثاني يحمل ما رآه قبل التغيير: يُرفض ويرى القيمة الجديدة. */
-    const second = await putSetting(adminCookie, path, { value: true, expected: true, reason: "متأخر عن زميله" });
+    const second = await putSetting(adminCookie, path, {
+      value: true,
+      expected: true,
+      reason: "متأخر عن زميله",
+    });
     expect(second.status).toBe(409);
     expect(((await second.json()) as { error: { details: unknown } }).error.details).toEqual({
       reason: "setting_changed",
@@ -175,7 +210,11 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     expect((await auditRows("ask.enabled")).length).toBe(1);
 
     /* حفظ القيمة نفسها يُقبل كما كان اليوم ويُسجّل بقبل = بعد. */
-    const same = await putSetting(adminCookie, path, { value: false, expected: false, reason: "القيمة نفسها" });
+    const same = await putSetting(adminCookie, path, {
+      value: false,
+      expected: false,
+      reason: "القيمة نفسها",
+    });
     expect(same.status).toBe(200);
     expect((await auditRows("ask.enabled")).length).toBe(2);
   });
@@ -215,21 +254,37 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
 
   it("حدّ داخل كائن rate.limits يُحفظ بالحقل وحده ولا يمس بقية الحدود، وقيمة خارج المدى مرفوضة", async () => {
     const list = (await (await apiGet(worker, adminCookie, "/api/admin/settings")).json()) as {
-      settings: Array<{ key: string; field: string | null; value: unknown; min: number | null; max: number | null }>;
+      settings: Array<{
+        key: string;
+        field: string | null;
+        value: unknown;
+        min: number | null;
+        max: number | null;
+      }>;
     };
-    const guestReads = list.settings.find(setting => setting.key === "rate.limits" && setting.field === "guestReadsPerMinute");
+    const guestReads = list.settings.find(
+      setting => setting.key === "rate.limits" && setting.field === "guestReadsPerMinute",
+    );
     expect(guestReads).toMatchObject({ min: 60, max: 6000 });
-    const outside = await putSetting(adminCookie, "/api/admin/settings/rate.limits?field=guestReadsPerMinute", {
-      value: 10,
-      expected: guestReads!.value,
-      reason: "قيمة خارج المدى",
-    });
+    const outside = await putSetting(
+      adminCookie,
+      "/api/admin/settings/rate.limits?field=guestReadsPerMinute",
+      {
+        value: 10,
+        expected: guestReads!.value,
+        reason: "قيمة خارج المدى",
+      },
+    );
     expect(outside.status).toBe(400);
-    const inside = await putSetting(adminCookie, "/api/admin/settings/rate.limits?field=guestReadsPerMinute", {
-      value: 300,
-      expected: guestReads!.value,
-      reason: "تضييق تصفح الزائر",
-    });
+    const inside = await putSetting(
+      adminCookie,
+      "/api/admin/settings/rate.limits?field=guestReadsPerMinute",
+      {
+        value: 300,
+        expected: guestReads!.value,
+        reason: "تضييق تصفح الزائر",
+      },
+    );
     expect(inside.status).toBe(200);
     const whole = (await (await apiGet(worker, adminCookie, "/api/admin/settings/rate.limits")).json()) as {
       value: Record<string, number>;
@@ -245,7 +300,11 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
       reason: "محاولة من مستخدم",
     });
     expect(refused.status).toBe(403);
-    const guest = await putSetting("", "/api/admin/settings/ask.enabled", { value: false, expected: true, reason: "زائر" });
+    const guest = await putSetting("", "/api/admin/settings/ask.enabled", {
+      value: false,
+      expected: true,
+      reason: "زائر",
+    });
     expect(guest.status).toBe(401);
   });
 });

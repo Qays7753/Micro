@@ -30,7 +30,8 @@ import { createWorkspace } from "./api/workspace.ts";
 import type { AuthenticatedContext } from "./auth/session.ts";
 import { command } from "./commands.ts";
 import { errorResponse, HttpError, jsonResponse } from "./http.ts";
-import { isGlobalModuleEnabled } from "./db/db.ts";
+/* مركز التحكم (أمر 2/1/2027 — البند 3أ): رسالة السوق المغلق من المالك مع الرفض. */
+import { readControlSwitches } from "./application/controlCenter/service.ts";
 import {
   markNotificationCenterRead,
   notificationCenterCounts,
@@ -155,10 +156,11 @@ export function moduleGated(
   handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>,
 ): RouteHandler {
   return authedRoute(async (ctx, auth) => {
-    const enabled = await isGlobalModuleEnabled(ctx.env.DB);
-    if (!enabled) {
+    const market = (await readControlSwitches(ctx.env.DB, nowMs())).market;
+    if (!market.enabled) {
       throw new HttpError(503, "module_globally_disabled", {
         reason: `module_${module}_disabled_globally`,
+        message: market.message,
       });
     }
     return handler(ctx, auth);

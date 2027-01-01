@@ -314,7 +314,9 @@ describe("foundation: admin settings and guest abuse limits", () => {
     /* مركز التحكم (أمر 2/1/2027 — البند 1): الحفظ يرسل القيمة التي رآها
      * المدير (expected) — الغلاف يقرأها أولاً كما تفعل الشاشة. */
     const put = async (cookie: string, key: string, value: unknown) => {
-      const current = (await (await worker.fetch(`/api/admin/settings/${key}`, { headers: { cookie } })).json()) as {
+      const current = (await (
+        await worker.fetch(`/api/admin/settings/${key}`, { headers: { cookie } })
+      ).json()) as {
         value?: unknown;
       };
       return worker.fetch(`/api/admin/settings/${key}`, {

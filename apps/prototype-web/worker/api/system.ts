@@ -126,7 +126,10 @@ export async function putAdminSetting(
     confirm?: unknown;
     field?: unknown;
   };
-  const field = typeof body.field === "string" && body.field.length > 0 ? body.field : ctx.url.searchParams.get("field") ?? undefined;
+  const field =
+    typeof body.field === "string" && body.field.length > 0
+      ? body.field
+      : (ctx.url.searchParams.get("field") ?? undefined);
   const setting = adminSettingByKey(key, field, settings);
   const result = await saveControlSetting(db, setting, body, { identityId: auth.identityId }, nowMs());
   return jsonResponse({

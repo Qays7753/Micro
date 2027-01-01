@@ -47,6 +47,10 @@ import {
 } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+/* مركز التحكم (أمر 2/1/2027 — البندان 3 و4): المفاتيح العامة داخل رد الجلسة
+ * الذي يطلبه التطبيق أصلاً عند البدء (بلا طلب جديد)، وإيقاف التسجيل عند
+ * بوابة دخول Google. */
+import { readControlSwitches } from "../application/controlCenter/service.ts";
 
 export const SESSION_COOKIE = "micro_session";
 
@@ -130,7 +134,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
   const now = nowMs();
   const token = cookieToken(request);
   const auth = await resolveSession(db, token, now);
-  if (!auth) return jsonResponse({ authenticated: false });
+  /* مركز التحكم (البند 3): المفاتيح العامة (المفتوحة والمغلقة ورسائلها
+   * ورسالة المستخدمين) تصل في الرد نفسه للزائر والمسجل معاً — استعلام واحد. */
+  const switches = await readControlSwitches(db, now, auth?.email ?? null);
+  if (!auth) return jsonResponse({ authenticated: false, switches });
 
   /* M-02 (المرحلة 1 — أمر 25/12/2026، قرار 6): التجديد بالاستخدام في
    * المكان الواحد هذا فقط — جلسة المستخدم تُمدد إلى min(now + 30 يوماً،
@@ -186,6 +193,7 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
     authenticated: true,
     identity: { email: auth.email, displayName: auth.displayName },
     isAdmin: auth.isAdmin,
+    switches,
   };
   /* الحقل المحذوف عند تعذر قراءته ≠ القيمة null (التي تعني «لا دور»):
    * العميل يميز بين «ليس سائقاً» (driver:null) و«تعذّر معرفة السائق»
@@ -382,6 +390,33 @@ export async function googleCallback(
     // Visible honest failure — the code exchange or the ID token validation
     // failed (expired code, mismatched nonce/audience…). No session opens.
     return signInErrorPage(401, "تعذّر التحقق من حسابك في Google. حاول مرة أخرى.", flow.return_to);
+  }
+  /* مركز التحكم (البند 3د): التسجيل مغلق — من ليس له حساب يرى رسالة
+   * الإغلاق ولا يُنشأ له حساب ولا جلسة؛ والحسابات الحالية تدخل كالمعتاد،
+   * وإعداد أول مدير (بريد الإقلاع) لا يُمنع أبداً. */
+  const controlSwitches = await readControlSwitches(db, now);
+  if (!controlSwitches.signup.enabled) {
+    const existingIdentity = await db
+      .prepare("SELECT id FROM network_identity WHERE google_sub = ?")
+      .bind(idTokenPayload.sub)
+      .first<{ id: string }>();
+    const isBootstrapOwner =
+      typeof env.BOOTSTRAP_OWNER_EMAIL === "string" &&
+      idTokenPayload.email === env.BOOTSTRAP_OWNER_EMAIL.trim().toLowerCase();
+    if (existingIdentity === null && !isBootstrapOwner) {
+      await audit(
+        db,
+        {
+          actorIdentityId: null,
+          action: "signin_signup_closed_refused",
+          objectType: "network_identity",
+          objectId: null,
+          result: "denied",
+        },
+        now,
+      );
+      return signInErrorPage(403, controlSwitches.signup.message, flow.return_to, "التسجيل مغلق حالياً");
+    }
   }
   const identityId = await upsertIdentity(db, idTokenPayload, now, newId("idn", randomToken));
   /* Post-Group 6 continuous completion (G02 — Q129 «إيقاف هوية كاملة

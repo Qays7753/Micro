@@ -167,7 +167,9 @@ beforeAll(async () => {
   /* مركز التحكم (أمر 2/1/2027 — البند 1): الحفظ يرسل القيمة التي رآها المدير
    * (بذرة عتاد الاختبار نفسها) — وإلا رفض 400. */
   const currentLimits = (
-    (await (await apiGet(worker, adminCookie, "/api/admin/settings/rate.limits")).json()) as { value: unknown }
+    (await (await apiGet(worker, adminCookie, "/api/admin/settings/rate.limits")).json()) as {
+      value: unknown;
+    }
   ).value;
   const putLimits = await apiPut(worker, adminCookie, "/api/admin/settings/rate.limits", {
     value: { guestReadsPerMinute: 100000, marketWritesPerMinute: 60 },
