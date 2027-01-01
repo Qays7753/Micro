@@ -77,8 +77,11 @@ function aiMock() {
       const task = last?.inputs?.task;
       if (task === "transcribe") return { text: mock.script.voice, transcription_info: { duration: 3 } };
       if (task === "understand") return json(mock.script.understand);
+      /* جواب يمرّ فحوص الشرح الإحدى عشرة (بلا أرقام، رموز من الحزمة، وذكر النقص). */
       return json({
-        answer: mock.script.answer ?? "راجع مصاريفك الثابتة أولاً؛ رصيدك {{f1}}.",
+        answer:
+          mock.script.answer ??
+          "نقص البيانات: بعض الأرقام غير مكتملة. رصيدك {{f1}}. راجع التحصيل أولاً.",
         used: mock.script.used ?? ["f1"],
         need: [],
         ask: mock.script.ask ?? null,
@@ -114,6 +117,10 @@ function serveClient(worker, publicDir, port) {
       const headers = { ...request.headers };
       delete headers.host;
       delete headers["content-length"];
+      /* العامل يقارن Origin بأصل تقديمه (حماية CSRF كما في الإنتاج حيث يقدّم العميل
+       * والـAPI من أصل واحد)؛ فالخادم المحلي يقدّم العميل والـAPI من أصل واحد
+       * أيضاً ويعيد كتابة Origin إلى أصل العامل. */
+      if (headers.origin) headers.origin = worker.origin;
       const upstream = await worker.fetch(`${url.pathname}${url.search}`, {
         method: request.method,
         headers,

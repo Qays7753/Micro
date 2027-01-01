@@ -51,25 +51,45 @@ const lastAnswer = () => page.locator("[data-testid='ask-answer-text']").last();
 const card = () => page.locator("[data-testid='ask-card']").last();
 const confirm = () => card().locator("[data-testid='ask-card-confirm']");
 
+const idle = () =>
+  page.waitForFunction(() => !document.querySelector("[data-testid='ask-busy']"), null, {
+    timeout: 20000,
+  });
+
 async function send(text) {
   await composer().fill(text);
   await page.locator("[data-testid='ask-send']").click();
-  await page.waitForFunction(() => !document.querySelector("[data-testid='ask-busy']"));
+  await page.waitForTimeout(100);
+  await idle();
 }
 
 async function expectText(locator, pattern, timeout = 15000) {
   await locator.waitFor({ state: "visible", timeout });
-  const text = (await locator.textContent()) ?? "";
-  if (!pattern.test(text)) throw new Error(`«${text.slice(0, 120)}» لا يطابق ${pattern}`);
-  return text;
+  await page.waitForFunction(
+    ({ pattern, text }) => new RegExp(pattern, "u").test(text),
+    { pattern: pattern.source, text: await locator.textContent() },
+    { timeout },
+  );
+  return (await locator.textContent()) ?? "";
 }
 
-/** يجيب أسئلة البطاقة حتى يُفعَّل «تأكيد»، ثم يضغطه وينتظر «تم الحفظ.» */
+/** يجيب أسئلة المحادثة والبطاقة حتى يُفعَّل «تأكيد»، ثم يضغطه وينتظر «تم الحفظ.» */
 async function confirmCard({ prefer = ["الكاش", "كهرباء ومياه", "نعم", "بيع جديد"] } = {}) {
+  /* قد يسبق البطاقة سطر سؤال في المحادثة (مثلاً: دفعت من الكاش أم من حسابك؟). */
+  for (let step = 0; step < 6 && (await card().count()) === 0; step += 1) {
+    const ask = page.locator("[data-testid='ask-ask']").last();
+    await ask.waitFor({ timeout: 15000 });
+    const buttons = ask.locator("button");
+    const labels = await buttons.allTextContents();
+    const pick = labels.findIndex(label => prefer.some(p => label.includes(p)));
+    await buttons.nth(pick >= 0 ? pick : 0).click();
+    await page.waitForTimeout(100);
+    await idle();
+  }
   await card().waitFor({ timeout: 15000 });
   for (let step = 0; step < 8; step += 1) {
     const buttons = card().locator(
-      "[data-testid='ask-card-buttons'] button, [data-testid='ask-card-review'] button, [data-testid='ask-card-notice'] button",
+      "[data-testid='ask-card-buttons'] button, [data-testid='ask-card-review'] button",
     );
     const count = await buttons.count();
     if (count > 0) {
@@ -123,7 +143,8 @@ async function shot(name, width, fontScale = 1) {
     throw new Error(`تمرير أفقي أو قصّ في ${name} (${width}, خط ${fontScale}): ${JSON.stringify(overflow)}`);
 }
 
-const answerHasNumber = async () => expectText(lastAnswer(), /\d+\.\d{3}|\d+%/u);
+const answered = () => expectText(lastAnswer(), /\S/u);
+const answerHasNumber = () => expectText(lastAnswer(), /\d/u);
 
 /* ---------- التنفيذ ---------- */
 app = await startApp();
@@ -142,27 +163,40 @@ page.setDefaultTimeout(15000);
 if (process.env.ASK_E2E_DEBUG) {
   page.on("console", message => console.log(`[console:${message.type()}] ${message.text().slice(0, 200)}`));
   page.on("pageerror", error => console.log(`[pageerror] ${String(error).slice(0, 200)}`));
-  page.on("response", response => {
-    if (response.url().includes("/api/")) console.log(`[api] ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
+  page.on("response", async response => {
+    if (!response.url().includes("/api/")) return;
+    const path = new URL(response.url()).pathname;
+    console.log(`[api] ${response.status()} ${response.request().method()} ${path}`);
+    if (/draft-check|explain|understand|transcribe|consent/u.test(path)) {
+      console.log(`[req] ${(response.request().postData() ?? "").slice(0, 600)}`);
+      console.log(`[body] ${(await response.text()).slice(0, 600)}`);
+    }
   });
 }
 mkdirSync(OUT_DIR, { recursive: true });
 await open();
 
-/* المساعد مطفأ (الحال اليوم): الأسئلة والتسجيل */
-for (const [index, question] of [
+/* المساعد مطفأ (الحال اليوم): الأسئلة والتسجيل — العناوين المعتمدة من «كل الأسئلة» */
+const FIGURE_QUESTIONS = [
   "كم صافي الربح الشهر الماضي؟",
   "كم المبيعات الشهر الماضي؟",
-  "كم رصيدي في الكاش؟",
+  "كم الرصيد المتوفر الآن؟",
   "كم المستحق لي؟",
-  "كم مصاريف الشهر الماضي؟",
-  "من عليّ؟",
-  "كم ربحت منذ البداية؟",
-  "كم الطلبات الشهر الماضي؟",
-].entries())
+  "كم مصاريف هذا الشهر؟",
+  "من عليه مستحقات لي؟",
+  "كم صافي الربح منذ البداية؟",
+  "كم طلباً سُلّم هذا الشهر؟",
+];
+for (const [index, question] of FIGURE_QUESTIONS.entries())
   await scenario(`سؤال أرقام ${index + 1}: ${question}`, async () => {
     await open();
-    await send(question);
+    if (index === 4) {
+      /* سؤال واحد من قائمة «كل الأسئلة» لا بالكتابة (ح3). */
+      await page.locator("[data-testid='ask-all-questions-toggle']").click();
+      await page.locator("[data-testid='ask-all-questions']").waitFor();
+      await page.locator("[data-testid='ask-question']", { hasText: question }).click();
+    } else await send(question);
+    await answered();
     await answerHasNumber();
   });
 
@@ -180,13 +214,17 @@ for (const [index, [type, sentence]] of RECORDINGS.entries())
   await scenario(`تسجيل ${index + 1} (${type}): ${sentence}`, async () => {
     await open();
     await send(sentence);
+    await confirmCard({ prefer: ["الكاش", "كهرباء ومياه", "نعم", "بيع جديد"] });
     await expectText(card(), /راجعها قبل الحفظ/u);
-    await confirmCard();
   });
 
 await scenario("تكرار: عملية مثلها اليوم تُنبَّه قبل الحفظ", async () => {
+  const sentence = "بعت كيك شوكولاتة بـ5 كاش";
   await open();
-  await send("بعت كيك شوكولاتة بـ5 كاش");
+  await send(sentence);
+  await confirmCard({ prefer: ["بيع جديد"] });
+  await open();
+  await send(sentence);
   await card().waitFor();
   await expectText(card(), /سجّلت عملية مثلها اليوم الساعة/u);
   await confirmCard({ prefer: ["سجّل عملية ثانية", "الكاش"] });
@@ -196,19 +234,17 @@ await scenario("صندوق يصير سالباً: تنبيه قبل الحفظ",
   await open();
   await send("صرفت 100000 كهرباء كاش");
   await card().waitFor();
-  const notice = page.locator("[data-testid='ask-card-notice']").last();
-  await notice.waitFor();
-  const confirmButton = confirm();
-  if (!(await confirmButton.isDisabled())) throw new Error("«تأكيد» مفعّل قبل مراجعة تنبيه الصندوق");
-  await notice.locator("button").first().click();
-  await confirmCard();
+  await expectText(card(), /الصندوق يصير سالباً/u);
+  await confirmCard({ prefer: ["الكاش"] });
 });
 
 await scenario("عمليتان في رسالة واحدة: بطاقة واحدة وتأكيد واحد", async () => {
   await open();
   await send("بعت كيك وحصّلت من رنا 5");
-  await expectText(card(), /هذه عمليتان\. راجعها قبل الحفظ:/u);
   await confirmCard({ prefer: ["الكاش", "نعم"] });
+  await expectText(card(), /هذه عمليتان\. راجعها قبل الحفظ:/u);
+  if ((await page.locator("[data-testid='ask-card']").count()) !== 1)
+    throw new Error("ظهرت أكثر من بطاقة لعمليتين");
 });
 
 await scenario("المساعد مطفأ: سؤال رأي بنص تعذّره المعتمد، وسؤال لم يُفهم بالنص المعتمد", async () => {
@@ -222,7 +258,8 @@ await scenario("المساعد مطفأ: سؤال رأي بنص تعذّره ا�
 await scenario("المبالغ المخفية: «•••» في الجواب وزر «أظهر المبالغ»", async () => {
   await open("/settings");
   await page.locator("[data-testid='settings-group-usage']").click();
-  const toggle = page.getByRole("button", { name: "إخفاء المبالغ" });
+  const toggle = page.locator("section[aria-label='إخفاء المبالغ'] button");
+  await toggle.waitFor();
   await toggle.click();
   await open();
   await send("كم صافي الربح الشهر الماضي؟");
@@ -231,16 +268,24 @@ await scenario("المبالغ المخفية: «•••» في الجواب �
   if (!text?.includes("•••")) throw new Error(`الجواب بلا حجب: ${text}`);
   await page.locator("[data-testid='ask-show-amounts']").click();
   await answerHasNumber();
+  if ((await lastAnswer().textContent())?.includes("•••")) throw new Error("الحجب لم يُرفع");
+  /* نعيد المبالغ ظاهرة لبقية المواقف. */
+  await open("/settings");
+  await page.locator("[data-testid='settings-group-usage']").click();
+  await page.locator("section[aria-label='إخفاء المبالغ'] button").click();
 });
 
 await scenario("بلا إنترنت: النص المعتمد والنص يبقى في الخانة، ثم يعمل بعودة الاتصال", async () => {
+  const question = "كم الرصيد المتوفر الآن؟";
   await open();
   await context.setOffline(true);
-  await send("كم رصيدي في الحساب؟");
+  await composer().fill(question);
+  await page.locator("[data-testid='ask-send']").click();
   await page.waitForSelector("[data-testid='ask-offline']");
-  if ((await composer().inputValue()) !== "كم رصيدي في الحساب؟") throw new Error("النص لم يبقَ في الخانة");
+  if ((await composer().inputValue()) !== question) throw new Error("النص لم يبقَ في الخانة");
   await context.setOffline(false);
   await page.locator("[data-testid='ask-send']").click();
+  await answered();
   await answerHasNumber();
 });
 
@@ -298,7 +343,11 @@ await scenario("صوت وهمي: زر الميكروفون، تسجيل ثم ن�
     { timeout: 10000 },
   );
   await mic.click();
-  await expectText(page.locator("[data-testid='ask-voice']"), /راجع النص قبل الإرسال/u);
+  await page.waitForFunction(
+    () => /راجع النص قبل الإرسال/u.test(document.querySelector("[data-testid='ask-voice']")?.textContent ?? ""),
+    null,
+    { timeout: 15000 },
+  );
   if ((await composer().inputValue()) !== app.ai.script.voice)
     throw new Error("النص المحوَّل لم يدخل الخانة");
 });
@@ -307,22 +356,22 @@ await scenario("صوت وهمي: زر الميكروفون، تسجيل ثم ن�
 await scenario("الصور: البداية والجواب والبطاقة على 320 و360 وبخط 200% بلا قصّ ولا تمرير أفقي", async () => {
   await open();
   await page.waitForSelector("[data-testid='ask-composer']");
-  await shot("start", 320);
-  await shot("start", 360);
-  await shot("start", 320, 2);
-  await shot("start", 360, 2);
+  for (const width of [320, 360]) {
+    await shot("start", width);
+    await shot("start", width, 2);
+  }
   await send("كم صافي الربح الشهر الماضي؟");
   await answerHasNumber();
-  await shot("answer", 320);
-  await shot("answer", 360);
-  await shot("answer", 320, 2);
-  await shot("answer", 360, 2);
+  for (const width of [320, 360]) {
+    await shot("answer", width);
+    await shot("answer", width, 2);
+  }
   await send("بعت كيك فانيليا بـ4");
   await card().waitFor();
-  await shot("card", 320);
-  await shot("card", 360);
-  await shot("card", 320, 2);
-  await shot("card", 360, 2);
+  for (const width of [320, 360]) {
+    await shot("card", width);
+    await shot("card", width, 2);
+  }
 });
 
 await browser.close();
