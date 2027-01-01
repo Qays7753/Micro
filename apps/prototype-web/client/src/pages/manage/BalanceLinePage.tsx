@@ -93,7 +93,10 @@ export default function BalanceLinePage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      const [details, figures] = await Promise.all([fetchBalanceLine(id), fetchManageFigures("month")]);
+      const [details, figures] = await Promise.all([
+        fetchBalanceLine(id),
+        fetchManageFigures("month", { lists: false }),
+      ]);
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       /* و2: اسم المشروع وعنوان الطلب لنص التذكير — قراءتان ثانويتان لا
        * تُطلبان إلا حين يظهر الزر، وفشلهما يسقط «من طلب» أو التوقيع لا

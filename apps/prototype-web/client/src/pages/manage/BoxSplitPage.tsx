@@ -52,7 +52,7 @@ export default function BoxSplitPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month") });
+      setState({ phase: "ready", figures: await fetchManageFigures("month", { lists: false }) });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

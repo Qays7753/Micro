@@ -10,7 +10,7 @@
  * الأرقام المسجَّلة لا تعتمد على حجم المشروع (عدد الاستعلامات لكل طلب لا
  * بعدد الصفوف)، فالبذرة صغيرة ومحدَّدة، والعدّ حتمي.
  */
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, fileDatabaseUrl, signInAs } from "./harness.ts";
@@ -31,7 +31,10 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
 
   beforeAll(async () => {
     counted = await startCountedWorker();
-    const session = await signInAs(counted.worker, { sub: "free-limits-guard", email: "free-limits-guard@example.com" });
+    const session = await signInAs(counted.worker, {
+      sub: "free-limits-guard",
+      email: "free-limits-guard@example.com",
+    });
     cookieHeader = session.cookieHeader;
     const sql = (await import("postgres")).default(await fileDatabaseUrl(), { max: 1, onnotice: () => {} });
     try {
@@ -42,11 +45,16 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
         today: TODAY,
         target: 60,
       });
-      const openSale = await sql`select id from sale where project_id = ${result.projectId} and cancelled_on is null order by registered_on desc limit 1`;
-      const line = await sql`select l.id from balance_line l join operation o on o.id = l.origin_operation_id where l.project_id = ${result.projectId} and l.direction = 'to_me' order by o.created_at desc limit 1`;
-      const payable = await sql`select l.id from balance_line l join operation o on o.id = l.origin_operation_id where l.project_id = ${result.projectId} and l.direction = 'by_me' order by o.created_at desc limit 1`;
-      const operation = await sql`select id from operation where project_id = ${result.projectId} and kind = 'OP-EXPENSE' order by created_at desc limit 1`;
-      const product = await sql`select id from product where project_id = ${result.projectId} order by created_at desc limit 1`;
+      const openSale =
+        await sql`select id from sale where project_id = ${result.projectId} and cancelled_on is null order by registered_on desc limit 1`;
+      const line =
+        await sql`select l.id from balance_line l join operation o on o.id = l.origin_operation_id where l.project_id = ${result.projectId} and l.direction = 'to_me' order by o.created_at desc limit 1`;
+      const payable =
+        await sql`select l.id from balance_line l join operation o on o.id = l.origin_operation_id where l.project_id = ${result.projectId} and l.direction = 'by_me' order by o.created_at desc limit 1`;
+      const operation =
+        await sql`select id from operation where project_id = ${result.projectId} and kind = 'OP-EXPENSE' order by created_at desc limit 1`;
+      const product =
+        await sql`select id from product where project_id = ${result.projectId} order by created_at desc limit 1`;
       ids = {
         saleId: String(openSale[0]!.id),
         lineId: String(line[0]!.id),
@@ -94,7 +102,10 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
       "GET /api/notifications/center/counts",
       () => apiGet(counted.worker, cookieHeader, "/api/notifications/center/counts"),
     ],
-    ["GET /api/notifications/center", () => apiGet(counted.worker, cookieHeader, "/api/notifications/center")],
+    [
+      "GET /api/notifications/center",
+      () => apiGet(counted.worker, cookieHeader, "/api/notifications/center"),
+    ],
     ["GET /api/ask/names", () => apiGet(counted.worker, cookieHeader, "/api/ask/names")],
     ["GET /api/market/v2/home", () => apiGet(counted.worker, cookieHeader, "/api/market/v2/home")],
     ["GET /api/market/v2/listings", () => apiGet(counted.worker, cookieHeader, "/api/market/v2/listings")],
@@ -110,7 +121,14 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
 
   it("has a baseline entry for every guarded endpoint", () => {
     const baseline = JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline;
-    expect(Object.keys(baseline.queries).sort()).toEqual(endpoints.map(([name]) => name).sort());
+    const detailReads = [
+      "GET /api/manage-v2/activity/:id",
+      "GET /api/manage-v2/sale/:id",
+      "GET /api/manage-v2/line/:id",
+    ];
+    expect(Object.keys(baseline.queries).sort()).toEqual(
+      [...endpoints.map(([name]) => name), ...detailReads].sort(),
+    );
   });
 
   for (const [name, run] of endpoints) {
@@ -120,7 +138,8 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
       const { queries, result } = await counted.count(run);
       const status = (result as Response).status;
       expect(status).toBeLessThan(400);
-      if (process.env.FREE_LIMITS_PRINT === "1") console.log(`QUERY_BASELINE ${name} ${queries}`);
+      if (process.env.FREE_LIMITS_PRINT === "1")
+        appendFileSync("/tmp/free-limits-baseline.txt", `QUERY_BASELINE ${name} ${queries}\n`);
       expect(
         queries,
         `${name} ran ${queries} queries; the recorded number is ${baseline.queries[name]}. ` +
@@ -138,9 +157,12 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
     ];
     for (const [name, pathAndQuery] of reads) {
       await apiGet(counted.worker, cookieHeader, pathAndQuery);
-      const { queries, result } = await counted.count(() => apiGet(counted.worker, cookieHeader, pathAndQuery));
+      const { queries, result } = await counted.count(() =>
+        apiGet(counted.worker, cookieHeader, pathAndQuery),
+      );
       expect((result as Response).status).toBe(200);
-      if (process.env.FREE_LIMITS_PRINT === "1") console.log(`QUERY_BASELINE ${name} ${queries}`);
+      if (process.env.FREE_LIMITS_PRINT === "1")
+        appendFileSync("/tmp/free-limits-baseline.txt", `QUERY_BASELINE ${name} ${queries}\n`);
       expect(queries, `${name} ran ${queries} queries`).toBeLessThanOrEqual(baseline.queries[name]!);
     }
     void ids.payableId;

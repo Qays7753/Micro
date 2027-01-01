@@ -59,7 +59,7 @@ export default function OpCancelSalePage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFigures("month", { lists: false });
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
       setBox(

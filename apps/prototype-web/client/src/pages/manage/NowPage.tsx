@@ -93,7 +93,7 @@ export default function NowPage() {
        * وإن أُجريت القراءة، فالانقطاع لا يُعرف إلا من قراءة المشروع. */
       const [project, figures, log, rowsResponse, needsYouRead] = await Promise.all([
         fetchManageProject(),
-        fetchManageFigures(),
+        fetchManageFigures("month", { lists: false }),
         fetchReconciliationLog(),
         fetchManageSaleRows(),
         fetchPaymentDates().then(

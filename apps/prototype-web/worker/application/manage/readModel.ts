@@ -334,100 +334,103 @@ function aggregatePostings(postings: PostingRow[], today: string): PostingAggreg
   return { cube, liveBox, accountRefSum, deliveredOn, saleDeliveryCost, firstDate };
 }
 
-/** في SQL — مسار الأرقام: خمسة استعلامات مجمّعة تُعيد صفوفًا بعدد
- * (الحسابات × الأنواع × التصنيفات × الأيام) لا بعدد القيود. */
+/** في SQL — مسار الأرقام: عبارة واحدة (UNION ALL) تُعيد المجاميع الستة في
+ * ذهاب واحد، بصفوف بعدد المجموعات لا بعدد القيود. `kind` يميّز الفرع،
+ * وأعمدته الأربعة مفاتيحه بحسب الفرع (انظر كل SELECT). */
 async function loadPostingAggregates(
   sql: postgres.Sql,
   projectId: string,
   today: string,
 ): Promise<PostingAggregates> {
-  const cubeRows = await sql`
-    SELECT p.account, p.rev_kind, p.category, e.effective_on::text AS effective_on,
-           SUM(p.delta_minor)::bigint AS delta
+  const active = "NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)";
+  const rows = (await sql`
+    SELECT 1 AS kind, p.account AS k1, p.rev_kind AS k2, p.category AS k3,
+           e.effective_on::text AS k4, SUM(p.delta_minor)::bigint AS delta
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
     WHERE p.project_id = ${projectId}
-    GROUP BY p.account, p.rev_kind, p.category, e.effective_on`;
-  const liveBoxRows = await sql`
-    SELECT o.kind, e.effective_on::text AS effective_on, SUM(p.delta_minor)::bigint AS delta
+    GROUP BY p.account, p.rev_kind, p.category, e.effective_on
+    UNION ALL
+    SELECT 2, o.kind, NULL, NULL, e.effective_on::text, SUM(p.delta_minor)::bigint
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
     JOIN operation o ON o.id = e.operation_id
-    WHERE p.project_id = ${projectId} AND p.account = 'BOX' AND e.entry_type <> 'Q20' AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-    GROUP BY o.kind, e.effective_on`;
-  const refRows = await sql`
-    SELECT p.account, p.ref_id, SUM(p.delta_minor)::bigint AS delta
+    WHERE p.project_id = ${projectId} AND p.account = 'BOX' AND e.entry_type <> 'Q20' AND ${sql.unsafe(active)}
+    GROUP BY o.kind, e.effective_on
+    UNION ALL
+    SELECT 3, p.account, p.ref_id::text, NULL, NULL, SUM(p.delta_minor)::bigint
     FROM ledger_posting p
     WHERE p.project_id = ${projectId} AND p.ref_id IS NOT NULL
-    GROUP BY p.account, p.ref_id`;
-  const deliveredRows = await sql`
-    SELECT p.ref_id, MIN(e.effective_on)::text AS effective_on
+    GROUP BY p.account, p.ref_id
+    UNION ALL
+    SELECT 4, p.ref_id::text, NULL, NULL, MIN(e.effective_on)::text, 0::bigint
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
     WHERE p.project_id = ${projectId} AND p.account = 'REV' AND p.rev_kind = 'delivery'
-      AND e.entry_type = 'Q5' AND p.ref_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-    GROUP BY p.ref_id`;
-  const deliveryCostRows = await sql`
-    SELECT o.sale_id, SUM(p.delta_minor)::bigint AS delta
+      AND e.entry_type = 'Q5' AND p.ref_id IS NOT NULL AND ${sql.unsafe(active)}
+    GROUP BY p.ref_id
+    UNION ALL
+    SELECT 5, o.sale_id::text, NULL, NULL, NULL, SUM(p.delta_minor)::bigint
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
     JOIN operation o ON o.id = e.operation_id
     WHERE p.project_id = ${projectId} AND p.account = 'EXP' AND p.category = 'sale_delivery'
       AND o.kind = 'OP-SALE-DELIVERY-COST' AND o.sale_id IS NOT NULL AND e.entry_type <> 'Q20'
-      AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-    GROUP BY o.sale_id`;
-  const firstRows = await sql`
-    SELECT MIN(e.effective_on)::text AS first_date
+      AND ${sql.unsafe(active)}
+    GROUP BY o.sale_id
+    UNION ALL
+    SELECT 6, NULL, NULL, NULL, MIN(e.effective_on)::text, 0::bigint
     FROM ledger_posting p
     JOIN ledger_entry e ON e.id = p.entry_id
-    WHERE p.project_id = ${projectId}`;
+    WHERE p.project_id = ${projectId}`) as unknown as Array<{
+    kind: number;
+    k1: string | null;
+    k2: string | null;
+    k3: string | null;
+    k4: string | null;
+    delta: string | number;
+  }>;
 
   const cube = new Map<string, CubeEntry[]>();
-  for (const row of cubeRows as unknown as Array<{
-    account: string;
-    rev_kind: string | null;
-    category: string | null;
-    effective_on: string;
-    delta: string | number;
-  }>) {
-    let bucket = cube.get(row.account);
-    if (bucket === undefined) {
-      bucket = [];
-      cube.set(row.account, bucket);
-    }
-    bucket.push({
-      revKind: row.rev_kind ?? "",
-      category: row.category ?? "",
-      effective_on: row.effective_on,
-      delta: Number(row.delta),
-    });
-  }
   const liveBox = new Map<string, number>();
-  for (const row of liveBoxRows as unknown as Array<{
-    kind: string;
-    effective_on: string;
-    delta: string | number;
-  }>) {
-    liveBox.set(liveBoxKey(row.kind, row.effective_on), Number(row.delta));
-  }
   const accountRefSum = new Map<string, number>();
-  for (const row of refRows as unknown as Array<{
-    account: string;
-    ref_id: string;
-    delta: string | number;
-  }>) {
-    accountRefSum.set(`${row.account}|${row.ref_id}`, Number(row.delta));
-  }
   const deliveredOn = new Map<string, string>();
-  for (const row of deliveredRows as unknown as Array<{ ref_id: string; effective_on: string }>) {
-    deliveredOn.set(row.ref_id, row.effective_on);
-  }
   const saleDeliveryCost = new Map<string, number>();
-  for (const row of deliveryCostRows as unknown as Array<{ sale_id: string; delta: string | number }>) {
-    saleDeliveryCost.set(row.sale_id, Number(row.delta));
+  let firstDate = today;
+  for (const row of rows) {
+    switch (row.kind) {
+      case 1: {
+        const account = String(row.k1);
+        let bucket = cube.get(account);
+        if (bucket === undefined) {
+          bucket = [];
+          cube.set(account, bucket);
+        }
+        bucket.push({
+          revKind: row.k2 ?? "",
+          category: row.k3 ?? "",
+          effective_on: String(row.k4),
+          delta: Number(row.delta),
+        });
+        break;
+      }
+      case 2:
+        liveBox.set(liveBoxKey(String(row.k1), String(row.k4)), Number(row.delta));
+        break;
+      case 3:
+        accountRefSum.set(`${row.k1}|${row.k2}`, Number(row.delta));
+        break;
+      case 4:
+        deliveredOn.set(String(row.k1), String(row.k4));
+        break;
+      case 5:
+        saleDeliveryCost.set(String(row.k1), Number(row.delta));
+        break;
+      default:
+        if (row.k4 !== null) firstDate = String(row.k4);
+    }
   }
-  const firstDate = String((firstRows[0] as { first_date: string | null } | undefined)?.first_date ?? today);
-  return { cube, liveBox, accountRefSum, deliveredOn, saleDeliveryCost, firstDate: firstDate ?? today };
+  return { cube, liveBox, accountRefSum, deliveredOn, saleDeliveryCost, firstDate };
 }
 
 /** مجاميع اللقطة: المحمّلة مسبقًا (مسار الأرقام) أو بمرور واحد على القيود. */
@@ -1212,13 +1215,22 @@ function openSalesRows(rows: ManageFiguresResponse["salesList"]): ManageFiguresR
 
 /** Compute every §8/§8.2 figure of one project for one period — the four
  * period kinds are calls of the base calculation with their own bounds. */
+/** أمر حدود الخطة المجانية (البند 3، «أرسل أقل»): الشاشات التي لا تقرأ
+ * قوائم الأرقام (كل طلب وكل سطر دين — ميغابايتات على مشروع كبير) تطلب
+ * `lists: false` فتعود القوائم الثلاث فارغة وبقية الأرقام كاملة؛ الأرقام
+ * كلها تُحسب كما كانت (القوائم تدخل في مجموعات الطلبات القائمة ونسبها). */
+export interface FiguresOptions {
+  lists?: boolean;
+}
+
 export async function computeManageFigures(
   sql: postgres.Sql,
   projectId: string,
   today: string,
   periodKind: FigurePeriodKind = "month",
+  options: FiguresOptions = {},
 ): Promise<ManageFiguresResponse> {
-  return computeManageFiguresInRange(sql, projectId, today, periodRangeOf(periodKind, today));
+  return computeManageFiguresInRange(sql, projectId, today, periodRangeOf(periodKind, today), options);
 }
 
 /** أ1 (أمر «اسأل مايكرو» 31/12/2026): the base calculation over ANY period —
@@ -1231,14 +1243,20 @@ export async function computeManageFiguresInRange(
   projectId: string,
   today: string,
   range: PeriodRange,
+  options: FiguresOptions = {},
 ): Promise<ManageFiguresResponse> {
   const s = await loadFiguresSnapshot(sql, projectId, today);
-  return figuresOfSnapshot(s, today, range);
+  return figuresOfSnapshot(s, today, range, options);
 }
 
 /** أ2: الحساب نفسه على لقطة محمّلة — قراءة أرقام «اسأل مايكرو» تحمّل
  * اللقطة مرة واحدة وتستدعي هذا لكل فترة (الحالية وسابقتها) بلا استعلام. */
-export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange): ManageFiguresResponse {
+export function figuresOfSnapshot(
+  s: Snapshot,
+  today: string,
+  range: PeriodRange,
+  options: FiguresOptions = {},
+): ManageFiguresResponse {
   const sinceStart = periodRangeOf("since_start", today);
   const through = range.to < today ? range.to : today;
 
@@ -1701,19 +1719,22 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
         originOn: l.line.origin_on,
         text: moneyFigure(l.outstanding).text,
       })),
-    balanceLines: lineFigures.map(l => ({
-      id: l.line.id,
-      direction: l.line.direction,
-      kind: l.line.kind,
-      counterpartyName: l.line.resolved_name,
-      originOn: l.line.origin_on,
-      outstandingFils: l.outstanding,
-      overdue: l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore,
-      text: moneyFigure(l.outstanding).text,
-      saleId: l.line.sale_id,
-    })),
-    salesList,
-    openSales: openSalesRows(salesList),
+    balanceLines:
+      options.lists === false
+        ? []
+        : lineFigures.map(l => ({
+            id: l.line.id,
+            direction: l.line.direction,
+            kind: l.line.kind,
+            counterpartyName: l.line.resolved_name,
+            originOn: l.line.origin_on,
+            outstandingFils: l.outstanding,
+            overdue: l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore,
+            text: moneyFigure(l.outstanding).text,
+            saleId: l.line.sale_id,
+          })),
+    salesList: options.lists === false ? [] : salesList,
+    openSales: options.lists === false ? [] : openSalesRows(salesList),
     topSellers,
     topProfit,
     bars,

@@ -63,7 +63,7 @@ export default function OpTransferPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFigures("month", { lists: false });
       setFigures(data);
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);

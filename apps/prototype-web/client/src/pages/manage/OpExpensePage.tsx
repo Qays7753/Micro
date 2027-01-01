@@ -162,7 +162,7 @@ export default function OpExpensePage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFigures("month", { lists: false });
       /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
       fetchNameSuggestions()
         .then(response => setNameSuggestions(response.names))

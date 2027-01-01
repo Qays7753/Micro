@@ -110,7 +110,7 @@ export default function ActivityPage() {
           type: filters.type === "t.all" ? "all" : (filters.type as never),
           period: filters.period,
         }),
-        fetchManageFigures("month"),
+        fetchManageFigures("month", { lists: false }),
       ]);
       /* رد قديم وصل متأخراً — لا يغيّر النتائج. */
       if (seq !== requestSeqRef.current) return;
