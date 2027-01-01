@@ -13,27 +13,28 @@ import { CloudUpload, FileCheck2 } from "lucide-react";
 import type { RefObject } from "react";
 import { DateTimeValue, IntegerValue, MoneyValue } from "@/components/presentation/DisplayValue";
 import { Button, FeedbackNote } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
 import type { ProjectRestoreController, ProjectRestoreFlow } from "./useProjectRestore";
 import { RESTORE_INTERRUPTED_MESSAGE, RESTORE_UNCERTAIN_MESSAGE } from "./useProjectRestore";
 
-export const RESTORE_ROW_TITLE = "استرجاع نسخة من بيانات مشروعك";
-export const RESTORE_ROW_TEXT =
-  "إن مسحت بيانات مشروعك أو بدأت من جديد، اختر ملف النسخة التي نزّلتها ليعود مشروعك كما كان.";
-export const RESTORE_ROW_ACTION = "اختر ملف النسخة";
-export const RESTORE_PREVIEWING_MESSAGE = "جارٍ فحص الملف… لم تتغير بياناتك.";
-export const RESTORE_REVIEW_OVERLINE = "ملف النسخة جاهز للمراجعة";
+export const RESTORE_ROW_TITLE = t("pf.restore.row_title");
+export const RESTORE_ROW_TEXT = t("pf.restore.row_text");
+export const RESTORE_ROW_ACTION = t("pf.restore.row_action");
+export const RESTORE_PREVIEWING_MESSAGE = t("pf.restore.previewing");
+export const RESTORE_REVIEW_OVERLINE = t("pf.restore.review_overline");
 export const RESTORE_REVIEW_TITLE = "لم تتغير بياناتك بعد";
-export const RESTORE_NOT_EMPTY_MESSAGE =
-  "مشروعك الحالي فيه بيانات، لذلك لا يمكن الاسترجاع الآن. احفظ نسخة منها وامسح بيانات المشروع أولاً، ثم أعد المحاولة.";
-export const RESTORE_CONFIRM_WARNING =
-  "عند التأكيد، تُكتب بيانات هذا الملف في مشروعك الفارغ، ويعود كل رصيد ودين وطلب كما كان في تاريخ الملف.";
+export const RESTORE_NOT_EMPTY_MESSAGE = t("pf.restore.not_empty");
+export const RESTORE_CONFIRM_WARNING = t("pf.restore.confirm_warning");
 export const RESTORE_CONFIRM_LABEL = "استرجاع";
-export const RESTORE_RESTORING_MESSAGE = "جارٍ الاسترجاع… لا تغلق التطبيق حتى تكتمل العملية.";
-export const RESTORE_DONE_TITLE = "اكتمل الاسترجاع";
-export const RESTORE_DONE_MESSAGE = "عاد مشروعك كما كان في نسخة الملف. راجع أرصدتك في الشاشة الرئيسية.";
-export const RESTORE_RETRY_LABEL = "أعد المحاولة";
+export const RESTORE_RESTORING_MESSAGE = t("pf.restore.restoring");
+export const RESTORE_DONE_TITLE = t("pf.restore.done_title");
+export const RESTORE_DONE_MESSAGE = t("pf.restore.done_message");
+export const RESTORE_RETRY_LABEL = t("pf.restore.retry");
 
-const BOX_LABELS: Record<string, string> = { cash: "النقدي", account: "الحساب" };
+const BOX_LABELS: Record<string, string> = {
+  cash: t("pf.restore.box_cash"),
+  account: t("pf.restore.box_account"),
+};
 
 function boxLabel(kind: string): string {
   return BOX_LABELS[kind] ?? kind;

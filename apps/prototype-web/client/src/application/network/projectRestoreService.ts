@@ -112,6 +112,16 @@ const REFUSAL_MESSAGES: Record<ProjectRestoreRefusal | "network" | "unknown", st
   unknown: "تعذّر الاسترجاع. حاول مرة أخرى.",
 };
 
+/** جملة الخطأ للاستخدام في الشاشة: سبب معروف بجملته، وإلا رسالة الخادم
+ * العربية إن كانت ApiError (مثل «يتطلب هذا الإجراء تسجيل الدخول»)، وإلا
+ * جملة عامة صادقة. */
+export function restoreErrorMessage(error: unknown): string {
+  const reason = restoreRefusalOf(error);
+  if (reason !== null) return restoreRefusalMessage(reason);
+  if (error instanceof ApiError && error.message.trim().length > 0) return error.message;
+  return restoreRefusalMessage("unknown");
+}
+
 /** جملة الرفض من سببه — جملة واحدة لكل سبب. */
 export function restoreRefusalMessage(reason: ProjectRestoreRefusal | "network" | "unknown"): string {
   return REFUSAL_MESSAGES[reason];

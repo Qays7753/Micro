@@ -91,6 +91,18 @@ export function tablesOf(version: number): readonly ManageTable[] {
  * يُقرأ ويُكتب كما في التصدير والاستيراد — العائلة تُتخطى إن غاب الجدول. */
 export const OPTIONAL_RESTORE_TABLES: ReadonlySet<string> = new Set(["ask_memory"]);
 
+/** هل الجدول غائب عن القاعدة؟ يُسأل للجداول الاختيارية فقط (قبل ترحيلها). */
+export async function optionalTableMissing(
+  sql: postgres.Sql | postgres.TransactionSql,
+  table: string,
+): Promise<boolean> {
+  if (!OPTIONAL_RESTORE_TABLES.has(table)) return false;
+  const rows = (await sql`SELECT to_regclass(${table}) IS NOT NULL AS present`) as Array<{
+    present: boolean;
+  }>;
+  return rows[0]?.present !== true;
+}
+
 export function rowsOf(
   data: ManageImportEnvelope["data"],
   table: ManageTable,
@@ -299,6 +311,7 @@ export async function restoreTarget(
   if (row === undefined) return null;
   const projectId = String(row.id);
   for (const table of MANAGE_DATA_TABLES) {
+    if (await optionalTableMissing(sql, table)) continue;
     const rows = (await sql.unsafe(`SELECT 1 FROM ${table} WHERE project_id = $1 LIMIT 1`, [
       projectId,
     ])) as unknown[];

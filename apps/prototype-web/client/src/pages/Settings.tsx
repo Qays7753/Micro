@@ -67,6 +67,7 @@ import {
 import type { OfferingPreference } from "@/application/preferences";
 
 import { Button, type FeedbackKind } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): سطر الفهرس (للمسجل وحده) وقسم النموذج. */
 import { SettingsProblemReportEntry } from "@/components/settings/SettingsProblemReportEntry";
 import { SettingsProblemReportSection } from "@/components/settings/SettingsProblemReportSection";
@@ -541,7 +542,7 @@ export default function SettingsPage() {
       serverLink.click();
       /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
       globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
-      setStorageNotice("completion", "نُزّلت نسخة من بيانات مشروعك. يمكنك استرجاعها من هذا القسم.");
+      setStorageNotice("completion", t("pf.restore.downloaded_notice"));
     } catch {
       setStorageNotice("error", "تعذّر تنزيل النسخة. تحقّق من اتصالك وحاول مرة أخرى. لم تتغير بياناتك.");
     }

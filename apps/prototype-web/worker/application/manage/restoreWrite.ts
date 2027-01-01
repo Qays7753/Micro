@@ -18,7 +18,13 @@
 import type postgres from "postgres";
 import { nowMs } from "../../clock.ts";
 import { MANAGE_DATA_TABLES } from "./exportDelete.js";
-import { rowsOf, tablesOf, RestoreRefused, type RestoreFile } from "./restoreTransfer.js";
+import {
+  optionalTableMissing,
+  rowsOf,
+  tablesOf,
+  RestoreRefused,
+  type RestoreFile,
+} from "./restoreTransfer.js";
 import { type ColumnType, type ManageColumnTypes } from "./restoreTypes.js";
 
 type ManageTable = (typeof MANAGE_DATA_TABLES)[number];
@@ -161,6 +167,7 @@ export async function restoreManageProject(
       } else {
         projectId = String((own[0] as { id: string }).id);
         for (const table of MANAGE_DATA_TABLES) {
+          if (await optionalTableMissing(tx, table)) continue;
           const rows = (await tx.unsafe(`SELECT 1 FROM ${table} WHERE project_id = $1 LIMIT 1`, [
             projectId,
           ])) as unknown[];

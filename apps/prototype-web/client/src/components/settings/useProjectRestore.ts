@@ -13,10 +13,11 @@ import {
   isWithinRestoreFileBytes,
   previewProjectRestore,
   restoreProject,
-  restoreRefusalMessage,
+  restoreErrorMessage,
   restoreRefusalOf,
   type ProjectRestorePreview,
 } from "@/application/network";
+import { t } from "@/application/profile/strings";
 
 export type ProjectRestoreFlow =
   | { phase: "idle" }
@@ -38,12 +39,9 @@ export type ProjectRestoreFlow =
   /** بعد انقطاع: طلب الإعادة رُفض لأن المشروع لم يعد فارغاً — اكتمل على الأرجح. */
   | { phase: "uncertain" };
 
-export const RESTORE_INTERRUPTED_MESSAGE =
-  "انقطع الاتصال أثناء الاسترجاع. إما أن مشروعك عاد كاملاً أو لم تتغير بياناته؛ إعادة المحاولة آمنة وتُكمل الاسترجاع إن لم يكن قد اكتمل.";
-export const RESTORE_UNCERTAIN_MESSAGE =
-  "يبدو أن الاسترجاع اكتمل قبل انقطاع الاتصال، لأن مشروعك لم يعد فارغاً. افتح الشاشة الرئيسية للتحقق من بياناتك.";
-export const RESTORE_FILE_TOO_LARGE_MESSAGE =
-  "هذا الملف أكبر من الحد المسموح. اختر نسخة أخرى. لم تتغير بياناتك.";
+export const RESTORE_INTERRUPTED_MESSAGE = t("pf.restore.interrupted");
+export const RESTORE_UNCERTAIN_MESSAGE = t("pf.restore.uncertain");
+export const RESTORE_FILE_TOO_LARGE_MESSAGE = t("pf.restore.phone_too_large");
 
 export interface ProjectRestoreController {
   flow: ProjectRestoreFlow;
@@ -87,7 +85,7 @@ export function useProjectRestore(onRestored: () => void): ProjectRestoreControl
         preview,
       });
     } catch (error) {
-      setFlow({ phase: "refused", message: restoreRefusalMessage(restoreRefusalOf(error) ?? "unknown") });
+      setFlow({ phase: "refused", message: restoreErrorMessage(error) });
     }
   }, []);
 
@@ -110,7 +108,7 @@ export function useProjectRestore(onRestored: () => void): ProjectRestoreControl
           setFlow({ phase: "uncertain" });
           return;
         }
-        setFlow({ phase: "failed", message: restoreRefusalMessage(reason ?? "unknown") });
+        setFlow({ phase: "failed", message: restoreErrorMessage(error) });
       }
     },
     [onRestored],

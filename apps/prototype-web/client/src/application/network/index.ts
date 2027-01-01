@@ -128,7 +128,7 @@ export type { NotificationPreference, PreferenceCategory } from "./notificationP
 export {
   previewProjectRestore,
   restoreProject,
-  restoreRefusalMessage,
+  restoreErrorMessage,
   restoreRefusalOf,
   isWithinRestoreFileBytes,
 } from "./projectRestoreService";
