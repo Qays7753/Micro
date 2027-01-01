@@ -17,7 +17,7 @@ import {
   figuresOfSnapshot,
   loadSnapshot,
 } from "../application/manage/readModel.js";
-import { periodRangeOf } from "../../../../../src/domain/manage/figures/index.js";
+import { periodRangeOf } from "../../../../src/domain/manage/figures/index.js";
 
 export interface CountedWorker {
   worker: WorkerInstance;

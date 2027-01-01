@@ -21,10 +21,15 @@ export async function startCountingProxy(target) {
   const userInfo = target.user === undefined ? "micro" : `${target.user}${target.password === undefined ? "" : `:${target.password}`}`;
   const server = net.createServer(client => {
     const upstream = net.connect(target.port, target.host);
-    /** @type {{ queries: number, rows: number, serverBytes: number }} */
-    const counters = { queries: 0, rows: 0, serverBytes: 0 };
+    /** @type {{ queries: number, rows: number, serverBytes: number, closed: boolean }} */
+    const counters = { queries: 0, rows: 0, serverBytes: 0, closed: false };
     proxyState.connections += 1;
     proxyState.perConnection.push(counters);
+    const close = () => {
+      counters.closed = true;
+    };
+    client.on("close", close);
+    upstream.on("close", close);
     let frontendStarted = false;
     let startupPending = null;
 
@@ -112,8 +117,14 @@ export async function startCountingProxy(target) {
       }
       return out;
     },
+    /** يصفّر العدّادات: الاتصالات المفتوحة تصير صفرًا (تبقى تُعدّ)، والمغلقة تُنسى. */
     reset() {
-      proxyState.perConnection = [];
+      proxyState.perConnection = proxyState.perConnection.filter(c => !c.closed);
+      for (const c of proxyState.perConnection) {
+        c.queries = 0;
+        c.rows = 0;
+        c.serverBytes = 0;
+      }
       proxyState.connections = 0;
     },
     close: () => new Promise(resolve => server.close(() => resolve())),

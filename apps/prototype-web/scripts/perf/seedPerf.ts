@@ -248,10 +248,18 @@ export async function seedProject(
   const perDay = Math.max(1, Math.round((target * 0.8) / HISTORY_DAYS));
   const operationCount = async (): Promise<number> =>
     Number(((await sql`SELECT COUNT(*)::int AS n FROM operation WHERE project_id = ${input.projectId}`)[0] as { n: number }).n);
+  let analyzedAt = 0;
   while (operations < target && iterations < HISTORY_DAYS + 2) {
     iterations += 1;
     const realCount = await operationCount();
     if (realCount >= target) break;
+    /* إحصاءات المخطط: الإدخال الكثيف يسبق تحليل autovacuum فيتخذ المخطط
+     * (بلا إحصاءات) خططًا متداخلة تأخذ دقائق؛ التحليل الدوري هنا يعادل ما
+     * يفعله autovacuum في الإنتاج ببطء (الوضع بلا إحصاءات مقيس وموثّق). */
+    if (realCount - analyzedAt >= 1000) {
+      await sql`ANALYZE operation, ledger_entry, ledger_posting, balance_line, sale`;
+      analyzedAt = realCount;
+    }
     for (let n = 0; n < perDay && operations < target; n += 1) {
       const roll = random();
       if (roll < 0.46) {

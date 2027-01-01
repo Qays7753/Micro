@@ -261,7 +261,8 @@ interface SnapshotIndexes {
 export interface CubeEntry {
   revKind: string;
   category: string;
-  day: string;
+  /** تاريخ الفعالية — بالاسم نفسه الذي يقرأه inPeriod. */
+  effective_on: string;
   delta: number;
 }
 
@@ -293,7 +294,7 @@ function aggregatePostings(postings: PostingRow[], today: string): PostingAggreg
       bucket = [];
       cube.set(p.account, bucket);
     }
-    bucket.push({ revKind: p.rev_kind ?? "", category: p.category ?? "", day: p.effective_on, delta });
+    bucket.push({ revKind: p.rev_kind ?? "", category: p.category ?? "", effective_on: p.effective_on, delta });
     if (p.ref_id !== null) {
       const refKey = `${p.account}|${p.ref_id}`;
       accountRefSum.set(refKey, (accountRefSum.get(refKey) ?? 0) + delta);
@@ -383,7 +384,12 @@ async function loadPostingAggregates(
       bucket = [];
       cube.set(row.account, bucket);
     }
-    bucket.push({ revKind: row.rev_kind ?? "", category: row.category ?? "", day: row.effective_on, delta: Number(row.delta) });
+    bucket.push({
+      revKind: row.rev_kind ?? "",
+      category: row.category ?? "",
+      effective_on: row.effective_on,
+      delta: Number(row.delta),
+    });
   }
   const liveBox = new Map<string, number>();
   for (const row of liveBoxRows as Array<{ kind: string; effective_on: string; delta: string | number }>) {
@@ -1370,13 +1376,13 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
   const expByDay = new Map<string, number>();
   for (const entry of aggregatesOf(s).cube.get("REV") ?? []) {
     if (entry.revKind === "delivery" || entry.revKind === "kept_prepayment" || entry.revKind === "overpayment") {
-      salesByDay.set(entry.day, (salesByDay.get(entry.day) ?? 0) + entry.delta);
+      salesByDay.set(entry.effective_on, (salesByDay.get(entry.effective_on) ?? 0) + entry.delta);
     } else if (entry.revKind === "return" || entry.revKind === "write_off") {
-      returnsByDay.set(entry.day, (returnsByDay.get(entry.day) ?? 0) - entry.delta);
+      returnsByDay.set(entry.effective_on, (returnsByDay.get(entry.effective_on) ?? 0) - entry.delta);
     }
   }
   for (const entry of aggregatesOf(s).cube.get("EXP") ?? []) {
-    expByDay.set(entry.day, (expByDay.get(entry.day) ?? 0) + entry.delta);
+    expByDay.set(entry.effective_on, (expByDay.get(entry.effective_on) ?? 0) + entry.delta);
   }
 
   /* ق5: اليوم وأمس — بتعريف المبيعات نفسه؛ تاريخ الفعالية كُتب بتوقيت
