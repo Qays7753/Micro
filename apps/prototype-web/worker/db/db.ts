@@ -46,53 +46,53 @@ export interface Db {
 /**
  * Parse a PostgreSQL array literal (`{1,2}`, `{"a,b","c\"d",NULL}`, nested
  * `{{1,2},{3,4}}`) into a JS array — the same walk postgres.js applies to
- * array columns (quoted elements with backslash escapes, comma separator,
- * nested arrays). `item` turns one raw element into its JS value; a NULL
- * element arrives as the text `NULL` exactly as postgres.js hands it over.
+ * array columns (it hands the parser the text after the opening brace;
+ * quoted elements with backslash escapes, comma separator, nested arrays).
+ * `item` turns one raw element into its JS value; a NULL element arrives as
+ * the text `NULL` exactly as postgres.js hands it over.
  */
 function parsePgArray<T>(text: string, item: (raw: string) => T): T[] {
-  let index = 0;
-  let previous: string | null = null;
+  // One shared cursor across nesting levels — exactly how postgres.js walks
+  // (the inner level's last character is what the outer level sees next).
+  const s = { index: 0, char: "", str: "", quoted: false, last: 0, previous: "" };
   const walk = (): T[] => {
     const out: T[] = [];
-    let str = "";
-    let quoted = false;
-    let last = index;
-    for (; index < text.length; index += 1) {
-      const char = text[index]!;
-      if (quoted) {
-        if (char === "\\") {
-          index += 1;
-          str += text[index] ?? "";
-        } else if (char === '"') {
-          out.push(item(str));
-          str = "";
-          quoted = text[index + 1] === '"';
-          last = index + 2;
+    for (; s.index < text.length; s.index += 1) {
+      s.char = text[s.index]!;
+      if (s.quoted) {
+        if (s.char === "\\") {
+          s.index += 1;
+          s.str += text[s.index] ?? "";
+        } else if (s.char === '"') {
+          out.push(item(s.str));
+          s.str = "";
+          s.quoted = text[s.index + 1] === '"';
+          s.last = s.index + 2;
         } else {
-          str += char;
+          s.str += s.char;
         }
-      } else if (char === '"') {
-        quoted = true;
-      } else if (char === "{") {
-        index += 1;
-        last = index;
+      } else if (s.char === '"') {
+        s.quoted = true;
+      } else if (s.char === "{") {
+        s.index += 1;
+        s.last = s.index;
         out.push(walk() as T);
-      } else if (char === "}") {
-        quoted = false;
-        if (last < index) out.push(item(text.slice(last, index)));
-        last = index + 1;
+      } else if (s.char === "}") {
+        s.quoted = false;
+        if (s.last < s.index) out.push(item(text.slice(s.last, s.index)));
+        s.last = s.index + 1;
         break;
-      } else if (char === "," && previous !== "}" && previous !== '"') {
-        out.push(item(text.slice(last, index)));
-        last = index + 1;
+      } else if (s.char === "," && s.previous !== "}" && s.previous !== '"') {
+        out.push(item(text.slice(s.last, s.index)));
+        s.last = s.index + 1;
       }
-      previous = char;
+      s.previous = s.char;
     }
-    if (last < index) out.push(item(text.slice(last, index + 1)));
     return out;
   };
-  return walk();
+  const result = walk();
+  if (s.last < s.index) result.push(item(text.slice(s.last, s.index + 1)));
+  return result;
 }
 
 /**
@@ -105,8 +105,16 @@ function parsePgArray<T>(text: string, item: (raw: string) => T): T[] {
  * أجوبة السوق كما هي حرفيًا.
  */
 const ARRAY_TYPES = {
-  int4Array: { to: 1007, from: [1007], parse: (text: string): number[] => parsePgArray(text, Number) },
-  textArray: { to: 1009, from: [1009], parse: (text: string): string[] => parsePgArray(text, raw => raw) },
+  int4Array: {
+    to: 1007,
+    from: [1007],
+    parse: (text: string): number[] => parsePgArray(text.slice(1), Number),
+  },
+  textArray: {
+    to: 1009,
+    from: [1009],
+    parse: (text: string): string[] => parsePgArray(text.slice(1), raw => raw),
+  },
 };
 
 /**

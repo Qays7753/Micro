@@ -99,6 +99,7 @@ export async function startPerfPg() {
       logFile,
       "-o",
       `-p ${PERF_PG_PORT} -c listen_addresses=127.0.0.1 -c max_connections=50` +
+        " -c log_min_duration_statement=3000 -c log_lock_waits=on" +
         " -c shared_preload_libraries=pg_stat_statements" +
         ` -c dynamic_library_path='${libDir}'`,
       "start",
