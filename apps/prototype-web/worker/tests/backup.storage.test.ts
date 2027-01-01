@@ -9,6 +9,8 @@
  *    نفسها ينتجان نسخة واحدة.
  *  - التنظيف: ما تجاوز 30 يوماً يغادر إلا آخر 7 جيدة (خطة نقية بأيام ثابتة).
  *  - انقطاع في منتصف النسخ لا يترك بياناً (لا نسخة تُعدّ) ويعود التشغيل بعده.
+ *  - فشل التنظيف بعد كتابة البيان لا يُسقط النسخة؛ والحالة تسجّل آخر نسخة
+ *    جيدة ولا يفقدها نداء متزامن.
  *
  * فوق PostgreSQL حقيقية وعامل workerd حقيقي بوعاء R2 محلي (Miniflare).
  */
@@ -76,10 +78,14 @@ async function keysOf(bucket: Pick<BackupBucket, "list">): Promise<string[]> {
   }
 }
 
-/** وعاء في الذاكرة يفشل عند العنصر رقم failAt (محاكاة انقطاع). */
-function fakeBucket(failAt: number | null = null): BackupBucket & { puts: string[] } {
+/** وعاء في الذاكرة يفشل عند العنصر رقم failAt (محاكاة انقطاع)، ويمكنه رفض المسح. */
+function fakeBucket(
+  failAt: number | null = null,
+  failDelete = false,
+): BackupBucket & { puts: string[]; deletes: number } {
   const store = new Map<string, ArrayBuffer | ArrayBufferView | string>();
   const puts: string[] = [];
+  let deletes = 0;
   const sizeOf = (value: ArrayBuffer | ArrayBufferView | string): number =>
     typeof value === "string" ? value.length : value.byteLength;
   return {
@@ -97,7 +103,12 @@ function fakeBucket(failAt: number | null = null): BackupBucket & { puts: string
       return { objects, truncated: false };
     },
     async delete(key) {
+      deletes += 1;
+      if (failDelete) throw new Error("simulated delete outage");
       store.delete(key);
+    },
+    get deletes() {
+      return deletes;
     },
   };
 }
@@ -258,6 +269,11 @@ describe("بند 3 — التخزين في ربط BACKUPS منفصلاً عن ME
       expect(["already_running", "already_done_today"]).toContain(skipped!.body.nightlyBackup.reason);
       const manifests = (await keysOf(bucket)).filter(key => parseBackupKey(key)?.kind === "manifest");
       expect(manifests).toHaveLength(1);
+      // الحالة بعد النداءين تسجّل النسخة الجديدة: النداء المتخطى لا يكتب فوقها
+      // بحالة أقدم (كتابة الحالة تحت قفل تُقرأ فيه الحالة الحية).
+      const state = await readBackupState(db);
+      expect(state.lastGood?.day).toBe(ammanDateString(Date.now()));
+      expect(state.lastGood?.parts).toBeGreaterThan(0);
     });
   });
 
@@ -330,6 +346,30 @@ describe("بند 3 — التخزين في ربط BACKUPS منفصلاً عن ME
           NOW + 60_000,
         );
         expect(again).toMatchObject({ status: "skipped", reason: "already_done_today", day: "2027-01-02" });
+      } finally {
+        await worker.close();
+      }
+    });
+
+    it("فشل التنظيف لا يُسقط نسخة تمّ بيانها: البيان موجود والحالة تسجّلها", async () => {
+      const worker = await startWorker({ r2Buckets: ["BACKUPS"], bindings: { SCHEDULED_RUN_TOKEN: TOKEN } });
+      try {
+        const pair = await generateBackupKeyPair(3072);
+        const db = await rawDb(worker);
+        const bucket = fakeBucket(null, true);
+        // يتيمة قديمة تجعل التنظيف يحاول المسح في هذا التشغيل — والمسح مرفوض.
+        await bucket.put(`b/2026-12-01/${"e".repeat(32)}/p/0000`, new Uint8Array(4));
+        const result = await runNightlyBackup(
+          { BACKUPS: bucket as unknown as never, BACKUP_PUBLIC_KEY: pair.publicPem },
+          db,
+          NOW,
+        );
+        expect(result.status).toBe("done");
+        expect(bucket.deletes).toBeGreaterThan(0); // التنظيف حاول المسح فعلاً وفُشل
+        expect(bucket.puts.filter(key => key.endsWith("/m"))).toHaveLength(1);
+        const state = await readBackupState(db);
+        expect(state.lastGood?.day).toBe("2027-01-02");
+        expect(state.lastGood?.backupId).toBe((result as { backupId: string }).backupId);
       } finally {
         await worker.close();
       }

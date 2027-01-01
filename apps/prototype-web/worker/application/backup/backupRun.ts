@@ -121,14 +121,14 @@ export async function writeBackupState(db: Db, state: BackupState, now: number):
   await putSetting(db, BACKUP_STATE_KEY, state, "backup", now);
 }
 
-async function readBackupStateInTx(tx: postgres.TransactionSql): Promise<BackupState> {
+async function readBackupStateInTx(tx: postgres.Sql): Promise<BackupState> {
   const rows = (await tx.unsafe("SELECT value_json FROM network_settings WHERE key = $1", [
     BACKUP_STATE_KEY,
   ])) as Array<{ value_json: string }>;
   return parseBackupState(rows[0]?.value_json);
 }
 
-async function writeStateInTx(tx: postgres.TransactionSql, state: BackupState, now: number): Promise<void> {
+async function writeStateInTx(tx: postgres.Sql, state: BackupState, now: number): Promise<void> {
   await tx.unsafe(
     "INSERT INTO network_settings (key, value_json, updated_at, updated_by) VALUES ($1, $2, $3, $4) " +
       "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
@@ -138,25 +138,22 @@ async function writeStateInTx(tx: postgres.TransactionSql, state: BackupState, n
 
 /**
  * معاملة قصيرة تحت قفل مرحلة الحالة (قفل معاملة: يُحرَّر تلقائياً بالالتزام
- * أو التراجع). `wait=false` يعيد null إن كان القفل مشغولاً — تشغيل آخر يعدّل
- * الحالة الآن — فلا ينتظر النداء الثاني ولا يكتب فوق حالته.
+ * أو التراجع). الجسم يستعمل `txDb` وحده — كل استعلاماته على الاتصال نفسه
+ * (عميل العامل اتصال واحد: طلب اتصال ثانٍ من المجمّع داخل المعاملة يعلّق).
+ * `wait=false` يعيد null إن كان القفل مشغولاً — تشغيل آخر يعدّل الحالة الآن.
  */
-async function withStateLock<T>(
-  db: Db,
-  wait: boolean,
-  work: (tx: postgres.TransactionSql) => Promise<T>,
-): Promise<T | null> {
-  const result = await sqlOf(db).begin(async tx => {
+async function withStateLock<T>(db: Db, wait: boolean, work: (txDb: Db) => Promise<T>): Promise<T | null> {
+  return db.begin(async txDb => {
+    const tx = sqlOf(txDb);
     const rows = (await tx.unsafe(
       wait
-        ? "SELECT true AS ok, pg_advisory_xact_lock($1::bigint) AS lock"
+        ? "SELECT true AS ok, pg_advisory_xact_lock($1::bigint) AS locked"
         : "SELECT pg_try_advisory_xact_lock($1::bigint) AS ok",
       [BACKUP_STATE_LOCK],
     )) as Array<{ ok?: boolean }>;
     if (!wait && rows[0]?.ok !== true) return null;
-    return work(tx);
+    return work(txDb);
   });
-  return result as T | null;
 }
 
 /** هل يوجد بيان لليوم الأردني في الوعاء؟ (مصدر الحقيقة: البيان المكتوب.) */
@@ -279,7 +276,8 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
   // (أ) تسجيل آخر نسخة جيدة **أولاً** — قبل الصور والتحذير — في معاملة قصيرة
   // تحت قفل يُنتظر: تُقرأ الحالة الحية وتُدمج مع نتيجة هذا التشغيل، فلا يكتب
   // نداء متزامن فوق أثر نسخة تمّت (لا كتابة عمياء).
-  await withStateLock(db, true, async tx => {
+  await withStateLock(db, true, async txDb => {
+    const tx = sqlOf(txDb);
     const live = await readBackupStateInTx(tx);
     await writeStateInTx(
       tx,
@@ -307,19 +305,20 @@ export async function runNightlyBackup(env: BackupEnv, db: Db, now: number): Pro
   // إن كان نداء آخر يعمل الآن يُتخطى الجانب في هذا النداء — النسخة نفسها تمّت
   // وسُجلت — فلا تُعدّ صورة مرتين ولا تُفقد نتيجة آخر.
   let photos: PhotoStats | undefined;
-  await withStateLock(db, false, async tx => {
+  await withStateLock(db, false, async txDb => {
+    const tx = sqlOf(txDb);
     let state = await readBackupStateInTx(tx);
     try {
-      const copy = await copyNewPhotos(env, db, state, now);
+      const copy = await copyNewPhotos(env, txDb, state, now);
       const afterCopy = copy?.state ?? state;
-      const sweep = await sweepPhotoOrphans(env, db, afterCopy, now);
+      const sweep = await sweepPhotoOrphans(env, txDb, afterCopy, now);
       state = sweep?.state ?? afterCopy;
-      photos = await photoStats(db, state);
+      photos = await photoStats(txDb, state);
     } catch (error) {
       console.error(`nightly backup photos failed name=${errorName(error)}`);
     }
     try {
-      state = (await warnIfBackupStale(db, state, now)).state;
+      state = (await warnIfBackupStale(txDb, state, now)).state;
     } catch (error) {
       console.error(`nightly backup warning failed name=${errorName(error)}`);
     }
