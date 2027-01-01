@@ -6,6 +6,7 @@
  * والاسم والشرح والنوع والحدود والقيمة والتاريخ)، فإضافة إعداد في القائمة
  * الخادمية تظهر في الصفحة بلا تغيير في العميل.
  */
+import { ammanWallTimeOrNull } from "@micro-domain/shared/index.js";
 import { ApiError, apiFetch } from "@/application/network";
 
 export interface ControlHistoryEntry {
@@ -89,26 +90,6 @@ export function confirmationRequiredOf(cause: unknown): boolean {
   return (cause.details as { reason?: string } | undefined)?.reason === "confirmation_required";
 }
 
-/* ── وقت عمّان: الأردن بتوقيت ثابت UTC+3 بلا توقيت صيفي ─────────────────── */
-const AMMAN_OFFSET_MS = 3 * 60 * 60 * 1000;
-
-/** من قيمة حقل datetime-local (بتوقيت عمّان) إلى الملي ثانية منذ الحقبة. */
-export function ammanWallTimeToMs(text: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(text.trim());
-  if (match === null) return null;
-  const [, year, month, day, hour, minute] = match;
-  const utc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
-  return Number.isFinite(utc) ? utc - AMMAN_OFFSET_MS : null;
-}
-
-/** من الملي ثانية منذ الحقبة إلى قيمة حقل datetime-local بتوقيت عمّان. */
-export function msToAmmanWallTime(ms: number | null): string {
-  if (ms === null) return "";
-  const local = new Date(ms + AMMAN_OFFSET_MS);
-  const pad = (n: number): string => String(n).padStart(2, "0");
-  return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
-}
-
 /** نص مختصر لقيمة الإعداد كما تُعرض للمدير (قبل/بعد والتاريخ). */
 export function controlValueText(setting: ControlSettingView, value: unknown): string {
   if (setting.type === "boolean") {
@@ -124,8 +105,9 @@ export function controlValueText(setting: ControlSettingView, value: unknown): s
   if (setting.type === "window") {
     const window = value as { startAt: number | null; endAt: number | null } | null;
     if (window === null || (window.startAt === null && window.endAt === null)) return "دائماً";
-    const from = window.startAt === null ? "فوراً" : msToAmmanWallTime(window.startAt).replace("T", " ");
-    const to = window.endAt === null ? "حتى تُحذف" : msToAmmanWallTime(window.endAt).replace("T", " ");
+    const wall = (ms: number): string => ammanWallTimeOrNull(ms)?.replace("T", " ") ?? "—";
+    const from = window.startAt === null ? "فوراً" : wall(window.startAt);
+    const to = window.endAt === null ? "حتى تُحذف" : wall(window.endAt);
     return `من ${from} إلى ${to}`;
   }
   const text = value === null || value === undefined ? "" : String(value);

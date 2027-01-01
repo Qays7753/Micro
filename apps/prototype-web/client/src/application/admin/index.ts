@@ -17,8 +17,6 @@ export {
   confirmationRequiredOf,
   controlValueText,
   fetchControlCenter,
-  msToAmmanWallTime,
-  ammanWallTimeToMs,
   saveControlSetting,
 } from "./controlCenterService";
 export type {

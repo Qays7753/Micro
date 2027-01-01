@@ -27218,6 +27218,196 @@
         "trigger": "حارس أسطح الأبواب: التوسيع المقصود يسجل في الأساس بنفس الـPR فيكبر ملف الأساس",
         "ocRef": "DOC-081"
       }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-01",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): يخفي زر «اسأل مايكرو» حين يُوقف القسم كله (البند 3ج) ويعرض شريط رسالة المستخدمين فوق المحتوى (البند 4)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "band-escalation rule — ملف كان NORMAL في البذرة وعبوره WATCH موثق سابقًا (آخر إرساء ASK-SCREEN 406)؛ +6 أسطر صافية (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-02",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
+      "from": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 468,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 7ب: فعل «حذف الحساب» للحساب الموقوف وحده (زر + ورقة السبب وتأكيد البيانات المالية والكلمات المكتوبة «حذف الحساب»)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-03",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/accountDelete.ts",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 493,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 7ب: جسم معاملة حذف الحساب صار دالة واحدة معلنة deleteIdentityData بفاعل وسبب اختياريين يستعملها صاحب الحساب والإدارة (لا نسخة ثانية من كود الحذف)؛ فعل الإدارة نفسه في ملف مستقل api/adminAccountDelete.ts",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-04",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 775,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 3د و3ج: رفض إنشاء حساب جديد حين التسجيل مغلق (مع سجل signin_signup_closed_refused وعدم حجب إعداد المالك الأول)، والمفاتيح العامة في رد الجلسة، وجملة طلب الحذف بالبريد في صفحة الموقوف (البند 7أ)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-05",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 675,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 3ب: رفض أعمال التوصيل برسالة المالك الموحدة deliveryClosedError بدل النص الثابت (+1 سطر صافي فوق آخر إرساء 674)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-06",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 438,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 3ب: رفض أعمال التوصيل برسالة المالك الموحدة deliveryClosedError بدل النص الثابت (+1 سطر صافي فوق آخر إرساء 437)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-07",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 543,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 3ب: رفض أعمال التوصيل برسالة المالك الموحدة deliveryClosedError بدل النص الثابت (+1 سطر صافي فوق آخر إرساء 542)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-08",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/application/controlCenter/registry.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 1 و6: القائمة الواحدة التي تصف كل إعداد (المفتاح والمجموعة والاسم والشرح والنوع والافتراضي والحدود ونص التأكيد) وتُرسم منها الصفحة وتُقرأ منها الشروط في الخادم؛ إضافة إعداد لاحقًا سطر واحد هنا. ملف واحد بالتصميم (لا تقسيم) لأنه المرجع الذي يقصده المالك",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "new-file-enters-band rule — ملف جديد يدخل WATCH بتسجيل موثق في الأساس والسجل معًا (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-09",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 666,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم: مسار POST /api/admin/panel/identities/:id/delete (البند 7ب) وقراءة حالة السوق من المفاتيح العامة مع رسالة المالك في رد 503 (البند 3أ)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — نمو فوق القيمة المرسبة سابقًا من أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
+    },
+    {
+      "id": "CONTROL-CENTER-2027-01-02-10",
+      "date": "2027-01-02",
+      "path": "scripts/check-a11y-dialog-surfaces.mjs",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "reason": "مركز التحكم — البند 1: تصنيف سطح ورقة «غيّر {الاسم}؟» الجديدة (components/controlCenter/ControlSettingSheet.tsx — role=alertdialog بلا aria-modal بنمط micro-confirm-box) في سجل الحارس بقاعدة الحارس نفسها؛ أول دخول للملف شريط WATCH (+14 سطرًا فوق 398)",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/control-center قبل الدمج (DOC-084/WS-282) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "new-file-enters-band rule — ملف كان 398 (NORMAL) خارج الأساس فدخل WATCH بتسجيل موثق في الأساس والسجل معًا (DOC-084/WS-282)",
+        "ocRef": "DOC-084"
+      }
     }
   ]
 }

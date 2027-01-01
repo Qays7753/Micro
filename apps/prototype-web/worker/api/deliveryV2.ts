@@ -32,7 +32,7 @@ import { ensureAccountProject, listProjects, validateProjectName } from "../appl
 import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
 import { deliveryV2Access, readDeliveryV2Settings } from "../application/delivery/settings.ts";
 /* مركز التحكم (أمر 2/1/2027 — البند 3ب): رسالة التوصيل المغلق من المالك. */
-import { readControlSwitches } from "../application/controlCenter/service.ts";
+import { readControlSwitches } from "../application/controlCenter/switches.ts";
 import { deliveryClosedError } from "../application/controlCenter/closedErrors.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "../application/market/freshness.ts";

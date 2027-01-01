@@ -525,6 +525,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * تخزين، ولا يُحفظ نص البحث على الجهاز. صنّف في نفس الـPR وفق قاعدة
    * D-04/R10A-F-019. */
   "searchText.ts",
+  /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): بيت مركز التحكم في العميل —
+   * علامة إغلاق رسالة المستخدمين على الجهاز تُقرأ من localStorage مباشرة
+   * (مسجل في حارس التخزين) بلا أي فعل كتابة على منفذ المخزن؛ حفظ الإعدادات
+   * نفسه أمر خادمي مدقق من بيت admin (controlCenterService.ts). صنّف في
+   * نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "controlCenter/announcementDismissal.ts",
+  "controlCenter/index.ts",
   "security/index.ts",
   "time/clock.ts",
   "time/index.ts",

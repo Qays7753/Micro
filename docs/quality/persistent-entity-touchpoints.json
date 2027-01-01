@@ -6,7 +6,10 @@
       "store": "activity-profile",
       "snapshotField": "profile",
       "domainType": "ActivityProfile",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/storage/local/IndexedDbLocalStore.profileCommit.test.ts",
         "apps/prototype-web/client/src/storage/local/IndexedDbLocalStore.open-count.test.ts"
@@ -22,8 +25,13 @@
       "store": "owner-profile",
       "snapshotField": "ownerProfile",
       "domainType": "OwnerProfile",
-      "adapters": ["memory", "indexeddb"],
-      "adapterTests": ["apps/prototype-web/client/src/application/owner/ownerProfileService.test.ts"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
+      "adapterTests": [
+        "apps/prototype-web/client/src/application/owner/ownerProfileService.test.ts"
+      ],
       "transferTests": [
         "apps/prototype-web/client/src/application/transfers/localTransferService.schema35.test.ts"
       ],
@@ -35,7 +43,10 @@
       "store": "local-preferences",
       "snapshotField": "preferences",
       "domainType": "LocalPreferences",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/storage/local/IndexedDbLocalStore.preferencesCommit.test.ts"
       ],
@@ -50,7 +61,10 @@
       "store": "cost-estimates",
       "snapshotField": "costEstimates",
       "domainType": "CostEstimate",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/application/estimates/costEstimateService.test.ts",
         "apps/prototype-web/client/src/application/estimates/costEstimateService.s10.test.ts",
@@ -67,8 +81,13 @@
       "store": "form-drafts",
       "snapshotField": null,
       "domainType": "FormDraftEnvelope",
-      "adapters": ["memory", "indexeddb"],
-      "adapterTests": ["apps/prototype-web/client/src/application/drafts/formDraftService.test.ts"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
+      "adapterTests": [
+        "apps/prototype-web/client/src/application/drafts/formDraftService.test.ts"
+      ],
       "transferTests": [],
       "notExportedReason": "حد المسودة العابرة (G5 §35): قيم نماذج غير محفوظة خارج التصدير المالي حصرًا؛ المسودة ليست حدثًا ماليًا ولا بيانات مالك قابلة للنقل.",
       "docs": "current-state.md §35 (حد المسودة العابرة)"
@@ -77,8 +96,13 @@
       "store": "ask-history",
       "snapshotField": null,
       "domainType": "AskHistoryEntry",
-      "adapters": ["memory", "indexeddb"],
-      "adapterTests": ["apps/prototype-web/client/src/storage/local/askHistory.test.ts"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
+      "adapterTests": [
+        "apps/prototype-web/client/src/storage/local/askHistory.test.ts"
+      ],
       "transferTests": [],
       "notExportedReason": "الملحق §10.2-7-2 (قرار المالك 2026-11-22 — DOC-041/WS-251): سجل اسأل المحلي النصي — نص فقط بلا صوت خام في أي مكان، عابر خارج اللقطة المؤثرة والتصدير كنمط مسودات النماذج، يُقلَّم إلى ٢١ يومًا عند كل قراءة وحفظ داخل المهايئين كليهما، محلي الجهاز ولا يُرسل إلى الخادم أبدًا؛ ليس حدثًا ماليًا ولا بيانات مالك قابلة للنقل. تحديث مؤرخ (01/01/2027 — أمر «شاشة اسأل مايكرو الأولى» ح7، DOC-079/WS-277): كل سطر يحمل حساب صاحبه (حساب ثانٍ على الهاتف نفسه لا يرى محادثات الأول، والقديم بلا حساب لا يُعرض) وحقولاً اختياريين لأجزاء الجواب وطلبات أرقامه؛ وطريقتان جديدتان على المنفذ (deleteAskHistoryEntry لحذف محادثة، وclearAskHistory لحذف كل محادثات حساب) في المهايئين؛ بلا مخزن ولا فهرس جديد فلا ترقية localSchemaVersion؛ ولا يزال خارج التصدير ولا يُرسل.",
       "docs": "docs/expansion/handoffs/zai-micro-manage-online-2026-11-14/POST-GROUP6-CONTINUOUS-COMPLETION-EXECUTION-PROMPT-EN.md §10.2-7-2 (أمر المالك الملحق — السجل المحلي النصي؛ إعادة إرساء التسجيل بنفس الـPR)"
@@ -87,7 +111,10 @@
       "store": "local-security",
       "snapshotField": null,
       "domainType": "LocalSecurityRecord",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/storage/local/adapterConformance.directInvocations.test.ts"
       ],
@@ -100,7 +127,10 @@
       "store": "restore-protection",
       "snapshotField": null,
       "domainType": "RestoreProtectionState",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/application/transfers/localTransferService.restoreProtection.test.ts"
       ],
@@ -112,7 +142,10 @@
       "store": "command-receipts",
       "snapshotField": "commandReceipts",
       "domainType": "CommandReceipt",
-      "adapters": ["memory", "indexeddb"],
+      "adapters": [
+        "memory",
+        "indexeddb"
+      ],
       "adapterTests": [
         "apps/prototype-web/client/src/storage/local/adapterConformance.directInvocations.test.ts"
       ],
@@ -146,6 +179,16 @@
       ],
       "notExportedReason": "طابور مؤقت لإرسال مؤجل فقط (G-07: الخطوة تُحفظ بوقت الضغط وتُرسل وحدها عند عودة الاتصال بوقتها الأصلي) — يُفرغ بالإرسال أو يُزال عند رفض الخادم؛ ليس جزءًا من نسخة بيانات المستخدم ولا يدخل أي ملف نقل؛ عزل مقصود لا نقص.",
       "docs": "docs/delivery/micro-delivery-ux-spec.md §6/G-07 (الاستثناء المعتمد)"
+    },
+    {
+      "record": "micro.announcement.dismissed",
+      "storage": "localStorage",
+      "boundary": "application/controlCenter/announcementDismissal.ts (مركز التحكم — أمر 2/1/2027، البند 4: علامة إغلاق رسالة المستخدمين على هذا الجهاز؛ مدخل مسجل في حارس check-diagnostics-storage.mjs)",
+      "adapterTests": [
+        "apps/prototype-web/client/src/components/controlCenter/AnnouncementBar.dom.test.tsx"
+      ],
+      "notExportedReason": "علامة جهاز واحدة (نص الرسالة المُغلقة) بلا أي بيانات شخصية أو مالية: تمنع تكرار إظهار رسالة أُغلقت حتى يتغيّر نصها — ليست جزءًا من نسخة بيانات المستخدم ولا تدخل أي ملف نقل؛ عزل مقصود لا نقص.",
+      "docs": "docs/system/reports/control-center-2027-01-02.md (البند 4)"
     }
   ],
   "m6_1_note": "M6.1 (المرحلة ٦): 34 مخزن مانج مالي لم تعد عائلات اللقطة موجودة — snapshotField=null موثق أعلاه؛ حذف المخازن الفيزيائية (deleteObjectStore بإصدار 43) مهمة M6.3 فتبقى المداخل مسجلة حتى حينها.",
