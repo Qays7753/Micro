@@ -214,8 +214,10 @@ function invariantStateOf(data: ManageImportEnvelope["data"]): LedgerCheckState 
  * M2.3's دوال فوق حالتين: before, after) do not apply to an import: their
  * contracts police a transition FROM an existing state on the write paths
  * (M2.5+), and the import's before-state is empty by definition — there is
- * no prior state whose rows could be disturbed. */
-function assertEnvelopeInvariants(data: ManageImportEnvelope["data"]): void {
+ * no prior state whose rows could be disturbed. أمر «استرجاع المشروع»
+ * (1/1/2027): صُدِّرت لقارئ الاسترجاع (restoreTransfer.ts) ليطبّق الشبكة
+ * نفسها على الملف قبل أي كتابة. */
+export function assertEnvelopeInvariants(data: ManageImportEnvelope["data"]): void {
   const state = invariantStateOf(data);
   const results = [
     checkInv1(state),

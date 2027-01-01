@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "7e57a0d931aac19a2701a3d38840225924e9949f",
+  "head": "828088ea5a102f87120b62c4e7dea97dd6465f86",
   "pages": {
     "total": 136,
     "map": {
@@ -93,6 +93,7 @@
           "Settings.entries.dom.test.tsx",
           "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
+          "Settings.projectRestore.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },
@@ -1159,6 +1160,7 @@
     "src/domain/ (colocated)": [
       "src/domain/ask/answers/compose.test.ts",
       "src/domain/ask/understanding/amounts.test.ts",
+      "src/domain/ask/understanding/conversation.test.ts",
       "src/domain/ask/understanding/independent.test.ts",
       "src/domain/ask/understanding/normalize.test.ts",
       "src/domain/ask/understanding/numberWords.test.ts",

@@ -49,3 +49,6 @@ export {
   type CommandReceipt,
   type CommandReceiptDecision,
 } from "./commandReceipt.js";
+/* أمر «استرجاع المشروع» (1/1/2027): حد حجم ملف النسخة المسترجع — ثابت واحد
+ * يقرؤه الخادم والهاتف معاً، مشتق من قياس (راجع الملف). */
+export { PROJECT_RESTORE_FILE_MAX_BYTES } from "./projectRestoreFileLimit.js";

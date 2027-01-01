@@ -227,7 +227,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     const panel = screen.getByText(/يبقى المشروع واسمه/);
     expect(panel.textContent).toContain("يبقى المشروع واسمه");
     expect(panel.textContent).toContain("لا يشمل المسح السوق ولا التوصيل");
-    expect(panel.textContent).toContain("لا يمكن استعادة البيانات داخل Micro");
+    /* أمر «استرجاع المشروع» (1/1/2027): النص يقول الآن إن بيانات المشروع تُسترجع من نسخة الخادم. */
+    expect(panel.textContent).toContain("يمكنك استرجاع بيانات المشروع من نسخة الخادم التي نُزّلت إلى جهازك");
   });
 
   it("س1: changed_since_export يعرض نصّه الحرفي ولا يمسح الجهاز", async () => {
