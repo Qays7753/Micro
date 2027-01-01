@@ -562,7 +562,10 @@ CAPS: dict[str, int] = {
     # مقصود موثق بأمر مؤرخ؛ الأول (2026-12-01، البرومبت الموحّد الجزء 2):
     # 19 نصًا مستقرًا (العنوان والمقدمة وثمانية عناوين أقسام وتسعة فقرات)
     # وسطر آخر تحديث؛ السقف كان = القياس الأول نفسه.
-    "Privacy": 21,
+    # Privacy 21→23 (ح8 — أمر «شاشة اسأل مايكرو» 31/12/2026 — DOC-079/WS-277):
+    # قسم «المساعد الذكي» الجديد بفقرته الحرفية من أمر المالك (عنوان قسم +
+    # فقرة واحدة) — رفع مقصود موثق بأمر مؤرخ، كالسابقة أعلاه.
+    "Privacy": 23,
     # Settings (2026-09-02, Group 5 S1-13): first explicit cap for the surface at its
     # current honest count — the contract-26 return label ("رجوع") honoring the
     # Foundation guided-import ?from; notices now render inline per section (S3-11)

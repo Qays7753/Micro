@@ -1,6 +1,6 @@
 OK  Profile                    66 distinct at-rest strings (cap 70)
-OK  AskMicro                   21 distinct at-rest strings (cap 61)
-OK  Privacy                    21 distinct at-rest strings (cap 21)
+OK  AskMicro                   20 distinct at-rest strings (cap 61)
+OK  Privacy                    23 distinct at-rest strings (cap 23)
 OK  CostCalculator             64 distinct at-rest strings (cap 66)
 OK  HourValue                  22 distinct at-rest strings (cap 22)
 OK  SalesQuantity              29 distinct at-rest strings (cap 29)
