@@ -280,7 +280,7 @@ const liveBoxKey = (kind: string, day: string): string => `${kind}|${day}`;
 
 /** بمرور واحد على القيود المحمّلة — المسار الذي يملأ اللقطة كاملة (اسأل). */
 function aggregatePostings(postings: PostingRow[], today: string): PostingAggregates {
-  const cube = new Map<string, Map<string, number>>();
+  const cube = new Map<string, CubeEntry[]>();
   const liveBox = new Map<string, number>();
   const accountRefSum = new Map<string, number>();
   const deliveredOn = new Map<string, string>();
@@ -294,7 +294,12 @@ function aggregatePostings(postings: PostingRow[], today: string): PostingAggreg
       bucket = [];
       cube.set(p.account, bucket);
     }
-    bucket.push({ revKind: p.rev_kind ?? "", category: p.category ?? "", effective_on: p.effective_on, delta });
+    bucket.push({
+      revKind: p.rev_kind ?? "",
+      category: p.category ?? "",
+      effective_on: p.effective_on,
+      delta,
+    });
     if (p.ref_id !== null) {
       const refKey = `${p.account}|${p.ref_id}`;
       accountRefSum.set(refKey, (accountRefSum.get(refKey) ?? 0) + delta);
@@ -378,7 +383,13 @@ async function loadPostingAggregates(
     WHERE p.project_id = ${projectId}`;
 
   const cube = new Map<string, CubeEntry[]>();
-  for (const row of cubeRows as Array<{ account: string; rev_kind: string | null; category: string | null; effective_on: string; delta: string | number }>) {
+  for (const row of cubeRows as unknown as Array<{
+    account: string;
+    rev_kind: string | null;
+    category: string | null;
+    effective_on: string;
+    delta: string | number;
+  }>) {
     let bucket = cube.get(row.account);
     if (bucket === undefined) {
       bucket = [];
@@ -392,19 +403,27 @@ async function loadPostingAggregates(
     });
   }
   const liveBox = new Map<string, number>();
-  for (const row of liveBoxRows as Array<{ kind: string; effective_on: string; delta: string | number }>) {
+  for (const row of liveBoxRows as unknown as Array<{
+    kind: string;
+    effective_on: string;
+    delta: string | number;
+  }>) {
     liveBox.set(liveBoxKey(row.kind, row.effective_on), Number(row.delta));
   }
   const accountRefSum = new Map<string, number>();
-  for (const row of refRows as Array<{ account: string; ref_id: string; delta: string | number }>) {
+  for (const row of refRows as unknown as Array<{
+    account: string;
+    ref_id: string;
+    delta: string | number;
+  }>) {
     accountRefSum.set(`${row.account}|${row.ref_id}`, Number(row.delta));
   }
   const deliveredOn = new Map<string, string>();
-  for (const row of deliveredRows as Array<{ ref_id: string; effective_on: string }>) {
+  for (const row of deliveredRows as unknown as Array<{ ref_id: string; effective_on: string }>) {
     deliveredOn.set(row.ref_id, row.effective_on);
   }
   const saleDeliveryCost = new Map<string, number>();
-  for (const row of deliveryCostRows as Array<{ sale_id: string; delta: string | number }>) {
+  for (const row of deliveryCostRows as unknown as Array<{ sale_id: string; delta: string | number }>) {
     saleDeliveryCost.set(row.sale_id, Number(row.delta));
   }
   const firstDate = String((firstRows[0] as { first_date: string | null } | undefined)?.first_date ?? today);
@@ -463,7 +482,11 @@ function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]):
 
 /** The rows every snapshot carries besides the postings (boxes, lines,
  * sales, sale lines, absences, the first-operation flag, the last box). */
-async function loadSnapshotRows(sql: postgres.Sql, projectId: string, today: string): Promise<{
+async function loadSnapshotRows(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+): Promise<{
   boxes: BoxRow[];
   lines: LineRow[];
   sales: SaleRow[];
@@ -1375,7 +1398,11 @@ export function figuresOfSnapshot(s: Snapshot, today: string, range: PeriodRange
   const returnsByDay = new Map<string, number>();
   const expByDay = new Map<string, number>();
   for (const entry of aggregatesOf(s).cube.get("REV") ?? []) {
-    if (entry.revKind === "delivery" || entry.revKind === "kept_prepayment" || entry.revKind === "overpayment") {
+    if (
+      entry.revKind === "delivery" ||
+      entry.revKind === "kept_prepayment" ||
+      entry.revKind === "overpayment"
+    ) {
       salesByDay.set(entry.effective_on, (salesByDay.get(entry.effective_on) ?? 0) + entry.delta);
     } else if (entry.revKind === "return" || entry.revKind === "write_off") {
       returnsByDay.set(entry.effective_on, (returnsByDay.get(entry.effective_on) ?? 0) - entry.delta);

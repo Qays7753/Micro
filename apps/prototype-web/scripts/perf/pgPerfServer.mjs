@@ -24,15 +24,7 @@ export const PERF_PG_CONNECTION = `postgres://micro@127.0.0.1:${PERF_PG_PORT}/po
 export const PERF_DB_NAME = "micro_perf";
 
 function bin(name) {
-  return path.join(
-    appDir,
-    "node_modules",
-    "@embedded-postgres",
-    "linux-x64",
-    "native",
-    "bin",
-    name,
-  );
+  return path.join(appDir, "node_modules", "@embedded-postgres", "linux-x64", "native", "bin", name);
 }
 
 function run(args, opts = {}) {

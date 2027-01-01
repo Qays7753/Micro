@@ -79,7 +79,9 @@ export async function assertFiguresPathsEqual(
     const after = JSON.stringify(newPath);
     if (before !== after) {
       const at = firstDifference(before, after);
-      throw new Error(`figures differ for period ${kind} at char ${at.index}: ${before.slice(at.index, at.index + 80)} ≠ ${after.slice(at.index, at.index + 80)}`);
+      throw new Error(
+        `figures differ for period ${kind} at char ${at.index}: ${before.slice(at.index, at.index + 80)} ≠ ${after.slice(at.index, at.index + 80)}`,
+      );
     }
   }
   return compared;

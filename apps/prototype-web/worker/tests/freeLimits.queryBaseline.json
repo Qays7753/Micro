@@ -1,0 +1,24 @@
+{
+  "queries": {
+    "GET /api/health": 99,
+    "GET /api/auth/session": 99,
+    "GET /api/manage-v2/project": 99,
+    "GET /api/manage-v2/figures": 99,
+    "GET /api/manage-v2/sale-rows": 99,
+    "GET /api/manage-v2/activity": 99,
+    "GET /api/manage-v2/recent-activity": 99,
+    "GET /api/manage-v2/payment-dates": 99,
+    "GET /api/manage-v2/reconciliations": 99,
+    "GET /api/manage-v2/products": 99,
+    "GET /api/notifications/center/counts": 99,
+    "GET /api/notifications/center": 99,
+    "GET /api/ask/names": 99,
+    "GET /api/market/v2/home": 99,
+    "GET /api/market/v2/listings": 99,
+    "POST /api/manage-v2/absence-detect": 99,
+    "POST /api/manage-v2/collect-context": 99,
+    "GET /api/manage-v2/activity/:id": 99,
+    "GET /api/manage-v2/sale/:id": 99,
+    "GET /api/manage-v2/line/:id": 99
+  }
+}

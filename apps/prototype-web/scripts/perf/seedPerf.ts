@@ -283,7 +283,7 @@ export async function seedProject(
             }),
           day,
         );
-        const saleId = (created?.result as { data?: { saleId?: string } } | undefined)?.data?.saleId;
+        const saleId = (created?.outcome === "applied" ? (created.result as { data?: { saleId?: string } }).data?.saleId : undefined);
         if (saleId === undefined) continue;
         salesByDay.push({ saleId, day, price });
         if (mode < 0.08) continue; // open (scheduled) order

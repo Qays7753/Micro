@@ -60,5 +60,4 @@ describe("free-limits: figures computed from SQL aggregates equal the full-snaps
       expect(await assertFiguresPathsEqual(sql, project.projectId, TODAY)).toBe(4);
     });
   }
-
 });

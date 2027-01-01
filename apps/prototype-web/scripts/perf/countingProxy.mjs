@@ -18,7 +18,10 @@ import net from "node:net";
  *   عنوان PostgreSQL الحقيقي (والاسم وكلمة المرور يعودان في عنوان الوسيط كما هما)
  */
 export async function startCountingProxy(target) {
-  const userInfo = target.user === undefined ? "micro" : `${target.user}${target.password === undefined ? "" : `:${target.password}`}`;
+  const userInfo =
+    target.user === undefined
+      ? "micro"
+      : `${target.user}${target.password === undefined ? "" : `:${target.password}`}`;
   const server = net.createServer(client => {
     const upstream = net.connect(target.port, target.host);
     /** @type {{ queries: number, rows: number, serverBytes: number, closed: boolean }} */
@@ -76,7 +79,16 @@ export async function startCountingProxy(target) {
         const length = frontBuffer.readInt32BE(offset + 1);
         if (length < 4 || offset + 1 + length > frontBuffer.length) break;
         if (type === 0x51 /* Q */ || type === 0x42 /* B */) counters.queries += 1;
-        if (process.env.MICRO_PROXY_DEBUG === "1" && type === 0x42) console.error("[proxy] Bind:", JSON.stringify(frontBuffer.subarray(offset + 1, offset + 1 + length).toString("utf8").replace(/\0/g, "␀")));
+        if (process.env.MICRO_PROXY_DEBUG === "1" && type === 0x42)
+          console.error(
+            "[proxy] Bind:",
+            JSON.stringify(
+              frontBuffer
+                .subarray(offset + 1, offset + 1 + length)
+                .toString("utf8")
+                .replace(/\0/g, "␀"),
+            ),
+          );
         offset += 1 + length;
       }
       if (offset > 0) frontBuffer = frontBuffer.subarray(offset);
@@ -87,10 +99,22 @@ export async function startCountingProxy(target) {
     let lastParse = "";
     function handleBackend(chunk) {
       if (process.env.MICRO_PROXY_DEBUG === "1") {
-        for (let i = 0; i + 5 <= chunk.length; ) {
+        for (let i = 0; i + 5 <= chunk.length;) {
           const t = chunk.subarray(i, i + 1).toString("latin1");
-          if (t === "P") lastParse = chunk.subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1)).toString("utf8").split("\0")[1] ?? "";
-          if (t === "E") console.error("[proxy] E frame:", chunk.subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1)).toString("utf8").replace(/\0/g, " | "));
+          if (t === "P")
+            lastParse =
+              chunk
+                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
+                .toString("utf8")
+                .split("\0")[1] ?? "";
+          if (t === "E")
+            console.error(
+              "[proxy] E frame:",
+              chunk
+                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
+                .toString("utf8")
+                .replace(/\0/g, " | "),
+            );
           if (i + 1 + chunk.readInt32BE(i + 1) > chunk.length) break;
           i += 1 + chunk.readInt32BE(i + 1);
         }
@@ -106,7 +130,14 @@ export async function startCountingProxy(target) {
         /* رسالة خطأ الخادم (E): تُحفظ آخرها ليساعد التشخيص — الحقول «المعالج»
          * ثم «الرسالة» أول حقلين نصيين فيها. */
         if (type === 0x45 /* E */) {
-          if (process.env.MICRO_PROXY_DEBUG === "1") console.error("[proxy] backend error frame", backBuffer.subarray(offset, offset + 1 + length).toString("utf8").replace(/\0/g, " | "));
+          if (process.env.MICRO_PROXY_DEBUG === "1")
+            console.error(
+              "[proxy] backend error frame",
+              backBuffer
+                .subarray(offset, offset + 1 + length)
+                .toString("utf8")
+                .replace(/\0/g, " | "),
+            );
           const body = backBuffer.subarray(offset + 5, offset + 1 + length);
           const fields = body.toString("utf8").split("\0");
           const field = code => {
@@ -126,7 +157,7 @@ export async function startCountingProxy(target) {
     connections: 0,
     /** آخر خطأ مرّ من الخادم (تشخيص). */
     lastError: null,
-    perConnection: /** @type {Array<{ queries: number, rows: number, serverBytes: number }>} */ ([])
+    perConnection: /** @type {Array<{ queries: number, rows: number, serverBytes: number }>} */ ([]),
   };
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = /** @type {net.AddressInfo} */ (server.address());
