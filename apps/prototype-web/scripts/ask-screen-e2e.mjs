@@ -149,6 +149,8 @@ async function confirmCard({ prefer = ["الكاش", "كهرباء ومياه", 
 
 /** صورة بعرض وبخط، مع فحص ألا يوجد تمرير أفقي ولا عنصر يخرج عن العرض. */
 async function shot(name, width, fontScale = 1) {
+  /* شاشة البداية (الشعار) تختفي بعد وقت محدود؛ لا تُصوَّر الشاشة وهي فوقها. */
+  await page.locator(".micro-launch-splash").waitFor({ state: "detached", timeout: 10000 });
   await page.setViewportSize({ width, height: 720 });
   const style =
     fontScale === 1 ? null : await page.addStyleTag({ content: `html{font-size:${fontScale * 100}%}` });
@@ -202,7 +204,8 @@ if (process.env.ASK_E2E_DEBUG) {
     const path = new URL(response.url()).pathname;
     console.log(`[api] ${response.status()} ${response.request().method()} ${path}`);
     if (response.status() >= 400) console.log(`[error-body] ${(await response.text()).slice(0, 600)}`);
-    if (response.status() >= 400) console.log(`[error-req] ${(response.request().postData() ?? "").slice(0, 600)}`);
+    if (response.status() >= 400)
+      console.log(`[error-req] ${(response.request().postData() ?? "").slice(0, 600)}`);
     if (/draft-check|explain|understand|transcribe|consent/u.test(path)) {
       console.log(`[req] ${(response.request().postData() ?? "").slice(0, 600)}`);
       console.log(`[body] ${(await response.text()).slice(0, 600)}`);
@@ -389,7 +392,8 @@ await scenario("صوت وهمي: زر الميكروفون، تسجيل ثم ن�
   );
   await mic.click();
   await page.waitForFunction(
-    () => /راجع النص قبل الإرسال/u.test(document.querySelector("[data-testid='ask-voice']")?.textContent ?? ""),
+    () =>
+      /راجع النص قبل الإرسال/u.test(document.querySelector("[data-testid='ask-voice']")?.textContent ?? ""),
     null,
     { timeout: 15000 },
   );
@@ -400,7 +404,7 @@ await scenario("صوت وهمي: زر الميكروفون، تسجيل ثم ن�
 /* صور البداية والجواب والبطاقة على العرضين وبالخط المضاعف */
 await scenario("الصور: البداية والجواب والبطاقة على 320 و360 وبخط 200% بلا قصّ ولا تمرير أفقي", async () => {
   await open();
-  await page.waitForSelector("[data-testid='ask-composer']");
+  await expectText(page.locator("[data-testid='ask-start']"), /كيف أساعدك اليوم/u);
   for (const width of [320, 360]) {
     await shot("start", width);
     await shot("start", width, 2);

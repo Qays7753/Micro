@@ -80,8 +80,7 @@ function aiMock() {
       /* جواب يمرّ فحوص الشرح الإحدى عشرة (بلا أرقام، رموز من الحزمة، وذكر النقص). */
       return json({
         answer:
-          mock.script.answer ??
-          "نقص البيانات: بعض الأرقام غير مكتملة. رصيدك {{f1}}. راجع التحصيل أولاً.",
+          mock.script.answer ?? "نقص البيانات: بعض الأرقام غير مكتملة. رصيدك {{f1}}. راجع التحصيل أولاً.",
         used: mock.script.used ?? ["f1"],
         need: [],
         ask: mock.script.ask ?? null,
