@@ -247,6 +247,80 @@ describe("مركز التحكم — الشاشة", () => {
     );
   });
 
+  it("التاريخ يعرض القيمة والشخص والوقت والسبب، و«إعادة القيمة السابقة» و«إعادة القيمة الأصلية» تحفظان بالطريق نفسه", async () => {
+    /* إعداد مصطنع: قيمته الحالية true (غير الأصلية false) وفي تاريخه تغيير واحد من false. */
+    serviceMocks.fetchControlCenter.mockResolvedValue(
+      response({
+        key: "test.made_up",
+        patch: {
+          value: true,
+          history: [
+            {
+              value: true,
+              before: false,
+              actorName: "مدير أول",
+              at: Date.UTC(2027, 0, 2, 10, 0),
+              reason: "سبب أول",
+            },
+          ],
+        },
+      }),
+    );
+    render(<AdminControlCenterPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-control-setting").length).toBe(3));
+    const madeUp = settingCard("test.made_up");
+    const history = madeUp.querySelector('[data-testid="admin-control-history"]')!;
+    expect(history.textContent).toContain("مفتوح · مدير أول");
+    expect(history.textContent).toContain("السبب: سبب أول");
+    expect(history.textContent).toMatch(/2027/);
+    /* إعادة القيمة السابقة: الورقة تعرض قبل true وبعد false، والحفظ يرسل false مع القيمة التي رآها المدير (true). */
+    const undo = madeUp.querySelector('[data-testid="admin-control-undo"]') as HTMLButtonElement;
+    const restoreDefault = madeUp.querySelector('[data-testid="admin-control-default"]') as HTMLButtonElement;
+    expect(undo.disabled).toBe(false);
+    expect(restoreDefault.disabled).toBe(false);
+    fireEvent.click(undo);
+    expect(screen.getByTestId("admin-control-before-after").textContent).toContain("بعد: مغلق");
+    fireEvent.change(screen.getByTestId("admin-control-reason"), { target: { value: "رجوع" } });
+    fireEvent.click(screen.getByTestId("admin-control-confirm-save"));
+    await waitFor(() =>
+      expect(serviceMocks.saveControlSetting).toHaveBeenCalledWith({
+        key: "test.made_up",
+        field: null,
+        value: false,
+        expected: true,
+        reason: "رجوع",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("admin-control-sheet")).toBeNull());
+    /* إعادة القيمة الأصلية: نفس الطريق بالقيمة الافتراضية. */
+    serviceMocks.saveControlSetting.mockClear();
+    fireEvent.click(restoreDefault);
+    fireEvent.change(screen.getByTestId("admin-control-reason"), { target: { value: "أصلي" } });
+    fireEvent.click(screen.getByTestId("admin-control-confirm-save"));
+    await waitFor(() =>
+      expect(serviceMocks.saveControlSetting).toHaveBeenCalledWith({
+        key: "test.made_up",
+        field: null,
+        value: false,
+        expected: true,
+        reason: "أصلي",
+      }),
+    );
+  });
+
+  it("بلا تاريخ يُعطّل زر إعادة القيمة السابقة، ومع القيمة الأصلية يُعطّل زر إعادتها", async () => {
+    render(<AdminControlCenterPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-control-setting").length).toBe(3));
+    const madeUp = settingCard("test.made_up");
+    expect(madeUp.textContent).toContain("لم يُغيَّر هذا الإعداد بعد.");
+    expect((madeUp.querySelector('[data-testid="admin-control-undo"]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (madeUp.querySelector('[data-testid="admin-control-default"]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it("غير المدير يرى الرفض ولا يُحمَّل شيء", async () => {
     mockedUseNetworkSession.mockReturnValue({
       session: { authenticated: true, isAdmin: false },
