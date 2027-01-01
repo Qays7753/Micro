@@ -316,7 +316,9 @@ function isShorthand(message: Message, parts: Parts): boolean {
   const length = words.length - parts.facts.persons.length;
   const plain = parts.readings.every(reading => reading.period.kind === "day") && length <= 5;
   const named =
-    parts.facts.category !== null ? parts.facts.persons.length === 0 : looksLikeRecord(words, productsOf(message));
+    parts.facts.category !== null
+      ? parts.facts.persons.length === 0
+      : looksLikeRecord(words, productsOf(message));
   const asks =
     question || [Q.upDown, Q.moreLess, TOPIC.average, TOPIC.profit].some(group => has(words, group));
   return !asks && plain && named && parts.amount !== null;

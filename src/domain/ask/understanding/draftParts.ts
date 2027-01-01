@@ -179,16 +179,19 @@ export function boxOf(
   return null;
 }
 
-/** التحويل: صندوق مسبوق بـ«من» فهو المصدر، ومسبوق بـ«ل» فهو الهدف؛ وصندوقان بلا حرفين فالأول منه والثاني إليه. */
-export function transferBoxes(words: readonly string[]): {
-  box: AskBox | null;
-  toBox: AskBox | null;
-  guessed: boolean;
-} {
+/** صندوق في الكلمات: هل هو المصدر (بعد «من») أم الهدف (بعد «ل» أو مسبوق بـ«لل» اللاصقة). */
+interface BoxMention {
+  box: AskBox;
+  from: boolean;
+  to: boolean;
+}
+
+const TO_WORD = cleanedGroup("ل|الي|لى|الى|لل|علي|على");
+
+function boxMentions(words: readonly string[]): BoxMention[] {
   const boxOf = (word: string): AskBox | null =>
     inGroup(MONEY.account, word) ? "account" : inGroup(RECORD_CASH, word) ? "cash" : null;
-  const TO = cleanedGroup("ل|الي|لى|الى|لل|علي|على");
-  const mentions = words.flatMap((word, index) => {
+  return words.flatMap((word, index) => {
     const box = boxOf(word);
     return box === null
       ? []
@@ -197,28 +200,33 @@ export function transferBoxes(words: readonly string[]): {
             box,
             from: words[index - 1] === "من",
             // «للكاش» و«للحساب»: «لل» اللاصقة هدف مثل «ل الكاش».
-            to: inGroup(TO, words[index - 1] ?? "") || word.startsWith("لل"),
+            to: inGroup(TO_WORD, words[index - 1] ?? "") || word.startsWith("لل"),
           },
         ];
   });
-  const boxes = mentions.map(mention => mention.box);
-  if (mentions.length >= 2) {
-    const source = mentions.find(mention => mention.from)?.box ?? boxes[0] ?? null;
-    // بلا هدف مكتوب: الصندوق الآخر إن خالف المصدر («للكاش حولت 10 من الحساب»)؛ وإلا يُسأل عن الهدف
-    // ولا يُعرض تحويل من صندوق إلى نفسه.
-    const target =
-      mentions.find(mention => mention.to)?.box ??
-      mentions.find(mention => mention.box !== source)?.box ??
-      null;
-    return { box: source, toBox: target, guessed: false };
-  }
-  if (mentions.length === 1) {
-    const only = mentions[0];
-    if (!only) return { box: null, toBox: null, guessed: false };
-    // «حولت من الحساب 50»: المصدر معروف والهدف يُسأل؛ «نزلت عالحساب 80»: الهدف معروف والمصدر الكاش تخميناً.
-    if (only.from) return { box: only.box, toBox: null, guessed: false };
-    return { box: "cash", toBox: only.box, guessed: true };
-  }
+}
+
+/** مصدر وهدف من صندوقين أو أكثر: المصدر المكتوب بـ«من» وإلا الأول؛ والهدف المكتوب بـ«ل» إن خالف
+ *  المصدر («للكاش حولت 10 من الحساب»)، وإلا الصندوق الآخر، وإلا يُسأل عنه («من الحساب للحساب»). */
+function transferPair(mentions: readonly BoxMention[]): { box: AskBox | null; toBox: AskBox | null } {
+  const source = mentions.find(mention => mention.from)?.box ?? mentions[0]?.box ?? null;
+  const written = mentions.find(mention => mention.to && mention.box !== source)?.box ?? null;
+  const other = mentions.find(mention => mention.box !== source)?.box ?? null;
+  return { box: source, toBox: written ?? other };
+}
+
+/** التحويل: صندوق مسبوق بـ«من» فهو المصدر، ومسبوق بـ«ل» فهو الهدف؛ وصندوقان بلا حرفين فالأول منه والثاني إليه. */
+export function transferBoxes(words: readonly string[]): {
+  box: AskBox | null;
+  toBox: AskBox | null;
+  guessed: boolean;
+} {
+  const mentions = boxMentions(words);
+  if (mentions.length >= 2) return { ...transferPair(mentions), guessed: false };
+  const only = mentions[0];
+  // «حولت من الحساب 50»: المصدر معروف والهدف يُسأل؛ «نزلت عالحساب 80»: الهدف معروف والمصدر الكاش تخميناً.
+  if (only?.from) return { box: only.box, toBox: null, guessed: false };
+  if (only) return { box: "cash", toBox: only.box, guessed: true };
   return { box: null, toBox: null, guessed: false };
 }
 

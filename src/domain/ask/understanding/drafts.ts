@@ -294,19 +294,25 @@ function boxFor(type: AskOperationType, words: readonly string[], transfer: { bo
   return boxOf(words, CATEGORY_TYPES.includes(type), type !== "deposit", type !== "deposit");
 }
 
-function guessedFields(category: boolean, time: boolean, box: boolean): AskDraftField[] {
+function guessedFields(category: boolean, time: boolean, box: boolean, date: boolean): AskDraftField[] {
   const fields: AskDraftField[] = [];
   if (category) fields.push("category");
   if (time) fields.push("time");
   if (box) fields.push("box");
+  if (date) fields.push("date");
   return fields;
 }
 
-/** تاريخ الجزء: في الطلب الجديد أقرب يوم قادم، وفي غيره أقرب يوم مضى. */
-function dayOf(segmentText: string, type: AskOperationType, today: string): string | null {
+/** تاريخ الجزء: في الطلب الجديد أقرب يوم قادم، وفي غيره أقرب يوم مضى.
+ *  والتاريخ المستنتج («يوم 20» قالها في 15 من الشهر فأُخذ من الشهر الماضي) يُعلَّم ليُتأكد منه. */
+function dayOf(
+  segmentText: string,
+  type: AskOperationType,
+  today: string,
+): { from: string | null; known: boolean } {
   const dayMode = type === "order" ? "future" : "past";
   const reading = readPeriods(segmentText, today, { dayMode }).find(item => item.period.kind === "day");
-  return reading?.period.from ?? null;
+  return { from: reading?.period.from ?? null, known: reading?.yearKnown !== false };
 }
 
 /** المدفوع داخل البيع والطلب والشراء؛ والشراء الذي بقي بعضه دين. */
@@ -404,6 +410,8 @@ interface Context {
   paidNow: number | null;
   paidFils: number | null;
   transfer: { box: AskBox | null; toBox: AskBox | null; guessed: boolean };
+  /** «يوم 20» بلا شهر والرقم بعد يوم اليوم: الشهر مُستنتج فالتاريخ «تأكّد منه». */
+  dateGuessed: boolean;
 }
 
 /** المنتج الأول للبطاقة، وما ذُكر غيره، و«كيكتين» مثنى كميته في الكلمة نفسها. */
@@ -479,7 +487,8 @@ function contextOf(
   return {
     type,
     detected: effective,
-    day: dayOf(segmentText, detected, today),
+    day: dayOf(segmentText, detected, today).from,
+    dateGuessed: !dayOf(segmentText, detected, today).known,
     persons,
     schedule,
     words,
@@ -566,6 +575,7 @@ function draftOf(context: Context, today: string): AskOperationDraft {
       context.categoryGuessed,
       money.timeGuessed,
       type === "transfer" && transfer.guessed,
+      context.dateGuessed,
     ),
   };
   return { ...draft, missing: missingFields(type, draft, context.allOutstanding) };
