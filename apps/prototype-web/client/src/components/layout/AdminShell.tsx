@@ -97,6 +97,9 @@ const SIDEBAR_SECTIONS: readonly {
       /* أمر «أبلغ عن مشكلة» (30/12/2026): «بلاغات المستخدمين» بجانب
        * «الأعطال» — قارئ/معلّم إداري بلا أي فعل تجاري. */
       { href: "/admin/problem-reports", label: "بلاغات المستخدمين", testid: "admin-nav-problem-reports" },
+      /* أمر «اسأل مايكرو» (31/12/2026): «المساعد الذكي» — تشغيل المساعد
+       * والصوت وحدوده واستهلاكه؛ مطفأ افتراضياً. */
+      { href: "/admin/ask", label: "المساعد الذكي", testid: "admin-nav-ask" },
       { href: "/admin/settings", label: "الإعدادات", testid: "admin-nav-settings" },
     ],
   },

@@ -265,6 +265,8 @@ export interface AskRow {
   on?: string | null;
   count?: number;
   box?: AskBox;
+  /** نوع المصروف في صف عملية: اسم الصف حين لا ملاحظة ولا شخص. */
+  category?: string;
   /** ما يفتحه الضغط على السطر. */
   open?: { kind: "operation" | "order" | "product" | "person" | "schedule"; id: string };
 }

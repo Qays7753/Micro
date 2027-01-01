@@ -274,7 +274,9 @@ describe("H2 — سكربت مسح بيانات مانج للتجربة (manage-
     /* أمر «المكونات المحفوظة» 31/12/2026 (م1/النقل والحذف): النسخة 4 — عائلة
      * savedComponents دخلت مظروف النسخة الاحتياطية (كان الثابت الحرفي 3
      * قبل عائلتَي مواعيد الدفع، ثم 4 بعد المكونات المحفوظة). */
-    expect(backup.version).toBe(4);
+    /* أمر «اسأل مايكرو: خادم المساعد الذكي وقاعدة بياناته» 31/12/2026 (DOC-078/WS-276، ذ7):
+     * النسخة 5 — عائلة ذاكرة المساعد ask_memory دخلت مظروف النسخة الاحتياطية. */
+    expect(backup.version).toBe(5);
     expect(backup.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(backup.project.id).toBe(target.projectId);
     expect(backup.operations.length).toBeGreaterThan(0);

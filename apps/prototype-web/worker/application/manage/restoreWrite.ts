@@ -28,6 +28,8 @@ type ManageTable = (typeof MANAGE_DATA_TABLES)[number];
 export const RESTORE_INSERT_ORDER: readonly ManageTable[] = [
   "box",
   "product",
+  /* أمر «اسأل مايكرو» (PR #509): ذاكرة المساعد تشير إلى project وحده. */
+  "ask_memory",
   "saved_component",
   "product_component",
   "sale",
@@ -171,7 +173,10 @@ export async function restoreManageProject(
       const counts: Record<string, number> = {};
       for (const table of RESTORE_INSERT_ORDER) {
         if (!tables.includes(table)) continue;
-        counts[table] = await insertFamily(tx, table, types.get(table)!, rowsOf(data, table), projectId);
+        const columns = types.get(table);
+        // الجدول الاختياري الغائب عن القاعدة (قبل ترحيله): لا إدراج فيه.
+        if (columns === undefined) continue;
+        counts[table] = await insertFamily(tx, table, columns, rowsOf(data, table), projectId);
       }
       // سطر التدقيق داخل المعاملة نفسها: لا استرجاع بلا تدقيق ولا تدقيق بلا استرجاع.
       await tx`INSERT INTO network_audit_event

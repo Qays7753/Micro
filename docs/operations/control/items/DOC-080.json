@@ -39,7 +39,11 @@
   "docs/system/reports/project-restore-2027-01-01.md",
   "docs/operations/current-state.md",
   "docs/operations/control/items/DOC-080.json",
-  "docs/operations/control/workstreams/WS-278.json"
+  "docs/operations/control/workstreams/WS-278.json",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-078.json",
+  "docs/operations/control/workstreams/WS-276.json"
  ],
  "contracts": [
   "docs/system/orders/ask-round-2026-12-31.md",

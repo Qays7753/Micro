@@ -20,6 +20,8 @@ import { sweepDeadSessions } from "./application/account/sessionCleanup.ts";
 import { purgeStaleClientCrashes } from "./application/clientCrashes.ts";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): استبقاء البلاغات المعالجة (90 يوماً). */
 import { purgeStaleProblemReports } from "./application/problemReports.ts";
+import { sweepStaleAskReservations } from "./application/ask/assistant/limits.ts";
+import { sweepAskRetention } from "./application/ask/assistant/improve.ts";
 import { sweepMarketLogsWithSettings } from "./application/market/marketLogSweep.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
@@ -138,6 +140,12 @@ export default {
        * تصحيح ت3 (31/12/2026): نافذة عدّ المشاهدات من قارئ إعدادات السوق —
        * وإن فشلت القراءة حُفظ جدولا المشاهدات هذه الدورة ونُظّف الباقي. */
       await sweepMarketLogsWithSettings(db, Date.now());
+      /* أمر «اسأل مايكرو» — خادم المساعد الذكي (31/12/2026، ذ3 وذ7): تنظيف
+       * حجوزات الطلبات الميتة واستبقاء سجل الطلبات والعدّاد اليومي 90 يوماً
+       * وأسئلة التحسين 90 يوماً بعد معالجتها — كل جدول غائب قبل ترحيل 0060
+       * يُتخطى بلا أثر. */
+      await sweepStaleAskReservations(db, Date.now());
+      await sweepAskRetention(db, Date.now());
     } finally {
       await endDb(db);
     }

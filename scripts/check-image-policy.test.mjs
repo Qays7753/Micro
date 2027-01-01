@@ -28,8 +28,7 @@ function makeGitRepo(trackedFiles, ignoredDirs) {
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, "x");
   }
-  const git = args =>
-    spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+  const git = args => spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
   git(["init", "-q"]);
   git(["add", ".gitignore", ...trackedFiles]);
   return { dir, git };
@@ -121,7 +120,10 @@ describe("check-image-policy", () => {
   /* ─── الخطوة ٥: انحراف dist/ الزائف — نطاق المصدر مقابل الناتج المولَّد ─── */
 
   it("regression (Step 5, git mode): temporary dist/ copies after a build create no false positives", () => {
-    const { dir, git } = makeGitRepo(["apps/prototype-web/client/public/brand/mark.svg"], ["dist/", "build/"]);
+    const { dir, git } = makeGitRepo(
+      ["apps/prototype-web/client/public/brand/mark.svg"],
+      ["dist/", "build/"],
+    );
     try {
       /* نسخ مولَّدة كما يفعل البناء: dist في الجذر ومتداخلة تحت apps. */
       for (const rel of [

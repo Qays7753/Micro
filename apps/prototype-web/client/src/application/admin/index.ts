@@ -22,6 +22,24 @@ export type {
   AdminProblemReportsResponse,
   AdminProblemReportHandledResponse,
 } from "./problemReportsService";
+/* أمر خادم المساعد الذكي (31/12/2026) — ذ8: صفحة إدارة «المساعد الذكي» —
+ * قراءة واحدة، وحفظ الإعدادات بالسبب، وتعليم أسئلة التحسين. */
+export {
+  fetchAdminAskOverview,
+  updateAdminAskSettings,
+  setAdminAskImprovementHandled,
+} from "./askAdminService";
+export type {
+  AdminAskState,
+  AdminAskSettings,
+  AdminAskSettingsPatch,
+  AdminAskUsage,
+  AdminAskUsageDay,
+  AdminAskImprovement,
+  AdminAskOverview,
+  AdminAskUpdateResponse,
+  AdminAskImprovementHandledResponse,
+} from "./askAdminService";
 /* الخطوة 4 (أ.4): «بانتظارك» — الصفوف الموحدة من النقطة الخادمية الواحدة. */
 export {
   fetchAdminAwaiting,
