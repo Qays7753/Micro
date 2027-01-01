@@ -29,6 +29,8 @@ export interface RestoreReport {
   rowsRestored: number;
   /** الصفوف المرجعية التي كانت في الهدف قبل الاستعادة واستُبدلت بنسخة البيان. */
   replacedRows: number;
+  /** صفوف زرع كانت في الهدف وليست في البيان فغادرت (الاستعادة تجعل الجدول مساوياً للبيان). */
+  prunedSeedRows: number;
   totals: {
     equal: boolean;
     checked: number;

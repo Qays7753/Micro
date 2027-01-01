@@ -157,7 +157,8 @@ describe("بند 6 — سكربت الاستعادة على آلة الشخص", 
     expect(outcome.stdout).toContain("النتيجة: القاعدة المستعادة تطابق البيان بالكامل. ✅");
     expect(outcome.stdout).toMatch(/الصفوف: في البيان (\d+) — في القاعدة \1\./);
     expect(outcome.stdout).toMatch(/الجداول: \d+ — المتطابقة \d+\./);
-    expect(outcome.stdout).toContain("الترحيلات: في البيان 60 — في الهدف 60");
+    // 61 = عدد ترحيلات الشجرة المدموجة مع main (0061 جاء مع دمج PR #509 في 1/1/2027).
+    expect(outcome.stdout).toContain("الترحيلات: في البيان 61 — في الهدف 61");
     expect(outcome.stdout).not.toContain(target.url);
     expect(outcome.stderr).not.toContain(target.url);
     expect(outcome.stderr).not.toContain("postgres://");

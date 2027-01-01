@@ -124,8 +124,12 @@ export async function restoreIntoDatabase(
     });
     const replacedRows = await assertEmptyExceptSeed(tx, buffered, options.seedTables);
     const constraints = await deferForeignKeyChecks(tx);
+    let prunedSeedRows = 0;
     try {
-      for (const entry of buffered) await insertTable(tx, entry, options);
+      for (const entry of buffered) {
+        prunedSeedRows += await pruneSeedRows(tx, entry, options);
+        await insertTable(tx, entry, options);
+      }
       // الفحص الآن داخل المعاملة لا عند الالتزام: أي مرجع مفقود يرجع الكل.
       await tx.unsafe("SET CONSTRAINTS ALL IMMEDIATE");
     } finally {
@@ -142,6 +146,7 @@ export async function restoreIntoDatabase(
       rowsInManifest: tableReports.reduce((sum, report) => sum + report.manifestRows, 0),
       rowsRestored: tableReports.reduce((sum, report) => sum + report.restoredRows, 0),
       replacedRows,
+      prunedSeedRows,
       totals,
       boxes,
       sequences,
@@ -271,6 +276,35 @@ export function insertChunkSql(table: SnapshotTable, columns: SnapshotColumn[]):
     `INSERT INTO ${quoteIdent(table.name)} (${names}) OVERRIDING SYSTEM VALUE ` +
     `SELECT ${casts} FROM unnest(${arrays}) AS u(${aliases})${conflict}`
   );
+}
+
+/**
+ * صفوف الزرع الموجودة في الهدف وليست في البيان تغادر: البيان هو المصدر،
+ * فلكل جدول بعد الاستعادة صفوف البيان نفسها لا أكثر. يعمل قبل الإدراج
+ * وقيود المفاتيح الأجنبية مؤجلة، فحذف صفَّي زرع يشير أحدهما إلى الآخر لا
+ * يعلق. يعيد عدد الصفوف التي غادرت.
+ */
+async function pruneSeedRows(
+  tx: postgres.TransactionSql,
+  entry: BufferedTable,
+  options: RestoreOptions,
+): Promise<number> {
+  const { table } = entry;
+  if (!options.seedTables.has(table.name) || table.primaryKey.length === 0) return 0;
+  const keys = table.primaryKey.map(name => table.columns.findIndex(column => column.name === name));
+  if (keys.some(index => index < 0)) return 0;
+  const width = table.columns.length;
+  const parameters = keys.map(index => entry.lines.map(line => decodeLine(line, width)[index] ?? null));
+  const aliases = keys.map((_, k) => `k${k + 1}`).join(", ");
+  const casts = keys.map((index, k) => `k${k + 1}::${table.columns[index]?.type}`).join(", ");
+  const arrays = keys.map((_, k) => `$${k + 1}::text[]`).join(", ");
+  const keyList = table.primaryKey.map(name => quoteIdent(name)).join(", ");
+  const deleted = (await tx.unsafe(
+    `WITH gone AS (DELETE FROM ${quoteIdent(table.name)} WHERE (${keyList}) NOT IN ` +
+      `(SELECT ${casts} FROM unnest(${arrays}) AS k(${aliases})) RETURNING 1) SELECT count(*)::int AS n FROM gone`,
+    parameters as never[],
+  )) as Array<{ n: number }>;
+  return Number(deleted[0]?.n ?? 0);
 }
 
 async function insertTable(
