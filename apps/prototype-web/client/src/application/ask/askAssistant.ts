@@ -22,7 +22,7 @@ import { hiddenAmountsLine, unavailableLine, type ApprovedLine, type ConsentCard
 import { MEMORY } from "./askAssistantTexts";
 import { outsideLine } from "./askGuidance";
 import type { AskLine } from "./askQuestion";
-import { insertTurns, lineTurn, nextTurnId, userTurn, type AskTurn } from "./askTurns";
+import { insertTurns, lastUserTurnId, lineTurn, nextTurnId, userTurn, type AskTurn } from "./askTurns";
 import type { AskDependencies, AskStore } from "./askState";
 import {
   assistantTurn,
@@ -75,6 +75,24 @@ export class AskAssistant {
 
   private granted(): boolean {
     return this.status?.consent === "granted";
+  }
+
+  /** الإذن الحالي معطىً (القسم 6). */
+  hasConsent(): boolean {
+    return this.granted();
+  }
+
+  /** الصوت (ح6) يحتاج الإذن قبل فتح الميكروفون: بطاقة الإذن، أو نص «رُفض الإذن»
+   * وزرّه؛ وبعد «أسمح» لا يُستأنف شيء — يضغط المستخدم الميكروفون ثانية. */
+  requestConsent(): void {
+    if (this.granted()) return;
+    this.askConsent({
+      mode: "voice",
+      text: "",
+      understanding: emptyUnderstanding(),
+      afterTurnId: lastUserTurnId(this.state.turns),
+      fallback: null,
+    });
   }
 
   /** طلب معلّق لـ[أعد المحاولة] بعد تعذّر الشرح أو الفهم. */
@@ -130,7 +148,7 @@ export class AskAssistant {
     const { request } = turn;
     this.remove(turnId);
     if (label === turn.card.later) {
-      this.insert(request.afterTurnId, lineTurn(request.fallback));
+      if (request.fallback) this.insert(request.afterTurnId, lineTurn(request.fallback));
       return;
     }
     if (label !== turn.card.allow) return;
@@ -257,6 +275,8 @@ export class AskAssistant {
   private async resume(request: AssistantRequest): Promise<void> {
     this.store.set({ busy: true });
     try {
+      /* الصوت لا يُستأنف بعد الإذن (الملف لا يُحفظ): يضغط المستخدم ثانية. */
+      if (request.mode === "voice") return;
       if (request.mode !== "understand") {
         await this.explainRequest(request);
         return;
@@ -294,6 +314,7 @@ export class AskAssistant {
   }
 
   private async explainRequest(request: AssistantRequest): Promise<void> {
+    if (request.mode === "voice") return;
     const status = this.status;
     if (!status?.enabled) {
       this.line(unavailableLine("off"), request.afterTurnId);

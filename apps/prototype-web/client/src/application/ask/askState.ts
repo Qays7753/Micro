@@ -16,6 +16,7 @@ import type { AskApi } from "./askApi";
 import { groupQuestions, type QuestionGroupView, type StartView } from "./askStart";
 import type { DraftWriteKind, WriteOutcome } from "./recording/draftWrites";
 import type { AskTurn } from "./askTurns";
+import type { AskVoicePort, AskVoiceState } from "./askVoicePort";
 
 export interface AskDependencies {
   api: AskApi;
@@ -42,6 +43,8 @@ export interface AskDependencies {
   writeErrorText?: (error: unknown) => string;
   /** المبالغ مخفية الآن (الاستشارة تحتاجها ظاهرة). */
   amountsHidden?: () => boolean;
+  /** تسجيل الصوت في المتصفح (ح6): غيابه = لا زر ميكروفون. */
+  voice?: AskVoicePort;
 }
 
 /** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
@@ -73,6 +76,8 @@ export interface AskViewState {
   assistant: AskAssistantStatus | null;
   /** طلبات أرقام آخر جواب ظاهر، يسأل عنها «لماذا؟» (الشرح تحت الرقم). */
   lastRequests: AskFigureRequest[];
+  /** الصوت (ح6): ساكن، أو تسجيل بنصّ وقته، أو تحويل، أو ملاحظة معتمدة. */
+  voice: AskVoiceState;
 }
 
 const initial: AskViewState = {
@@ -90,6 +95,7 @@ const initial: AskViewState = {
   questions: groupQuestions(""),
   assistant: null,
   lastRequests: [],
+  voice: { phase: "idle" },
 };
 
 /** مخزن الحالة: قراءة واشتراك وكتابة بدمج جزئي؛ كل كتابة تخبر المشتركين. */

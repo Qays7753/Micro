@@ -9,12 +9,13 @@ import type { AskLine } from "./askOutcome";
 
 /** طلب يحتاج المساعد: ما يُستأنف بعد الإذن أو «أعد المحاولة». */
 export interface AssistantRequest {
-  mode: "understand" | "explain" | "consult";
+  /** `voice`: طلب إذن لفتح الميكروفون (ح6)، لا يُستأنف بعد الإذن. */
+  mode: "understand" | "explain" | "consult" | "voice";
   text: string;
   understanding: AskUnderstanding;
   afterTurnId: string | undefined;
   /** ما يُعرض بدلاً منه إن رفض المستخدم الإذن الآن: طريق مايكرو الاعتيادي. */
-  fallback: AskLine;
+  fallback: AskLine | null;
 }
 
 /** سؤال المساعد للمستخدم وأزرار إجاباته (الاستشارة). */

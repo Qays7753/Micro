@@ -229,6 +229,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "ask/askAssistantTexts.ts",
   "ask/askAssistantTurns.ts",
   "ask/askOutcome.ts",
+  /* الأمر نفسه (ح6، الصوت): منسّق الصوت وباب تسجيل المتصفح ونصوصه — بلا كتابة
+   * تخزين (الملف في الذاكرة ولا يُحفظ، والشبكة بحقن `AskApi`). */
+  "ask/askVoice.ts",
+  "ask/askVoicePort.ts",
+  "ask/askVoiceTexts.ts",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): خدمة العميل v1
    * deliveryService.ts غادرت الشجرة بملفها مع صفحات v1 السبع — الخدمة
    * كانت قارئة خادمية (HTTP) فأُدرجت هنا عند ولادتها؛ بيت ديليفري الحي

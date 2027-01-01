@@ -13,6 +13,7 @@ import { isNoProjectError, isOfflineError, isSignedOutError } from "./askApi";
 import { pageForButton } from "./askButtons";
 import { AskAssistant } from "./askAssistant";
 import { AskConversation } from "./askConversation";
+import { AskVoice } from "./askVoice";
 import { AskRecording } from "./askRecording";
 import {
   EXAMPLE_ADVICE,
@@ -61,6 +62,11 @@ export type AskEvent =
   | { type: "assistant-ask"; turnId: string; option: string }
   /** [نعم] أو [لا] على «هل أتذكّر هذا؟»: نصّ الزر كما ظهر. */
   | { type: "assistant-remember"; turnId: string; label: string }
+  /* ---------- الصوت (ح6) ---------- */
+  /** زر الميكروفون: يبدأ التسجيل أو ينهيه. */
+  | { type: "voice-toggle" }
+  /** [إلغاء] أثناء التسجيل. */
+  | { type: "voice-cancel" }
   /** مثال من أمثلة البداية، بنصّه المعتمد. */
   | { type: "example"; key: "figure" | "record" | "advice" }
   /** عنوان مختار من «كل الأسئلة»: يُجاب عن سؤاله برقمه. */
@@ -78,6 +84,7 @@ export class AskController {
   private readonly conversation: AskConversation;
   private readonly recording: AskRecording;
   private readonly assistant: AskAssistant;
+  private readonly voice: AskVoice;
   private openToken = 0;
 
   constructor(private readonly deps: AskDependencies) {
@@ -85,6 +92,7 @@ export class AskController {
     this.recording.onSaved = () => void this.refreshNames();
     this.assistant = new AskAssistant(this.store, deps);
     this.conversation = new AskConversation(this.store, deps, this.recording, this.assistant);
+    this.voice = new AskVoice(this.store, deps, this.assistant);
     /* فهم المساعد يُوجَّه كرسالة مايكرو، وانقطاع الاتصال في طلبه بطريق الشاشة الموحّد. */
     this.assistant.route = (understanding, afterTurnId) =>
       this.conversation.runUnderstanding(understanding, afterTurnId);
@@ -92,6 +100,9 @@ export class AskController {
   }
 
   getState = (): AskViewState => this.store.getState();
+
+  /** الصوت متاح (ح6): مفعّل من الخادم والمتصفح يدعم التسجيل. */
+  voiceAvailable = (): boolean => this.voice.available();
 
   subscribe = (listener: () => void): (() => void) => this.store.subscribe(listener);
 
@@ -158,8 +169,10 @@ export class AskController {
         return;
       case "composer-change":
         this.store.set({ composer: event.value });
+        this.voice.dismiss();
         return;
       case "send":
+        this.voice.dismiss();
         void this.conversation.submit();
         return;
       case "choose":
@@ -230,6 +243,13 @@ export class AskController {
         return;
       case "assistant-remember":
         void this.assistant.rememberAnswer(event.turnId, event.label);
+        return;
+      /* ---------- الصوت (ح6) ---------- */
+      case "voice-toggle":
+        this.voice.toggle();
+        return;
+      case "voice-cancel":
+        this.voice.cancel();
         return;
       case "back":
       case "create-project":
