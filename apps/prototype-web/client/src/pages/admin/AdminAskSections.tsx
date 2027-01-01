@@ -19,19 +19,19 @@ export function AdminAskUsageSection({ usage }: { usage: AdminAskUsage }) {
       <h2 id="admin-ask-usage-title">الاستهلاك آخر {formatInteger(usage.days)} يوماً</h2>
       <dl className="admin-ask-usage" data-testid="admin-ask-usage">
         <div>
-          <dt>الطلبات</dt>
+          <dt>نداءات النموذج</dt>
           <dd>{formatInteger(usage.requests)}</dd>
         </div>
         <div>
-          <dt>الناجحة</dt>
+          <dt>أجوبة قبلها الفحص</dt>
           <dd>{formatInteger(usage.ok)}</dd>
         </div>
         <div>
-          <dt>المرفوضة بعد الفحص</dt>
+          <dt>أجوبة رفضها الفحص</dt>
           <dd>{formatInteger(usage.rejected)}</dd>
         </div>
         <div>
-          <dt>الفاشلة</dt>
+          <dt>فشل عند المزوّد</dt>
           <dd>{formatInteger(usage.failed)}</dd>
         </div>
         <div>
@@ -43,7 +43,7 @@ export function AdminAskUsageSection({ usage }: { usage: AdminAskUsage }) {
       <AskOutcomeList outcomes={usage.outcomes} kind="rejected" labels={ASK_REJECTION_LABELS} />
       <h3>أسباب الفشل</h3>
       <AskOutcomeList outcomes={usage.outcomes} kind="failed" labels={ASK_FAILURE_LABELS} />
-      <h3>الطلبات حسب المهمة</h3>
+      <h3>النداءات حسب المهمة</h3>
       <ul className="admin-ask-outcomes" data-testid="admin-ask-tasks">
         {Object.entries(usage.tasks).map(([task, count]) => (
           <li key={task}>

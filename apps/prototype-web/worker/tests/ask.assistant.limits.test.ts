@@ -150,11 +150,13 @@ describe("ذ3: الحدود", () => {
     expect(swept).toBe(30);
     expect(await usageTotal(windowStart)).toEqual({ reserved: 5, used: 0 });
     const outcomes = await db
-      .prepare("SELECT id, outcome FROM ask_call_log ORDER BY id")
-      .all<{ id: string; outcome: string }>();
+      .prepare("SELECT id, outcome, neurons FROM ask_call_log ORDER BY id")
+      .all<{ id: string; outcome: string; neurons: number }>();
+    // الطلب الميت استهلاكه صفر: ما حُجز أُحرِّر ولا يُعدّ مستهلكاً في السقف
+    // ولا في اللوحة (مراجعة الإغلاق 01/01/2027).
     expect(outcomes.results).toEqual([
-      { id: deadId, outcome: "failed" },
-      { id: liveId, outcome: "reserved" },
+      { id: deadId, outcome: "failed", neurons: 0 },
+      { id: liveId, outcome: "reserved", neurons: 5 },
     ]);
   });
 

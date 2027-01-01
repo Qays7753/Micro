@@ -114,7 +114,18 @@ function readUsage(result: Record<string, unknown>): AskUsage | null {
  * معروف: empty (رد فارغ)، truncated (مقطوع قبل اكتمال JSON)، invalid (ليس
  * JSON)، json_mode («JSON Mode couldn't be met»).
  */
+/** غلاف REST `{ result, success: true }` إن جاء من الربط: يُنزع إلى النتيجة
+ * الخام، وكل ما سواه يمرّ كما هو (مراجعة الإغلاق 01/01/2027). */
+function unwrapEnvelope(result: unknown): unknown {
+  if (typeof result !== "object" || result === null || Array.isArray(result)) return result;
+  const record = result as Record<string, unknown>;
+  if (record.success === true && "result" in record && !("response" in record) && !("choices" in record))
+    return record.result;
+  return result;
+}
+
 export function readModelResponse(result: unknown, limits: AskProviderLimits): AskProviderOutcome {
+  result = unwrapEnvelope(result);
   if (result === null || result === undefined) throw new AskProviderError("empty");
   if (typeof result === "string") return parseText(result, null, null, limits);
   if (typeof result !== "object") throw new AskProviderError("invalid");
@@ -248,7 +259,12 @@ export interface AskVoiceOutcome {
 }
 
 /** قراءة جواب نموذج الصوت (whisper): `text` و`transcription_info.duration`. */
-export function readVoiceResponse(result: unknown): AskVoiceOutcome {
+export function readVoiceResponse(raw: unknown): AskVoiceOutcome {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { text: "", duration: null };
+  const envelope = raw as Record<string, unknown>;
+  if (envelope.success === false)
+    throw classifyProviderError(envelope.errors ?? envelope.messages ?? "failed");
+  const result = unwrapEnvelope(raw);
   if (typeof result !== "object" || result === null || Array.isArray(result))
     return { text: "", duration: null };
   const record = result as Record<string, unknown>;

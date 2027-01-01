@@ -5,6 +5,7 @@
  * ما عولج ومرّ على معالجته 90 يوماً يُحذف من المهمة المجدولة.
  * الجدول غائب (ترحيل 0060 لم يُطبَّق): الإرسال خطأ واضح، والقائمة فارغة.
  */
+import { randomUUID } from "node:crypto";
 import type { Db } from "../../../db/db.ts";
 
 export const IMPROVE_TEXT_MIN = 3;
@@ -67,13 +68,26 @@ export async function createImprovementQuestion(
   now: number,
 ): Promise<"created" | "duplicate"> {
   try {
-    const result = await db
-      .prepare(
-        "INSERT INTO ask_improvement_question (id, identity_id, question_text, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
-      )
-      .bind(input.id, identityId, input.text, now)
-      .run();
-    return Number(result.meta.changes ?? 0) === 1 ? "created" : "duplicate";
+    const insert = async (id: string): Promise<boolean> => {
+      const result = await db
+        .prepare(
+          "INSERT INTO ask_improvement_question (id, identity_id, question_text, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id, identityId, input.text, now)
+        .run();
+      return Number(result.meta.changes ?? 0) === 1;
+    };
+    if (await insert(input.id)) return "created";
+    /* المعرّف مأخوذ لحساب آخر (المفتاح عام): سؤال هذا الحساب يُحفظ بمعرّف
+     * جديد من الخادم فلا يضيع، ولا يُقال «أُرسل» بلا حفظ (مراجعة الإغلاق
+     * 01/01/2027)؛ والمكرر الحقيقي هو ما يخص الحساب نفسه. */
+    const own = await db
+      .prepare("SELECT 1 AS one FROM ask_improvement_question WHERE id = ? AND identity_id = ?")
+      .bind(input.id, identityId)
+      .first<{ one: number }>();
+    if (own !== null) return "duplicate";
+    await insert(`imp-${randomUUID()}`);
+    return "created";
   } catch (error) {
     if (isMissingRelation(error)) throw new AskImproveUnavailableError();
     throw error;

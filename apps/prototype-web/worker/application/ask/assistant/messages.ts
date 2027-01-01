@@ -19,7 +19,10 @@ export const ASK_DATA_CLOSE = "【نهاية البيانات】";
 
 /** أسطر «المفتاح: القيمة» داخل حدود البيانات؛ القيمة النصية بين «». */
 export function askDataBlock(lines: Array<[string, string]>): string {
-  const body = lines.map(([label, value]) => `${label}: «${value}»`).join("\n");
+  /* حدود البيانات رموز خادمية: أي قيمة قادمة من المستخدم أو الملاحظات أو
+   * الذاكرة تُنزع منها الأقواس نفسها، فلا يخرج نصٌ من داخل الحدود بكتابة
+   * «نهاية البيانات» فيه (مراجعة الإغلاق 01/01/2027). */
+  const body = lines.map(([label, value]) => `${label}: «${value.replace(/[【】]/g, "")}»`).join("\n");
   return `${ASK_DATA_OPEN}\n${body}\n${ASK_DATA_CLOSE}`;
 }
 

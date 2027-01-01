@@ -21,6 +21,7 @@
 import { randomUUID } from "node:crypto";
 import { withDbTransaction, type Db } from "../../../db/db.ts";
 import { utcDayStartMs } from "./clock.ts";
+import { isMissingRelationError } from "./settings.ts";
 
 export type AskTask = "understand" | "explain" | "consult" | "voice";
 export type AskUserCounter = "question_count" | "understand_count" | "voice_count";
@@ -104,29 +105,39 @@ export async function readAskUsageTotal(
  */
 export async function sweepStaleAskReservations(db: Db, now: number): Promise<number> {
   const windowStart = utcDayStartMs(now);
-  return withDbTransaction(db, async tx => {
-    /* PostgreSQL لا يسمح بدالة تجميع في RETURNING مباشرة، فالمجموع يُقرأ من
-     * الصفوف الراجعة في جملة SELECT واحدة فوقها. */
-    const stale = await tx
-      .prepare(
-        "WITH stale AS (" +
-          "UPDATE ask_call_log SET outcome = 'failed' " +
-          "WHERE outcome = 'reserved' AND called_at >= ? AND called_at < ? RETURNING neurons" +
-          ") SELECT COALESCE(SUM(neurons), 0) AS total FROM stale",
-      )
-      .bind(windowStart, now - ASK_RESERVATION_STALE_MS)
-      .first<{ total: number }>();
-    const total = Number(stale?.total ?? 0);
-    if (total > 0) {
-      await tx
+  try {
+    return await withDbTransaction(db, async tx => {
+      /* المجموع يُقرأ قبل التحديث (كل أجزاء WITH ترى اللقطة نفسها)، ثم يُختم
+       * الصف `failed` واستهلاكه صفر: الطلب مات قبل أن يعرف هل استُهلك شيء،
+       * فلا يُحسب مستهلكاً في السقف ولا في لوحة الإدارة (مراجعة الإغلاق 01/01/2027). */
+      const stale = await tx
         .prepare(
-          "UPDATE ask_usage_total SET neurons_reserved = GREATEST(neurons_reserved - ?, 0) WHERE window_start = ?",
+          "WITH ids AS (" +
+            "SELECT id FROM ask_call_log WHERE outcome = 'reserved' AND called_at >= ? AND called_at < ?" +
+            "), total AS (" +
+            "SELECT COALESCE(SUM(neurons), 0)::bigint AS total FROM ask_call_log WHERE id IN (SELECT id FROM ids)" +
+            "), updated AS (" +
+            "UPDATE ask_call_log SET outcome = 'failed', neurons = 0 WHERE id IN (SELECT id FROM ids)" +
+            ") SELECT total FROM total",
         )
-        .bind(total, windowStart)
-        .run();
-    }
-    return total;
-  });
+        .bind(windowStart, now - ASK_RESERVATION_STALE_MS)
+        .first<{ total: number }>();
+      const total = Number(stale?.total ?? 0);
+      if (total > 0) {
+        await tx
+          .prepare(
+            "UPDATE ask_usage_total SET neurons_reserved = GREATEST(neurons_reserved - ?, 0) WHERE window_start = ?",
+          )
+          .bind(total, windowStart)
+          .run();
+      }
+      return total;
+    });
+  } catch (error) {
+    /* بلا ترحيل 0060: لا جدول فلا حجز، والنبضة لا تفشل. */
+    if (isMissingRelationError(error)) return 0;
+    throw error;
+  }
 }
 
 /** وسم بداية الطلب في السجل (الحجز معلَّم عليه ليُنظَّف إن مات الطلب). */

@@ -335,8 +335,20 @@ export async function importManageProject(
        * هي، وname_norm بالتطبيع نفسه الذي يطبقه الحفظ الحي. */
       /* أمر «اسأل مايكرو» (31/12/2026): سطور ذاكرة المساعد بمعرّفات جديدة
        * (المعرّف من العميل قد يتكرر بين ملفين)، بنصها ووقتها كما صُدّرا. */
-      if (envelope.version >= 5) {
-        for (const row of (data.askMemory ?? []).slice(0, ASK_MEMORY_MAX_LINES)) {
+      /* الجدول غائب (الترحيل 0060 لم يُطبَّق على هذه القاعدة): العائلة
+       * تُتخطى كعائلة فارغة كما في التصدير، ولا يفشل الاستيراد كله بخطأ
+       * خام (مراجعة الإغلاق 01/01/2027). */
+      const askMemoryRows = (data.askMemory ?? []).slice(0, ASK_MEMORY_MAX_LINES);
+      const askMemoryPresent =
+        askMemoryRows.length === 0
+          ? false
+          : (
+              (await tx`SELECT to_regclass('ask_memory') IS NOT NULL AS present`) as Array<{
+                present: boolean;
+              }>
+            )[0]?.present === true;
+      if (envelope.version >= 5 && askMemoryPresent) {
+        for (const row of askMemoryRows) {
           const text = String(row.line_text ?? "");
           if (Array.from(text).length < 3 || Array.from(text).length > ASK_MEMORY_LINE_MAX_CHARS) continue;
           await tx`INSERT INTO ask_memory (id, project_id, line_text, created_at)

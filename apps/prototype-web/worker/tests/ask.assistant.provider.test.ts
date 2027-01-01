@@ -48,9 +48,11 @@ import {
   classifyProviderError,
   readModelResponse,
   ASK_FALLBACK_KINDS,
+  readVoiceResponse,
   runModel,
   stripJsonFence,
 } from "../application/ask/assistant/provider.ts";
+import { normalizeDigits } from "../application/ask/assistant/privacy.ts";
 import { ASK_QUESTIONS } from "../../../../src/domain/ask/questions.js";
 
 const SPEC = readFileSync(
@@ -285,6 +287,28 @@ describe("ذ4: قراءة الجواب بالشكلين", () => {
     });
     expect(stripJsonFence('```\n{"a":1}\n```')).toBe('{"a":1}');
     expect(stripJsonFence('{"a":1}')).toBe('{"a":1}');
+  });
+
+  it("مراجعة الإغلاق: غلاف REST { result, success } يُنزع للنموذج والصوت، وfailure يُصنّف، والأرقام بأي خط تُقرأ", () => {
+    expect(
+      readModelResponse(
+        { result: { response: JSON.stringify(answer) }, success: true, errors: [], messages: [] },
+        LIMITS,
+      ).json,
+    ).toEqual(answer);
+    expect(() =>
+      readModelResponse({ result: null, success: false, errors: [{ message: "rate limit 429" }] }, LIMITS),
+    ).toThrowError(expect.objectContaining({ kind: "quota" }));
+    expect(
+      readVoiceResponse({
+        result: { text: " مرحبا ", transcription_info: { duration: 12.5 } },
+        success: true,
+        errors: [],
+        messages: [],
+      }),
+    ).toEqual({ text: "مرحبا", duration: 12.5 });
+    // عربية وفارسية (موجودة)، كاملة العرض بقيمتها، وخط آخر (ديوناغارية) رقم لا يمرّ.
+    expect(normalizeDigits("١٢ ۱۲ １２ ३")).toBe("12 12 12 0");
   });
 
   it("الشكل أ: response نصاً وusage.prompt_tokens/completion_tokens", () => {

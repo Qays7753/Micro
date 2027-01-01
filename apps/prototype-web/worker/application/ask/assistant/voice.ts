@@ -19,7 +19,7 @@ import { ASK_TEXT_MAX_CHARS, ASK_VOICE_MAX_SECONDS } from "../../../../../../src
 import { askGate } from "./gate.ts";
 import { runAskCall } from "./call.ts";
 import { runVoiceModel } from "./provider.ts";
-import { ASK_VOICE_RESERVE_NEURONS, voiceNeuronsOf } from "./pricing.ts";
+import { voiceNeuronsOf, voiceReserveNeuronsOf } from "./pricing.ts";
 import { releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
 import { unavailableReasonOf } from "./understand.ts";
 
@@ -69,7 +69,7 @@ export async function transcribeAsk(
         task: "voice",
         model: gate.settings.modelVoice,
         promptVersion: ASK_VOICE_PROMPT_VERSION,
-        estimatedNeurons: ASK_VOICE_RESERVE_NEURONS,
+        estimatedNeurons: voiceReserveNeuronsOf(audio.byteLength),
         dailyNeuronsCap: gate.settings.dailyNeuronsCap,
         now,
       },

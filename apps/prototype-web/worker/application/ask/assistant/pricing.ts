@@ -56,5 +56,16 @@ export function voiceNeuronsOf(seconds: number | null): number {
   return Math.ceil((ASK_VOICE_NEURONS_PER_MINUTE * Math.max(0, seconds ?? 60)) / 60);
 }
 
-/** ما يُحجز قبل نداء الصوت: دقيقة كاملة. */
+/** ما يُحجز قبل نداء الصوت: دقيقة كاملة على الأقل. */
 export const ASK_VOICE_RESERVE_NEURONS = voiceNeuronsOf(ASK_VOICE_MAX_SECONDS);
+
+/** كل هذا الحجم من الملف دقيقة محجوزة (16 كيلوبت/ثانية — أدنى معدل عملي
+ * لكلام مضغوط)، فالحجز يتبع حجم الملف: الملف الكبير قد يحمل مدة أطول من
+ * ستين ثانية تُستهلك عند المزوّد قبل أن يُرفض `too_long`، والحجز يغطيها
+ * فلا يتجاوز نداءٌ سقف الحساب (مراجعة الإغلاق 01/01/2027). */
+export const ASK_VOICE_RESERVE_BYTES_PER_MINUTE = 120_000;
+
+/** حجز نداء الصوت لحجم ملف بايت: دقيقة لكل 120,000 بايت، ودقيقة على الأقل. */
+export function voiceReserveNeuronsOf(bytes: number): number {
+  return ASK_VOICE_RESERVE_NEURONS * Math.max(1, Math.ceil(bytes / ASK_VOICE_RESERVE_BYTES_PER_MINUTE));
+}
