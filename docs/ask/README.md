@@ -56,3 +56,43 @@
 مصدر الأرقام للشرح هو دالة العقد `AskFigureSource`؛ إن لم يكن مصدر الوكيل الأول مدموجاً يعيد «غير متاح»، ويظهر «نقص البيانات» في الجواب.
 
 `spec-2026-12/` مرجع شكل المحادثة ومكوناتها فقط. وأمر `tasks/ask-micro-logic-order-2026-12.md` استُبدل ولا يُنفَّذ (القرار D-044 في `decisions-log.md`).
+
+## ما بنته الشاشة الأولى (الوكيل الرابع — 01/01/2027)
+
+أمر `docs/system/orders/ask-screen-2026-12-31.md`، وسجله وأدلته في `docs/system/reports/ask-screen-2026-12-31.md`. الشاشة تربط المحرّكات الثلاثة بمستخدم واحد: رقم صحيح من سؤال، وعملية محفوظة من جملة بضغطة «تأكيد» وحدها، وشرح وصوت يعملان فور تشغيل المساعد. والمساعد مطفأ افتراضياً كما كان.
+
+### المنطق — كله في `apps/prototype-web/client/src/application/ask/`
+
+لا شبكة ولا تخزين ولا حساب في المكونات؛ كلها هنا، والمحركات تُستدعى من العقد المشترك `@micro-domain/ask` ولا تُعاد كتابتها.
+
+| الملف | ما فيه |
+|---|---|
+| `askController.ts` و`askState.ts` | يحوّل أحداث المكونات إلى استدعاءات الأبواب، ويحمل الحالة الواحدة التي تعرض منها الشاشة (`AskViewState`) |
+| `askConversation.ts` و`askQuestion.ts` و`askGuidance.ts` و`askOutcome.ts` | رسالة المستخدم ← فهم (`understandMessage`) ← أرقام أو تسجيل أو شرح أو حالة خاصة، ثم عرضها في الخيط، وطريق بلا إنترنت |
+| `askStart.ts` | البداية و«كل الأسئلة» (السطر المهم والأمثلة والبحث) |
+| `askRecording.ts` و`askCard.ts` و`askCardChecks.ts` و`askCardAnswers.ts` | البطاقة: من فهم التسجيل إلى «تم الحفظ» بعد «تأكيد» فقط، وأسئلة الناقص، وفحص ما قبل الحفظ (تكرار، صندوق سالب، أكثر من المستحق، اسم جديد، موعد)، والحفظ الجزئي |
+| `askAssistant.ts` و`askAssistantRules.ts` و`askAssistantTurns.ts` و`askAssistantTexts.ts` | الإذن، ثم الفهم والشرح والاستشارة وذاكرة المساعد والحد اليومي، بنصوص الأقسام 5 و6 و7 المعتمدة |
+| `askVoice.ts` و`askVoicePort.ts` و`askVoiceTexts.ts` | الميكروفون والتسجيل حتى 60 ثانية وتحويل الصوت إلى نص في الخانة للمراجعة (باب المتصفح وحده يعرف `MediaRecorder`) |
+| `askHistory.ts` و`askHistoryService.ts` و`askHistoryTexts.ts` | المحادثات على الهاتف في مخزن «اسأل» المحلي، مقسّمة بالحساب، و«حدّث الجواب» |
+| `askSettings.ts` و`askSettingsTexts.ts` | قسم «المساعد الذكي» في الإعدادات: حالة الإذن وإيقافه، وذاكرة المساعد، وحذف المحادثات |
+| `askApi.ts` | باب الشبكة: كل نداء إلى `/api/ask/*` (ورفع الصوت الخام) |
+| `askTexts.ts` و`askButtons.ts` و`askTurns.ts` | النصوص المعتمدة وأسماء الأزرار وشكل الخيط |
+
+### المكونات — `apps/prototype-web/client/src/components/ask/` (تُستبدل لاحقاً بمكونات المكتبة)
+
+كل مكوّن يستقبل حالة جاهزة ويعيد حدثاً باسمه؛ ولا يعرف شيئاً من الذي خلفه. عند التبديل بمكونات المكتبة تبقى هذه الأسماء وتوقيعاتها كما هي، فلا يتغير ما تحتها. الشكل في `client/src/styles/ask.css` وحده.
+
+| المكوّن | الـprops | الأحداث |
+|---|---|---|
+| `AskScreen` | `session`, `state` (`AskViewState`), `amountsHidden`, `voiceAvailable` | كل أحداث الجدول، وزائد: `back`, `retry`, `refreshSession`, `signIn`, `createProject`, `composerChange`, `send`, `choose`, `retryMessage`, `button`, `toggleOperations`, `openOperation`, `showAmounts` |
+| `AskStartSection` | `start` (`StartView`), `amountsHidden` | `example`, `important`, `startAction`, `toggleAllQuestions`, `searchChange`, `askQuestion` |
+| `AskAllQuestions` | `state` (`AskViewState`) | `toggleAllQuestions`, `searchChange`, `askQuestion` |
+| `AskCardView` | `turn` (بطاقة), `amountsHidden` | `cardAnswer`, `cardReview`, `cardNotice`, `cardEdit`, `cardConfirm`, `cardRetry`, `cardRecheck`, `cardCancel` |
+| `AskConsentCard` | `turn` (إذن) | `assistantConsent` |
+| `AskAssistantView` | `turn` (مساعد), `amountsHidden` | `assistantConsent`, `assistantAsk`, `assistantRemember` |
+| `AskVoiceButton` و`AskVoiceStatus` | `voice` (`AskVoiceState`)، و`available` للزر | `voiceToggle`, `voiceCancel` |
+| `AskHistoryList` | `history` (`AskHistoryState`), `amountsHidden` | `historyToggle`, `historyOpen`, `historyDelete`, `historyDeleteAll`, `historyConfirmAll`, `historyCancelAll` |
+
+### التجربة الكاملة
+
+`apps/prototype-web/scripts/ask-screen-e2e.mjs` مع حامله `ask-screen-e2e.harness.mjs`: سكربت Playwright يرفع التطبيق الفعلي (العامل الحقيقي فوق قاعدة اختبار مدمجة، وربط `AI` وهمي — لا نموذج حقيقي) بمشروع فيه ثلاثة أشهر من العمليات، ويمرّ على المواقف الـ25 (أسئلة أرقام وتسجيلات ومواقف الحفظ والمساعد مطفأً ويعمل)، ويصوّر الشاشة على 320 و360 وبخط 200%. التشغيل من `apps/prototype-web`: `ASK_E2E_OUTPUT=<مجلد الصور> node scripts/ask-screen-e2e.mjs` (Playwright مثبَّت خارج المستودع).

@@ -1,0 +1,364 @@
+/*
+ * «اسأل مايكرو» — أمر الشاشة 31/12/2026 (DOC-079/WS-277).
+ * الشكل بسيط بمكونات مايكرو الموجودة: هذا الملف يحمل وضع الصفحة وحده
+ * (سطر الترويسة، وخيوط الرسائل)، ولا يحمل أي قاعدة مال ولا حساب.
+ * الاستبدال لاحقاً بمكونات المكتبة يلمس المكوّنات لا المنطق تحتها.
+ */
+
+/* ح1: زر «اسأل مايكرو» في آخر سطر الترويسة (على اليسار من اليمين إلى اليسار) —
+ * في السطر نفسه بلا تثبيت، وبأقل 44×44 كما بقية أزرار الترويسة. */
+.micro-ask-entry {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vf-radius-control);
+  background: transparent;
+  color: var(--color-text-strong);
+  transition:
+    transform 160ms var(--motion-out),
+    background 160ms var(--motion-out);
+}
+.micro-ask-entry img {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .micro-ask-entry:hover {
+    background: var(--color-bg-well);
+  }
+}
+.micro-ask-entry:active {
+  transform: scale(0.98);
+}
+.micro-ask-entry:focus-visible {
+  outline: 2px solid var(--color-text-strong);
+  outline-offset: 2px;
+}
+
+/* الصفحة: عمود واحد بعرض الهاتف، والمحتوى لا يتجاوز عرضه (بلا تمرير أفقي). */
+.micro-ask-page {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+  margin-inline: auto;
+  padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.micro-ask-page__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.micro-ask-page__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.micro-ask-thread {
+  display: grid;
+  gap: var(--space-3);
+}
+.micro-ask-turn {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-turn__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* رسالة المستخدم: فقاعة على جهة البداية بلون بئر خلفي هادئ. */
+.micro-ask-turn--user .micro-ask-turn__text {
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--vf-radius-control);
+  background: var(--color-bg-well);
+  font-weight: 600;
+}
+/* جواب مايكرو: سطح أبيض بحد، والنص الأساسي أكبر قليلاً. */
+.micro-ask-turn--micro .micro-ask-turn__text {
+  max-width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.micro-ask-turn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.micro-ask-turn__meta {
+  margin: 0;
+  color: var(--color-accent-text);
+  font-size: 0.8125rem;
+}
+.micro-ask-composer {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.micro-ask-composer__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.micro-ask-composer textarea {
+  width: 100%;
+  min-height: 44px;
+  resize: vertical;
+}
+.micro-ask-operations {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ح3: البداية — العنوان، ثم السطر المهم (زر بعرض الصفحة يفتح صفحته) أو نص
+ * المشروع الفارغ، ثم الأمثلة الثلاثة أزراراً. كل زر بأقل 44 ارتفاعاً. */
+.micro-ask-start {
+  display: grid;
+  gap: var(--space-3);
+}
+.micro-ask-start__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.micro-ask-start__empty {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.micro-ask-important {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.micro-ask-examples {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-example,
+.micro-ask-catalog__question {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+/* زرا «المحادثات» و«كل الأسئلة»: لا ينكمش أحدهما فينكسم لفظه حرفاً حرفاً عند
+ * خط 200%؛ فإن لم يتّسعا في سطر نزل الثاني سطراً كاملاً. */
+.micro-ask-catalog-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.micro-ask-catalog-toggle .micro-prim-button {
+  flex: 0 0 auto;
+}
+/* ح3: «كل الأسئلة» — البحث من المكوّن المشترك، والأسئلة بأقسامها قائمة أزرار. */
+.micro-ask-catalog {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-catalog__group {
+  display: grid;
+  gap: var(--space-1);
+}
+.micro-ask-catalog__title {
+  margin: 0;
+  color: var(--color-accent-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.micro-ask-catalog__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.micro-ask-catalog__empty {
+  margin: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .micro-ask-important:hover,
+  .micro-ask-example:hover,
+  .micro-ask-catalog__question:hover {
+    background: var(--color-bg-well);
+  }
+}
+.micro-ask-important:focus-visible,
+.micro-ask-example:focus-visible,
+.micro-ask-catalog__question:focus-visible {
+  outline: 2px solid var(--color-text-strong);
+  outline-offset: 2px;
+}
+
+/* ح4: بطاقة التسجيل — صفوف «ما سيُحفظ» قائمة تعريف سطرين (الاسم ثم القيمة)،
+ * و«تأكّد منه» وسماً صغيراً بجانب القيمة، وسؤال الناقص وأزراره، وحقول التعديل
+ * من المكوّنات الموجودة. كل زر بأقل 44 ارتفاعاً كما في الشاشة. */
+.micro-ask-card {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-card__operation {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-card__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+/* الصف على سطر واحد ما دام في السعة، وعند خط 200% (أو عرض أضيق) تنزل القيمة
+ * سطراً كاملاً تحت اسمها فلا تنكسم الكلمات حرفاً حرفاً. */
+.micro-ask-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+}
+.micro-ask-card__row dt {
+  flex: 0 0 auto;
+  color: var(--color-accent-text);
+  font-size: 0.875rem;
+}
+.micro-ask-card__row dd {
+  flex: 1 1 7em;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.micro-ask-card__tag {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  color: var(--color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.micro-ask-card__unread {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.micro-ask-card__edit {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ح5: المساعد الذكي — بطاقة الإذن سطر عنوان ثم شرح ثم أسطر ما يُرسل وما لا
+ * يُرسل، وزرّاها (الأساسي أولاً)، وتحتهما سطر الإيقاف. وجواب المساعد: سطر
+ * الرأي بلون أخف فوق الجواب، وسؤاله وسؤال الحفظ بأزرارهما. */
+.micro-ask-consent {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-consent__lines {
+  display: grid;
+  gap: var(--space-2);
+}
+.micro-ask-consent__lines p,
+.micro-ask-consent .micro-ask-turn__meta {
+  margin: 0;
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}
+.micro-ask-assistant {
+  gap: var(--space-2);
+}
+.micro-ask-assistant__opinion,
+.micro-ask-assistant__ask,
+.micro-ask-assistant__memory {
+  margin: 0;
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}
+.micro-ask-assistant__ask .micro-ask-turn__text,
+.micro-ask-assistant__memory .micro-ask-turn__text {
+  margin: 0 0 var(--space-2);
+}
+
+/* ح6: الصوت — زر الميكروفون في سطر الكتابة مع زر الإرسال بأقل 44×44، وسطر
+ * الحالة تحته (الوقت مع [إلغاء] أثناء التسجيل، أو نص التحويل أو الملاحظة). */
+.micro-ask-composer .micro-ask-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent-text);
+  overflow-wrap: anywhere;
+}
+
+/* ح7: قائمة المحادثات — عنوانها ثم محادثات الحساب (السؤال ووقته وزرّاه)،
+ * وتأكيد حذف الكل بزريه. */
+.micro-ask-history {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+}
+.micro-ask-history__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.micro-ask-history__item {
+  display: grid;
+  gap: var(--space-1);
+}
+.micro-ask-history .micro-ask-turn__meta {
+  margin: 0;
+}

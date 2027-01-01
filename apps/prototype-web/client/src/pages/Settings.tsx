@@ -6,7 +6,7 @@ import {
   WalletCards,
   Wrench,
 } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { withReturnTo } from "@/app/navigationContract";
@@ -32,6 +32,7 @@ import { localDiagnostics } from "@/application/diagnostics";
 /* 4ج — شرط الإطلاق: وجه الخادم لبوابة «ابدأ من جديد» (تصدير بيانات
  * مانج الخادمية ثم مسحها) — نفس باب الشبكة، بلا أي كتابة محلية. */
 import { exportAccountMange, resetAccountMange } from "@/application/network";
+import { useProjectRestore } from "@/components/settings/useProjectRestore";
 /* M-32 (أمر حماية البيانات والتوصيل 26/12/2026): زر مستقل «نزّل نسخة من
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
@@ -66,9 +67,15 @@ import {
 import type { OfferingPreference } from "@/application/preferences";
 
 import { Button, type FeedbackKind } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): سطر الفهرس (للمسجل وحده) وقسم النموذج. */
 import { SettingsProblemReportEntry } from "@/components/settings/SettingsProblemReportEntry";
 import { SettingsProblemReportSection } from "@/components/settings/SettingsProblemReportSection";
+/* أمر «شاشة اسأل مايكرو» ح7 (31/12/2026 — DOC-079/WS-277): قسم «المساعد الذكي»
+ * في مجموعة البيانات — الحالة والأحداث من بيت التطبيق (askSettings). */
+import { SettingsAssistantSection } from "@/components/settings/SettingsAssistantSection";
+import { AskSettings, askApi } from "@/application/ask";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 /* M6.1 (المرحلة ٦): قسما «فحص البيانات» و«القدرات» أُزيلا مع مانج
  * المالية القديمة (جرد الحذف) — الفهرس ثلاث مجموعات الآن.
@@ -105,6 +112,29 @@ const SETTINGS_GROUPS: ReadonlyArray<{
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
+  /* ح7: قسم «المساعد الذكي» — شبكته باب «اسأل»، ومحادثاته مخزن «اسأل» المحلي،
+   * والحساب من الجلسة (مثل علامة آخر حساب داخل). */
+  const { session } = useNetworkSession();
+  const { askHistory } = usePrototypeServices();
+  const accountRef = useRef<string | null>(null);
+  accountRef.current = session.identity?.email ?? null;
+  const assistantSettings = useMemo(
+    () =>
+      new AskSettings({
+        api: askApi,
+        history: askHistory,
+        account: () => accountRef.current,
+      }),
+    [askHistory],
+  );
+  const assistantState = useSyncExternalStore(
+    assistantSettings.subscribe,
+    assistantSettings.getState,
+    assistantSettings.getState,
+  );
+  useEffect(() => {
+    if (session.authenticated) void assistantSettings.load();
+  }, [assistantSettings, session.authenticated]);
   const [, navigate] = useLocation();
   /* S1-13: زر رجوع موحد — الأساس بديل قانوني، و?from (من صفحة الأساس) يُحترم. */
   const returnPath = useReturnPath();
@@ -246,6 +276,10 @@ export default function SettingsPage() {
     };
   }, [preferences, transfers, dataVersion]);
   const inputRef = useRef<HTMLInputElement>(null);
+  /* أمر «استرجاع المشروع» (1/1/2027): اختيار ملف نسخة بيانات المشروع ثم
+   * معاينته واسترجاعه — الحالة في useProjectRestore، والشاشة في قسم البيانات. */
+  const restoreInputRef = useRef<HTMLInputElement>(null);
+  const projectRestore = useProjectRestore(notifyDataChanged);
   const [preview, setPreview] = useState<BoundRestoreIntent | null>(null);
   /* S3-11: الإشعار يُعرض داخل القسم الذي أنتجه — لا في أسفل صفحة بطول ٨٤١ سطرًا. */
   const [notice, setNotice] = useState<{
@@ -536,7 +570,7 @@ export default function SettingsPage() {
       serverLink.click();
       /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
       globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
-      setStorageNotice("completion", "نُزّلت نسخة من بيانات مشروعك. لا يمكن استعادتها داخل Micro.");
+      setStorageNotice("completion", t("pf.restore.downloaded_notice"));
     } catch {
       setStorageNotice("error", "تعذّر تنزيل النسخة. تحقّق من اتصالك وحاول مرة أخرى. لم تتغير بياناتك.");
     }
@@ -1031,6 +1065,8 @@ export default function SettingsPage() {
               onToggleBackupReminder={toggleBackupReminder}
               inputRef={inputRef}
               confirmImport={confirmImport}
+              projectRestore={projectRestore}
+              restoreInputRef={restoreInputRef}
             />
           ) : null}
 
@@ -1053,6 +1089,19 @@ export default function SettingsPage() {
           ) : null}
           {/* أمر «أبلغ عن مشكلة» (30/12/2026): النموذج داخل الإعدادات —
            * الشاشة السابق إن عُرف وإلا الإعدادات، في الذاكرة وحدها. */}
+          {activeGroup === "data" ? (
+            <SettingsAssistantSection
+              state={assistantState}
+              on={{
+                assistantRevoke: () => void assistantSettings.revoke(),
+                assistantDeleteMemory: id => void assistantSettings.deleteMemory(id),
+                assistantUndoDelete: () => void assistantSettings.undoDelete(),
+                assistantDeleteConversations: () => assistantSettings.askClearConversations(),
+                assistantConfirmDeleteConversations: () => void assistantSettings.confirmClearConversations(),
+                assistantCancelDeleteConversations: () => assistantSettings.cancelClearConversations(),
+              }}
+            />
+          ) : null}
           {activeGroup === "problem" ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
         </>
       )}

@@ -22,6 +22,7 @@ const COLLECT_FROM = cleanedGroup("قبضت|حصلت|لميت");
 const PAID_TO = cleanedGroup("دفعت|دفع|حولت");
 /** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
 const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
+const OWED = cleanedGroup("دين|الدين");
 const ON_ACCOUNT = cleanedGroup("الحساب");
 const NO_VERB_NOUNS = cleanedGroup(
   "مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل|المدفوع|المدفوعات|المقبوض|المقبوضات|المسدد|المسددات|الداخل|الداخله|الخارج|الخارجه|المصروف|المصروفات|الحصيله|الحصيلات",
@@ -316,6 +317,15 @@ function shareDate(operations: AskOperationDraft[]): AskOperationDraft[] {
   );
 }
 
+/** «صرفت 100 كهرباء والباقي دين»: الباقي بلا مبلغ، فلا يُسجَّل المصروف أو البيع كأنه كامل بلا تنبيه. */
+function unsizedDebt(words: readonly string[], operations: readonly AskOperationDraft[]): string[] {
+  const paidOnly = operations.some(
+    ({ type, paidFils, box }) =>
+      paidFils === null && (type === "expense" || (type === "sale" && box !== null)),
+  );
+  return paidOnly ? words.filter(word => inGroup(OWED, word)) : [];
+}
+
 export function recordOutcome(
   text: string,
   words: readonly string[],
@@ -347,7 +357,11 @@ export function recordOutcome(
     special: builds.some(build => build.future) ? "future_record" : null,
     unread:
       choice === null
-        ? [...unusedNumbers(text, products, operations), ...builds.flatMap(build => build.otherItems)]
+        ? [
+            ...unusedNumbers(text, products, operations),
+            ...builds.flatMap(build => build.otherItems),
+            ...unsizedDebt(words, operations),
+          ]
         : [],
   };
 }

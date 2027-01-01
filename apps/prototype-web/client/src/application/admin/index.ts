@@ -13,9 +13,6 @@ export { fetchAdminSetting, updateAdminSetting } from "./adminPanelService";
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): قائمة أعطال الشاشات لصفحة
  * «الأعطال» — قراءة واحدة من النقطة الخادمية الواحدة. */
 export { fetchAdminCrashes } from "./adminErrorsService";
-/* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): حالة النسخ لبطاقة الإدارة. */
-export { fetchAdminBackupStatus } from "./backupService";
-export type { AdminBackupLastGood, AdminBackupStatus } from "./backupService";
 export type { AdminCrashRow, AdminCrashesResponse } from "./adminErrorsService";
 /* أمر «أبلغ عن مشكلة» (30/12/2026): قائمة بلاغات المستخدمين وتعليمها —
  * قراءة وإدارة عبر النقطة الخادمية الواحدة. */

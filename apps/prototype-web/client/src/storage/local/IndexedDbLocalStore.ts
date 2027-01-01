@@ -348,7 +348,7 @@ export class IndexedDbLocalStore implements PrototypeLocalStore {
    * ما تجاوز الـ٢١ يومًا عبر فهرس askedAt (فهرس الترقية 41→42) ثم تُرجع/تحفظ
    * أحدث حدود العناصر؛ اللحظة تُمرَّر صريحة (لا ساعة محيطية هنا)، والمخزن
    * خارج اللقطة والتصدير كما المسودات — لا يغادر الجهاز أبدًا. */
-  async listAskHistory(now: number): Promise<StorageResult<readonly AskHistoryEntry[]>> {
+  async listAskHistory(now: number, account?: string): Promise<StorageResult<readonly AskHistoryEntry[]>> {
     try {
       await purgeAskHistoryExpired(now);
       const database = await connection();
@@ -359,6 +359,8 @@ export class IndexedDbLocalStore implements PrototypeLocalStore {
         request.onsuccess = () => {
           const entries = (request.result as AskHistoryEntry[])
             .filter(entry => entry.askedAt > now - ASK_HISTORY_MAX_AGE_MS)
+            /* ح7: بمحادثات حساب واحد حين يُحدَّد؛ والقديم بلا حساب لا يُعرض له. */
+            .filter(entry => account === undefined || entry.account === account)
             .sort((left, right) => right.askedAt - left.askedAt)
             .slice(0, ASK_HISTORY_MAX_ENTRIES);
           resolve({ ok: true, value: entries });
@@ -397,6 +399,45 @@ export class IndexedDbLocalStore implements PrototypeLocalStore {
         transaction.oncomplete = () => {
           resolve({ ok: true, value: entry });
         };
+      });
+    } catch (error) {
+      return failure(error);
+    }
+  }
+  /** ح7 (أمر «شاشة اسأل مايكرو» 31/12/2026): حذف محادثة واحدة بمعرّفها، وحذف
+   * كل محادثات حساب (بلا حساب = الكل) — بلا مخزن ولا فهرس جديد فلا ترقية نسخة. */
+  async deleteAskHistoryEntry(id: string): Promise<StorageResult<null>> {
+    try {
+      const database = await connection();
+      return await new Promise(resolve => {
+        const transaction = database.transaction(askHistoryStore, "readwrite");
+        const request = transaction.objectStore(askHistoryStore).delete(id);
+        request.onerror = () => resolve(failure(request.error, database));
+        transaction.oncomplete = () => resolve({ ok: true, value: null });
+      });
+    } catch (error) {
+      return failure(error);
+    }
+  }
+  async clearAskHistory(account?: string): Promise<StorageResult<null>> {
+    try {
+      const database = await connection();
+      return await new Promise(resolve => {
+        const transaction = database.transaction(askHistoryStore, "readwrite");
+        const store = transaction.objectStore(askHistoryStore);
+        const enumerated = store.getAll();
+        enumerated.onerror = () => resolve(failure(enumerated.error, database));
+        /* R9-GA-F7: مستمع النجاح محروس — الحذف داخل المعاملة نفسها، وأي فشل
+         * لا يفسد العملية (يعاد عند الحذف التالي). */
+        enumerated.onsuccess = () => {
+          try {
+            for (const entry of enumerated.result as AskHistoryEntry[])
+              if (account === undefined || entry.account === account) store.delete(entry.id);
+          } catch {
+            /* الفشل هنا لا يفسد المعاملة. */
+          }
+        };
+        transaction.oncomplete = () => resolve({ ok: true, value: null });
       });
     } catch (error) {
       return failure(error);

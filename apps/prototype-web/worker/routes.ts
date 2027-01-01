@@ -60,6 +60,7 @@ import { registerAskAssistantRoutes } from "./api/askAssistant.ts";
 import { registerAskAdminRoutes } from "./api/askAdmin.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { registerProjectRestoreRoutes } from "./api/projectRestore.ts";
 import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
 import {
   getAccountPhotos,
@@ -98,7 +99,6 @@ import {
   suspendIdentity,
 } from "./api/adminPanel.ts";
 import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
-import { adminBackupStatus } from "./api/backupAdmin.ts";
 /* لوحة الإدارة — الخطوة 4 (أ.4): نقطة «بانتظارك» — قراءة موحدة للطوابير
  * القائمة، بلا جدول جديد وبلا استلام وبلا تأجيل. */
 import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
@@ -409,6 +409,9 @@ export function buildRouter(): ApiRouter {
       authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
     ),
   );
+  // أمر «استرجاع المشروع» (1/1/2027): معاينة نسخة بيانات المشروع واسترجاعها —
+  // المساران مسجلان في ملف واحد بجوار التنزيل والمسح.
+  registerProjectRestoreRoutes(router);
   // M-12 + د3 + «الإعداد مرة واحدة» (أمر 27/12/2026): إعدادات الحساب —
   // الأدوار والبيانات الأساسية والخطوة في جدول واحد؛ تفضيل فقط لا صلاحية.
   router.get(
@@ -600,11 +603,6 @@ export function buildRouter(): ApiRouter {
   router.post(
     "api/problem-reports",
     authedRoute((ctx, auth) => reportProblem(ctx, auth)),
-  );
-  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): حالة آخر نسخة جيدة للإدارة. */
-  router.get(
-    "api/admin/backup-status",
-    authedRoute((ctx, auth) => adminBackupStatus(ctx, auth)),
   );
   router.get(
     "api/admin/problem-reports",

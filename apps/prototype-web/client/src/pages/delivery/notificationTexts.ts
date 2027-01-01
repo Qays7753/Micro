@@ -280,9 +280,6 @@ export function renderDeliveryNotification(
   payload: DeliveryNotificationPayloadView | null,
 ): RenderedNotification | null {
   if (type === "dv2_test") return { title: t("notify.test.title") };
-  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): تحذير الإدارة من
-   * غياب نسخة جيدة — جملة الكتالوج بلا متغيرات. */
-  if (type === "ops_backup_stale") return { title: t("notify.ops.backup_stale") };
   /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي «دخول من جهاز
    * جديد» — نفس الصندوق المشترك؛ الجهاز ناقص = جملة الحساب البديلة. */
   if (type === "security_new_device_signin") {

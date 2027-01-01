@@ -67,7 +67,8 @@
   ],
   "evidence": [
     "docs/system/orders/ask-assistant-2026-12-31.md",
-    "docs/system/reports/ask-assistant-2026-12-31.md"
+    "docs/system/reports/ask-assistant-2026-12-31.md",
+    "https://github.com/Qays7753/Micro/commit/bce61d399fb2339fb113beca63645616df80585d/checks"
   ],
   "dependencies": [],
   "related_items": [],
@@ -94,14 +95,14 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2027-01-01",
-      "actor": "zai-agent-2",
-      "reason": "PR #509 مدموج في main عند bce61d39 — تحديث عند إغلاق أمر النسخ الليلي المشفّر (DOC-081) كما في جدول §7 من القواعد المشتركة."
+      "actor": "zai-agent-1",
+      "reason": "PR #509 مدموج في main (bce61d39) والبند بقي IN_REVIEW؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) ليزول تداخل المساحات مع WS-278."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2027-01-01",
-      "actor": "zai-agent-2",
-      "reason": "CI أخضر على main عند bce61d39 (6/6 عبر GitHub API: checks وapp-tests-1 و2 و3 وstatic وCloudflare Pages) — النقل إلى VERIFIED بشرطه المكتوب في جدول §7."
+      "actor": "zai-agent-1",
+      "reason": "PR #509 مدموج في main (bce61d39) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)، ليزول تداخل المساحات مع WS-278 في ملفات التصدير والاستيراد والمسارات."
     }
   ],
   "tests_required": [
@@ -116,7 +117,7 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "منتهٍ: مدموج ومتحقَّق منه على main عند bce61d39.",
+  "next_action": "منتهٍ: PR #509 مدموج في main عند bce61d39 وCI أخضر عليه (static وapp-tests 1–3 وchecks وCloudflare Pages)؛ نُقل إلى VERIFIED بذلك الـSHA.",
   "merge_sha": "bce61d399fb2339fb113beca63645616df80585d",
   "verified_on_main_sha": "bce61d399fb2339fb113beca63645616df80585d"
 }

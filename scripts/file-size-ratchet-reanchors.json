@@ -26802,64 +26802,45 @@
       }
     },
     {
-      "id": "NIGHTLY-BACKUP-2027-01-01-01",
+      "id": "PROJECT-RESTORE-2027-01-01-01",
       "date": "2027-01-01",
-      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
       "from": {
-        "nbLoc": 1338,
-        "band": "SPLIT_NOW"
+        "nbLoc": 704,
+        "band": "WATCH"
       },
       "to": {
-        "nbLoc": 1559,
-        "band": "SPLIT_NOW"
+        "nbLoc": 1038,
+        "band": "SPLIT_CANDIDATE"
       },
-      "reason": "نصّان في الملف: إشعار الإدارة «لم تُنشأ نسخة مشفّرة جيدة منذ 26 ساعة» وسطر مصدر إشعارات التشغيل «النظام» (بند 5) — أربعة أسطر",
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): الصفحة تربط متحكم الاسترجاع (useProjectRestore) بحقل اختيار الملف وتمريرهما لقسم البيانات، وتحدّث جملة إتمام التنزيل لأن النسخة صارت تُسترجع؛ الشاشة نفسها في ملف جديد SettingsProjectRestoreSection.tsx.",
       "authorization": {
-        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
-        "trigger": "within-band-growth rule — مفتاحا نصّين جديدين لإشعار التشغيل وسطر مصدره",
-        "ocRef": "DOC-081"
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "أمر «استرجاع المشروع» 1/1/2027: البند 6 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
       }
     },
     {
-      "id": "NIGHTLY-BACKUP-2027-01-01-02",
+      "id": "PROJECT-RESTORE-2027-01-01-02",
       "date": "2027-01-01",
-      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
       "from": {
-        "nbLoc": 1317,
-        "band": "SPLIT_NOW"
+        "nbLoc": 401,
+        "band": "WATCH"
       },
       "to": {
-        "nbLoc": 1503,
-        "band": "SPLIT_NOW"
+        "nbLoc": 555,
+        "band": "WATCH"
       },
-      "reason": "مفتاحا نصّين: إشعار الإدارة عن غياب النسخة وسطر مصدر إشعارات التشغيل (بند 5) — أربعة أسطر",
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تصدير دالة assertEnvelopeInvariants وحدها (كلمة export وسطرا تعليق) ليستخدمها قارئ الاسترجاع restoreTransfer.ts؛ لا تغيير في منطق الاستيراد.",
       "authorization": {
-        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
-        "trigger": "within-band-growth rule — مفتاحا نصّين جديدين لإشعار التشغيل وسطر مصدره",
-        "ocRef": "DOC-081"
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "أمر «استرجاع المشروع» 1/1/2027: البند 6 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
       }
     },
     {
-      "id": "NIGHTLY-BACKUP-2027-01-01-03",
-      "date": "2027-01-01",
-      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
-      "from": {
-        "nbLoc": 219,
-        "band": "NORMAL"
-      },
-      "to": {
-        "nbLoc": 313,
-        "band": "NORMAL"
-      },
-      "reason": "فرع عرض واحد لنوع الإشعار الجديد ops_backup_stale (بند 5)",
-      "authorization": {
-        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
-        "trigger": "within-band-growth rule — فرع عرض لنص جديد",
-        "ocRef": "DOC-081"
-      }
-    },
-    {
-      "id": "NIGHTLY-BACKUP-2027-01-01-04",
+      "id": "PROJECT-RESTORE-2027-01-01-03",
       "date": "2027-01-01",
       "path": "apps/prototype-web/worker/routes.ts",
       "from": {
@@ -26867,18 +26848,37 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 642,
+        "nbLoc": 640,
         "band": "WATCH"
       },
-      "reason": "تسجيل مسار واحد GET /api/admin/backup-status (بند 5) — أسطر استدعاء فقط والمعالج في ملف خاص",
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تسجيل مسارَي المعاينة والاسترجاع بسطر واحد (registerProjectRestoreRoutes) وسيطري استيراد وتعليق بجوار مسارَي التنزيل والمسح؛ المسارات أنفسهم في ملف جديد api/projectRestore.ts.",
       "authorization": {
-        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخالات نمو موثقة فقط",
-        "trigger": "within-band-growth rule — تسجيل مسار واحد",
-        "ocRef": "DOC-081"
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "أمر «استرجاع المشروع» 1/1/2027: البند 6 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
       }
     },
     {
-      "id": "NIGHTLY-BACKUP-2027-01-01-05",
+      "id": "PROJECT-RESTORE-2027-01-01-04",
+      "date": "2027-01-01",
+      "path": "src/domain/shared/index.ts",
+      "from": {
+        "nbLoc": 22,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 54,
+        "band": "NORMAL"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تصدير ثابت حد ملف الاسترجاع المشترك بين الخادم والهاتف من برميل المجال المشترك (سطر تصدير وتعليقان).",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "أمر «استرجاع المشروع» 1/1/2027: البند 6 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-05-readwrite-corpus-restore-service",
       "date": "2027-01-01",
       "path": "scripts/check-application-readwrite.mjs",
       "from": {
@@ -26886,14 +26886,223 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 633,
+        "nbLoc": 636,
         "band": "WATCH"
       },
-      "reason": "سطران لتسجيل ملف قراءة واحد (admin/backupService.ts) في جسم القراءة المحروس — سطر تعليق وسطر مسار (بند 5)",
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): خدمة العميل الجديدة network/projectRestoreService.ts صنّفت في READ_LIKE_CORPUS_BASELINE في نفس-الـPR كما يفرضه الحارس (D-04/R10A-F-019). النمو تعليق التصنيف المؤرخ ومفتاح الملف وحدهما؛ لا تغيير في منطق الحارس.",
       "authorization": {
-        "ownerReview": "مراجعة المنسق على PR أمر النسخ الليلي المشفّر قبل الدمج (DOC-081/WS-279) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
-        "trigger": "within-band-growth rule — تسجيل ملف قراءة جديد في الجسم المحروس",
-        "ocRef": "DOC-081"
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "أمر «استرجاع المشروع» 1/1/2027: البند 6 (الشاشة) والبنود 2–3 (المسارات): نمو صغير في ملفات موجودة، والمنطق الجديد كله في ملفات جديدة.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "PROJECT-RESTORE-2027-01-01-06-export-delete-v3-fix",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/worker/application/manage/exportDelete.ts",
+      "from": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 453,
+        "band": "WATCH"
+      },
+      "reason": "أمر «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080): تصدير FAMILY_KEYS لقارئ الاسترجاع، وتصحيح قائمة عائلات النسخة 3 التي دخلت مع PR #509 وهي تضم ask_memory فكان ملف النسخة 3 الحقيقي يُرفض (التعليق وحده يفسر).",
+      "authorization": {
+        "ownerReview": "أمر المالك «استرجاع المشروع» 1/1/2027 (WS-278/DOC-080) — هذا الإرساء جزء من diff الـPR نفسه.",
+        "trigger": "البند 1 من أمر 1/1/2027 (ملفات النسختين 3 و4 تبقى مقبولة) والبنود 2–3.",
+        "ocRef": "WS-278"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-01",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 189,
+        "band": "NORMAL"
+      },
+      "reason": "ح1: زر «اسأل مايكرو» في الترويسة (AppHeader) وتمريره من القشرة (MicroAppShell)، وقاعدة صفحات المالية والاسم (navigation.ts)، وتسجيل باب ask في أسطح الأبواب",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "أمر المالك 31/12/2026 — ح1: زر «اسأل مايكرو» أعلى صفحات المالية وإزالة بند القائمة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-02",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/components/layout/AppHeader.tsx",
+      "from": {
+        "nbLoc": 307,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 355,
+        "band": "NORMAL"
+      },
+      "reason": "ح1: زر «اسأل مايكرو» في الترويسة (AppHeader) وتمريره من القشرة (MicroAppShell)، وقاعدة صفحات المالية والاسم (navigation.ts)، وتسجيل باب ask في أسطح الأبواب",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "أمر المالك 31/12/2026 — ح1: زر «اسأل مايكرو» أعلى صفحات المالية وإزالة بند القائمة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-03",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "ح1: زر «اسأل مايكرو» في الترويسة (AppHeader) وتمريره من القشرة (MicroAppShell)، وقاعدة صفحات المالية والاسم (navigation.ts)، وتسجيل باب ask في أسطح الأبواب",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "أمر المالك 31/12/2026 — ح1: زر «اسأل مايكرو» أعلى صفحات المالية وإزالة بند القائمة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-13",
+      "date": "2027-01-01",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1499,
+        "band": "WATCH"
+      },
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1، 01/01/2027 — DOC-079/WS-277): أُضيف styles/ask.css إلى مجموعة CSS الإنتاج (28→29 ملفاً) فدخل الأساس المجمّد fixtures/stylelint-runs.json في موضعه الأبجدي (صفر تحذيرات) وأُعيد أسر الشريحة الخام بالحارس نفسه — البروتوكول نفسه الذي اتُّبع لملفات الأنماط السابقة (نفس-الـPR). نمو بيانات حارس بلا تغيير في منطق الحارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "ح1: ملف أنماط جديد styles/ask.css دخل مجموعة CSS التي يقيسها أساس تكافؤ stylelint المجمّد",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-19",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1071,
+        "band": "WATCH"
+      },
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح7، DOC-079/WS-277، 01/01/2027): توسيع مقصود موثق نفس-الـPR — الصفحة تركيب فقط (704→1071 nbLOC فوق أساس main، وتشمل إرساءات أوامر سابقة على الفرع)",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "ح7 (01/01/2027): قسم «المساعد الذكي» في مجموعة البيانات بصفحة الإعدادات — جذر تركيب فقط (منسّق القسم من بيت التطبيق askSettings) نحو 35 سطراً",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-20",
+      "date": "2027-01-01",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 919,
+        "band": "WATCH"
+      },
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح7، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — أسطح باب ask المسجلة (786→919 nbLOC فوق أساس main)",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "ح7 (01/01/2027): باب ask يصدّر AskSettings وHISTORY وSETTINGS وثلاثة أنواع، فيكبر أساس أسطح الأبواب مع ملاحظة مؤرخة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-21",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 677,
+        "band": "WATCH"
+      },
+      "reason": "أمر «شاشة اسأل مايكرو الأولى» (ح1–ح7، DOC-079/WS-277، 01/01/2027): نمو موثق نفس-الـPR — ملفات بيت ask القرآئية تُصنَّف بتعليق مؤرخ (557→677 nbLOC فوق أساس main)",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "ح7 (01/01/2027): ملفا نصوص المحادثات والإعدادات في بيت ask يُصنَّفان في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-30-merge-main",
+      "date": "2027-01-01",
+      "path": "apps/prototype-web/client/src/pages/Settings.tsx",
+      "from": {
+        "nbLoc": 704,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1079,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع قسم «استرجاع المشروع» من main (#510) وقسم «المساعد الذكي» في الصفحة نفسها؛ الصفحة تركيب فقط.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-31-merge-main",
+      "date": "2027-01-01",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 927,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع باب الاسترجاع (#510) وباب ask في جرد الأسطح؛ بيانات حارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
+      }
+    },
+    {
+      "id": "ASK-SCREEN-2027-01-01-32-merge-main",
+      "date": "2027-01-01",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "reason": "دمج main في فرع الشاشة (DOC-079/WS-277، 01/01/2027): اجتماع تصنيف خدمة الاسترجاع (#510) وخدمات ask في أساس العضوية؛ بلا تغيير في منطق الحارس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 31/12/2026 «شاشة اسأل مايكرو الأولى» (DOC-079/WS-277)",
+        "trigger": "دمج main (PR #510) في feat/ask-screen قبل دمج الشاشة",
+        "ocRef": "DOC-079"
       }
     }
   ]

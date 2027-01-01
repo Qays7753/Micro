@@ -76,11 +76,6 @@ export function isEdit(words: readonly string[], hasOpenDraft: boolean, hasRecor
   return editWords || words.length <= 6;
 }
 
-/** متابعة: آخر جواب موجود، والجملة قصيرة بلا فعل عملية. */
-export function isFollowup(words: readonly string[], hasLastAnswer: boolean): boolean {
-  return hasLastAnswer && words.length > 0 && words.length <= 5;
-}
-
 /** كيف أستعمل مايكرو: «كيف أسجّل»، «وين ألاقي». */
 export function isHowto(words: readonly string[]): boolean {
   return (

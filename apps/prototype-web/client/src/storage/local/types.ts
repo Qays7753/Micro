@@ -4,6 +4,7 @@
  */
 /* M6.1 (المرحلة ٦ — جرد الحذف): أُزالت عائلات مانج المالية القديمة من هذا الملف؛ الباقي المخازن الثمانية المحفوظة (قرار D-7/IMPACT §3.3) ومساراتها فقط. */
 import type { CommandReceipt } from "@micro-domain/shared/index.js";
+import type { AskFigureRequest } from "@micro-domain/ask/index.js";
 
 /* المجموعة ٥ (الاستمرارية): المخطط ٣٥ أضاف مخزني `form-drafts` و`local-security`
  * بمُنشئ محروس — لا حقول جديدة على أي سجل قائم ولا ترحيل بيانات؛ القديم يفتح
@@ -127,12 +128,28 @@ export type FormDraftEnvelope = {
  * المحلي النصي — نص فقط (لا صوت خام في أي مكان)، عابر خارج اللقطة والتصدير
  * كمسودات النماذج (نمط form-drafts)، يُقلَّم إلى ٢١ يومًا عند كل قراءة
  * وحفظ داخل المهايئين، محلي الجهاز ولا يُرسل إلى الخادم أبدًا. */
+/** جزء من جواب محفوظ (أمر «شاشة اسأل مايكرو» 31/12/2026 — DOC-079/WS-277، ح7):
+ * جواب سؤال واحد من أجزاء الجواب بصيغة عرضه، لعرضه مع وقته وإخفاء مبالغه. */
+export type AskHistoryAnswerPart = {
+  questionId: number;
+  text: string;
+  notes: string[];
+  buttons: string[];
+};
 export type AskHistoryEntry = {
   id: string;
   /** لحظة السؤال بالميلي ثانية — أساس تقليم الـ٢١ يومًا. */
   askedAt: number;
   question: string;
   answer: string;
+  /** الحساب صاحب المحادثة (بريده كما في علامة آخر حساب داخل) — حقل اختياري
+   * أمر الشاشة ح7: حساب ثانٍ على الهاتف نفسه لا يرى محادثات الأول؛ والقديم
+   * بلا حساب لا يُعرض لأحد. */
+  account?: string;
+  /** أجزاء الجواب (ح7): لإخفاء المبالغ وعرض القديم مع وقته. */
+  answers?: AskHistoryAnswerPart[];
+  /** طلبات أرقام الجواب (ح7): لمعرفة ما أُجيب منه. */
+  requests?: AskFigureRequest[];
 };
 export type LocalSecurityRecord = {
   id: typeof localSecurityId;
@@ -521,8 +538,13 @@ export interface PrototypeLocalStore {
    * وحد العناصر داخل المهايئ نفسه (اللحظة تُمرَّر صريحة؛ لا ساعة محيطية في
    * طبقة التخزين)؛ المخزن خارج اللقطة والتصدير كما المسودات، ولا يغادر
    * الجهاز أبدًا. الحفظ بفعل save* المفردات المحروسة (القارئ لا يكتب — R5). */
-  listAskHistory(now: number): Promise<StorageResult<readonly AskHistoryEntry[]>>;
+  listAskHistory(now: number, account?: string): Promise<StorageResult<readonly AskHistoryEntry[]>>;
   saveAskHistoryEntry(entry: AskHistoryEntry, now: number): Promise<StorageResult<AskHistoryEntry>>;
+  /* ح7 (أمر «شاشة اسأل مايكرو» 31/12/2026): حذف محادثة واحدة، وحذف كل
+   * محادثات حساب (بلا حساب = كل المخزن، للاختبار والتطهير). لا يغيران مخطط
+   * قاعدة البيانات (بلا مخزن ولا فهرس جديد) فلا ترقية نسخة. */
+  deleteAskHistoryEntry(id: string): Promise<StorageResult<null>>;
+  clearAskHistory(account?: string): Promise<StorageResult<null>>;
   /* المجموعة ٥ (القفل المحلي): سجل أمان واحد بمعرّف ثابت — خارج اللقطة والتصدير
    * والأسرار؛ تخزين الرمز نفسه ممنوع، البصمة فقط. */
   getLocalSecurity(): Promise<StorageResult<LocalSecurityRecord | null>>;

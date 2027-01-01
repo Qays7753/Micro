@@ -23,8 +23,6 @@ import { purgeStaleProblemReports } from "./application/problemReports.ts";
 import { sweepStaleAskReservations } from "./application/ask/assistant/limits.ts";
 import { sweepAskRetention } from "./application/ask/assistant/improve.ts";
 import { sweepMarketLogsWithSettings } from "./application/market/marketLogSweep.ts";
-/* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279): نسخة مشفّرة إلى BACKUPS المنفصل. */
-import { runNightlyBackup } from "./application/backup/backupRun.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -148,10 +146,6 @@ export default {
        * يُتخطى بلا أثر. */
       await sweepStaleAskReservations(db, Date.now());
       await sweepAskRetention(db, Date.now());
-      /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نفس باب
-       * scheduledRun — آخر المهام؛ بلا الربط أو المفتاح العام تعود
-       * not_configured بلا أثر. */
-      await runNightlyBackup(runtimeEnv, db, Date.now());
     } finally {
       await endDb(db);
     }

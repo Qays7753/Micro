@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import {
   ASK_NOTIFICATION_TYPES,
   DELIVERY_V2_NOTIFICATION_TYPES,
-  OPS_NOTIFICATION_TYPES,
   SECURITY_NOTIFICATION_TYPES,
 } from "../../../../worker/audit.ts";
 import { renderDeliveryNotification } from "./notificationTexts";
@@ -48,7 +47,6 @@ const FULL_PAYLOAD: Record<string, unknown> = {
 const SENT_TYPES: readonly string[] = [
   ...DELIVERY_V2_NOTIFICATION_TYPES,
   ...SECURITY_NOTIFICATION_TYPES,
-  ...OPS_NOTIFICATION_TYPES,
   ...ASK_NOTIFICATION_TYPES,
 ];
 

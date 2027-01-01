@@ -42,6 +42,24 @@ export const PF_STRING_KEYS = [
   // ─── تنبيه حساب Google (ش4 — أمر المالك 31/12/2026، DOC-074) ───
   "pf.google_account_warning", // نص التنبيه الواحد في الأماكن الثلاثة (الإعدادات، جلسات الأجهزة، الخصوصية)
   "pf.google_account_download_link", // «نزّل نسخة من بيانات مشروعك» — رابط جلسات الأجهزة إلى مكان الزر
+  // ─── استرجاع نسخة بيانات المشروع (أمر «استرجاع المشروع» 1/1/2027، WS-278/DOC-080) ───
+  "pf.restore.row_title", // «استرجاع نسخة من بيانات مشروعك» — عنوان السطر في قسم البيانات
+  "pf.restore.row_text", // جملة السطر: متى يستعمل الاسترجاع
+  "pf.restore.row_action", // «اختر ملف النسخة» — زر اختيار الملف
+  "pf.restore.previewing", // حالة فحص الملف قبل الرد
+  "pf.restore.review_overline", // «ملف النسخة جاهز للمراجعة» — علو بطاقة المعاينة
+  "pf.restore.not_empty", // المعاينة: مشروع المتصل فيه بيانات فلا استرجاع الآن
+  "pf.restore.confirm_warning", // ما يحدث عند التأكيد
+  "pf.restore.restoring", // حالة الاسترجاع جارٍ
+  "pf.restore.done_title", // «اكتمل الاسترجاع»
+  "pf.restore.done_message", // جملة النتيجة
+  "pf.restore.retry", // «أعد المحاولة» — زر إعادة المحاولة بعد انقطاع
+  "pf.restore.interrupted", // انقطاع الاتصال أثناء الاسترجاع: الحالة صادقة وإعادة المحاولة آمنة
+  "pf.restore.uncertain", // بعد انقطاع: الطلب المكرر رُفض لأن المشروع لم يعد فارغاً
+  "pf.restore.phone_too_large", // ملف أكبر من الحد مرفوض على الهاتف قبل رفعه
+  "pf.restore.box_cash", // اسم صندوق النقدي في معاينة الأرصدة
+  "pf.restore.box_account", // اسم صندوق الحساب في معاينة الأرصدة
+  "pf.restore.downloaded_notice", // إشعار إتمام التنزيل: النسخة تُسترجع من هذا القسم
 ] as const;
 
 export type ProfileStringKey = (typeof PF_STRING_KEYS)[number];
