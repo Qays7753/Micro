@@ -189,7 +189,9 @@ function compareProblem(got: AskUnderstanding, wanted: Expect["compare"]): Probl
         got.compare !== null &&
         typeof wanted === "object" &&
         checkPeriod("compare", got.compare, wanted).length === 0;
-  return ok ? null : { critical: true, message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(wanted)}` };
+  return ok
+    ? null
+    : { critical: true, message: `compare ${JSON.stringify(got.compare)} ≠ ${JSON.stringify(wanted)}` };
 }
 
 /** أرقام الأسئلة وفترتها وتصفيتها ومدخلاتها ومقارنتها. */
@@ -250,11 +252,7 @@ function operationProblems(got: AskUnderstanding, want: Expect): Problem[] {
 }
 
 function problemsOf(got: AskUnderstanding, want: Expect): Problem[] {
-  return [
-    ...identityProblems(got, want),
-    ...questionProblems(got, want),
-    ...operationProblems(got, want),
-  ];
+  return [...identityProblems(got, want), ...questionProblems(got, want), ...operationProblems(got, want)];
 }
 
 /** يفحص مقابل التوقع أو أي بديل منه. يعيد مشاكله إن فشل كل البدائل. */

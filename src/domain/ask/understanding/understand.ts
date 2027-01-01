@@ -159,7 +159,9 @@ function editPath(
     box: box ?? openDraft.box,
     category: category ?? openDraft.category,
     effectiveOn: day?.period.from ?? openDraft.effectiveOn,
-    missing: openDraft.missing.filter(field => !resolvedFields({ category, person, amounts, half, box, day, paidOnly }).has(field)),
+    missing: openDraft.missing.filter(
+      field => !resolvedFields({ category, person, amounts, half, box, day, paidOnly }).has(field),
+    ),
   };
   return { ...emptyUnderstanding("edit"), operations: [draft] };
 }
@@ -498,10 +500,16 @@ export function understandMessage(input: UnderstandInput): AskUnderstanding {
 /** أول فترة في الرسالة قادمة (بعد اليوم) وليست «منذ البداية». */
 function isFuturePeriod(parts: Parts, today: string): boolean {
   const from = parts.readings[0]?.period.from;
-  return from !== null && from !== undefined && from > today && parts.readings[0]?.period.kind !== "since_start";
+  return (
+    from !== null && from !== undefined && from > today && parts.readings[0]?.period.kind !== "since_start"
+  );
 }
 
-function redirectSpecial(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding | null {
+function redirectSpecial(
+  message: Message,
+  parts: Parts,
+  hits: readonly QuestionHit[],
+): AskUnderstanding | null {
   const redirect = specialCase(message.words);
   if (!redirect || isRecord(message, parts)) return null;
   const future = isFuturePeriod(parts, message.today);

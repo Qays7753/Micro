@@ -1257,6 +1257,30 @@
     "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
       "nbLoc": 406,
       "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/ask/askCard.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/ask/askRecording.ts": {
+      "nbLoc": 443,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/drafts.ts": {
+      "nbLoc": 525,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/lexiconMisc.ts": {
+      "nbLoc": 412,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/recordPath.ts": {
+      "nbLoc": 410,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/understand.ts": {
+      "nbLoc": 510,
+      "band": "WATCH"
     }
   }
 }
