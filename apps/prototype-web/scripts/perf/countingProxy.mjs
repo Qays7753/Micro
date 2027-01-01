@@ -24,20 +24,33 @@ export async function startCountingProxy(target) {
     proxyState.connections += 1;
     proxyState.perConnection.push(counters);
     let frontendStarted = false;
+    let startupPending = null;
 
     client.on("data", chunk => {
-      // رسالة SSLRequest/GSSENCRequest قبل البدء: 8 بايت بلا نوع — يُرَدّ «N».
+      // قبل البدء: SSLRequest/GSSENCRequest (8 بايت بلا نوع) يُرَدّ عليها «N»،
+      // ثم رسالة البدء (طولها في أول 4 بايت بلا نوع) تُستهلك كاملة، وبعدها
+      // تبدأ إطارات النوع+الطول المعتادة.
       if (!frontendStarted) {
-        if (chunk.length >= 8 && chunk.readInt32BE(0) === 8) {
-          const code = chunk.readInt32BE(4);
+        let rest = Buffer.concat([startupPending ?? Buffer.alloc(0), chunk]);
+        startupPending = null;
+        if (rest.length >= 8 && rest.readInt32BE(0) === 8) {
+          const code = rest.readInt32BE(4);
           if (code === 80877103 || code === 80877104) {
             client.write(Buffer.from([0x4e])); // 'N'
-            const rest = chunk.subarray(8);
-            if (rest.length > 0) handleFrontend(rest);
-            return;
+            rest = rest.subarray(8);
+            if (rest.length === 0) return;
           }
         }
+        if (rest.length < 4 || rest.length < rest.readInt32BE(0)) {
+          startupPending = rest; // رسالة البدء لم تكتمل بعد
+          return;
+        }
+        const startupLength = rest.readInt32BE(0);
+        upstream.write(rest.subarray(0, startupLength));
         frontendStarted = true;
+        rest = rest.subarray(startupLength);
+        if (rest.length > 0) handleFrontend(rest);
+        return;
       }
       handleFrontend(chunk);
     });
