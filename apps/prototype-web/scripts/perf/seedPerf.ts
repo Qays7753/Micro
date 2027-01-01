@@ -233,13 +233,18 @@ export async function seedProject(
     });
   }
 
-  // 4. The history: operations spread over two years.
+  // 4. The history: operations spread over two years. The loop stops on the
+  // REAL operation count (a plan may write companion operation rows too).
   const salesByDay: Array<{ saleId: string; day: string; price: number }> = [];
   let day = firstDay;
   let iterations = 0;
-  const perDay = Math.max(1, Math.round(target / HISTORY_DAYS));
+  const perDay = Math.max(1, Math.round((target * 0.8) / HISTORY_DAYS));
+  const operationCount = async (): Promise<number> =>
+    Number(((await sql`SELECT COUNT(*)::int AS n FROM operation WHERE project_id = ${input.projectId}`)[0] as { n: number }).n);
   while (operations < target && iterations < HISTORY_DAYS + 2) {
     iterations += 1;
+    const realCount = await operationCount();
+    if (realCount >= target) break;
     for (let n = 0; n < perDay && operations < target; n += 1) {
       const roll = random();
       if (roll < 0.46) {

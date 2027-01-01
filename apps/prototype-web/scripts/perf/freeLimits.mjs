@@ -376,6 +376,7 @@ async function main() {
 
   // Seed each project once.
   let marker = seed ?? {};
+  let seededNow = false;
   const seedDb = postgres(perfUrl, { max: 1, onnotice: () => {}, types: { bigint: { to: 20, from: [20], parse: v => Number(v), serialize: v => String(v) } } });
   for (const size of SIZES) {
     if (marker[size] !== undefined && !RESEED) {
@@ -387,8 +388,13 @@ async function main() {
     const result = await seedModule.seedProject(seedDb, { projectId, owner: projects[size].owner, size, today: todayAmman() });
     marker[size] = { projectId, owner: projects[size].owner, operations: result.operations, rejected: result.rejected, today: result.today };
     projects[size].projectId = projectId;
+    seededNow = true;
     console.log(`[seed] ${size}: ${result.operations} operations, ${result.sales} sales, ${result.balanceLines} lines, ${result.products} products, ${result.boxes} boxes (${result.rejected} rejected) in ${Math.round((Date.now() - started) / 1000)}s`);
   }
+  // The production posture after autovacuum's ANALYZE: fresh bulk inserts carry
+  // no statistics and the planner may pick catastrophic nested-loop plans (the
+  // no-statistics case is measured and reported separately, see the report).
+  if (seededNow) await seedDb`ANALYZE operation, ledger_entry, ledger_posting, balance_line, sale, sale_line, box, product`;
   await seedDb.end();
   mkdirSync(PERF_PG_DATA_DIR, { recursive: true });
   writeFileSync(seedMarker, JSON.stringify(marker, null, 2));
