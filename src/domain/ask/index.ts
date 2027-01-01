@@ -43,6 +43,11 @@ export {
   composeTerm,
   howToUse,
   periodLabel,
+  /* أمر «شاشة اسأل مايكرو» 01/01/2027 (DOC-079/WS-277 — ح2): صيغتا العرض
+   * نفسها التي يضعها المحرّك في الجمل، لتعرض الشاشة عمليات «كيف حُسب؟»
+   * وتواريخها بنفس الصيغة (بلا صيغة ثانية في الواجهة). تصدير فقط، بلا تغيير. */
+  formatDate,
+  formatMoney,
   type ComposedAnswer,
   type ComposedLine,
   type ComposeOptions,

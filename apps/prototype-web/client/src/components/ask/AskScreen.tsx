@@ -2,13 +2,14 @@
  * شاشة «اسأل مايكرو» — عرض فقط (أمر الشاشة 31/12/2026 — DOC-079/WS-277).
  *
  * عقد المكوّنات في هذا البيت: تأخذ الحالة props وترجع الأحداث فقط — بلا شبكة
- * ولا تخزين ولا حساب ولا نصوص محسوبة. لهذا تُستبدل لاحقاً بمكونات المكتبة
- * دون أن يتغير ما تحتها (المتحكّم في application/ask). النصوص المعتمدة تمرَّر
- * جاهزة من المتحكّم أو تُكتب هنا حرفياً من 1-TEXTS.md ومن الأمر.
+ * ولا تخزين ولا حساب. لهذا تُستبدل لاحقاً بمكونات المكتبة دون أن يتغير ما
+ * تحتها (المتحكّم في application/ask). النصوص المعتمدة تصل جاهزة من المتحكّم،
+ * وما يكتب هنا حرفي من 1-TEXTS.md أو من الأمر (إخفاء المبالغ شكل صرف).
  */
-import { ArrowRight, Send } from "lucide-react";
-import { Button, EmptyState, Field, LoadingState, Notice } from "@/components/primitives";
-import type { AskViewState } from "@/application/ask";
+import { ArrowRight, ChevronDown, ChevronUp, Send } from "lucide-react";
+import { Button, EmptyState, Field, LoadingState, Notice, Row } from "@/components/primitives";
+import { HIDDEN_AMOUNT_DISPLAY } from "@/lib/moneyVisibility";
+import type { AskTurn, AskViewState } from "@/application/ask";
 
 export type AskSessionState = "loading" | "failed" | "guest" | "ok";
 
@@ -20,17 +21,35 @@ export interface AskScreenEvents {
   createProject(): void;
   composerChange(value: string): void;
   send(): void;
+  choose(index: number): void;
+  retryMessage(): void;
+  button(label: string, turnId: string): void;
+  toggleOperations(turnId: string): void;
+  openOperation(operationId: string): void;
+  showAmounts(): void;
 }
 
 export interface AskScreenProps {
   session: AskSessionState;
   state: AskViewState;
+  /** المبالغ مخفية الآن (عَلم العرض في lib/moneyVisibility). */
+  amountsHidden: boolean;
   on: AskScreenEvents;
 }
 
 export const ASK_TITLE = "اسأل مايكرو";
+const NO_PROJECT_TEXT = "اسأل مايكرو لأصحاب المشاريع في المالية. أنشئ مشروعك لتبدأ.";
+const HOW_COMPUTED = "كيف حُسب؟";
+const SHOW_AMOUNTS = "أظهر المبالغ";
 
-export function AskScreen({ session, state, on }: AskScreenProps) {
+/** المبلغ بصيغة المحرّك (ثلاث منازل) — شكل صرف: يستبدل بشكل الإخفاء الواحد في مايكرو. */
+const MONEY = /-?\d{1,3}(?:,\d{3})*\.\d{3}/gu;
+
+export function maskAmounts(text: string, hidden: boolean): string {
+  return hidden ? text.replace(MONEY, HIDDEN_AMOUNT_DISPLAY) : text;
+}
+
+export function AskScreen({ session, state, amountsHidden, on }: AskScreenProps) {
   if (session === "loading") {
     return (
       <div className="micro-route-loading" role="status" data-testid="ask-session-loading">
@@ -66,6 +85,7 @@ export function AskScreen({ session, state, on }: AskScreenProps) {
       </div>
     );
   }
+  const hasAnswer = state.turns.some(turn => turn.who === "micro" && turn.kind === "answer");
   return (
     <div className="micro-ask-page" data-testid="ask-surface">
       <div className="micro-ask-page__heading">
@@ -96,17 +116,33 @@ export function AskScreen({ session, state, on }: AskScreenProps) {
       ) : null}
       {state.phase === "ready" ? (
         <>
+          {amountsHidden && hasAnswer ? (
+            <Notice tone="neutral" data-testid="ask-hidden-amounts">
+              المبالغ مخفية.{" "}
+              <Button action="quiet" data-testid="ask-show-amounts" onClick={on.showAmounts}>
+                {SHOW_AMOUNTS}
+              </Button>
+            </Notice>
+          ) : null}
+          {state.trouble ? (
+            <Notice
+              tone="error"
+              data-testid={state.trouble.kind === "offline" ? "ask-offline" : "ask-failed"}
+            >
+              <span>{state.trouble.text}</span>{" "}
+              {state.trouble.kind === "failed" ? (
+                <Button action="secondary" data-testid="ask-retry" onClick={on.retryMessage}>
+                  أعد المحاولة
+                </Button>
+              ) : null}
+            </Notice>
+          ) : null}
           <div className="micro-ask-thread" data-testid="ask-thread">
             {state.turns.map(turn => (
-              <div
-                key={turn.id}
-                className={`micro-ask-turn micro-ask-turn--${turn.who}`}
-                data-testid={`ask-turn-${turn.who}`}
-              >
-                <p className="micro-ask-turn__text">{turn.text}</p>
-              </div>
+              <AskTurnView key={turn.id} turn={turn} amountsHidden={amountsHidden} on={on} />
             ))}
           </div>
+          {state.busy ? <LoadingState label="…" data-testid="ask-busy" /> : null}
           <form
             className="micro-ask-composer"
             data-testid="ask-composer"
@@ -145,5 +181,135 @@ export function AskScreen({ session, state, on }: AskScreenProps) {
   );
 }
 
-/* نصوص الصفحة التي ليست في 1-TEXTS.md — من الأمر نفسه حرفياً حيث ورد. */
-const NO_PROJECT_TEXT = "اسأل مايكرو لأصحاب المشاريع في المالية. أنشئ مشروعك لتبدأ.";
+function AskTurnView({
+  turn,
+  amountsHidden,
+  on,
+}: {
+  turn: AskTurn;
+  amountsHidden: boolean;
+  on: AskScreenEvents;
+}) {
+  if (turn.who === "user") {
+    return (
+      <div className="micro-ask-turn micro-ask-turn--user" data-testid="ask-turn-user">
+        <p className="micro-ask-turn__text">{turn.text}</p>
+      </div>
+    );
+  }
+  if (turn.kind === "ask") {
+    return (
+      <div className="micro-ask-turn micro-ask-turn--micro" data-testid="ask-ask">
+        <p className="micro-ask-turn__text">{turn.text}</p>
+        {turn.buttons.length > 0 ? (
+          <div className="micro-ask-turn__actions" data-testid="ask-ask-buttons">
+            {turn.buttons.map((label, index) => (
+              <Button action="secondary" key={`${label}-${index}`} onClick={() => on.choose(index)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  if (turn.kind === "line") {
+    return (
+      <div className="micro-ask-turn micro-ask-turn--micro" data-testid="ask-line">
+        {turn.line.steps && turn.line.steps.length > 0 ? (
+          <>
+            <p className="micro-ask-turn__text micro-ask-turn__text--title">{turn.line.text}</p>
+            <ol className="micro-ask-steps">
+              {turn.line.steps.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p className="micro-ask-turn__text">{maskAmounts(turn.line.text, amountsHidden)}</p>
+        )}
+        {turn.line.questionTitles && turn.line.questionTitles.length > 0 ? (
+          <div className="micro-ask-turn__actions" data-testid="ask-near-questions">
+            {turn.line.questionTitles.map(title => (
+              <Button action="quiet" key={title} onClick={() => on.composerChange(title)}>
+                {title}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {turn.line.buttons.length > 0 ? (
+          <div className="micro-ask-turn__actions">
+            {turn.line.buttons.map(label => (
+              <Button action="secondary" key={label} onClick={() => on.button(label, turn.id)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  const { item } = turn;
+  return (
+    <div className="micro-ask-turn micro-ask-turn--micro" data-testid="ask-answer">
+      <p className="micro-ask-turn__text" data-testid="ask-answer-text">
+        {maskAmounts(item.text, amountsHidden)}
+      </p>
+      {item.notes.length > 0 ? (
+        <div className="micro-ask-turn__notes" data-testid="ask-answer-notes">
+          {item.notes.map((note, index) => (
+            <p key={index}>
+              {maskAmounts(note.text, amountsHidden)}{" "}
+              {note.buttons.map(label => (
+                <Button action="quiet" key={label} onClick={() => on.button(label, turn.id)}>
+                  {label}
+                </Button>
+              ))}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {item.todayOnly ? <p className="micro-ask-turn__meta">عن اليوم فقط.</p> : null}
+      <div className="micro-ask-turn__actions">
+        {item.buttons.map(label => (
+          <Button action="secondary" key={label} onClick={() => on.button(label, turn.id)}>
+            {label}
+          </Button>
+        ))}
+        {item.operationsTotal > 0 ? (
+          <Button
+            action="quiet"
+            data-testid="ask-how-computed"
+            onClick={() => on.button(HOW_COMPUTED, turn.id)}
+          >
+            {HOW_COMPUTED}
+            {turn.operationsOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          </Button>
+        ) : null}
+      </div>
+      {turn.operationsOpen ? (
+        <ul className="micro-ask-operations" data-testid="ask-operations">
+          {turn.operations.map(operation => (
+            <Row
+              key={operation.operationId}
+              as="li"
+              role="button"
+              tabIndex={0}
+              data-testid="ask-operation"
+              title={maskAmounts(operation.title, amountsHidden)}
+              caption={operation.date}
+              trailing={maskAmounts(operation.amount, amountsHidden)}
+              onClick={() => on.openOperation(operation.operationId)}
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  on.openOperation(operation.operationId);
+                }
+              }}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

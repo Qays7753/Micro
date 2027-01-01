@@ -1,15 +1,48 @@
 /**
  * متحكّم «اسأل مايكرو» (أمر الشاشة 31/12/2026 — DOC-079/WS-277).
  *
- * كل منطق الشاشة هنا: فتح الصفحة، والسؤال والجواب، والتسجيل، والمساعد،
- * والصوت، والمحادثات. بلا React ولا DOM؛ الصفحة تشترك في حالته
+ * كل منطق الشاشة هنا: الفتح، والسؤال والجواب، وأسئلة الناقص والخيار، وأزرار
+ * الجواب، والانتظار والفشل. بلا React ولا DOM؛ الصفحة تشترك في حالته
  * (subscribe/getState) وتمرّر أحداثها إليه، والمكوّنات تعرض الحالة فقط.
  *
- * الشبكة والتخزين تدخل بالحقن (`AskDependencies`) فتُختبر بلا شبكة، وكذلك
- * دوال حفظ مانج: بيت «اسأل» لا يستورد بيت مانج (حارس R9)، فالصفحة تمرّرها.
+ * الشبكة والتنقل والأفعال تدخل بالحقن (`AskDependencies`) فتُختبر بلا شبكة.
+ * التسجيل (ح4) والمساعد (ح5) والصوت (ح6) والمحادثات (ح7) تبني على هذا الملف.
  */
+import {
+  composeFailure,
+  understandMessage,
+  type AskLastAnswer,
+  type AskNamesResponse,
+  type AskUnderstanding,
+} from "@micro-domain/ask/index.js";
 import { isNoProjectError, isOfflineError, isSignedOutError, type AskApi } from "./askApi";
-import type { AskNamesResponse } from "@micro-domain/ask/index.js";
+import {
+  answerUnderstanding,
+  choiceUnderstanding,
+  fillNeed,
+  readNeedValue,
+  routeUnderstanding,
+  type AskAnswerItem,
+  type AskLine,
+  type AskOutcome,
+  type AskPending,
+  type AskQuestionContext,
+} from "./askQuestion";
+import { FIGURES_FAILED, HOW_COMPUTED } from "./askTexts";
+import { ACTION_LABELS, BUTTON_QUESTIONS, pageForButton } from "./askButtons";
+import {
+  answerTurn,
+  askTurn,
+  insertTurns,
+  lastUserText,
+  lastUserTurnId,
+  lineTurn,
+  nextTurnId,
+  userTurn,
+  type AskTurn,
+} from "./askTurns";
+
+export type { AskOperationRow, AskTurn } from "./askTurns";
 
 export interface AskDependencies {
   api: AskApi;
@@ -17,32 +50,44 @@ export interface AskDependencies {
   today: () => string;
   /** 401: الجلسة انتهت — الصفحة تخبر مزوّد الجلسة لتظهر بوابة الدخول. */
   onSignedOut?: () => void;
-}
-
-/** ما يظهر في الصفحة من رسائل المحادثة الجارية. */
-export interface AskTurn {
-  id: string;
-  who: "user" | "micro";
-  text: string;
+  /** أسماء بالعربية لمفاتيح الخادم (أنواع المصروف والصناديق) — من كتالوج مايكرو. */
+  labels?: Readonly<Record<string, string>>;
+  /** تنقل داخل التطبيق (أزرار الجواب و«افتح الصفحة»). */
+  navigate?: (to: string) => void;
+  /** إظهار المبالغ (زر «أظهر المبالغ»). */
+  showAmounts?: () => void;
 }
 
 export type AskPhase = "opening" | "ready" | "no-project" | "failed";
 
 export interface AskViewState {
   phase: AskPhase;
-  /** فشل الفتح: 0 = انقطاع اتصال، 1 = خطأ آخر. */
+  /** فشل الفتح: offline = انقطاع اتصال، other = خطأ آخر. */
   failure: "offline" | "other" | null;
   names: AskNamesResponse | null;
   turns: readonly AskTurn[];
   composer: string;
+  /** ينتظر جواب الخادم عن رسالة. */
+  busy: boolean;
+  /** الرسالة الأخيرة تعذّرت: نصها المعتمد مع «أعد المحاولة»، ونص الرسالة محفوظ لإعادتها. */
+  trouble: { kind: "offline" | "failed"; text: string } | null;
+  /** آخر فهم واثق، للمتابعة («والشهر الماضي؟»). */
+  lastAnswer: AskLastAnswer | null;
 }
 
 export type AskEvent =
   | { type: "back" }
   | { type: "create-project" }
   | { type: "retry" }
+  | { type: "retry-message" }
   | { type: "composer-change"; value: string }
-  | { type: "send" };
+  | { type: "send" }
+  | { type: "choose"; index: number }
+  | { type: "toggle-operations"; turnId: string }
+  /** زر في جواب أو سطر: نصّه المعتمد كما ظهر. */
+  | { type: "button"; label: string; turnId: string }
+  /** فتح عملية من «كيف حُسب؟». */
+  | { type: "open-operation"; operationId: string };
 
 const initial: AskViewState = {
   phase: "opening",
@@ -50,12 +95,38 @@ const initial: AskViewState = {
   names: null,
   turns: [],
   composer: "",
+  busy: false,
+  trouble: null,
+  lastAnswer: null,
 };
+
+const OFFLINE_TEXT = composeFailure("لا إنترنت").text;
+
+const EMPTY_NAMES: AskNamesResponse = {
+  people: [],
+  products: [],
+  components: [],
+  schedules: [],
+  boxes: [],
+  firstOperationOn: null,
+};
+
+/** ما ينتظر جواب المستخدم: سؤال ناقص أو خيار، والقيم التي ترجعها أزراره. */
+interface Waiting {
+  pending: AskPending;
+  values: string[];
+  /** الرسالة التي أنشأته، لإلغائه برسالة جديدة. */
+  afterTurnId: string;
+}
 
 export class AskController {
   private state: AskViewState = initial;
   private readonly listeners = new Set<() => void>();
   private openToken = 0;
+  /** رسالة تنتظر جوابها: { id رسالة المستخدم، نصها } أو null. */
+  private waiting: Waiting | null = null;
+  /** الرسالة الأخيرة التي تعذرت، لإعادة محاولتها بالنص نفسه. */
+  private failedText = "";
 
   constructor(private readonly deps: AskDependencies) {}
 
@@ -88,7 +159,6 @@ export class AskController {
         return;
       }
       if (isSignedOutError(error)) {
-        /* الجلسة انتهت: بوابة الدخول تُظهرها الصفحة بمزوّد الجلسة. */
         this.deps.onSignedOut?.();
         this.set({ phase: "failed", failure: "other" });
         return;
@@ -112,11 +182,32 @@ export class AskController {
       case "retry":
         void this.open();
         return;
+      case "retry-message":
+        void this.retryMessage();
+        return;
       case "composer-change":
         this.set({ composer: event.value });
         return;
       case "send":
         void this.submit();
+        return;
+      case "choose":
+        void this.choose(event.index);
+        return;
+      case "toggle-operations":
+        this.set({
+          turns: this.state.turns.map(turn =>
+            turn.id === event.turnId && turn.who === "micro" && turn.kind === "answer"
+              ? { ...turn, operationsOpen: !turn.operationsOpen }
+              : turn,
+          ),
+        });
+        return;
+      case "button":
+        void this.press(event.label, event.turnId);
+        return;
+      case "open-operation":
+        this.deps.navigate?.(`/manage/activity/${encodeURIComponent(event.operationId)}`);
         return;
       case "back":
       case "create-project":
@@ -125,10 +216,189 @@ export class AskController {
     }
   }
 
-  /** السؤال والجواب — ح2. */
+  /* ---------- السؤال والجواب (ح2) ---------- */
+
   private async submit(): Promise<void> {
     const text = this.state.composer.trim();
     if (text.length === 0 || this.state.phase !== "ready") return;
     this.set({ composer: "" });
+    /* سؤال ناقصه مبلغ أو نسبة: الرسالة المكتوبة هي قيمته. */
+    const waiting = this.waiting;
+    if (
+      waiting?.pending.kind === "missing" &&
+      (waiting.pending.need === "newPriceFils" || waiting.pending.need === "markupCenti")
+    ) {
+      const value = readNeedValue(waiting.pending.need, text, this.state.names ?? EMPTY_NAMES);
+      if (value !== null) {
+        await this.resolveMissing(waiting.pending, value);
+        return;
+      }
+    }
+    this.waiting = null;
+    const user = userTurn(text);
+    this.set({ turns: [...this.state.turns, user], trouble: null });
+    await this.run(text, user.id);
+  }
+
+  /** ضغط زر في سؤال ناقص أو خيار: يملأ الخانة في الفهم ويكمل بلا إعادة كتابة. */
+  private async choose(index: number): Promise<void> {
+    const waiting = this.waiting;
+    this.waiting = null;
+    if (!waiting) return;
+    if (waiting.pending.kind === "missing") {
+      const value = waiting.values[index];
+      if (value !== undefined) await this.resolveMissing(waiting.pending, value);
+      return;
+    }
+    const understood = choiceUnderstanding(waiting.pending, index);
+    if (understood) await this.run(understood, waiting.afterTurnId);
+  }
+
+  private async resolveMissing(
+    pending: Extract<AskPending, { kind: "missing" }>,
+    value: string,
+  ): Promise<void> {
+    await this.run(fillNeed(pending.understanding, pending.need, value), this.userTurnBefore());
+  }
+
+  private async retryMessage(): Promise<void> {
+    const text = this.failedText;
+    if (text.length === 0) return;
+    this.set({ trouble: null });
+    await this.run(text, this.userTurnBefore());
+  }
+
+  private userTurnBefore(): string | undefined {
+    return lastUserTurnId(this.state.turns);
+  }
+
+  /** ينفّذ الطريق على نص أو فهم جاهز، ويضع نتيجته بعد رسالتها (بلا خلط عند التأخر). */
+  private async run(input: string | AskUnderstanding, afterTurnId: string | undefined): Promise<void> {
+    const names = this.state.names;
+    if (!names || this.state.phase !== "ready") return;
+    this.set({ busy: true });
+    try {
+      const spoken = typeof input === "string" ? input : "";
+      const understanding =
+        typeof input === "string"
+          ? understandMessage({
+              text: input,
+              today: this.deps.today(),
+              names,
+              openDraft: null,
+              lastAnswer: this.state.lastAnswer,
+            })
+          : input;
+      const outcome = await routeUnderstanding(understanding, spoken, this.context(), this.deps.api);
+      this.present(outcome, afterTurnId);
+    } finally {
+      this.set({ busy: false });
+    }
+  }
+
+  private context(): AskQuestionContext {
+    const names = this.state.names;
+    if (!names) throw new Error("ask: names missing");
+    return {
+      names,
+      today: this.deps.today(),
+      lastAnswer: this.state.lastAnswer,
+      labels: this.deps.labels ?? {},
+    };
+  }
+
+  /** يضع نتيجة رسالة بعد رسالتها: أجوبة بالترتيب، أو سؤالاً، أو سطراً. */
+  private present(outcome: AskOutcome, afterTurnId: string | undefined): void {
+    const turns = this.state.turns;
+    const insert = (added: AskTurn[]): AskTurn[] => insertTurns(turns, afterTurnId, added);
+    switch (outcome.kind) {
+      case "answers": {
+        const answers = outcome.items.map(answerTurn);
+        const last = outcome.items[outcome.items.length - 1];
+        this.set({
+          turns: insert(answers),
+          trouble: null,
+          lastAnswer: last
+            ? {
+                questionIds: outcome.items.map(item => item.questionId),
+                period: last.period,
+                filter: outcome.understanding.filter,
+                params: outcome.understanding.params,
+                topic: outcome.understanding.topic,
+              }
+            : this.state.lastAnswer,
+        });
+        return;
+      }
+      case "ask": {
+        const turn = askTurn(outcome.ask.text, outcome.ask.buttons);
+        this.waiting = {
+          pending: outcome.ask.pending,
+          values: outcome.ask.values,
+          afterTurnId: afterTurnId ?? turn.id,
+        };
+        this.set({ turns: insert([turn]) });
+        return;
+      }
+      case "line":
+        this.set({ turns: insert([lineTurn(outcome.line)]) });
+        return;
+      case "offline": {
+        /* لا إنترنت: النص يبقى في الخانة (نص الأمر ح2) — يُعاد إلى الكتابة وتُمسح رسالته من الخيط. */
+        const text = this.userTextOf(afterTurnId) ?? this.failedText;
+        this.failedText = text;
+        this.set({
+          trouble: { kind: "offline", text: OFFLINE_TEXT },
+          turns: turns.filter(turn => turn.id !== afterTurnId),
+          composer: this.state.composer.length === 0 ? text : this.state.composer,
+        });
+        return;
+      }
+      case "failed": {
+        this.failedText = this.userTextOf(afterTurnId) ?? this.failedText;
+        this.set({ trouble: { kind: "failed", text: FIGURES_FAILED } });
+        return;
+      }
+      case "signed-out":
+        this.deps.onSignedOut?.();
+        return;
+    }
+  }
+
+  private userTextOf(turnId: string | undefined): string | undefined {
+    const turn = this.state.turns.find(item => item.id === turnId);
+    return turn?.who === "user" ? turn.text : undefined;
+  }
+
+  /* ---------- أزرار الجواب ---------- */
+
+  /** زر معتمد إلى فعله: صفحة في مايكرو، أو سؤال يُجاب، أو إظهار المبالغ، أو «كيف حُسب؟». */
+  private async press(label: string, turnId: string): Promise<void> {
+    const turn = this.state.turns.find(item => item.id === turnId);
+    if (!turn || turn.who !== "micro" || (turn.kind !== "answer" && turn.kind !== "line")) return;
+    if (label === HOW_COMPUTED) {
+      this.dispatch({ type: "toggle-operations", turnId });
+      return;
+    }
+    if (label === ACTION_LABELS.showAmounts) {
+      this.deps.showAmounts?.();
+      return;
+    }
+    if (label === "أعد المحاولة") {
+      await this.retryMessage();
+      return;
+    }
+    if (label === "أرسل السؤال لتحسين مايكرو") {
+      const text = lastUserText(this.state.turns);
+      if (text !== undefined) await this.deps.api.sendImprovement(text);
+      return;
+    }
+    const question = BUTTON_QUESTIONS[label];
+    if (question) {
+      await this.run(question, turnId);
+      return;
+    }
+    const page = pageForButton(label, turn);
+    if (page) this.deps.navigate?.(page);
   }
 }

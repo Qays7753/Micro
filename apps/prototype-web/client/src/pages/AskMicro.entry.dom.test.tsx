@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import AskMicro from "@/pages/AskMicro";
 import { getNavigationLabel, showsAskEntry } from "@/app/navigation";
 
@@ -42,6 +43,11 @@ const servicesStub = {
   preferences: {
     load: async () => ({ ok: true, preference: { theme: "light" } }),
     save: async () => ({ ok: true }),
+    readAmountsHidden: async () => ({ ok: true, hidden: hiddenNow.value }),
+    saveAmountsHidden: async (hidden: boolean) => {
+      hiddenNow.value = hidden;
+      return { ok: true };
+    },
   },
   askHistory: {
     loadHistory: async () => [],
@@ -70,6 +76,7 @@ const NAMES = {
   firstOperationOn: null,
 };
 
+const hiddenNow = { value: false };
 const fetchMock = vi.fn();
 function mockFetch(handlers: Record<string, (init?: RequestInit) => Response>) {
   fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
