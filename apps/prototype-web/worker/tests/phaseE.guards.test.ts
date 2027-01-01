@@ -46,10 +46,14 @@ async function makeAdmin(email: string): Promise<string> {
 
 /* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات — الغلاف يرسله دائماً. */
 async function putSetting(cookie: string, key: string, value: unknown): Promise<Response> {
+  /* مركز التحكم (أمر 2/1/2027 — البند 1): الحفظ يرسل القيمة التي رآها المدير. */
+  const current = (await (await worker.fetch(`/api/admin/settings/${key}`, { headers: { cookie } })).json()) as {
+    value?: unknown;
+  };
   return worker.fetch(`/api/admin/settings/${key}`, {
     method: "PUT",
     headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: JSON.stringify({ value, reason: "سبب فحص إعدادات الخطوة 3" }),
+    body: JSON.stringify({ value, expected: current.value ?? null, reason: "سبب فحص إعدادات الخطوة 3" }),
   });
 }
 

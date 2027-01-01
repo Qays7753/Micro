@@ -1,7 +1,7 @@
 {
   "id": "WS-279",
   "title": "أمر النسخ الليلي المشفّر 1/1/2027 — نسخة مشفّرة من القاعدة والصور كل ليلة في R2 منفصل، مع التشفير والتخزين والتحذير والاستعادة وقياس الكلفة، على feat/nightly-backup",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-081"
   ],
@@ -44,7 +44,7 @@
   "pr": 513,
   "started_at": "2027-01-01",
   "updated_at": "2027-01-02",
-  "next_action": "مراجعة PR #513 (بديل #511) وقرارا المالك المسجّلان في سجل العمل؛ لا دمج من الوكيل. بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED بعد الاختبار على main.",
+  "next_action": "منتهٍ على main (2ce2757a).",
   "notes": [
     "الملكية حسب أمر الوكيل 2: الكود الجديد في ملفات خاصة (application/backup/ وملفات backup*)، وفي الملفات المشتركة (scheduledRun.ts وenv.ts وindex.ts وroutes.ts وaudit.ts وصفحات الإدارة) أسطر الاستدعاء وحدها؛ وPR #509 (feat/ask-assistant) يعدّل الملفات نفسها، فعند دمجه تُحفظ إضافات الطرفين.",
     "لا ترحيل ما لم يستحل بند دونه؛ فإن لزم فهو 0063 ويُذكر أولاً في التقرير.",
@@ -71,7 +71,15 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-2",
       "reason": "الأمر الثاني للنسخ الليلي (2/1/2027): البنود 1–5 منتهية باختباراتها؛ PR #513 بديل عن #511 (بلا دمج)؛ CI يُتابع على آخر التزام."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #513 مدموج في main (2ce2757a) وCI أخضر على commit الدمج نفسه، فنُقل إلى VERIFIED بمعرّف الدمج بأمر «مركز التحكم» (الوكيل 2، 2/1/2027)."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
+  "verified_on_main_sha": "2ce2757acd6acd8963893cf0cf39be800501c780"
 }

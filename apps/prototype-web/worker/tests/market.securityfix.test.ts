@@ -15,7 +15,7 @@
  */
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 
 let worker: WorkerInstance;
 let userCookie: string;
@@ -164,8 +164,14 @@ beforeAll(async () => {
   /* الخطوة 2: حد كتابات السوق 60/دقيقة عبر الإعداد الإداري نفسه — يثبت
    * معه أن marketWritesPerMinute صار مفتاحاً مقبولاً في القائمة (نمط
    * guestReadsPerMinute). بقية الحدود تبقى واسعة ل posture الفحص. */
+  /* مركز التحكم (أمر 2/1/2027 — البند 1): الحفظ يرسل القيمة التي رآها المدير
+   * (بذرة عتاد الاختبار نفسها) — وإلا رفض 400. */
+  const currentLimits = (
+    (await (await apiGet(worker, adminCookie, "/api/admin/settings/rate.limits")).json()) as { value: unknown }
+  ).value;
   const putLimits = await apiPut(worker, adminCookie, "/api/admin/settings/rate.limits", {
     value: { guestReadsPerMinute: 100000, marketWritesPerMinute: 60 },
+    expected: currentLimits,
     reason: "فحص الحد المعدل للكتابات — أمر الإصلاح الأمني MK-36",
   });
   expect(putLimits.status).toBe(200);
