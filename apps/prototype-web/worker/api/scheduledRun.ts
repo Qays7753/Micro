@@ -39,6 +39,7 @@ import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 import { sweepMarketLogsWithSettings } from "../application/market/marketLogSweep.js";
+import { runNightlyBackup } from "../application/backup/backupRun.ts";
 import { sweepStaleAskReservations } from "../application/ask/assistant/limits.ts";
 import { sweepAskRetention } from "../application/ask/assistant/improve.ts";
 
@@ -211,6 +212,16 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   });
   taskStatus["ask-sweep"] = askSweep.ok ? "ok" : "error";
   const askSweepSummary = askSweep.ok ? askSweep.value : { error: askSweep.error };
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 3): نسخة مشفّرة من
+   * القاعدة إلى ربط BACKUPS المنفصل عن MEDIA؛ بلا الربط أو المفتاح العام
+   * تكون الميزة مطفأة والتشغيل ينجح قائلاً not_configured. */
+  const nightlyBackup = await runScheduledTask("nightly-backup", () =>
+    runNightlyBackup(ctx.env, ctx.env.DB, nowMs()),
+  );
+  taskStatus["nightly-backup"] = nightlyBackup.ok ? "ok" : "error";
+  const nightlyBackupSummary = nightlyBackup.ok
+    ? nightlyBackup.value
+    : { status: "failed", error: nightlyBackup.error };
   return jsonResponse({
     ok: true,
     taskStatus,
@@ -220,6 +231,7 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
     accountMediaSweep,
     sessionSweep,
     marketLogSweep: marketLogSweepSummary,
+    nightlyBackup: nightlyBackupSummary,
     askSweep: askSweepSummary,
   });
 }
