@@ -60,6 +60,24 @@ function recordedAtStartOf(recorded: RecordedAtStart | null, kind: string): numb
   return null;
 }
 
+type ReconcileFinishContext = "routine" | "first_unknown_opening" | "return_after_absence";
+
+/** سياق الإنهاء — قاعدة واحدة للإرسال وطلب الأثر: العودة بعد انقطاع
+ * تغلب، ثم المجهول، ثم الروتين (#20). */
+function finishContextOf(contextParam: string | null, unknownPresent: boolean): ReconcileFinishContext {
+  if (contextParam === "return_after_absence") return "return_after_absence";
+  return unknownPresent ? "first_unknown_opening" : "routine";
+}
+
+/** جسم الإنهاء — بنّاء واحد للإرسال وطلب الأثر (مراجعة الـDiff). */
+function finishBodyOf(
+  requestId: string,
+  context: ReconcileFinishContext,
+  boxes: Array<{ box: string; countedFils: number | null; recordedAtStartFils: number | null }>,
+): Record<string, unknown> | null {
+  return boxes.length === 0 ? null : { requestId, context, boxes };
+}
+
 type Step = "balances" | "transfer" | "questions" | "result";
 
 /** أسئلة النقص/الزيادة (P-52) — أزرارها إلى نماذجها القانونية (M5.8)
@@ -160,15 +178,13 @@ export default function ReconcilePage() {
    * رصيد كل صندوق يصبح الموجود المكتوب — و«هذا الإجراء نهائي» قبله. */
   const finishSave = useManageSave<ManageWriteOutcome>();
   const transferSave = useManageSave<ManageWriteOutcome>();
-  const reconcileContext: "routine" | "first_unknown_opening" | "return_after_absence" =
-    contextParam === "return_after_absence"
-      ? "return_after_absence"
-      : (figures?.flags.unknownBalance ?? false)
-        ? "first_unknown_opening"
-        : "routine";
+  const reconcileContext: ReconcileFinishContext = finishContextOf(
+    contextParam,
+    figures?.flags.unknownBalance ?? false,
+  );
   const finishBody = useCallback((): Record<string, unknown> | null => {
     if (figures === null) return null;
-    const boxes: Array<Record<string, unknown>> = [];
+    const boxes: Array<{ box: string; countedFils: number | null; recordedAtStartFils: number | null }> = [];
     for (const box of figures.boxes.filter(b => b.status === "active")) {
       const draft = drafts[box.id] ?? { amountText: "", matched: false };
       if (draft.matched) {
@@ -187,7 +203,7 @@ export default function ReconcilePage() {
         recordedAtStartFils: recordedAtStartOf(recordedAtStart, box.kind) ?? box.balanceFils,
       });
     }
-    return boxes.length === 0 ? null : { requestId: finishId.current, context: reconcileContext, boxes };
+    return finishBodyOf(finishId.current, reconcileContext, boxes);
   }, [figures, drafts, recordedAtStart, reconcileContext, finishId]);
   const finishEffect = useManageEffect(
     finishBody() === null ? null : { kind: "reconcile", body: finishBody()! },
@@ -407,24 +423,20 @@ export default function ReconcilePage() {
      * فيها بنفس حساب §7.3)، وإلا first_unknown_opening للمجهول، وإلا
      * روتين. كان المجهول يغلب سياق العودة فتُرسل first_unknown_opening
      * بلا حدث انقطاع مفتوح فيرفضها السيرفر. */
-    const context: "routine" | "first_unknown_opening" | "return_after_absence" =
-      contextParam === "return_after_absence"
-        ? "return_after_absence"
-        : unknownPresent
-          ? "first_unknown_opening"
-          : "routine";
-    const outcome = await finishSave.run(() =>
-      finishReconcile({
-        requestId: finishId.current,
-        context,
-        boxes: diffForResult.boxes.map(box => ({
-          box: box.kind,
-          countedFils: box.countedFils,
-          recordedAtStartFils:
-            box.recordedFils === null ? null : (recordedSource?.[box.kind] ?? box.recordedFils),
-        })),
-      }),
+    const context = finishContextOf(contextParam, unknownPresent);
+    /* الجسم من البنّاء نفسه الذي يبني طلب الأثر (مراجعة الـDiff). */
+    const body = finishBodyOf(
+      finishId.current,
+      context,
+      diffForResult.boxes.map(box => ({
+        box: box.kind,
+        countedFils: box.countedFils,
+        recordedAtStartFils:
+          box.recordedFils === null ? null : (recordedSource?.[box.kind] ?? box.recordedFils),
+      })),
     );
+    if (body === null) return;
+    const outcome = await finishSave.run(() => finishReconcile(body as never));
     if (outcome.status !== "saved") {
       /* رفض موصوف: نصّه فوق الزر؛ ولم يُرسل/لم نتأكد: نصوص القالب من الحالة. */
       if (outcome.status === "refused") setFormError(manageErrorText(outcome.error));
