@@ -38,6 +38,7 @@ import type {
   ConsentTurn,
   MemoryQuestion,
   ConsentCard,
+  UnderstandContext,
 } from "./askAssistantTurns";
 
 export class AskAssistant {
@@ -179,7 +180,12 @@ export class AskAssistant {
 
   /** ما لم يفهمه مايكرو: المساعد يفهمه إن كان يعمل؛ وإلا طريق مايكرو الاعتيادي
    * (`fallback`). الإذن غير معطىً: بطاقة الإذن لهذا السؤال فقط. */
-  async understandFor(spoken: string, fallback: AskLine, afterTurnId: string | undefined): Promise<Assisted> {
+  async understandFor(
+    spoken: string,
+    fallback: AskLine,
+    afterTurnId: string | undefined,
+    context: UnderstandContext = {},
+  ): Promise<Assisted> {
     if (!this.status?.enabled) return null;
     const request: AssistantRequest = {
       mode: "understand",
@@ -187,6 +193,8 @@ export class AskAssistant {
       understanding: emptyUnderstanding(),
       afterTurnId,
       fallback,
+      context,
+      advisorQuestion: context.advisor?.question ?? null,
     };
     if (!this.granted()) {
       this.askConsent(request);
@@ -205,6 +213,7 @@ export class AskAssistant {
     understanding: AskUnderstanding,
     spoken: string,
     afterTurnId: string | undefined,
+    advisorQuestion: string | null = null,
   ): Promise<void> {
     this.asksUsed = 0;
     await this.explainRequest({
@@ -213,6 +222,7 @@ export class AskAssistant {
       understanding,
       afterTurnId,
       fallback: offLine(),
+      advisorQuestion,
     });
   }
 
@@ -239,7 +249,13 @@ export class AskAssistant {
     this.asksUsed += 1;
     const user = userTurn(option);
     this.store.set({ turns: [...this.state.turns, user], trouble: null });
-    await this.explainRequest({ ...turn.request, text: option, afterTurnId: user.id });
+    // النسخة الثالثة (ج11): الخيار جواب سؤال المساعد، فيُرسل السؤال معه.
+    await this.explainRequest({
+      ...turn.request,
+      text: option,
+      afterTurnId: user.id,
+      advisorQuestion: turn.ask.text,
+    });
   }
 
   /** [نعم] على «هل أتذكّر هذا؟»: يُحفظ السطر على الخادم ثم «سأتذكّر ذلك.»؛ [لا] لا شيء. */
@@ -307,7 +323,14 @@ export class AskAssistant {
     if (learned) return { kind: "understanding", understanding: learned };
     let response;
     try {
-      response = await this.deps.api.understand({ text: request.text, recent: this.recent() });
+      const { drafts, advisor, previousQuestion } = request.context ?? {};
+      response = await this.deps.api.understand({
+        text: request.text,
+        recent: this.recent(),
+        ...(drafts === undefined ? {} : { drafts }),
+        ...(advisor === undefined ? {} : { advisor }),
+        ...(previousQuestion === undefined ? {} : { previousQuestion }),
+      });
     } catch (error) {
       return { kind: this.offlineOrFailed(error, request) };
     }

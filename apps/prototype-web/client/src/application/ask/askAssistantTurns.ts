@@ -4,8 +4,21 @@
  * الإذن أو «أعد المحاولة». ملف ورقي (بلا استيراد من بقية بيت «اسأل») ليستعمله
  * الخيط (`askTurns`) ولا تتكوّن دورة أنواع. لا حالة ولا شبكة هنا.
  */
-import type { AskUnderstanding } from "@micro-domain/ask/index.js";
+import type {
+  AskAdvisorQuestion,
+  AskOperationDraft,
+  AskPreviousQuestion,
+  AskUnderstanding,
+} from "@micro-domain/ask/index.js";
 import type { AskLine } from "./askOutcome";
+
+/** ما يرافقه طلب الفهم (النسخة الثالثة 2/1/2027، ج11): المسودات المفتوحة، وسؤال المساعد
+ *  إن كانت الرسالة جوابه، والسؤال السابق الذي أجاب عنه مايكرو. كلها اختيارية. */
+export interface UnderstandContext {
+  drafts?: AskOperationDraft[];
+  advisor?: AskAdvisorQuestion | null;
+  previousQuestion?: AskPreviousQuestion | null;
+}
 
 /** طلب يحتاج المساعد: ما يُستأنف بعد الإذن أو «أعد المحاولة». */
 export interface AssistantRequest {
@@ -16,6 +29,10 @@ export interface AssistantRequest {
   afterTurnId: string | undefined;
   /** ما يُعرض بدلاً منه إن رفض المستخدم الإذن الآن: طريق مايكرو الاعتيادي. */
   fallback: AskLine | null;
+  /** سياق طلب الفهم (ج11). */
+  context?: UnderstandContext;
+  /** سؤال المساعد الذي يجيب عنه هذا الطلب المكتوب أو المختار (شرح: «سؤالك السابق»). */
+  advisorQuestion?: string | null;
 }
 
 /** سؤال المساعد للمستخدم وأزرار إجاباته (الاستشارة). */

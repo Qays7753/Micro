@@ -157,6 +157,8 @@ export function explainBody(request: AssistantRequest, context: ExplainContext) 
     requests: context.lastRequests.length > 0 ? [...context.lastRequests] : undefined,
     previousPackHash: context.lastPackHash ?? undefined,
     asksUsed: context.asksUsed,
+    // النسخة الثالثة (ج11): سؤال المساعد الذي يجيب عنه نص المستخدم يُرسل معه («سؤالك السابق»).
+    ...(request.advisorQuestion ? { advisorQuestion: request.advisorQuestion } : {}),
   };
 }
 

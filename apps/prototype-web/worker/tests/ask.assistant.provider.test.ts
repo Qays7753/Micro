@@ -89,6 +89,22 @@ function specCodeBlock(index: number): string {
   return blocks[index]!;
 }
 
+/** نص نظام الفهم في الأمر، وقائمة `# QUESTIONS` فيه مبنية من كود مايكرو (الأمر: القائمة تُولَّد من الكود).
+ *  بعد دمج main غيّر أمر flow-base عنوانين (س2 «النقد»، س36 «مالي الشخصي»)؛ فالقائمة تتبع الكود والباقي حرفي. */
+function specSystemWithCodeQuestions(): string {
+  const systemInSpec = specCodeBlock(0).split("\n# EXAMPLES")[0]!;
+  const lines = systemInSpec.split("\n");
+  const start = lines.findIndex(line => line === "# QUESTIONS");
+  const end = lines.findIndex((line, index) => index > start && line.trim() === "");
+  if (start < 0 || end < 0) throw new Error("# QUESTIONS block not found in the order");
+  const withCode = [
+    ...lines.slice(0, start + 1),
+    ...understandQuestionsList().trimEnd().split("\n"),
+    ...lines.slice(end),
+  ];
+  return `${withCode.join("\n").trimEnd()}\n`;
+}
+
 const GRANITE = "@cf/ibm-granite/granite-4.0-h-micro";
 const GLM = "@cf/zai-org/glm-4.7-flash";
 const GEMMA = "@cf/google/gemma-4-26b-a4b-it";
@@ -100,10 +116,9 @@ const MESSAGES: AskMessage[] = [
 
 describe("النسخة الثالثة: النصوص حرفياً من الأمر", () => {
   it("نصّا التعليمات والخاتمتان ورسالة المحاولة الثانية تطابق الأمر حرفياً، ولكل نص رقم نسخته", () => {
-    /* نص الأمر حتى «# EXAMPLES» هو النظام؛ والأمثلة تُرسل رسائل (اختبار لاحق). */
-    const systemInSpec = specCodeBlock(0).split("\n# EXAMPLES")[0]!;
+    /* نص الأمر حتى «# EXAMPLES» هو النظام؛ والأمثلة تُرسل رسائل (اختبار لاحق). القائمة من الكود. */
     expect(`${UNDERSTAND_SYSTEM_HEAD}${understandQuestionsList()}\n\n${UNDERSTAND_SYSTEM_TAIL}`).toBe(
-      `${systemInSpec.trimEnd()}\n`,
+      specSystemWithCodeQuestions(),
     );
     expect(EXPLAIN_SYSTEM_TEXT).toBe(`${specCodeBlock(3).split("\n# أمثلة")[0]!.trimEnd()}\n`);
     expect(EXPLAIN_CLOSING).toBe(specCodeBlock(4).trim());
@@ -136,7 +151,7 @@ describe("النسخة الثالثة: لقطة كل رسالة مرسلة", () 
     });
     expect(messages).toHaveLength(1 + UNDERSTAND_EXAMPLES.length * 2 + 1);
     expect(UNDERSTAND_EXAMPLES).toHaveLength(27);
-    expect(messages[0]!.content).toBe(`${specCodeBlock(0).split("\n# EXAMPLES")[0]!.trimEnd()}\n`);
+    expect(messages[0]!.content).toBe(specSystemWithCodeQuestions());
     // قائمة الأسئلة كاملة: 92 سؤالاً برقمها وعنوانها، أولها وأخرها كما في العقد.
     expect(ASK_QUESTIONS).toHaveLength(92);
     expect(messages[0]!.content).toContain(`\n1. ${ASK_QUESTIONS[0]!.title}\n`);

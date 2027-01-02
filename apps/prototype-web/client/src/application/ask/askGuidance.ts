@@ -28,7 +28,7 @@ import type {
   AskPending,
   AskQuestionContext,
 } from "./askOutcome";
-import type { AskChoice, AskUnderstanding } from "@micro-domain/ask/index.js";
+import type { AskChoice, AskPage, AskUnderstanding } from "@micro-domain/ask/index.js";
 
 /** السؤال برقمه من القائمة المعتمدة (لعناوين الخيارات والأسئلة القريبة). */
 const QUESTION_OF = new Map(ASK_QUESTIONS.map(question => [question.id, question]));
@@ -312,6 +312,9 @@ export async function specialOutcome(
       return pageLine("تاريخ قادم", [], "/manage/payment-dates");
     case "cancel_order":
       return pageLine("إلغاء أو مرتجع أو حذف", ["الطلب"], "/manage/tracker");
+    /* النسخة الثالثة (ج10): «خصمت لسلمى دينارين» تفتح صفحة الطلبات بدل «لا جواب بعد». */
+    case "discount":
+      return pageLine("إلغاء أو مرتجع أو حذف", ["الطلبات"], "/manage/tracker?mode=list");
     case "return":
     case "delete_data":
     case "undo":
@@ -324,6 +327,38 @@ export async function specialOutcome(
       /* قرض أو ضريبة ومتى يدفع فلان: يحتاجان رقماً لا يحمله جواب اليوم. */
       return line("لا جواب بعد");
   }
+}
+
+/* ---- النوع page (النسخة الثالثة، ج10): فعل له صفحته يفتحها مايكرو ولا يسجّل شيئاً ---- */
+
+/** صفحة كل فعل: قائمة الطلبات يُختار منها الطلب (التسليم والإلغاء والخصم والمرتجع من صفحة الطلب)،
+ *  أو الصفحة نفسها حين لا تحتاج طلباً. أسماء الصفحات من كتالوج مانج المعتمد. */
+const PAGES: Readonly<Record<AskPage, { thing: string; route: string }>> = {
+  deliver_order: { thing: "الطلبات", route: "/manage/tracker?mode=list" },
+  cancel_order: { thing: "الطلبات", route: "/manage/tracker?mode=list" },
+  discount: { thing: "الطلبات", route: "/manage/tracker?mode=list" },
+  return: { thing: "الطلبات", route: "/manage/tracker?mode=list" },
+  write_off: { thing: "لن يُحصَّل", route: "/manage/op/write-off" },
+  future_payment: { thing: "مواعيد الدفع", route: "/manage/payment-dates" },
+  delete: { thing: "الحركات", route: "/manage/activity" },
+};
+
+/** سطر الفعل ذي الصفحة: نص القسم 3 المعتمد وزرّه يفتح الصفحة؛ والشخص المسمّى بثقة يُسمّى في السطر. */
+export function pageOutcome(understanding: AskUnderstanding): AskOutcome {
+  const page = understanding.page;
+  if (!page) return notUnderstood(understanding);
+  const target = PAGES[page];
+  const person = understanding.filter.personName ?? null;
+  const named = person !== null && target.route.startsWith("/manage/tracker");
+  const composed = composeRecording("إلغاء أو مرتجع أو حذف", [named ? `طلب ${person}` : target.thing]);
+  return {
+    kind: "line",
+    line: {
+      text: composed?.text ?? "",
+      buttons: composed?.buttons ?? [],
+      page: target.route,
+    },
+  };
 }
 
 export function smalltalkOutcome(spoken: string): AskOutcome {
