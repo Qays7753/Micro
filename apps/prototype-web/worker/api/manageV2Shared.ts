@@ -27,7 +27,11 @@ import { HttpError, jsonResponse, requireJsonBody } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
-import { applyManageOperation, type ManageOperationOutcome } from "../application/manage/operationHandler.ts";
+import {
+  applyManageOperation,
+  type ManageOperationOutcome,
+  type ManageSql,
+} from "../application/manage/operationHandler.ts";
 import { OperationRejected, type OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 
 /** Body of a Manage v2 write request: the shared reader (JSON content type,
@@ -86,7 +90,7 @@ export function planOr400<T>(make: () => T): T {
  * transaction. A refused idempotency key (same key, different body; still
  * in flight) is a 409 — never a 200 the client could mistake for a saved
  * operation. */
-export async function runPlan(sql: postgres.Sql, plan: OperationPlan): Promise<ManageOperationOutcome> {
+export async function runPlan(sql: ManageSql, plan: OperationPlan): Promise<ManageOperationOutcome> {
   try {
     const outcome = await applyManageOperation(sql, plan.write, {
       ...(plan.loadState !== undefined ? { loadState: plan.loadState } : {}),

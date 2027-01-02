@@ -541,7 +541,7 @@ describe("M5.4 — C-10 صف الحركة", () => {
         twoBoxes={false}
       />,
     );
-    expect(screen.getByText(/^غاز · معدَّلة · ملغاة$/)).toBeTruthy();
+    expect(screen.getByText(/^غاز · عُدّلت · أُلغيت$/)).toBeTruthy();
     expect(
       screen.getByText(MANAGE_STRINGS_AR["l.delivery_part"].replace("{amount}", "2.500 د")),
     ).toBeTruthy();

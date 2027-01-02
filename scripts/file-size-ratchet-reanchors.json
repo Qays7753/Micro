@@ -27809,6 +27809,329 @@
       }
     },
     {
+      "id": "FLOW-BASE-2027-01-02-01",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 908,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر أساس القالب (البنود 1 و4 و6): أنواع أثر الخادم (الصناديق والربح والأشخاص والطلبات) واتحاد أسماء الحفظ كلها، وطلب أثر السلسلة (fetchManageEffectChain) — كل نص يعرضه النموذج من الخادم.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-02",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 536,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البنود 2 و4 و8): نصوص الكتالوج الجديدة لحالات الشبكة الثلاث وسطر الأثر و«نهائي» وتنبيه الرجوع والسؤال الواحد أعلى كل نموذج وجملة ماذا تغيّر بعد الحفظ.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-03",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 511,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب: مفاتيح النصوص الجديدة نفسها (قائمة المفاتيح تطابق ar.ts بايتاً بايتاً).",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-04",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 8): رسالة الحفظ تعرض «ماذا تغيّر» سطراً تحت النص وزر الخطوة التالية الواحد الذي ينقل إلى المكان الذي تُنجز فيه.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-05",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1197,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر أساس القالب (البند 6): نموذج البيع على القالب المشترك — صورة النموذج تُبنى منها أجسام الحفظ في وحدة مستقلة (opSaleSave.ts) يستعملها الإرسال والأثر معاً؛ الصفحة تربطها بالقالب وتُبقي خطواتها كما كانت.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-06",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 547,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 8): القدوم من الخطوة التالية «شارك الملخص» (?share=1) يفتح ورقة الملخص مباشرة مرة واحدة بعد اكتمال القراءة.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-07",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/styles/manage.css",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 478,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 4): تنسيقات القالب المشترك — سطر الأثر ومكانها المحجوز و«نهائي» وتنبيه الرجوع وزر «تحقّق الآن».",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-08",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/api/manageV2Saves.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 522,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 1): سجل الحفظ الواحد — كل تركيب حفظ مكتوب مرة واحدة ويستعمله مسار الحفظ ومسار الأثر بجسم الطلب نفسه؛ أول دخول للملف إلى شريط المراجعة.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-09",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/application/manage/operationHandler.ts",
+      "from": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 641,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 1): وحدة العمل الواحدة withinTransaction (معاملة جديدة أو نقطة حفظ داخل معاملة قائمة) ليشغّل مسار الأثر الفعل الحقيقي نفسه داخل معاملة تُرجَع.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-10",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 669,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 1): تسجيل مسارَي الأثر (effect/:save وeffect-chain) — قراءة فقط بلا كتابة.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-12",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1067,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "أمر أساس القالب (البند 6): «تحصيل أو سداد» على القالب المشترك في أوضاعه كلها — بنّاء جسم واحد (تحصيل/سداد/تصحيح) للإرسال والأثر، وشاشتا التاريخ والنقص تمران بالإرسال الواحد نفسه.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-13",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 658,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 6): «تم التسليم» على القالب المشترك — جسم التسليم نفسه للإرسال والأثر، وسؤال ف9، وشاشتا النقص والزيادة بالإرسال الواحد.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-14",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+      "from": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 653,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 6): «مصروف أو شراء» على القالب المشترك (عادي/مطابقة/مراجعة/تصحيح) — بنّاء جسم واحد للإرسال والأثر.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-15",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+      "from": {
+        "nbLoc": 410,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 471,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 6): «إيداع، سحب، سلفة» على القالب المشترك — بنّاء جسم واحد (إيداع/سحب/تصحيح) للإرسال والأثر.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-16",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/PaymentDatesPage.tsx",
+      "from": {
+        "nbLoc": 625,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 652,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 6): ورقة موعد الدفع على القالب المشترك (سؤال، أثر من الخادم، حقيقة الشبكة) وأفعال ورقة التفاصيل بحقيقة الشبكة.",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-17",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البند 6 و8): المطابقة — سطر الأثر بجسم الإنهاء والتحويل، و«نهائي» قبل الزر، وحقيقة الشبكة لكتابتَي الإنهاء والتحويل مع «تحقّق الآن».",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-18",
+      "date": "2027-01-02",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 697,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البندان 1 و4): تصنيف ملفَي جسم القراءة الجديدين manage/presentation/effectText.ts وmanage/saveRunner.ts في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ (قاعدة D-04/R10A-F-019 — التصنيف في نفس الـPR).",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — تسجيل ملفي قراءة جديدين في الجسم المحروس بتصنيف مؤرخ نفس-الـPR (DOC-085/WS-283)",
+        "ocRef": "DOC-085"
+      }
+    },
+    {
       "id": "FLOWS-SECTIONS-2027-01-02-01",
       "date": "2027-01-02",
       "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",

@@ -114,6 +114,9 @@ export interface PaidIndicatorTexts {
 export function paidOfText(texts: PaidIndicatorTexts, surface: "dashboard" | "report"): string {
   const paidText = surface === "dashboard" ? texts.paidTextDashboard : texts.paidTextReport;
   const ofText = surface === "dashboard" ? texts.ofTextDashboard : texts.ofTextReport;
+  /* كلمة واحدة لكل شيء (مرجع الرحلات 2/1/2027): المدفوع كله يُقال «مدفوع
+   * بالكامل» لا «المدفوع 20 من 20» — مقارنة نصين جاهزين من الخادم لا حساب. */
+  if (ofText !== null && ofText === paidText) return t("f.pay_full");
   return ofText === null
     ? fill("l.paid_only", { X: paidText })
     : fill("l.paid_of", { X: paidText, Y: ofText });

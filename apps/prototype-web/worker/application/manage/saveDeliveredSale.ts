@@ -25,6 +25,8 @@ import { planSaleDeliveryCost } from "../../../../../src/domain/manage/operation
 import {
   applyManageOperationInTx,
   claimIdempotencyReservation,
+  withinTransaction,
+  type ManageSql,
   optionsOfPlan,
   requestHashOfBasis,
   storeReservedResponse,
@@ -74,7 +76,7 @@ export type SaveDeliveredSaleOutcome =
 /** الفعل الواحد: معاملة واحدة (قفل المشروع ← حجز المفتاح ← الخطوات)،
  * وكل رفض يرجعها كلها بما فيها الحجز. */
 export async function saveDeliveredSale(
-  sql: postgres.Sql,
+  sql: ManageSql,
   input: SaveDeliveredSaleInput,
 ): Promise<SaveDeliveredSaleOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف.
@@ -118,7 +120,7 @@ export async function saveDeliveredSale(
     },
   });
 
-  return sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
     await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
     const claim = await claimIdempotencyReservation(

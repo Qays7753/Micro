@@ -46,6 +46,8 @@
 }
 .micro-manage-line {
   display: flex;
+  flex-wrap: wrap; /* أمر أساس القالب 2/1/2027: على 360 يأخذ البند سطره كاملاً وتنزل
+    أزرار الكمية والتعديل سطراً ثانياً — كان الاسم يُعصر إلى 9 بكسل. */
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -54,7 +56,7 @@
   background: var(--vf-surface);
 }
 .micro-manage-line__main {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -73,6 +75,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  margin-inline-start: auto; /* سطر الأزرار الثاني يلتصق بالطرف عند الالتفاف. */
 }
 .micro-manage-line__qty > button {
   width: calc(var(--vf-control-height) - 6px);

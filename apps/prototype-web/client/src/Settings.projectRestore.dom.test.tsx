@@ -157,7 +157,9 @@ describe("استرجاع المشروع — الشاشة", () => {
     expect(preview.textContent).toContain("4");
     expect(preview.textContent).toContain("3");
     expect(preview.textContent).toContain("2");
-    expect(preview.textContent).toContain("النقدي");
+    /* قائمة الكلمات المعتمدة (المرجع 2/1/2027): «النقدي» ← «نقد» لاسم الصندوق. */
+    expect(preview.textContent).toContain("نقد");
+    expect(preview.textContent).not.toContain("النقدي");
     expect(preview.textContent).toContain("الحساب");
     expect(preview.textContent).toContain("70.000");
     expect(serviceMocks.restoreProject).not.toHaveBeenCalled();

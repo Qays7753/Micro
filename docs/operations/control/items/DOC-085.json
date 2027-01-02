@@ -1,0 +1,130 @@
+{
+ "id": "DOC-085",
+ "title": "أمر المالك 2/1/2027 (flow-base): أساس قالب النماذج المشترك وكل نماذج مانج عليه — الأثر قبل الحفظ من الخادم، وحقيقة الشبكة، وكلمة واحدة، والأجزاء المشتركة، والأزرار، وما بعد الحفظ",
+ "type": "FEATURE",
+ "priority": "P1",
+ "stage": "flow-base-20270102",
+ "classification": "HARDENING",
+ "gate_classification": "NOT_APPLICABLE",
+ "owner": "Qays7753 (owner order 2/1/2027) / ZAI (Agent 3, sole implementer under the order)",
+ "status": "IN_REVIEW",
+ "summary": "الأساس المشترك لقالب رحلات مايكرو (المرجع 2/1/2027): مسار أثر للقراءة فقط يشغّل العملية الحقيقية بمحرك الحفظ نفسه داخل معاملة تُرجَع دائماً، وثلاث حالات صادقة لانقطاع الشبكة بلا حفظ مزدوج، وقائمة الكلمات المعتمدة، وقالب نموذج واحد (سؤال، أثر فوق الزر، زر واحد، رجوع بمكان واحد، خطأ بجانب خانته)، وأزرار بأسمائها، ورسالة واحدة بعد الحفظ مع «تراجع» لكل ما يُعكس و«نهائي» لما لا يُعكس.",
+ "root_cause": "لا يظهر للمستخدم ما سيتغير قبل الحفظ؛ ويقال «لم يُحفظ شيء» عند كل انقطاع حتى لو وصل الطلب وخُزّن؛ وكل صفحة تحمل نسختها من الرسالة والخطأ والرجوع؛ وتظهر كلمتان للشيء الواحد بين مانج واسأل مايكرو والمالية.",
+ "source": {
+  "report": "docs/system/reports/flow-base-2027-01-02.md",
+  "discovered_at_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
+  "evidence": [
+   "docs/system/orders/flows-reference-2027-01-02.md",
+   "docs/system/orders/ask-round-2026-12-31.md"
+  ]
+ },
+ "acceptance": [
+  "1. الأثر في الخادم: مسار قراءة واحد يأخذ جسم الحفظ نفسه ويعيد ما سيتغير (كل صندوق، صافي الربح، ما لك وما عليك لكل شخص، باقي الطلب وحالته) ولا يُرجع إلا ما تغيّر؛ والعملية المرفوضة تعيد الرفض نفسه؛ ولا يُكتب شيء. اختبار قاعدة بيانات لكل نوع على مشروع مختلط يقارن الأثر المعلن بالنتيجة الحقيقية بالفلس ويثبت أن كل الجداول لم تتغير بعد الأثر وحده.",
+  "2. حقيقة الشبكة: لم يُرسل «لم يُحفظ. ما كتبته باقٍ.»؛ ضاع الرد «نتأكد من الحفظ…» ثم فحص بالرقم نفسه ثم النتيجة الصحيحة؛ لم يُعرف بعد «لم نتأكد بعد. لا تُعد التسجيل.» مع «تحقّق الآن». الإعادة لا تحفظ مرتين. اختبارات: قطع قبل الإرسال، وقطع بعد حفظ الخادم، ومهلة، وضغط مزدوج.",
+  "3. كلمة واحدة لكل شيء: قائمة كلمات المرجع مطبقة في مانج واسأل مايكرو والمالية والملف ونصوص واتساب، وفهم كلام المستخدم لا يتغير. اختبار حارس يفشل حين تعود كلمة مستبدلة إلى نص معروض، مع استثناء قوائم الكلام المكتوب.",
+  "4. الأجزاء المشتركة: قالب النموذج (عنوان، سؤال، النادر تحت «إظهار المزيد»، سطر الأثر فوق الزر، الزر الرئيسي، رجوع بمكان واحد مع تنبيه فقط إن كُتب شيء)، والخطأ بجانب خانته، والحالات الخاصة (رصيد غير معروف، مبالغ مخفية، تحميل بلا صفر كاذب، ضغط مرتين، انتهاء الجلسة)، وأسماء التبويبات كاملة على 360. اختبارات مكونات لكل حالة وصور على 360 وخط 200%.",
+  "5. دمج عمل الوكيل 1 (perf/free-limits) قبل لمس صفحات النماذج، والحفاظ على توفيره وحارس عدد الاستعلامات؛ واختباراته واختبارات الأساس تنجح معاً.",
+  "6. كل نموذج مالي على الأجزاء المشتركة مع سطر الأثر (يُطلب بعد اكتمال الحقول الإلزامية وبعد وقفة قصيرة، والجواب القديم يُسقط، وعند فشله «تعذّر عرض التغيير» والحفظ يعمل). جدول في السجل بصف لكل نموذج واختبار لكل صف.",
+  "7. الأزرار: «حفظ» للتسجيل واسم الفعل للقرار، ولا «تأكيد» زراً رئيسياً في مانج؛ وفي إلغاء الطلب لا اختيار مسبق لدفعة الزبون والنموذج يسأل: أعيدها كلها، أحتفظ بجزء، أحتفظ بها كلها. اختبار أن الإلغاء لا يُرسل قبل الاختيار.",
+  "8. بعد الحفظ: الرجوع إلى موضع البداية برسالة واحدة (ما حدث، و«تراجع»، وخطوة تالية واحدة حيث يسمي المرجع واحدة موجودة اليوم). «تراجع» لكل نوع يستطيع الخادم عكسه فعلاً ومنه المرتجع والتعديل؛ وما لا يُعكس يُقال «نهائي» قبل الزر. اختبار قاعدة بيانات لحفظ ثم تراجع لكل نوع، وقائمة الأنواع النهائية بسببها.",
+  "عشرة مسارات في متصفح حقيقي على 360 بالوضعين الفاتح والداكن، وكل مسار بتقييم من 7 صادق مع سبب كل نقطة مفقودة؛ وPR واحد وCI أخضر على آخر التزام بلا دمج."
+ ],
+ "areas": [
+  "apps/prototype-web/worker/application/manage/",
+  "apps/prototype-web/worker/api/manageV2.ts",
+  "apps/prototype-web/worker/api/manageV2Shared.ts",
+  "apps/prototype-web/worker/api/manageV2Saves.ts",
+  "apps/prototype-web/worker/api/manageV2Sales.ts",
+  "apps/prototype-web/worker/api/manageV2Payments.ts",
+  "apps/prototype-web/worker/api/manageV2Boxes.ts",
+  "apps/prototype-web/worker/api/manageV2Effect.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/tests/manage.v2.effect.test.ts",
+  "apps/prototype-web/client/src/application/manage/",
+  "apps/prototype-web/client/src/application/ask/",
+  "apps/prototype-web/client/src/application/profile/strings/ar.ts",
+  "apps/prototype-web/client/src/app/navigation.ts",
+  "apps/prototype-web/client/src/app/navigation.test.ts",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.tsx",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+  "apps/prototype-web/client/src/components/manage/",
+  "apps/prototype-web/client/src/pages/manage/",
+  "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
+  "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/client/src/styles/manage-op.css",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
+  "apps/prototype-web/client/src/app/routeParamRegistry.exe016.test.ts",
+  "apps/prototype-web/client/src/index.css",
+  "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/application-house-edges-census.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/check-application-readwrite.test.mjs",
+  "scripts/check-diagnostics-storage.test.mjs",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-082.json",
+  "docs/operations/control/workstreams/WS-280.json",
+  "src/domain/ask/",
+  "docs/ask/spec-2026-12-31/1-TEXTS.md",
+  "docs/manage-v2/micro-manage-spec-final.md",
+  "docs/system/orders/flows-reference-2027-01-02.md",
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "scripts/file-size-ratchet-baseline.json",
+  "scripts/file-size-ratchet-reanchors.json",
+  "docs/operations/control/items/DOC-085.json",
+  "docs/operations/control/workstreams/WS-283.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/system/orders/flows-reference-2027-01-02.md",
+  "docs/contracts/05-financial-p0-policies.md"
+ ],
+ "evidence": [
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "https://github.com/Qays7753/Micro/pull/517"
+ ],
+ "dependencies": [
+  "DOC-083"
+ ],
+ "related_items": [],
+ "owner_decision": "أمر المالك 2/1/2027 (flow-base): المال لا يخطئ أبداً؛ وما يُقال للمستخدم صحيح؛ وطريق واحد لكل شيء؛ وخطوات أقل لا أكثر؛ وقالب واحد لا صفحة جامدة.",
+ "updated_at": "2027-01-02",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "أمر المالك 2/1/2027 (أساس القالب): مطالبة WS-283 وبند المتابعة DOC-085 قبل أول سطر كود؛ العمل على feat/flow-base بنداً بعد بند (1 إلى 8)."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "العمل جارٍ على feat/flow-base: البنود 1 إلى 8 منفّذة كلٌّ باختبار قبول والتزام، ودُمج origin/main (072691ab ثم 5c1de4fd) مع حفظ إضافة الطرفين عند التعارض؛ تبقّى الفحوص النهائية والجولة في المتصفح ومراجعة الـdiff ثم فتح PR."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  }
+ ],
+ "tests_required": [
+  "لكل بند اختبار قبول يفشل قبل التغيير وينجح بعده: الخادم فوق قاعدة اختبار (PostgreSQL المضمّن)؛ العميل بـjsdom.",
+  "الإغلاق: typecheck الجذر وtsc لـtsconfig.node.json وlint وformat:check وguards وknip وoperations-control:check واختبارات scripts/*.test.mjs."
+ ],
+ "layers": [
+  "worker",
+  "client",
+  "documentation",
+  "operations-control"
+ ],
+ "migration_baseline": false,
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main."
+}

@@ -54,6 +54,95 @@ function manageWrite<T>(path: string, body: Record<string, unknown>, requestId: 
   return apiFetch<T>(path, { method: "POST", body: JSON.stringify(body) }, { idempotencyKey: requestId });
 }
 
+/* ── أمر أساس القالب 2/1/2027 (البند 1 و4): سطر «ماذا سيتغير» — قراءة فقط
+   من الخادم بجسم الحفظ نفسه (التأثير = نتيجة الفعل الحقيقي قبل أن تُرجَع
+   معاملته). العميل يعرض النصوص الجاهزة ويخفي المبالغ حسب التفضيل وحده. ── */
+
+/** مبلغ معلن قبل/بعد (فلس من الخادم، ونص جاهز بمهيّأ مانج نفسه). */
+export interface ManageEffectChange {
+  before: number | null;
+  after: number | null;
+  beforeText: string | null;
+  afterText: string | null;
+}
+
+export interface ManageEffect {
+  boxes: Array<ManageEffectChange & { kind: string }>;
+  netProfit?: ManageEffectChange;
+  netProfitMonth?: ManageEffectChange;
+  receivables?: ManageEffectChange;
+  payables?: ManageEffectChange;
+  people: Array<{ name: string | null; toMe?: ManageEffectChange; byMe?: ManageEffectChange }>;
+  sales: Array<{
+    saleId: string;
+    orderNo: number | null;
+    status?: { before: string; after: string };
+    remaining?: ManageEffectChange;
+    paid?: ManageEffectChange;
+  }>;
+  result?: unknown;
+}
+
+/** كل حفظ لنموذج مانج — اسم مساره بعد /api/manage-v2/ (نفس أسماء السجلّ في الخادم). */
+export type ManageSaveKind =
+  | "add-box"
+  | "add-prior-balance"
+  | "expense"
+  | "owner-deposit"
+  | "owner-withdrawal"
+  | "transfer"
+  | "collect"
+  | "pay"
+  | "write-off"
+  | "correct"
+  | "cancel-operation"
+  | "sale-create"
+  | "prepayment"
+  | "deliver"
+  | "sale-deliver"
+  | "sale-delivery-cost"
+  | "cancel-sale"
+  | "return"
+  | "price-correction"
+  | "undo-delivery"
+  | "merge-boxes"
+  | "split-boxes"
+  | "reconcile"
+  | "pay-schedule-occurrences"
+  | "review-answer-undo"
+  | "sale-save-undo"
+  | "sale-update"
+  | "payment-schedule-create"
+  | "payment-schedule-update";
+
+/** ماذا سيتغير لو حُفظ هذا الجسم الآن — بلا كتابة أي شيء. */
+export function fetchManageEffect(
+  kind: ManageSaveKind,
+  body: Record<string, unknown>,
+): Promise<ManageEffect> {
+  return manageWrite(
+    `/api/manage-v2/effect/${kind}`,
+    body,
+    typeof body.requestId === "string" ? body.requestId : freshRequestId("effect"),
+  );
+}
+
+/** خطوة في سلسلة أثر: طلب حقيقي كما سيُرسل (kind = اسم مساره بعد /api/manage-v2/). */
+export interface ManageEffectStep {
+  kind: ManageSaveKind;
+  body: Record<string, unknown>;
+}
+
+/** في سلسلة الأثر: جسم خطوة لاحقة يشير إلى الطلب الذي أنشأته الخطوة الأولى. */
+export const CHAIN_CREATED_SALE = "$created";
+
+/** أثر سلسلة طلبات (نموذج يحفظ بأكثر من طلب، كل طلب بمفتاح تكراره): الخادم
+ *  يشغّل الخطوات كلها بالترتيب داخل معاملة واحدة راجعة، فالأثر المعلن فرق
+ *  السلسلة كاملة لا مجموع آثار منفصلة. */
+export function fetchManageEffectChain(steps: ManageEffectStep[]): Promise<ManageEffect> {
+  return manageWrite("/api/manage-v2/effect-chain", { steps }, freshRequestId("effect-chain"));
+}
+
 /** فتحة افتتاح صندوق OP-SETUP: {unknown:true} أو {openingFils} صحيح. */
 export type SetupBoxOpening = { unknown: true } | { openingFils: number };
 

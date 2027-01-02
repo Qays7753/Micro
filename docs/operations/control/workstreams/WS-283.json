@@ -1,0 +1,101 @@
+{
+ "id": "WS-283",
+ "title": "أمر المالك 2/1/2027 — «أساس قالب النماذج المشترك وكل نماذج مانج عليه» (البنود 1 إلى 8) على feat/flow-base",
+ "status": "IN_REVIEW",
+ "items": [
+  "DOC-085"
+ ],
+ "branch": "feat/flow-base",
+ "base_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+ "areas": [
+  "apps/prototype-web/worker/application/manage/",
+  "apps/prototype-web/worker/api/manageV2.ts",
+  "apps/prototype-web/worker/api/manageV2Shared.ts",
+  "apps/prototype-web/worker/api/manageV2Saves.ts",
+  "apps/prototype-web/worker/api/manageV2Sales.ts",
+  "apps/prototype-web/worker/api/manageV2Payments.ts",
+  "apps/prototype-web/worker/api/manageV2Boxes.ts",
+  "apps/prototype-web/worker/api/manageV2Effect.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/tests/manage.v2.effect.test.ts",
+  "apps/prototype-web/client/src/application/manage/",
+  "apps/prototype-web/client/src/application/ask/",
+  "apps/prototype-web/client/src/application/profile/strings/ar.ts",
+  "apps/prototype-web/client/src/app/navigation.ts",
+  "apps/prototype-web/client/src/app/navigation.test.ts",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.tsx",
+  "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+  "apps/prototype-web/client/src/components/manage/",
+  "apps/prototype-web/client/src/pages/manage/",
+  "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
+  "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/client/src/styles/manage-op.css",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
+  "apps/prototype-web/client/src/app/routeParamRegistry.exe016.test.ts",
+  "apps/prototype-web/client/src/index.css",
+  "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/application-house-edges-census.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/check-application-readwrite.test.mjs",
+  "scripts/check-diagnostics-storage.test.mjs",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-082.json",
+  "docs/operations/control/workstreams/WS-280.json",
+  "src/domain/ask/",
+  "docs/ask/spec-2026-12-31/1-TEXTS.md",
+  "docs/manage-v2/micro-manage-spec-final.md",
+  "docs/system/orders/flows-reference-2027-01-02.md",
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "scripts/file-size-ratchet-baseline.json",
+  "scripts/file-size-ratchet-reanchors.json",
+  "docs/operations/control/items/DOC-085.json",
+  "docs/operations/control/workstreams/WS-283.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/system/orders/flows-reference-2027-01-02.md",
+  "docs/contracts/05-financial-p0-policies.md"
+ ],
+ "agent": "ZAI Agent 3 — flow-base (sole implementer under the owner's order 2/1/2027)",
+ "pr": 517,
+ "started_at": "2027-01-02",
+ "updated_at": "2027-01-02",
+ "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main.",
+ "notes": [
+  "الفرع feat/flow-base من main عند a006b13c وفيه مرجع الرحلات (docs/flows-reference) مدموجاً.",
+  "الملكية: operationHandler.ts وملفات أفعال الحفظ (saveDeliveredSale.ts وsaleSaveUndo.ts وreviewAnswerUndo.ts وpayScheduleOccurrences.ts) في سطر فتح المعاملة وحده؛ وملفات مسارات manageV2*.ts في استخراج بناء المخطط وحده؛ والتطبيق application/manage وcomponents/manage وصفحات Op*.tsx.",
+  "الوكيل 1 (سرعة الخادم وطلبات العميل: readModel.ts وdb.ts وحارس عدد الاستعلامات) والوكيل 2 (مركز التحكم، ويلمس MicroAppShell.tsx وMicroRouter.tsx وsessionService.ts بتعديلات صغيرة): تعديلات هذا الأمر في ملفاتهما صغيرة، وعند التعارض تُحفظ إضافة الطرفين.",
+  "لا دمج في main، ولا git add -A، ولا force-push، ولا rebase، ولا ترحيل ولا تبعية جديدة، ولا لمس التوصيل والسوق والإدارة.",
+  "كل تغيير ينتمي إلى بند مرقّم، ورقمه في رسالة الالتزام."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "أمر المالك 2/1/2027 (أساس القالب): مطالبة WS-283 وبند المتابعة DOC-085 كما نص الأمر، قبل أول سطر كود."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "العمل جارٍ على feat/flow-base: البنود 1 إلى 8 منفّذة كلٌّ باختبار قبول والتزام، ودُمج origin/main (072691ab ثم 5c1de4fd) مع حفظ إضافة الطرفين عند التعارض؛ تبقّى الفحوص النهائية والجولة في المتصفح ومراجعة الـdiff ثم فتح PR."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  }
+ ],
+ "migration_baseline": false,
+ "evidence": [
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "https://github.com/Qays7753/Micro/pull/517"
+ ]
+}

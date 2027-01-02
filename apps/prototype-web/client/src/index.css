@@ -814,9 +814,10 @@ textarea:disabled,
   bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
   left: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   width: min(100%, 640px);
   margin-inline: auto;
   padding: var(--space-3) var(--space-4);
@@ -833,6 +834,13 @@ textarea:disabled,
   color: var(--color-text-primary);
   font-size: var(--vf-text-label-size);
   font-weight: 500;
+}
+/* أمر أساس القالب (البند 8): سطر «ماذا تغيّر» تحت نص الرسالة — سطر وحده
+   بعرض كامل فلا يزاحم «تراجع» والخطوة التالية على 360. */
+.micro-save-notice__detail {
+  flex-basis: 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--vf-text-label-size);
 }
 .micro-bottom-nav {
   position: fixed;
@@ -871,9 +879,14 @@ textarea:disabled,
   font-size: var(--vf-text-label-size);
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* أمر أساس القالب 2/1/2027: كل اسم تبويب مقروء كاملاً على 360 —
+     الاسم يلتف سطرين بلا قصّ («مشروعي الآن» كان يُقص بنقاط). */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding-inline: 2px;
   transition:
     color 160ms var(--motion-out),
     background 160ms var(--motion-out),

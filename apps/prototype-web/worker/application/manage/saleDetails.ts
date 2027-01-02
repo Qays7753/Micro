@@ -10,6 +10,7 @@
  */
 import type postgres from "postgres";
 import { computeManageFigures } from "./readModel.js";
+import { saleRemainingFils } from "./saleRemaining.ts";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
 import { defaultActualDeliveryOn } from "../../../../../src/domain/manage/operations/deliver.js";
 import { ammanDateString } from "../../clock.ts";
@@ -350,18 +351,14 @@ export async function readSaleDetails(
    * ناقص الدفعات المقدمة (prepaymentFullFils فوق)، وبعده المتبقي في خط دين
    * الطلب المفتوح من figures.balanceLines (مصدر صفحة الدين نفسه). فارغ بلا
    * سعر نهائي أو بلا باقي أو مع مبلغ راجع للزبون أو لطلب ملغى. */
-  const delivered = saleFigure.status === "delivered_unpaid" || saleFigure.status === "completed";
-  const remainderLine = figures.balanceLines.find(
-    line => line.saleId === saleId && line.direction === "to_me",
-  );
-  const remainingFils =
-    saleFigure.finalPriceFils === null || openRefund !== undefined || saleFigure.status === "cancelled"
-      ? null
-      : delivered
-        ? remainderLine !== undefined && remainderLine.outstandingFils > 0
-          ? remainderLine.outstandingFils
-          : null
-        : prepaymentFullFils;
+  /* و3 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الباقي من
+   * وحدة القراءة المالية القائمة بلا معادلة جديدة — القاعدة الواحدة
+   * المشتركة الآن مع مسار الأثر (saleRemaining.ts، أمر أساس القالب). */
+  const remainingFils = saleRemainingFils({
+    figures,
+    sale: saleFigure,
+    openRefundFils: openRefundFils,
+  });
 
   // M5.3 (P-21 «الحالات»): عدد الصناديق النشطة — الصندوق بصفوف السجل مع
   // صندوقين فقط (C-10: «الصندوق (مع صندوقين بس)»). قراءة عدّ خالصة.

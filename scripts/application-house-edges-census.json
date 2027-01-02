@@ -8,12 +8,12 @@
     "m61_reanchor": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): إعادة إرساء موثقة نفس-الـPR — حُذفت 110 حافة من الشجرة الحية في موجة حذف الإدارة القديمة (بيوت agreements وassets وbudgets وcash وcatalog وcollections وcost وdirect-sales وfinancial-analysis وfinancial-pulse وfinancial-records وfollow-up وfulfillment وhome وinventory وloans وowner-money وparties وrecurring وscheduling وsuppliers غادرت بأكملها)؛ أُزيلت صفوفها المتقادمة (124 ← 14 حافة)، وأُضيفت حافة preferences/operatingMode.ts -> time/clock.ts (بيت التفضيلات ورث «طريقة العمل» من خدمة الوقت الفعلي المحذوفة — هدف معفي بنمط الباب نفسه)، وحُلّت دورتا البيوت المسجلتان (value {preferences,time} وtype {collections,finance,financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأعيد اشتقاق الأغلف والإجماليات من القياس الحي بمنهج الحارس نفسه. مرشح المراجعة inventory/materialUnitLabels حُذف بملفه فأُزيل. لا تغيير في منطق الحارس."
   },
   "totals": {
-    "edges": 18,
-    "value": 17,
+    "edges": 19,
+    "value": 18,
     "type": 1,
     "governedEdges": 0,
     "governedPairs": 0,
-    "exemptTargetEdges": 18
+    "exemptTargetEdges": 19
   },
   "edges": [
     {
@@ -58,6 +58,11 @@
     },
     {
       "key": "application/manage/api/appReturn.ts -> application/time/clock.ts",
+      "kind": "value",
+      "exemptTarget": true
+    },
+    {
+      "key": "application/manage/formDraft.ts -> application/time/clock.ts",
       "kind": "value",
       "exemptTarget": true
     },
@@ -159,6 +164,7 @@
     "House-level SCC baselines are recorded as the LIVE state after the M6.1 deletion inventory re-anchor (2026-11-28): both registered cycles resolved with their houses' deletion ({\"value\":[[\"preferences\",\"time\"]],\"type\":[[\"collections\",\"finance\",\"financial-analysis\",\"fulfillment\",\"recurring\"]]} → empty); a new cycle still fails the guard until documented.",
     "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الجرد أعيد اشتقاقه من القياس الحي بمنهج الحارس نفسه بعد حذف بيوت الإدارة المالية القديمة — راجع provenance.m61_reanchor.",
     "G2 (أمر المالك — الدفعة الأخيرة، 30/11/2026): حافة معفاة واحدة جديدة مع إيداع G2 — application/manage/api/appReturn.ts -> application/time/clock.ts (systemClock — الزمن المحيط النشط الوحيد المسموح في طبقة التطبيق بقرار OD-TIME؛ فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — R-6). نمو مرئي بنفس الـPR لا صمتًا.",
-    "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): حافة قيمة واحدة جديدة على هدف معفى — خدمة التنفيذ تقرأ اللحظة عبر منفذ الساعة الموثق systemClock (STR-618) لوقت ضغط خطوات G-07 بعد تصحيح OD-TIME؛ النمو مرئي بنفس-الـPR."
+    "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): حافة قيمة واحدة جديدة على هدف معفى — خدمة التنفيذ تقرأ اللحظة عبر منفذ الساعة الموثق systemClock (STR-618) لوقت ضغط خطوات G-07 بعد تصحيح OD-TIME؛ النمو مرئي بنفس-الـPR.",
+    "أمر أساس قالب النماذج المشترك (DOC-085/WS-283، نفس-الـPR 2027-01-02): حافة قيمة واحدة جديدة على هدف معفى — مخزن مسودة النموذج يقرأ اللحظة عبر منفذ الساعة الموثق systemClock (STR-618) بعد تصحيح OD-TIME؛ النمو مرئي بنفس-الـPR."
   ]
 }
