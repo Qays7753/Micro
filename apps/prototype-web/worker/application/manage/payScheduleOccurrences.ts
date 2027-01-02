@@ -20,6 +20,8 @@ import { planExpense } from "../../../../../src/domain/manage/operations/expense
 import {
   applyManageOperationInTx,
   claimIdempotencyReservation,
+  withinTransaction,
+  type ManageSql,
   optionsOfPlan,
   requestHashOfBasis,
   storeReservedResponse,
@@ -67,7 +69,7 @@ function validatedDueOns(input: PayScheduleOccurrencesInput): string[] {
 /** الفعل الواحد: معاملة واحدة (قفل المشروع ← حجز المفتاح ← الخطوات)،
  * وكل رفض يرجعها كلها بما فيها الحجز. */
 export async function payScheduleOccurrences(
-  sql: postgres.Sql,
+  sql: ManageSql,
   input: PayScheduleOccurrencesInput,
 ): Promise<PayScheduleOccurrencesOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف.
@@ -88,7 +90,7 @@ export async function payScheduleOccurrences(
     intent: { scheduleId, dueOns, box },
   });
 
-  return sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
     await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
     const claim = await claimIdempotencyReservation(

@@ -1301,6 +1301,10 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/api/manageV2Saves.ts": {
+      "nbLoc": 522,
+      "band": "WATCH"
     }
   }
 }

@@ -12,7 +12,7 @@ import type { ApprovedQuestion } from "./approvedTypes.js";
 export const APPROVED_3: readonly ApprovedQuestion[] = [
   {
     id: 38,
-    title: "كم إجمالي المستحقات لي؟",
+    title: "كم إجمالي ما لي؟",
     states: [
       {
         state: "يوجد",
@@ -86,7 +86,7 @@ export const APPROVED_3: readonly ApprovedQuestion[] = [
   },
   {
     id: 42,
-    title: "كم المتبقي على [اسم]؟",
+    title: "كم الباقي على [اسم]؟",
     states: [
       {
         state: "يوجد",
@@ -95,7 +95,7 @@ export const APPROVED_3: readonly ApprovedQuestion[] = [
       },
       {
         state: "لا يوجد",
-        text: "لا يوجد مبلغ متبقٍ على {اسم}.",
+        text: "لا يوجد مبلغ باقٍ على {اسم}.",
         buttons: [],
       },
     ],

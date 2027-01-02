@@ -6,7 +6,11 @@
  *
  * وضع التصحيح (?correct=): الحقول معبّأة والتاريخ الأصلي (OP-CORRECT)؛
  * دفعة على طلب مسلَّم يرفضها الخادم (E-SALE-STATE/P-80 — M5.9).
- * T56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): النموذج على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم الدفعة نفسه (وفيه «الباقي على الطلب»
+ * قبل الحفظ — ف8)، وحقيقة الشبكة من useManageSave، وبعد الحفظ الخطوة
+ * التالية «فتح الطلب» حيث لم يكن الرجوع إليها.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -15,13 +19,16 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
 import { announceSave } from "@/application/manage";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
@@ -38,6 +45,9 @@ import {
 } from "@/application/manage/api";
 
 type MoneyChoice = "full" | "part";
+
+/** نتيجة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type PrepaymentSaveResult = { kind: "correct" } | { kind: "saved"; operationId: string };
 
 export default function OpPrepaymentPage() {
   const [, navigate] = useLocation();
@@ -58,8 +68,7 @@ export default function OpPrepaymentPage() {
   const [partText, setPartText] = useState("");
   const [box, setBox] = useState<BoxKind>("cash");
   const [dateText, setDateText] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
   /* #12 (المرحلة 2-ج): رفض تصحيح دفعة على طلب مسلَّم (T35) — نافذة P-80
    * بقائمة الحركات المعتمِدة من تفاصيل الرفض الخادمية. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
@@ -68,7 +77,8 @@ export default function OpPrepaymentPage() {
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(useFormDirty([choice, partText, box, dateText, formResetToken], formResetToken));
+  const dirty = useFormDirty([choice, partText, box, dateText, formResetToken], formResetToken);
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -128,6 +138,86 @@ export default function OpPrepaymentPage() {
     void load();
   }, [load]);
 
+  const earlyFullFils = details?.sale.prepaymentFullFils ?? null;
+  const earlyPartFils = partText.length === 0 ? null : parseJodInputToFils(partText);
+  const earlyBackTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : saleId.length > 0
+        ? `/manage/sale/${saleId}`
+        : "/manage/activity";
+  /* أمر أساس القالب (البند 6): جسم الدفعة كما يُرسل حرفياً — الإرسال
+   * والأثر بالبنّاء نفسه؛ null ما دام المبلغ ناقصاً. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    const amount = choice === "full" ? earlyFullFils : earlyPartFils;
+    if (amount === null || amount <= 0) return null;
+    if (correctId !== null && correctOriginal !== null) {
+      return {
+        requestId: requestId.current,
+        operationId: correctId,
+        inputs: {
+          saleId: correctOriginal.saleId ?? saleId,
+          amountFils: amount,
+          box,
+          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        },
+      };
+    }
+    return {
+      requestId: requestId.current,
+      saleId,
+      amountFils: amount,
+      box,
+      ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+    };
+  }, [choice, earlyFullFils, earlyPartFils, correctId, correctOriginal, saleId, box, dateText, requestId]);
+  const send = useCallback(
+    async (body: Record<string, unknown>): Promise<PrepaymentSaveResult> => {
+      if (correctId !== null && correctOriginal !== null) {
+        await correctOperation(body as never);
+        return { kind: "correct" };
+      }
+      const outcome = await recordPrepayment(body as never);
+      return { kind: "saved", operationId: outcome.result.operationId };
+    },
+    [correctId, correctOriginal],
+  );
+  const form = useManageForm<PrepaymentSaveResult>({
+    kind: correctId !== null ? "correct" : "prepayment",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/prepayment",
+      values: [choice, partText, box, dateText],
+      restore: restoreWith([setChoice, setPartText, setBox, setDateText]),
+    },
+    input,
+    send,
+    onSaved: result => {
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): الدفعة «تم الحفظ» مع «تراجع»؛
+       * والتعديل «تم الحفظ» وحدها. ف8: الخطوة التالية صفحة الطلب. */
+      const saleTo = `/manage/sale/${saleId}`;
+      const next = earlyBackTo === saleTo ? undefined : { label: t("a.open_sale"), to: saleTo };
+      announceSave(
+        result.kind === "correct"
+          ? { text: "saved", target: earlyBackTo, next }
+          : {
+              text: "saved",
+              undo: { type: "operations", operationIds: [result.operationId] },
+              target: earlyBackTo,
+              next,
+            },
+      );
+      navigate(earlyBackTo);
+    },
+  });
+  /* #12/#30 (المرحلة 2-ج): P-80 عند رفض التصحيح بالحركات المعتمِدة —
+   * دفعة على طلب مسلَّم (E-CORRECTION-BREAKS-BALANCES من T35). */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -153,64 +243,18 @@ export default function OpPrepaymentPage() {
   }
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
-  const backTo =
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : saleId.length > 0
-        ? `/manage/sale/${saleId}`
-        : "/manage/activity";
-  const fullFils = details?.sale.prepaymentFullFils ?? null;
-  const partFils = partText.length === 0 ? null : parseJodInputToFils(partText);
+  const backTo = earlyBackTo;
+  const fullFils = earlyFullFils;
+  const partFils = earlyPartFils;
 
-  async function onSave(): Promise<void> {
+  function onSave(): void {
     const amount = choice === "full" ? fullFils : partFils;
     if (amount === null || amount <= 0) {
-      setFormError(t("E-AMOUNT"));
+      setAmountError(t("E-AMOUNT"));
       return;
     }
-    setBusy(true);
-    setFormError(null);
-    try {
-      if (correctId !== null && correctOriginal !== null) {
-        await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            saleId: correctOriginal.saleId ?? saleId,
-            amountFils: amount,
-            box,
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-          },
-        });
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({ text: "saved", target: backTo });
-      } else {
-        const outcome = await recordPrepayment({
-          requestId: requestId.current,
-          saleId,
-          amountFils: amount,
-          box,
-          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-        });
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع» (ت1). */
-        announceSave({
-          text: "saved",
-          undo: { type: "operations", operationIds: [outcome.result.operationId] },
-          target: backTo,
-        });
-      }
-      navigate(backTo);
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #12/#30 (المرحلة 2-ج): P-80 عند رفض التصحيح بالحركات المعتمِدة —
-       * دفعة على طلب مسلَّم (E-CORRECTION-BREAKS-BALANCES من T35) تعرض
-       * قائمة الحركات بالمكوّن المشترك. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
-    }
+    setAmountError(null);
+    void form.submit();
   }
 
   /* #12/#30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
@@ -226,58 +270,58 @@ export default function OpPrepaymentPage() {
     );
   }
 
+  /* أمر أساس القالب (البند 6): النموذج على القالب المشترك — السؤال هو
+   * سؤال الدفعة نفسه (ف8)، وسطر الأثر يُظهر «الباقي على الطلب» قبل الحفظ. */
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.prepayment")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 2. «المبلغ كاملاً» (نص الخادم) أو «جزء» (+ C-01). */}
-        <ChoiceGroup<MoneyChoice>
-          label={t("f.prepayment_q")}
-          value={choice}
-          onChange={setChoice}
-          testId="manage-prepay-choice"
-          options={[
-            ...(fullFils !== null
-              ? [
-                  {
-                    value: "full" as const,
-                    label: `${t("f.prepayment_full")} (${visibleMoneyText(details?.sale.prepaymentFullText ?? "")})`,
-                    testId: "manage-prepay-full",
-                  },
-                ]
-              : []),
-            { value: "part" as const, label: t("f.prepayment_part"), testId: "manage-prepay-part" },
-          ]}
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.prepayment")}
+      question={t(correctId !== null ? "q.correct" : "f.prepayment_q")}
+      mainLabel={t("a.save")}
+      onMain={onSave}
+      dirty={dirty}
+      onBack={() => navigate(backTo)}
+      testId="manage-prepay-form"
+    >
+      {/* 2. «المبلغ كاملاً» (نص الخادم) أو «جزء» (+ C-01). */}
+      <ChoiceGroup<MoneyChoice>
+        label={t("f.prepayment_q")}
+        labelHidden={correctId === null}
+        value={choice}
+        onChange={setChoice}
+        testId="manage-prepay-choice"
+        options={[
+          ...(fullFils !== null
+            ? [
+                {
+                  value: "full" as const,
+                  label: `${t("f.prepayment_full")} (${visibleMoneyText(details?.sale.prepaymentFullText ?? "")})`,
+                  testId: "manage-prepay-full",
+                },
+              ]
+            : []),
+          { value: "part" as const, label: t("f.prepayment_part"), testId: "manage-prepay-part" },
+        ]}
+      />
+      {choice === "part" ? (
+        <AmountField
+          label={t("f.amount")}
+          value={partText}
+          autoFocus
+          error={amountError ?? form.fieldError("amount")}
+          testId="manage-prepay-amount"
+          onTextChange={text => {
+            setPartText(text);
+            setAmountError(null);
+          }}
         />
-        {choice === "part" ? (
-          <AmountField
-            label={t("f.amount")}
-            value={partText}
-            autoFocus
-            testId="manage-prepay-amount"
-            onTextChange={setPartText}
-          />
-        ) : null}
+      ) : null}
 
-        {/* 3. C-02 الصندوق. */}
-        {twoBoxes ? <BoxPicker value={box} onChange={setBox} testId="manage-prepay-box" /> : null}
+      {/* 3. C-02 الصندوق. */}
+      {twoBoxes ? <BoxPicker value={box} onChange={setBox} testId="manage-prepay-box" /> : null}
 
-        {/* 4. C-04 التاريخ. */}
-        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-prepay-date" />
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
-          {t("a.save")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+      {/* 4. C-04 التاريخ. */}
+      <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-prepay-date" />
+    </ManageFormFrame>
   );
 }

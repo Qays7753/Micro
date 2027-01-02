@@ -64,6 +64,7 @@ function row(overrides: Record<string, unknown> = {}) {
     createdAt: NOW,
     handledAt: null,
     reporterName: "أحمد",
+    reportNo: 12,
     ...overrides,
   };
 }
@@ -102,6 +103,8 @@ describe("ب3: صفحة «بلاغات المستخدمين»", () => {
     expect(rowText).toContain("أحمد");
     expect(rowText).toContain("/market");
     expect(rowText).toContain("sha1abcdef");
+    /* ف38 (أمر 2/1/2027): الرقم نفسه الذي قيل للمرسل ظاهر في القائمة. */
+    expect(screen.getByTestId("admin-problem-report-no").textContent).toBe("بلاغ 12");
     expect(screen.getByTestId("admin-problem-report-handled").textContent).toContain("تمت المعالجة");
     expect(screen.getByTestId("admin-nav-problem-reports").textContent).toContain("بلاغات المستخدمين");
   });

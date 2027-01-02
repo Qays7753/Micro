@@ -28,6 +28,14 @@ export type SaveNoticeUndo =
 
 export type SaveNoticePhase = "idle" | "undoing" | "undone" | "failed";
 
+/** أمر أساس القالب 2/1/2027 (البند 8): الخطوة التالية بعد الحفظ — خطوة
+ *  واحدة سماها مرجع الرحلات وهي موجودة اليوم، وتقود إلى المكان الذي
+ *  تُنجز فيه. لا خطوة مسمّاة لا وجود لها. */
+export interface SaveNoticeNext {
+  readonly label: string;
+  readonly to: string;
+}
+
 export interface SaveNoticeState {
   readonly text: SaveNoticeText;
   readonly undo: SaveNoticeUndo | null;
@@ -36,6 +44,10 @@ export interface SaveNoticeState {
   readonly phase: SaveNoticePhase;
   /** نص خطأ الخادم أو الانقطاع عند فشل «تراجع» — والعملية باقية. */
   readonly error: string | null;
+  /** ماذا تغيّر بالأرقام بعد الحفظ (الرصيد الجديد، الباقي…) — نص الخادم. */
+  readonly detail: string | null;
+  /** الخطوة التالية الواحدة، أو null حيث لا تُسمّى خطوة موجودة. */
+  readonly next: SaveNoticeNext | null;
 }
 
 /** خمس ثوانٍ ثم تختفي (نص الأمر). */
@@ -83,6 +95,8 @@ export function announceSave(input: {
   undo?: SaveNoticeUndo;
   target?: string;
   silent?: boolean;
+  detail?: string;
+  next?: SaveNoticeNext;
 }): void {
   if (input.silent === true) return;
   if (input.target !== undefined && isReviewReturnPath(input.target)) return;
@@ -92,6 +106,8 @@ export function announceSave(input: {
     requestId: globalThis.crypto?.randomUUID() ?? `save-undo-${Math.random()}`,
     phase: "idle",
     error: null,
+    detail: input.detail ?? null,
+    next: input.next ?? null,
   };
   scheduleClear();
   emit();

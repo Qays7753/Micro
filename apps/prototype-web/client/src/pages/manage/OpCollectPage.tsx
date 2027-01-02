@@ -20,7 +20,12 @@
  * المحصَّلة» تظهر بعد التسجيل من نتيجة الرفيق (S-OVERPAY-KEPT بنصها).
  * «بقي {amount}» رقم خادمي من collect-context (لا طرح في الواجهة).
  * حقل «ملاحظة» غير موجود عمدًا: عقد §5 مغلق بلا ملاحظة (المواصفة ملزمة).
- * R-25/T55 لكل محاولة، وT56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ * R-25/T55 لكل محاولة.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): النموذج على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم الحفظ نفسه (تحصيل/سداد/تصحيح)، وحقيقة
+ * الشبكة من useManageSave، وسؤال واحد أعلى الصفحة، وبعد الحفظ «مدفوع
+ * بالكامل» أو الباقي (ف19) حيث كان التحصيل على طلب.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -30,6 +35,11 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
+import { useManageEffect } from "@/components/manage/useManageEffect";
+import { EffectLine } from "@/components/manage/EffectLine";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -42,6 +52,7 @@ import {
   jodInputText,
   manageErrorText,
   parseJodInputToFils,
+  saleRemainingDetail,
 } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import { withSavedOperations } from "@/application/manage/returnFlow";
@@ -57,6 +68,7 @@ import {
   manageErrorCode,
   payDebt,
   type CollectContextResponse,
+  type ManageEffect,
   type ManageOperationMessages,
   type ManageFiguresResponse,
   type OperationVersion,
@@ -67,6 +79,17 @@ type Direction = "to_me" | "by_me";
  * قبل يوم تسليمه الفعّال يسأل قبل الإرسال («نعم، احفظ» يرسل و«غيّر
  * التاريخ» يعيد للنموذج)؛ الخادم يقبل التاريخ كما اليوم. */
 type Step = "form" | "shortfall" | "overpaid" | "before_delivery";
+
+/** نية الضغطة: قرار الباقي من شاشة النقص إن أُخِذ. */
+interface CollectIntent {
+  shortfall?: "write_off";
+}
+
+/** نتيجة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type CollectSaveResult =
+  | { kind: "correct"; operationId: string }
+  | { kind: "saved"; operationIds: string[] }
+  | { kind: "overpaid"; overpayKeptText: string; operationId: string };
 
 export default function OpCollectPage() {
   const [, navigate] = useLocation();
@@ -111,11 +134,8 @@ export default function OpCollectPage() {
   );
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [dateText, setDateText] = useState("");
-  /* P-63 بند 7 (تدقيق M2): «إظهار المزيد» ← «ملاحظة». */
-  const [showMore, setShowMore] = useState(false);
   const [note, setNote] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [step, setStep] = useState<Step>("form");
@@ -144,13 +164,17 @@ export default function OpCollectPage() {
   const [debtNameShown, setDebtNameShown] = useState(false);
   const [debtNameError, setDebtNameError] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
+  const intent = useRef<CollectIntent>({});
+  const rawEffectRef = useRef<ManageEffect | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(
-    useFormDirty([direction, name, prior, amountText, box, dateText, note, formResetToken], formResetToken),
+  const dirty = useFormDirty(
+    [direction, name, prior, amountText, box, dateText, note, formResetToken],
+    formResetToken,
   );
+  useBeforeUnloadGuard(dirty);
 
   /* الخط المقفول من الطلب: بقية تسليم (لك) أو رد لعميل (عليك). */
   const lockedBySale = useCallback(
@@ -298,6 +322,215 @@ export default function OpCollectPage() {
     void load();
   }, [load]);
 
+  /* اشتقاقات ما بعد الإرجاعات الشرطية نفسها، هنا قبلها لأن جسم الحفظ (خطاف)
+   * يُبنى قبل أي إرجاع. */
+  const earlyLocked =
+    (lineParam !== null && context?.locked !== null) ||
+    pickedLineId !== null ||
+    saleParam !== null ||
+    refundParam !== null;
+  const earlyLockedLineId = lineParam ?? pickedLineId;
+  const earlyTrimmedName = name.trim();
+  const earlyAmountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const earlyCorrectedRemaining = correctId !== null ? (context?.locked?.remainingFils ?? null) : null;
+  const earlyCorrectionShortfallDue =
+    correctId !== null &&
+    correctOriginal?.kind === "OP-COLLECT" &&
+    direction === "to_me" &&
+    earlyAmountFils !== null &&
+    earlyAmountFils > 0 &&
+    earlyCorrectedRemaining !== null &&
+    earlyCorrectedRemaining > 0 &&
+    earlyAmountFils < earlyCorrectedRemaining;
+  const earlyBackTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : earlyLocked
+        ? "/manage/balances"
+        : "/";
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً — بنّاء واحد
+   * يستعمله الإرسال وطلب الأثر: تصحيح، أو تحصيل، أو سداد. null ما دام
+   * المبلغ أو الاسم الإلزامي ناقصاً. */
+  const buildBody = useCallback(
+    (shortfall: "write_off" | undefined): Record<string, unknown> | null => {
+      if (earlyAmountFils === null) return null;
+      if (!earlyLocked && !reconMode && earlyTrimmedName.length === 0) return null;
+      if (correctId !== null && correctOriginal !== null) {
+        return {
+          requestId: requestId.current,
+          operationId: correctId,
+          /* س1: اسم دين الزبون الاختياري يُحفظ على بيع الحركة في المعاملة نفسها. */
+          ...(debtName.trim().length > 0 ? { customerName: debtName.trim() } : {}),
+          inputs: {
+            amountFils: earlyAmountFils,
+            box,
+            ...(correctOriginal.kind === "OP-COLLECT" || correctOriginal.kind === "OP-PAY"
+              ? lineParam !== null
+                ? { balanceLineId: lineParam }
+                : {}
+              : {}),
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+            /* #39 (المرحلة 2-ج): جواب سؤال P-71 بالتعديل يمر مع التصحيح. */
+            ...(earlyCorrectionShortfallDue && shortfallChoice !== null
+              ? { shortfall: shortfallChoice }
+              : {}),
+            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+          },
+        };
+      }
+      const lineRef =
+        earlyLocked && earlyLockedLineId !== null
+          ? { balanceLineId: earlyLockedLineId }
+          : saleParam !== null && figures !== null
+            ? { balanceLineId: lockedBySale(figures)?.lineId }
+            : refundParam !== null && figures !== null
+              ? { balanceLineId: lockedBySale(figures)?.lineId }
+              : {};
+      return {
+        requestId: requestId.current,
+        amountFils: earlyAmountFils,
+        box,
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        /* «ملاحظة» اختيارية (تدقيق M2) — الفارغة غير مرسلة. */
+        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+        ...lineRef,
+        ...(!earlyLocked && earlyTrimmedName.length > 0 ? { counterpartyName: earlyTrimmedName } : {}),
+        ...(prior ? { priorBalance: true } : {}),
+        ...(direction === "to_me" && shortfall !== undefined ? { shortfall } : {}),
+      };
+    },
+    [
+      earlyAmountFils,
+      earlyLocked,
+      reconMode,
+      earlyTrimmedName,
+      correctId,
+      correctOriginal,
+      debtName,
+      box,
+      lineParam,
+      dateText,
+      earlyCorrectionShortfallDue,
+      shortfallChoice,
+      note,
+      earlyLockedLineId,
+      saleParam,
+      refundParam,
+      figures,
+      lockedBySale,
+      prior,
+      direction,
+      requestId,
+    ],
+  );
+  const input = useCallback((): Record<string, unknown> | null => buildBody(undefined), [buildBody]);
+  const send = useCallback(
+    async (_body: Record<string, unknown>): Promise<CollectSaveResult> => {
+      const body = buildBody(intent.current.shortfall);
+      if (body === null) throw new Error("E-AMOUNT");
+      if (correctId !== null && correctOriginal !== null) {
+        const outcome = await correctOperation(body as never);
+        return { kind: "correct", operationId: outcome.result.operationId };
+      }
+      if (direction === "to_me") {
+        const outcome = await collectPayment(body as never);
+        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23). */
+        const data = outcome.result.data as ManageOperationMessages | undefined;
+        if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
+          return {
+            kind: "overpaid",
+            overpayKeptText: data.overpayKeptText ?? "",
+            operationId: outcome.result.operationId,
+          };
+        }
+        return { kind: "saved", operationIds: [outcome.result.operationId] };
+      }
+      const outcome = await payDebt(body as never);
+      return { kind: "saved", operationIds: [outcome.result.operationId] };
+    },
+    [buildBody, correctId, correctOriginal, direction],
+  );
+  /* مراجعة الـDiff: قرار «لن يُحصَّل» يغيّر الربح وما لك، فله أثره الخاص
+   * المطلوب من الخادم بالبنّاء نفسه + قرار النقص، ويُعرض على شاشة القرار. */
+  const collectKind = correctId !== null ? "correct" : direction === "to_me" ? "collect" : "pay";
+  const writeOffBody = useCallback((): Record<string, unknown> | null => {
+    if (direction !== "to_me") return null;
+    return buildBody("write_off");
+  }, [buildBody, direction]);
+  const writeOffEffectState = useManageEffect(
+    step === "shortfall" && writeOffBody() !== null
+      ? { kind: collectKind as "collect" | "pay" | "correct", body: writeOffBody()! }
+      : null,
+  );
+  const form = useManageForm<CollectSaveResult>({
+    kind: collectKind,
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/collect",
+      values: [direction, name, prior, amountText, box, dateText, note],
+      restore: restoreWith([setDirection, setName, setPrior, setAmountText, setBox, setDateText, setNote]),
+    },
+    input,
+    send,
+    onSaved: result => {
+      if (result.kind === "correct") {
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة،
+         * والرجوع لا يعيد نموذج التعديل (replace). وت2: بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${result.operationId}` });
+        navigate(`/manage/activity/${result.operationId}`, { replace: true });
+        return;
+      }
+      const target = reconMode ? reconBackTo : earlyBackTo;
+      if (result.kind === "overpaid") {
+        setOverpayText(result.overpayKeptText);
+        setOverpayNotice({
+          text: "saved",
+          undo: { type: "operations", operationIds: [result.operationId] },
+          target,
+          silent: reconMode,
+        });
+        setStep("overpaid");
+        return;
+      }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): التحصيل والسداد «تم الحفظ» مع
+       * «تراجع» للعملية المفردة؛ وف19: بعد التحصيل «مدفوع بالكامل» أو
+       * الباقي (من أثر الخادم حيث كان التحصيل على طلب). */
+      const remainingDetail = saleRemainingDetail(rawEffectRef.current);
+      announceSave({
+        /* تصحيح المالك: السداد المفتوح من موعد دفع (review=1 وpay=1) نصه
+         * «سُجّل الدفع» لا «تم الحفظ». */
+        text: reviewMode && payLock ? "payment" : "saved",
+        undo: { type: "operations", operationIds: result.operationIds },
+        target,
+        silent: reconMode,
+        ...(remainingDetail === null
+          ? {}
+          : remainingDetail === t("fx.remaining_none")
+            ? { detail: t("f.pay_full") }
+            : { detail: remainingDetail }),
+      });
+      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
+       * معرّف العملية فتعرض رسالة «تراجع» (ر3). */
+      navigate(withSavedOperations(target, result.operationIds, "payment"));
+    },
+  });
+  rawEffectRef.current = form.rawEffect;
+  const busy = form.saveState.status === "saving" || form.saveState.status === "checking";
+  /* رفض من الخادم: س4 اسم دين الزبون في وضع التصحيح (الحقل يظهر والرسالة
+   * عنده)، أو #30 رفض تعديل مكسور للتوازن (قائمة الحركات المانعة). */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const error = form.saveState.error;
+    if (correctId !== null && manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
+      setDebtNameShown(true);
+      return;
+    }
+    const blocked = blockingOperationsOf(error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error, correctId]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -336,27 +569,15 @@ export default function OpCollectPage() {
     return open === undefined ? null : fill("d.short_remaining", { amount: open.remainingText });
   };
 
-  const locked =
-    (lineParam !== null && context?.locked !== null) ||
-    pickedLineId !== null ||
-    saleParam !== null ||
-    refundParam !== null;
+  /* نفس الاشتقاقات المحسوبة قبل الإرجاعات الشرطية (جسم الحفظ يستعملها). */
+  const locked = earlyLocked;
   /* ت2: الخط المقفول الفعلي — من الرابط أو من اختيار سطر بلا اسم. */
-  const lockedLineId = lineParam ?? pickedLineId;
+  const lockedLineId = earlyLockedLineId;
   /* الاسم المطابق (بعد قصّ الفراغ) — «بقي {amount}» من قراءة السياق. */
-  const trimmedName = name.trim();
+  const trimmedName = earlyTrimmedName;
   const nameEntry = context?.names.find(row => row.name === trimmedName) ?? null;
-  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
-  const backTo =
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : locked
-        ? "/manage/balances"
-        : "/";
-  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
-   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
-  const reconBackTo =
-    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  const amountFils = earlyAmountFils;
+  const backTo = earlyBackTo;
 
   /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
    *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
@@ -453,7 +674,7 @@ export default function OpCollectPage() {
       setStep("shortfall");
       return;
     }
-    void doSave();
+    startSave();
   }
 
   function onValidate(): void {
@@ -462,7 +683,7 @@ export default function OpCollectPage() {
       return;
     }
     if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
+      setAmountError(t("E-AMOUNT"));
       return;
     }
     /* M-29: سؤال التاريخ قبل الإرسال يسبق سؤال P-71 (نعم ← يكمل إليه). */
@@ -473,144 +694,18 @@ export default function OpCollectPage() {
     continueAfterDateCheck();
   }
 
-  async function doSave(shortfall?: "write_off"): Promise<void> {
-    /* أمر «راجع فلوسك» (ر4): معرّفات العملية التي سجّلها الجواب — ترجع مع
-     * رابط المراجعة لتشغيل رسالة «تراجع» (ر3). */
-    let savedOperationIds: string[] = [];
-    setBusy(true);
-    setFormError(null);
-    try {
-      /* تصحيح نوعي موثق (فجوة M5.9): المستدعون (onValidate وخطوة P-71) يضمنون
-       * غير-الفراغ — الحارس الصادق هنا يحفظ العقد للنوع وحده بلا سلوك جديد. */
-      if (amountFils === null) {
-        setBusy(false);
-        setFormError(t("E-AMOUNT"));
-        return;
-      }
-      const common = {
-        requestId: requestId.current,
-        amountFils,
-        ...(box === "cash" ? { box: "cash" as const } : { box: "account" as const }),
-        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-        /* «ملاحظة» اختيارية (تدقيق M2) — الفارغة غير مرسلة. */
-        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-      };
-      if (correctId !== null && correctOriginal !== null) {
-        /* س4: الحقل ظهر والاسم فارغ → «أدخل الاسم» عند الحقل بلا إرسال. */
-        if (debtNameShown && debtName.trim().length === 0) {
-          setDebtNameError(t("E-NAME-REQUIRED"));
-          setFormError(null);
-          setBusy(false);
-          return;
-        }
-        setDebtNameError(null);
-        /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
-        const outcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          /* س1: اسم دين الزبون الاختياري يُحفظ على بيع الحركة في المعاملة
-           * نفسها (يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT). */
-          ...(debtName.trim().length > 0 ? { customerName: debtName.trim() } : {}),
-          inputs: {
-            amountFils,
-            box,
-            ...(correctOriginal.kind === "OP-COLLECT" || correctOriginal.kind === "OP-PAY"
-              ? lineParam !== null
-                ? { balanceLineId: lineParam }
-                : {}
-              : {}),
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-            /* #39 (المرحلة 2-ج): جواب سؤال P-71 بالتعديل يمر مع التصحيح —
-             * «لن يُحصَّل» يشطب الباقي في العملية نفسها. */
-            ...(correctionShortfallDue && shortfallChoice !== null ? { shortfall: shortfallChoice } : {}),
-            /* «ملاحظة» المصحَّحة تمر مع مدخلات العملية الأصلية (تدقيق M2). */
-            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-          },
-        });
-        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
-         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({
-          text: "saved",
-          target: `/manage/activity/${outcome.result.operationId}`,
-        });
-        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
-        return;
-      } else if (direction === "to_me") {
-        const outcome = await collectPayment({
-          ...common,
-          ...(locked && lockedLineId !== null
-            ? { balanceLineId: lockedLineId }
-            : saleParam !== null
-              ? { balanceLineId: lockedBySale(figures!)?.lineId }
-              : {}),
-          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
-          ...(prior ? { priorBalance: true } : {}),
-          ...(shortfall === undefined ? {} : { shortfall }),
-        });
-        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23)
-         * بالشكل المسطّح الموحّد (تحصيل مباشر: الرسائل عند data نفسها). */
-        const data = outcome.result.data as ManageOperationMessages | undefined;
-        if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
-          setOverpayText(data.overpayKeptText ?? "");
-          setOverpayNotice({
-            text: "saved",
-            undo: { type: "operations", operationIds: [outcome.result.operationId] },
-            target: reconMode ? reconBackTo : backTo,
-            silent: reconMode,
-          });
-          setStep("overpaid");
-          setBusy(false);
-          return;
-        }
-        savedOperationIds = [outcome.result.operationId];
-      } else {
-        const outcome = await payDebt({
-          ...common,
-          ...(locked && lockedLineId !== null
-            ? { balanceLineId: lockedLineId }
-            : refundParam !== null
-              ? { balanceLineId: lockedBySale(figures!)?.lineId }
-              : {}),
-          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
-          ...(prior ? { priorBalance: true } : {}),
-        });
-        savedOperationIds = [outcome.result.operationId];
-      }
-      /* أمر «تم الحفظ» مع «تراجع» (ت2): رسالة الحفظ قبل الانتقال —
-       * التحصيل والسداد «تم الحفظ» مع «تراجع» (ت1) للعملية المفردة؛
-       * وحفظ المطابقة والرجوع للمراجعة بلا رسالة هنا (لها رسالتها). */
-      announceSave({
-        /* تصحيح المالك: السداد المفتوح من موعد دفع (review=1 وpay=1) نصه
-         * «سُجّل الدفع» لا «تم الحفظ» — أما التحصيل فـ«تم الحفظ». */
-        text: reviewMode && payLock ? "payment" : "saved",
-        undo: { type: "operations", operationIds: savedOperationIds },
-        target: reconMode ? reconBackTo : backTo,
-        silent: reconMode,
-      });
-      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة (سداد دين مؤرَّخ)
-       * يرجع إليها حاملاً معرّف العملية فتعرض رسالة «تراجع» (ر3). */
-      navigate(withSavedOperations(reconMode ? reconBackTo : backTo, savedOperationIds, "payment"));
-    } catch (error) {
-      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (وضع التصحيح: إلى أقل
-       * فعاد الفرق ديناً على بيع بلا اسم) — الحقل في الشاشة نفسها
-       * والرسالة عنده وكل المدخلات باقية؛ التأكيد الثاني يرسله. */
-      if (correctId !== null && manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
-        setDebtNameShown(true);
-        setDebtNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
-        setFormError(null);
-        setBusy(false);
-        return;
-      }
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
-       * المشترك بقائمة الحركات المعتمِدة. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
+  /** الحفظ: فحص واحد ثم إرسال واحد بالقالب (نية قرار الباقي تُقرأ وقت الإرسال). */
+  function startSave(shortfall?: "write_off"): void {
+    /* س4: الحقل ظهر والاسم فارغ → «أدخل الاسم» عند الحقل بلا إرسال. */
+    if (correctId !== null && correctOriginal !== null && debtNameShown && debtName.trim().length === 0) {
+      setDebtNameError(t("E-NAME-REQUIRED"));
+      return;
     }
+    setDebtNameError(null);
+    setNameError(null);
+    setAmountError(null);
+    intent.current = shortfall === undefined ? {} : { shortfall };
+    void form.submit();
   }
 
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك).
@@ -667,17 +762,34 @@ export default function OpCollectPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          {formError ? (
+          {form.frame.formError ? (
             <Notice tone="error" role="alert">
-              {formError}
+              {form.frame.formError}
             </Notice>
           ) : null}
-          <Button action="commit" block loading={busy} onClick={() => continueAfterDateCheck()}>
-            {t("a.save_anyway")}
-          </Button>
-          <Button action="secondary" block onClick={() => setStep("form")}>
-            {t("a.change_date")}
-          </Button>
+          {form.saveState.status === "not-sent" ? <Notice tone="error">{t("s.not_sent")}</Notice> : null}
+          {form.saveState.status === "unconfirmed" ? (
+            <Notice tone="error">{t("s.unconfirmed")}</Notice>
+          ) : null}
+          {form.saveState.status === "checking" ? (
+            <p className="micro-manage-form__status" role="status">
+              {t("s.checking")}
+            </p>
+          ) : null}
+          {form.saveState.status === "unconfirmed" ? (
+            <Button action="commit" block loading={busy} onClick={() => void form.check()}>
+              {t("a.check_now")}
+            </Button>
+          ) : (
+            <>
+              <Button action="commit" block loading={busy} onClick={() => continueAfterDateCheck()}>
+                {t("a.save_anyway")}
+              </Button>
+              <Button action="secondary" block onClick={() => setStep("form")} disabled={busy}>
+                {t("a.change_date")}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     );
@@ -694,18 +806,46 @@ export default function OpCollectPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          {formError ? (
+          {form.frame.formError ? (
             <Notice tone="error" role="alert">
-              {formError}
+              {form.frame.formError}
             </Notice>
           ) : null}
-          <Button action="commit" block loading={busy} onClick={() => void doSave()}>
-            {t("f.short_remain")}
-          </Button>
-          <Button action="secondary" block loading={busy} onClick={() => void doSave("write_off")}>
-            {t("f.short_writeoff")}
-          </Button>
-          <Button action="quiet" block onClick={() => setStep("form")}>
+          {form.saveState.status === "not-sent" ? <Notice tone="error">{t("s.not_sent")}</Notice> : null}
+          {form.saveState.status === "unconfirmed" ? (
+            <Notice tone="error">{t("s.unconfirmed")}</Notice>
+          ) : null}
+          {form.saveState.status === "checking" ? (
+            <p className="micro-manage-form__status" role="status">
+              {t("s.checking")}
+            </p>
+          ) : null}
+          {form.saveState.status === "unconfirmed" ? (
+            <Button action="commit" block loading={busy} onClick={() => void form.check()}>
+              {t("a.check_now")}
+            </Button>
+          ) : (
+            <>
+              {/* أثر كل قرار بجسمه نفسه: الباقي ديناً، أو «لن يُحصَّل». */}
+              <EffectLine
+                state={form.effect}
+                caption={fill("s.effect_if", { action: t("f.short_remain") })}
+                testId="manage-effect-remain"
+              />
+              <Button action="commit" block loading={busy} onClick={() => startSave()}>
+                {t("f.short_remain")}
+              </Button>
+              <EffectLine
+                state={effectLineStateOf(writeOffEffectState)}
+                caption={fill("s.effect_if", { action: t("f.short_writeoff") })}
+                testId="manage-effect-writeoff"
+              />
+              <Button action="secondary" block loading={busy} onClick={() => startSave("write_off")}>
+                {t("f.short_writeoff")}
+              </Button>
+            </>
+          )}
+          <Button action="quiet" block onClick={() => setStep("form")} disabled={busy}>
             {t("a.back")}
           </Button>
         </div>
@@ -713,249 +853,245 @@ export default function OpCollectPage() {
     );
   }
 
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t(direction === "to_me" ? "op.collect" : "op.pay")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. المفتاح — مخفي عند القفل أو المطابقة أو التصحيح. */}
-        {!locked && !reconMode && correctId === null ? (
-          <div className="micro-manage-choice" role="group" data-testid="manage-collect-direction">
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="collect-direction"
-                checked={direction === "to_me"}
-                onChange={() => {
-                  setDirection("to_me");
-                  setPrior(false);
-                  void (async () => {
-                    const response = await fetchCollectContext({ direction: "to_me" });
-                    setContext(response);
-                  })();
-                }}
-              />
-              <span>{t("op.collect")}</span>
-            </label>
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="collect-direction"
-                checked={direction === "by_me"}
-                onChange={() => {
-                  setDirection("by_me");
-                  setPrior(false);
-                  void (async () => {
-                    const response = await fetchCollectContext({ direction: "by_me" });
-                    setContext(response);
-                  })();
-                }}
-              />
-              <span>{t("op.pay")}</span>
-            </label>
-          </div>
-        ) : null}
-
-        {/* 2. الاسم (C-05) — للقراءة عند القفل؛ الاقتراحات أثناء الكتابة
-         * (تدقيق H2/M13): أسماء الخطوط المفتوحة بنفس الاتجاه أولًا
-         * («بقي {amount}» الخادمية) ثم الأسماء السابقة — فلترة محلية بعد
-         * حذف المسافات، والاختيار من الخطوط المفتوحة يعبّئ المبلغ أيضًا
-         * (بلا تعبئة في وضع المطابقة: المبلغ مقفول على |Δ| G-21). */}
-        {locked ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-collect-name-locked">
-              {t("f.name")}
-            </label>
-            <p className="micro-manage-card__line" data-testid="manage-collect-name-locked">
-              {trimmedName}
-            </p>
-          </div>
-        ) : (
-          <NameField
-            label={t("f.name")}
-            value={name}
-            error={nameError}
-            testId="manage-collect-name"
-            onTextChange={text => {
-              setName(text);
-              setNameError(null);
-            }}
-            suggestions={collectSuggestions}
-            suggestionMeta={rowMeta}
-            onPickSuggestion={pickedName => {
-              const open = openLineNames.get(pickedName);
-              if (open !== undefined && !reconMode) {
-                setAmountText(open.remainingText.replace(` ${t("l.currency")}`, ""));
-              }
-            }}
-          />
-        )}
-        {!locked && correctId === null && (context?.unnamedLines ?? []).length > 0 ? (
-          /* ت2: ديون بلا اسم — سطر لكل دين بالشكل نفسه؛ الاختيار يقفل على
-           * lineId (بلا جمع ولا مطابقة نص «بدون اسم»). */
-          <div className="micro-manage-picker" data-testid="manage-collect-unnamed">
-            {context!.unnamedLines.map(row => (
-              <button
-                key={row.lineId}
-                type="button"
-                className="micro-manage-picker__row"
-                onClick={() => {
-                  setPickedLineId(row.lineId);
-                  void fetchCollectContext({ direction, lineId: row.lineId })
-                    .then(response => setContext(response))
-                    .catch(() => undefined);
-                  setName(t("l.no_name"));
-                  setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
-                  setFormResetToken(token => token + 1);
-                }}
-              >
-                <span className="micro-manage-line__desc">{`${t("l.no_name")} — ${row.description}`}</span>
-                <span className="micro-manage-line__meta">
-                  {fill("d.short_remaining", { amount: row.remainingText })}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {nameEntry !== null && trimmedName.length > 0 ? (
-          <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {fill("d.short_remaining", { amount: nameEntry.remainingText })}
-          </p>
-        ) : null}
-
-        {/* 3. مستحق/التزام سابق — مخفي عند القفل والتصحيح فقط (تدقيق M1:
-         * P-52 تحصيل «فيه مستحق سابق» — وضع المطابقة ليس قفل خط). */}
-        {!locked && correctId === null ? (
-          <label className="micro-manage-check">
-            <input
-              type="checkbox"
-              checked={prior}
-              onChange={event => setPrior(event.target.checked)}
-              data-testid="manage-collect-prior"
-            />
-            <span>{t(direction === "to_me" ? "f.prior_receivable" : "f.prior_payable")}</span>
-          </label>
-        ) : null}
-        {prior ? (
-          <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("l.prior_no_profit")}
-          </p>
-        ) : null}
-
-        {/* 4. المبلغ (C-01). */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          testId="manage-collect-amount"
-          onTextChange={setAmountText}
-        />
-
-        {/* س4 (أمر المالك 29/12/2026): اسم دين الزبون — يظهر عند رفض
-         * الخادم E-NAME-REQUIRED-FOR-DEBT في وضع التصحيح، والتأكيد الثاني
-         * يرسله مع العملية (مستقل عن حقل اسم الطرف أعلاه). */}
-        {debtNameShown ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-collect-debt-name">
-              {t("f.customer")}
-            </label>
-            <input
-              id="manage-collect-debt-name"
-              data-testid="manage-collect-debt-name"
-              type="text"
-              value={debtName}
-              onChange={event => {
-                setDebtName(event.target.value);
-                if (debtNameError !== null) setDebtNameError(null);
-              }}
-              className="micro-manage-field__input"
-            />
-            {debtNameError !== null ? (
-              <p
-                className="micro-manage-field__error"
-                role="alert"
-                data-testid="manage-collect-debt-name-error"
-              >
-                {debtNameError}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء
-         * الحركة الأصلية (رقم الخادم) والاختيار معبأ من inputs.shortfall. */}
-        {correctionShortfallDue ? (
-          <>
-            <p
-              className="micro-manage-card__line micro-manage-card__line--secondary"
-              data-testid="manage-collect-correct-remaining"
-            >
-              {fill("d.short_remaining", { amount: context?.locked?.remainingText ?? "" })}
-            </p>
-            <div className="micro-manage-choice" role="group" data-testid="manage-collect-correct-shortfall">
-              <label className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="correct-shortfall"
-                  checked={shortfallChoice !== "write_off"}
-                  onChange={() => setShortfallChoice("keep_outstanding")}
-                />
-                <span>{t("f.short_remain")}</span>
-              </label>
-              <label className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="correct-shortfall"
-                  checked={shortfallChoice === "write_off"}
-                  onChange={() => setShortfallChoice("write_off")}
-                />
-                <span>{t("f.short_writeoff")}</span>
-              </label>
-            </div>
-          </>
-        ) : null}
-
-        {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
-        {twoBoxes && !reconMode ? (
-          <BoxPicker value={box} onChange={setBox} testId="manage-collect-box" />
-        ) : null}
-
-        {/* 6. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي؛ مخفي بالمطابقة. */}
-        {!reconMode ? (
-          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-collect-date" />
-        ) : null}
-
-        {/* 7. «إظهار المزيد» ← «ملاحظة» (تدقيق M2 — §1.2/جدول حقول P-63). */}
-        <Button action="quiet" onClick={() => setShowMore(!showMore)} data-testid="manage-collect-more">
-          {t("a.show_more")}
-        </Button>
-        {showMore ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-collect-note">
-              {t("f.note")}
-            </label>
-            <input
-              id="manage-collect-note"
-              data-testid="manage-collect-note"
-              type="text"
-              value={note}
-              onChange={event => setNote(event.target.value)}
-              className="micro-manage-field__input"
-            />
-          </div>
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={onValidate}>
-          {t("a.save")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
+  /* أمر أساس القالب (البند 6): النموذج على القالب المشترك — سؤال واحد
+   * أعلى الصفحة حسب الاتجاه (ف19)، و«الملاحظة» حقل نادر تحت «إظهار المزيد». */
+  const serverAmountError = form.fieldError("amount");
+  const serverNameError = form.fieldError("name");
+  const noteField = (
+    <div className="micro-manage-field">
+      <label className="micro-manage-field__label" htmlFor="manage-collect-note">
+        {t("f.note")}
+      </label>
+      <input
+        id="manage-collect-note"
+        data-testid="manage-collect-note"
+        type="text"
+        value={note}
+        onChange={event => setNote(event.target.value)}
+        className="micro-manage-field__input"
+      />
     </div>
+  );
+  return (
+    <ManageFormFrame
+      {...form.frame}
+      title={t(direction === "to_me" ? "op.collect" : "op.pay")}
+      question={t(correctId !== null ? "q.correct" : direction === "to_me" ? "q.collect" : "q.pay")}
+      mainLabel={t("a.save")}
+      onMain={onValidate}
+      more={noteField}
+      moreTestId="manage-collect-more"
+      dirty={dirty}
+      onBack={() => navigate(reconMode ? reconBackTo : backTo)}
+      testId="manage-collect-form"
+    >
+      {/* 1. المفتاح — مخفي عند القفل أو المطابقة أو التصحيح. */}
+      {!locked && !reconMode && correctId === null ? (
+        <div className="micro-manage-choice" role="group" data-testid="manage-collect-direction">
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="collect-direction"
+              checked={direction === "to_me"}
+              onChange={() => {
+                setDirection("to_me");
+                setPrior(false);
+                void (async () => {
+                  const response = await fetchCollectContext({ direction: "to_me" });
+                  setContext(response);
+                })();
+              }}
+            />
+            <span>{t("op.collect")}</span>
+          </label>
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="collect-direction"
+              checked={direction === "by_me"}
+              onChange={() => {
+                setDirection("by_me");
+                setPrior(false);
+                void (async () => {
+                  const response = await fetchCollectContext({ direction: "by_me" });
+                  setContext(response);
+                })();
+              }}
+            />
+            <span>{t("op.pay")}</span>
+          </label>
+        </div>
+      ) : null}
+
+      {/* 2. الاسم (C-05) — للقراءة عند القفل؛ الاقتراحات أثناء الكتابة
+       * (تدقيق H2/M13): أسماء الخطوط المفتوحة بنفس الاتجاه أولًا
+       * («بقي {amount}» الخادمية) ثم الأسماء السابقة — فلترة محلية بعد
+       * حذف المسافات، والاختيار من الخطوط المفتوحة يعبّئ المبلغ أيضًا
+       * (بلا تعبئة في وضع المطابقة: المبلغ مقفول على |Δ| G-21). */}
+      {locked ? (
+        <div className="micro-manage-field">
+          <label className="micro-manage-field__label" htmlFor="manage-collect-name-locked">
+            {t("f.name")}
+          </label>
+          <p className="micro-manage-card__line" data-testid="manage-collect-name-locked">
+            {trimmedName}
+          </p>
+        </div>
+      ) : (
+        <NameField
+          label={t("f.name")}
+          value={name}
+          error={nameError ?? undefined}
+          testId="manage-collect-name"
+          onTextChange={text => {
+            setName(text);
+            setNameError(null);
+          }}
+          suggestions={collectSuggestions}
+          suggestionMeta={rowMeta}
+          onPickSuggestion={pickedName => {
+            const open = openLineNames.get(pickedName);
+            if (open !== undefined && !reconMode) {
+              setAmountText(open.remainingText.replace(` ${t("l.currency")}`, ""));
+            }
+          }}
+        />
+      )}
+      {!locked && correctId === null && (context?.unnamedLines ?? []).length > 0 ? (
+        /* ت2: ديون بلا اسم — سطر لكل دين بالشكل نفسه؛ الاختيار يقفل على
+         * lineId (بلا جمع ولا مطابقة نص «بدون اسم»). */
+        <div className="micro-manage-picker" data-testid="manage-collect-unnamed">
+          {context!.unnamedLines.map(row => (
+            <button
+              key={row.lineId}
+              type="button"
+              className="micro-manage-picker__row"
+              onClick={() => {
+                setPickedLineId(row.lineId);
+                void fetchCollectContext({ direction, lineId: row.lineId })
+                  .then(response => setContext(response))
+                  .catch(() => undefined);
+                setName(t("l.no_name"));
+                setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
+                setFormResetToken(token => token + 1);
+              }}
+            >
+              <span className="micro-manage-line__desc">{`${t("l.no_name")} — ${row.description}`}</span>
+              <span className="micro-manage-line__meta">
+                {fill("d.short_remaining", { amount: row.remainingText })}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {nameEntry !== null && trimmedName.length > 0 ? (
+        <p className="micro-manage-card__line micro-manage-card__line--secondary">
+          {fill("d.short_remaining", { amount: nameEntry.remainingText })}
+        </p>
+      ) : null}
+
+      {/* 3. مستحق/التزام سابق — مخفي عند القفل والتصحيح فقط (تدقيق M1:
+       * P-52 تحصيل «فيه مستحق سابق» — وضع المطابقة ليس قفل خط). */}
+      {!locked && correctId === null ? (
+        <label className="micro-manage-check">
+          <input
+            type="checkbox"
+            checked={prior}
+            onChange={event => setPrior(event.target.checked)}
+            data-testid="manage-collect-prior"
+          />
+          <span>{t(direction === "to_me" ? "f.prior_receivable" : "f.prior_payable")}</span>
+        </label>
+      ) : null}
+      {prior ? (
+        <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("l.prior_no_profit")}</p>
+      ) : null}
+
+      {/* 4. المبلغ (C-01) — الخطأ بجانب خانته. */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        error={amountError ?? serverAmountError}
+        testId="manage-collect-amount"
+        onTextChange={text => {
+          setAmountText(text);
+          setAmountError(null);
+        }}
+      />
+
+      {/* س4 (أمر المالك 29/12/2026): اسم دين الزبون — يظهر عند رفض
+       * الخادم E-NAME-REQUIRED-FOR-DEBT في وضع التصحيح، والتأكيد الثاني
+       * يرسله مع العملية (مستقل عن حقل اسم الطرف أعلاه). */}
+      {debtNameShown ? (
+        <div className="micro-manage-field">
+          <label className="micro-manage-field__label" htmlFor="manage-collect-debt-name">
+            {t("f.customer")}
+          </label>
+          <input
+            id="manage-collect-debt-name"
+            data-testid="manage-collect-debt-name"
+            type="text"
+            value={debtName}
+            onChange={event => {
+              setDebtName(event.target.value);
+              if (debtNameError !== null) setDebtNameError(null);
+            }}
+            className="micro-manage-field__input"
+          />
+          {debtNameError !== null || serverNameError !== undefined ? (
+            <p
+              className="micro-manage-field__error"
+              role="alert"
+              data-testid="manage-collect-debt-name-error"
+            >
+              {debtNameError ?? serverNameError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء
+       * الحركة الأصلية (رقم الخادم) والاختيار معبأ من inputs.shortfall. */}
+      {correctionShortfallDue ? (
+        <>
+          <p
+            className="micro-manage-card__line micro-manage-card__line--secondary"
+            data-testid="manage-collect-correct-remaining"
+          >
+            {fill("d.short_remaining", { amount: context?.locked?.remainingText ?? "" })}
+          </p>
+          <div className="micro-manage-choice" role="group" data-testid="manage-collect-correct-shortfall">
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="correct-shortfall"
+                checked={shortfallChoice !== "write_off"}
+                onChange={() => setShortfallChoice("keep_outstanding")}
+              />
+              <span>{t("f.short_remain")}</span>
+            </label>
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="correct-shortfall"
+                checked={shortfallChoice === "write_off"}
+                onChange={() => setShortfallChoice("write_off")}
+              />
+              <span>{t("f.short_writeoff")}</span>
+            </label>
+          </div>
+        </>
+      ) : null}
+
+      {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
+      {twoBoxes && !reconMode ? (
+        <BoxPicker value={box} onChange={setBox} testId="manage-collect-box" />
+      ) : null}
+
+      {/* 6. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي؛ مخفي بالمطابقة. */}
+      {!reconMode ? (
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-collect-date" />
+      ) : null}
+    </ManageFormFrame>
   );
 }

@@ -118,9 +118,9 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
       operation: 0,
       field: "box",
       text: "من أين دفعت؟",
-      buttons: ["الكاش", "الحساب", "من مالي الخاص", "لم أدفع بعد"],
+      buttons: ["نقد", "الحساب", "من مالي الشخصي", "لم أدفع بعد"],
     });
-    card = answerQuestion(card, nextQuestion(card, ctx)!, "الكاش", ctx);
+    card = answerQuestion(card, nextQuestion(card, ctx)!, "نقد", ctx);
     expect(card.operations[0]).toMatchObject({ box: "cash", missing: [] });
     expect(nextQuestion(card, ctx)).toBeNull();
   });
@@ -149,7 +149,7 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
     expect(nextQuestion(card, ctx)).toBeNull();
   });
 
-  it("التحصيل: «ممن حصّلت؟» بمن عليهم مستحقات فقط، ثم «أين وضعت المبلغ؟» [الكاش] [الحساب]", () => {
+  it("التحصيل: «ممن حصّلت؟» بمن عليهم ديون فقط، ثم «أين وضعت المبلغ؟» [نقد] [الحساب]", () => {
     let card = newCard(
       "c1",
       [draft({ type: "collect", amountFils: 5000, missing: ["person", "box"] })],
@@ -167,7 +167,7 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
       operation: 0,
       field: "box",
       text: "أين وضعت المبلغ؟",
-      buttons: ["الكاش", "الحساب"],
+      buttons: ["نقد", "الحساب"],
     });
   });
 
@@ -210,9 +210,9 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
       operation: 0,
       field: "box",
       text: "من أي صندوق إلى أي صندوق؟",
-      buttons: ["من الكاش إلى الحساب", "من الحساب إلى الكاش"],
+      buttons: ["من النقد إلى الحساب", "من الحساب إلى النقد"],
     });
-    card = answerQuestion(card, question, "من الحساب إلى الكاش", ctx);
+    card = answerQuestion(card, question, "من الحساب إلى النقد", ctx);
     expect(card.operations[0]).toMatchObject({ box: "account", toBox: "cash", missing: [] });
   });
 
@@ -269,7 +269,7 @@ describe("ح4 — سؤال واحد في كل مرة بنصوص القسم 3", (
     expect(nextQuestion(second, ctx)).toMatchObject({
       operation: 1,
       text: "أين وضعت المبلغ؟",
-      buttons: ["الكاش", "الحساب"],
+      buttons: ["نقد", "الحساب"],
     });
   });
 
@@ -353,14 +353,14 @@ describe("ح4 — عرض البطاقة", () => {
       ["المدفوع", "4.000", false],
       ["الباقي", "6.000", false],
       ["الاسم", "رنا", true],
-      ["الصندوق", "الكاش", true],
+      ["الصندوق", "نقد", true],
       ["التاريخ", "2027-01-15", false],
     ]);
     expect(
       cardRows(draft({ type: "expense", amountFils: 1000, category: "utilities", box: "personal" }), ctx).map(
         row => row.value,
       ),
-    ).toEqual(["مصروف", "1.000", "نوع 2", "من مالي الخاص"]);
+    ).toEqual(["مصروف", "1.000", "نوع 2", "من مالي الشخصي"]);
   });
 });
 
@@ -391,8 +391,8 @@ describe("ح4 — فحص ما قبل الحفظ بنصوصه المعتمدة", 
     );
     const texts = checkNotices(card, ctx).map(notice => [notice.key, notice.text, notice.buttons]);
     expect(texts).toEqual([
-      ["negative_box", "رصيد الكاش سيصبح سالباً بعد هذه العملية: 5.000.", []],
-      ["over_outstanding", "المستحق 3.000 فقط. هل تسجّل 5.000؟", []],
+      ["negative_box", "رصيد النقد سيصبح سالباً بعد هذه العملية: 5.000.", []],
+      ["over_outstanding", "الباقي عليه 3.000 فقط. هل تسجّل 5.000؟", []],
     ]);
     expect(canConfirm(card, ctx)).toBe(true);
   });

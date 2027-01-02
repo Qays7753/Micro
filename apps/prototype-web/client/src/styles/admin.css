@@ -895,3 +895,13 @@
   font-size: 0.8125rem;
   margin-inline-start: auto;
 }
+
+/* ف38 (أمر «أقسام خارج نماذج المال» 2/1/2027): رقم البلاغ أعلى سطر البلاغ —
+   الرقم نفسه الذي قيل للمرسل («وصل بلاغك، ورقمه 12»). */
+.admin-problem-report-row__no {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+  font-weight: 600;
+}

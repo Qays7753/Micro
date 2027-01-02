@@ -48,6 +48,11 @@ function isMissingTable(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "42P01";
 }
 
+/** هل الخطأ هو «العمود غير موجود» (42703)؟ */
+function isMissingColumn(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "42703";
+}
+
 /** خطأ واضح: الجدول غائب (الترحيل لم يُطبَّق) — لا يُبتلع ولا يتحول إلى
  * «وصل»؛ يمسكه مسار الإرسال ويرجع 503. */
 export class ProblemReportsUnavailableError extends Error {
@@ -75,6 +80,14 @@ export interface ProblemReportRow {
   createdAt: number;
   handledAt: number | null;
   reporterName: string;
+  /* رقم البلاغ (ترحيل 0062) — null قبل تطبيقه. */
+  reportNo: number | null;
+}
+
+/** نتيجة الإرسال: أُنشئ أو مكرَّر، ورقم البلاغ — null قبل ترحيل 0062. */
+export interface ProblemReportCreated {
+  status: "created" | "duplicate";
+  reportNo: number | null;
 }
 
 /** هل جدول البلاغات موجود؟ — يُستعمل قبل حذف الحساب حتى لا يفشل حذف
@@ -99,18 +112,56 @@ export async function createProblemReport(
   identityId: string,
   input: ProblemReportInput,
   now: number,
-): Promise<"created" | "duplicate"> {
+): Promise<ProblemReportCreated> {
   try {
+    /* رقم البلاغ من ترحيل 0062 (identity): عمود يملؤه السجل وحده فيدرجه
+     * الدور المحدود بلا إذن إضافي. قبل الترحيل يُدرج السطر بلا رقم. */
+    const numbered = await problemReportNumberColumnExists(db);
+    const insert =
+      "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING";
+    const bound = [input.id, identityId, input.text, input.screen, input.appVersion, now] as const;
+    if (!numbered) {
+      const result = await db
+        .prepare(insert)
+        .bind(...bound)
+        .run();
+      return { status: Number(result.meta.changes ?? 0) === 1 ? "created" : "duplicate", reportNo: null };
+    }
     const result = await db
-      .prepare(
-        "INSERT INTO user_problem_report (id, identity_id, report_text, screen, app_version, created_at) " +
-          "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
-      )
-      .bind(input.id, identityId, input.text, input.screen, input.appVersion, now)
-      .run();
-    return Number(result.meta.changes ?? 0) === 1 ? "created" : "duplicate";
+      .prepare(insert + " RETURNING report_no")
+      .bind(...bound)
+      .all<{ report_no: number | string }>();
+    if (result.results.length === 1) {
+      return { status: "created", reportNo: Number(result.results[0]!.report_no) };
+    }
+    /* المعرّف نفسه أُرسل من قبل: البلاغ القائم ورقمه نفسه — لا بلاغ ثانٍ. */
+    const existing = await db
+      .prepare("SELECT report_no FROM user_problem_report WHERE id = ?")
+      .bind(input.id)
+      .first<{ report_no: number | string | null }>();
+    return {
+      status: "duplicate",
+      reportNo: existing?.report_no === null || existing?.report_no === undefined ? null : Number(existing.report_no),
+    };
   } catch (error) {
-    if (isMissingTable(error)) throw new ProblemReportsUnavailableError();
+    if (isMissingTable(error) || isMissingColumn(error)) throw new ProblemReportsUnavailableError();
+    throw error;
+  }
+}
+
+/** هل عمود الرقم (ترحيل 0062) موجود؟ — قبل الترحيل يعمل الإرسال بلا رقم. */
+export async function problemReportNumberColumnExists(db: Db): Promise<boolean> {
+  try {
+    const row = await db
+      .prepare(
+        "SELECT COUNT(*)::int AS n FROM information_schema.columns " +
+          "WHERE table_schema = current_schema() AND table_name = 'user_problem_report' AND column_name = 'report_no'",
+      )
+      .first<{ n: number }>();
+    return Number(row?.n ?? 0) > 0;
+  } catch (error) {
+    if (isMissingTable(error)) return false;
     throw error;
   }
 }
@@ -119,9 +170,12 @@ export async function createProblemReport(
  * الغائب = قائمة فارغة (بلا رفض). */
 export async function listProblemReports(db: Db, limit = 50, offset = 0): Promise<ProblemReportRow[]> {
   try {
+    /* رقم البلاغ إن كان عموده موجوداً (ترحيل 0062) — وإلا null لكل صف. */
+    const numbered = await problemReportNumberColumnExists(db);
     const rows = await db
       .prepare(
         "SELECT r.id, r.identity_id, r.report_text, r.screen, r.app_version, r.created_at, r.handled_at, " +
+          (numbered ? "r.report_no, " : "") +
           "COALESCE(i.display_name, '') AS display_name " +
           "FROM user_problem_report r " +
           "LEFT JOIN network_identity i ON i.id = r.identity_id " +
@@ -139,6 +193,7 @@ export async function listProblemReports(db: Db, limit = 50, offset = 0): Promis
       createdAt: Number(row.created_at),
       handledAt: row.handled_at === null ? null : Number(row.handled_at),
       reporterName: String(row.display_name ?? ""),
+      reportNo: row.report_no === undefined || row.report_no === null ? null : Number(row.report_no),
     }));
   } catch (error) {
     if (isMissingTable(error)) return [];

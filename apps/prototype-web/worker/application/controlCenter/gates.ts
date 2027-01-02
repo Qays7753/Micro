@@ -39,8 +39,22 @@ export function isMaintenanceExempt(path: string): boolean {
   );
 }
 
+/** مسارا البلاغين — يبقيان يعملان في الصيانة بمساريهما POST هذين حصراً
+ * (أمر «أقسام خارج نماذج المال» 2/1/2027، البند 5): بلاغ المشكلة وبلاغ
+ * الانهيار هما وسيلة المستخدم ليقول إن شيئاً لا يعمل. */
+const MAINTENANCE_EXEMPT_POSTS: ReadonlySet<string> = new Set([
+  "api/problem-reports",
+  "api/client/crash-report",
+]);
+
+export function isMaintenanceExemptWrite(method: string, path: string): boolean {
+  return method.toUpperCase() === "POST" && MAINTENANCE_EXEMPT_POSTS.has(path);
+}
+
 export function needsMaintenanceCheck(method: string, path: string): boolean {
-  return !READ_METHODS.has(method.toUpperCase()) && !isMaintenanceExempt(path);
+  return (
+    !READ_METHODS.has(method.toUpperCase()) && !isMaintenanceExempt(path) && !isMaintenanceExemptWrite(method, path)
+  );
 }
 
 export function needsAskCheck(path: string): boolean {

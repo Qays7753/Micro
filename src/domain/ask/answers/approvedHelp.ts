@@ -85,12 +85,12 @@ export const APPROVED_TERMS: readonly { key: string; definition: string; example
     example: "مبيعاتك {مبلغ}، والمرتجعات {مبلغ}.",
   },
   {
-    key: "المستحقات لك",
+    key: "لك",
     definition: "مبالغ لك عند الزبائن ولم تُدفع بعد.",
     example: "لك {مبلغ}.",
   },
   {
-    key: "الالتزامات",
+    key: "عليك",
     definition: "مبالغ عليك ولم تدفعها بعد.",
     example: "عليك {مبلغ}.",
   },

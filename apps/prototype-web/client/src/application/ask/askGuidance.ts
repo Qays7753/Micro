@@ -170,8 +170,9 @@ const TERMS: ReadonlyArray<readonly [RegExp, TermKey]> = [
   [/صافي الربح/u, "صافي الربح"],
   [/الفرق بين/u, "الفرق بين الربح والرصيد"],
   [/المطابق/u, "المطابقة"],
-  [/المستحقات/u, "المستحقات لك"],
-  [/الالتزامات/u, "الالتزامات"],
+  /* الفهم بكلمة الناس (المستحقات)، والاسم المعروض بالكلمة المعتمدة (لك). */
+  [/المستحقات/u, "لك"],
+  [/الالتزامات/u, "عليك"],
   [/الدفعات الثابتة|المصاريف الثابتة/u, "المصاريف الثابتة"],
   [/الدفعة المقدمة|دفعات مقدمة/u, "الدفعة المقدمة"],
   [/التكلفة/u, "التكلفة"],
@@ -186,8 +187,8 @@ const TERMS: ReadonlyArray<readonly [RegExp, TermKey]> = [
 const TERM_MEASURES: Readonly<Record<string, readonly string[]>> = {
   "صافي الربح": ["sales", "expenses", "net_profit"],
   الرصيد: ["balance"],
-  "المستحقات لك": ["receivables"],
-  الالتزامات: ["payables"],
+  لك: ["receivables"],
+  عليك: ["payables"],
   "المصاريف الثابتة": ["fixed_monthly_payments"],
   "السحب الشخصي": ["personal_withdrawals"],
   "صافي قيمة المشروع": ["net_worth"],

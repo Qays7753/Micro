@@ -226,7 +226,7 @@ export const ANSWER_STATES: Readonly<Record<number, readonly StateRule[]>> = {
   ]),
   56: rules([
     ["لا يوجد", "status=not_found", ""],
-    ["ملغى", "f:cancelled!=null", "opt:person f:orderNumber"],
+    ["أُلغي", "f:cancelled!=null", "opt:person f:orderNumber"],
     ["مكتمل", "f:deliveredOn!=null", "opt:person f:orderNumber f:deliveredOn"],
     ["متأخر", "f:plannedOn<today", "opt:person f:orderNumber f:plannedOn f:leftFils"],
     ["قادم", "else", "opt:person f:orderNumber f:plannedOn f:paidFils f:leftFils"],
