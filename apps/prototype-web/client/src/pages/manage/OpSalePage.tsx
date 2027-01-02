@@ -84,6 +84,8 @@ import {
 import type { LineDraft } from "@/components/manage/OpSaleLineSteps";
 
 type Step = "form" | "picker" | "line" | "shortfall" | "overpaid";
+/** خانة يقف بجانبها خطأ الفحص قبل الإرسال (أو سطر عام تحت الحقول). */
+type FieldSlot = "lines" | "price" | "part" | "delivery";
 type MoneyChoice = "full" | "part" | "none";
 
 /** نية الحفظ كما ضُغطت: تسليم أو حفظ فقط، وقرار الباقي من شاشة النقص. */
@@ -204,7 +206,7 @@ export default function OpSalePage() {
   const [draft, setDraft] = useState<SaleDraftResponse | null>(null);
   /* أخطاء الفحص قبل الإرسال (حقول ناقصة) بجانب خانتها؛ أما رفض الخادم
    * وحقيقة الشبكة فمن القالب المشترك (useManageForm). */
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ text: string; field: FieldSlot } | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   /* تصحيح المالك (أمر «تم الحفظ»): رسالة الحفظ المؤجَّلة لشاشة «زيادة
    * محصَّلة» — تُعلَن عند ضغط زر الإغلاق فيها بنفس النص و«تراجع» المسار
@@ -751,7 +753,7 @@ export default function OpSalePage() {
 
   /* بعد التسليم: البنود للقراءة — الكبسة تعرض E-LINES-LOCKED. */
   function onLockedLineTap(): void {
-    setFieldError(t("E-LINES-LOCKED"));
+    setFieldError({ text: t("E-LINES-LOCKED"), field: "lines" });
   }
 
   /* فحص قبل الإرسال (الخادم يعيد التحقق من كل شيء): الخطأ بجانب خانته.
@@ -759,21 +761,21 @@ export default function OpSalePage() {
    * منه مبلغ (س4 29/12/2026). */
   function precheck(deliver: boolean, shortfall: "write_off" | undefined): boolean {
     if (apiLines === null || apiLines.length === 0) {
-      setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
+      setFieldError({ text: apiLines === null ? t("E-QTY") : t("E-NO-LINES"), field: "lines" });
       return false;
     }
     if (deliver && !hasPrice) {
-      setFieldError(t("E-PRICE-REQUIRED"));
+      setFieldError({ text: t("E-PRICE-REQUIRED"), field: "price" });
       return false;
     }
     if (moneyChoice === "part" && (partText.length === 0 || parseJodInputToFils(partText) === null)) {
-      setFieldError(t("E-AMOUNT"));
+      setFieldError({ text: t("E-AMOUNT"), field: "part" });
       return false;
     }
     /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ قبل
      * أي إنشاء — لا طلب ولا حركة. */
     if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
-      setFieldError(t("E-AMOUNT"));
+      setFieldError({ text: t("E-AMOUNT"), field: "delivery" });
       return false;
     }
     /* س4: بقي مبلغ بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال وكل ما كُتب
@@ -969,7 +971,19 @@ export default function OpSalePage() {
     form.fieldError("date") ??
     form.fieldError("box") ??
     form.fieldError("category");
-  const shownFieldError = fieldError ?? serverFieldError ?? null;
+  /* خطأ الفحص بجانب خانته؛ ورفض الخادم الذي لا يخص خانة معروفة سطر عام تحت
+   * الحقول (إلا «لا بنود»/«كمية» فبجانب البنود). */
+  const beside = (slot: FieldSlot): string | undefined =>
+    fieldError !== null && fieldError.field === slot ? fieldError.text : undefined;
+  const linesError =
+    beside("lines") ??
+    (serverFieldError === t("E-NO-LINES") || serverFieldError === t("E-QTY") ? serverFieldError : undefined);
+  const generalError =
+    serverFieldError !== undefined &&
+    serverFieldError !== t("E-NO-LINES") &&
+    serverFieldError !== t("E-QTY")
+      ? serverFieldError
+      : null;
   /* حقل الاسم (C-05) — ظاهر حيث يلزم، وإلا أول الحقول النادرة. */
   const nameField = (
     <NameField
@@ -994,7 +1008,7 @@ export default function OpSalePage() {
           <AmountField
             label={t("f.sale_delivery")}
             value={deliveryText}
-            error={shownFieldError === t("E-AMOUNT") ? shownFieldError : undefined}
+            error={beside("delivery")}
             testId="manage-sale-delivery"
             onTextChange={text => {
               setDeliveryText(text);
@@ -1187,9 +1201,9 @@ export default function OpSalePage() {
             </Button>
           ) : null}
         </div>
-        {shownFieldError === t("E-NO-LINES") || shownFieldError === t("E-QTY") ? (
+        {linesError !== undefined ? (
           <p className="micro-manage-field__error" role="alert">
-            {shownFieldError}
+            {linesError}
           </p>
         ) : null}
       </div>
@@ -1200,12 +1214,12 @@ export default function OpSalePage() {
           <AmountField
             label={t("f.final_price")}
             value={priceText}
-            error={shownFieldError === t("E-PRICE-REQUIRED") ? shownFieldError : undefined}
+            error={beside("price")}
             testId="manage-sale-final-price"
             onTextChange={text => {
               setPriceText(text);
               setPriceTouched(true);
-              if (shownFieldError !== null) setFieldError(null);
+              setFieldError(null);
             }}
           />
           {draft?.expectedProfitText != null ? (
@@ -1314,7 +1328,7 @@ export default function OpSalePage() {
                   label={t("f.amount")}
                   value={partText}
                   autoFocus
-                  error={shownFieldError === t("E-AMOUNT") ? shownFieldError : undefined}
+                  error={beside("part")}
                   testId="manage-sale-part"
                   onTextChange={text => {
                     setPartText(text);
@@ -1338,12 +1352,9 @@ export default function OpSalePage() {
         </>
       ) : null}
 
-      {shownFieldError !== null &&
-      shownFieldError !== t("E-NO-LINES") &&
-      shownFieldError !== t("E-QTY") &&
-      shownFieldError !== t("E-PRICE-REQUIRED") ? (
+      {generalError !== null ? (
         <p className="micro-manage-field__error" role="alert">
-          {shownFieldError}
+          {generalError}
         </p>
       ) : null}
     </ManageFormFrame>

@@ -556,3 +556,28 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
     );
   });
 });
+
+/* ── أمر أساس القالب 2/1/2027 (البند 8): الخطوة التالية بعد حفظ البيع ── */
+
+describe("البند 8 — القدوم من «شارك الملخص» في رسالة الحفظ (?share=1)", () => {
+  it("ورقة الملخص تنفتح مباشرة بلا كبسة ثانية، ومرة واحدة بعد اكتمال القراءة", async () => {
+    searchValue = "?share=1";
+    detailsApi.mockResolvedValue(details({ customerName: "أبو أحمد" }));
+    render(<SaleDetailPage />);
+    const sheet = await screen.findByTestId("manage-message-sheet");
+    expect(sheet).toBeTruthy();
+    const text = (screen.getByTestId("manage-message-text") as HTMLTextAreaElement).value;
+    expect(text).toContain("ملخص طلبك من مطبخ أم ليث");
+    /* إغلاقها يلغي ولا تعاد للفتح من جديد. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.close"] }));
+    await waitFor(() => expect(screen.queryByTestId("manage-message-sheet")).toBeNull());
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
+  });
+
+  it("بلا ?share=1 لا تفتح الورقة من تلقاء نفسها", async () => {
+    detailsApi.mockResolvedValue(details({ customerName: "أبو أحمد" }));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
+  });
+});

@@ -495,6 +495,9 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
       saleId: "sale-1",
       requestIds: [createApi.mock.calls[0]![0].requestId],
     });
+    /* أمر أساس القالب (البند 8): الخطوة التالية الواحدة بعد حفظ البيع هي
+     * «شارك الملخص» (موجودة اليوم في صفحة الطلب). */
+    expect(notice!.next).toEqual({ label: MANAGE_STRINGS_AR["w.share_summary"], to: "/manage/sale/sale-1?share=1" });
   });
 
   it("«حفظ وتم التسليم»: «تم التسليم» مع «تراجع» عن البيع بمعرّف الطلب الواحد", async () => {
@@ -515,6 +518,7 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
       saleId: "sale-1",
       requestIds: [saveDeliveredApi.mock.calls[0]![0].requestId],
     });
+    expect(notice!.next).toEqual({ label: MANAGE_STRINGS_AR["w.share_summary"], to: "/manage/sale/sale-1?share=1" });
   });
 });
 
