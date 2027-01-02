@@ -35,6 +35,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     ...actual,
     fetchManageProject: vi.fn(),
     fetchManageFigures: vi.fn(),
+    fetchManageFiguresWithoutLists: vi.fn(),
     fetchManageSaleRows: vi.fn(),
     renameProject: vi.fn(),
     collectPayment: vi.fn(),
@@ -44,6 +45,9 @@ vi.mock("@/application/manage/api", async importOriginal => {
 
 const projectApi = vi.mocked(api.fetchManageProject);
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
+ * الجواب نفسه للمحاكاة نفسها. */
+vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
 const rowsApi = vi.mocked(api.fetchManageSaleRows);
 const renameApi = vi.mocked(api.renameProject);
 const collectApi = vi.mocked(api.collectPayment);

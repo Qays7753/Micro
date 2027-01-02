@@ -29,7 +29,7 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchOperationDetails,
   isNetworkFailure,
   transferBetweenBoxes,
@@ -64,7 +64,7 @@ export default function OpTransferPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month", { lists: false });
+      const data = await fetchManageFiguresWithoutLists();
       setFigures(data);
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);

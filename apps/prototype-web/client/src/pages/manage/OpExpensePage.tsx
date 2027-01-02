@@ -36,7 +36,7 @@ import { announceSave } from "@/application/manage";
 import {
   correctOperation,
   fetchExpenseOccurrenceSuggestion,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
@@ -162,7 +162,7 @@ export default function OpExpensePage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month", { lists: false });
+      const data = await fetchManageFiguresWithoutLists();
       /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
       fetchNameSuggestions()
         .then(response => setNameSuggestions(response.names))

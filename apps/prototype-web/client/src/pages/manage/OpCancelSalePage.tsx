@@ -27,7 +27,7 @@ import { jodInputText, parseJodInputToFils } from "@/application/manage/presenta
 import { todayInAmman } from "@/application/time";
 import {
   cancelSale,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchSaleDetails,
   isNetworkFailure,
   type ManageFiguresResponse,
@@ -70,7 +70,7 @@ export default function OpCancelSalePage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month", { lists: false });
+      const data = await fetchManageFiguresWithoutLists();
       setFigures(data);
       const activeBoxes = data.boxes.filter(row => row.status === "active");
       setBox(
