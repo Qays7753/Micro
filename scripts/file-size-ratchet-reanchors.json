@@ -27845,6 +27845,101 @@
         "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
         "ocRef": "WS-285"
       }
+    },
+    {
+      "id": "FLOWS-SECTIONS-2027-01-02-03",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/market/strings/ar.ts",
+      "from": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "ف32 (البند 2): نص واحد جديد «حُفظ في المحفوظة.».",
+      "authorization": {
+        "ownerReview": "أمر المالك 2/1/2027 «أقسام خارج نماذج المال» (WS-285/DOC-087) — النمو المقصود من البند 2 (ف32) مُسجَّل في السجل بنفس الـPR؛ لا رفع لأي سقف.",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
+        "ocRef": "WS-285"
+      }
+    },
+    {
+      "id": "FLOWS-SECTIONS-2027-01-02-04",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "reason": "ف32 (البند 2): مفتاح واحد جديد mk.card.saved_notice.",
+      "authorization": {
+        "ownerReview": "أمر المالك 2/1/2027 «أقسام خارج نماذج المال» (WS-285/DOC-087) — النمو المقصود من البند 2 (ف32) مُسجَّل في السجل بنفس الـPR؛ لا رفع لأي سقف.",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
+        "ocRef": "WS-285"
+      }
+    },
+    {
+      "id": "FLOWS-SECTIONS-2027-01-02-05",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/market/MarketCategory.tsx",
+      "from": {
+        "nbLoc": 482,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 485,
+        "band": "WATCH"
+      },
+      "reason": "ف32 (البند 2): تمرير noticeOf إلى الشبكة (إعلان «حُفظ في المحفوظة» بعد الحفظ بيده).",
+      "authorization": {
+        "ownerReview": "أمر المالك 2/1/2027 «أقسام خارج نماذج المال» (WS-285/DOC-087) — النمو المقصود من البند 2 (ف32) مُسجَّل في السجل بنفس الـPR؛ لا رفع لأي سقف.",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
+        "ocRef": "WS-285"
+      }
+    },
+    {
+      "id": "FLOWS-SECTIONS-2027-01-02-06",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/market/MarketHome.tsx",
+      "from": {
+        "nbLoc": 503,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 506,
+        "band": "WATCH"
+      },
+      "reason": "ف32 (البند 2): تمرير noticeOf إلى الشبكة (إعلان «حُفظ في المحفوظة» بعد الحفظ بيده).",
+      "authorization": {
+        "ownerReview": "أمر المالك 2/1/2027 «أقسام خارج نماذج المال» (WS-285/DOC-087) — النمو المقصود من البند 2 (ف32) مُسجَّل في السجل بنفس الـPR؛ لا رفع لأي سقف.",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
+        "ocRef": "WS-285"
+      }
+    },
+    {
+      "id": "FLOWS-SECTIONS-2027-01-02-07",
+      "date": "2027-01-02",
+      "path": "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx",
+      "from": {
+        "nbLoc": 431,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "reason": "ف32 (البند 2): تمرير noticeOf إلى الشبكة (إعلان «حُفظ في المحفوظة» بعد الحفظ بيده).",
+      "authorization": {
+        "ownerReview": "أمر المالك 2/1/2027 «أقسام خارج نماذج المال» (WS-285/DOC-087) — النمو المقصود من البند 2 (ف32) مُسجَّل في السجل بنفس الـPR؛ لا رفع لأي سقف.",
+        "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من بنود الأمر يُسجَّل في السجل بنفس الـPR.",
+        "ocRef": "WS-285"
+      }
     }
   ]
 }

@@ -48,7 +48,8 @@ const MK_STRING_KEYS_BASE = [
   "mk.search.back", // «رجوع» — aria زر الخروج من البحث
   "mk.search.clear", // «امسح البحث» — aria زر مسح النص
   // ─── البطاقة (2.1.1 / الكونسبت §9) ───
-  "mk.card.save_aria", // «احفظ الإعلان، {العنوان}» — قارئ الشاشة
+  "mk.card.save_aria",
+  "mk.card.saved_notice", // ف32 (أمر 2/1/2027): ما حدث بعد حفظ البطاقة بيده // «احفظ الإعلان، {العنوان}» — قارئ الشاشة
   "mk.card.verified", // «موثّق» — قارئ الشاشة للشارة
   "mk.card.tag_unavailable", // «غير متوفر»
   "mk.card.tag_unavailable_full", // «غير متوفر مؤقتاً»

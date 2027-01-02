@@ -44,7 +44,7 @@
   text-align: start;
   cursor: pointer;
 }
-.market-card__press: focus-visible {
+.market-card__press:focus-visible {
   outline: 2px solid var(--vf-focus);
   outline-offset: 2px;
 }
@@ -127,11 +127,13 @@
   color: var(--vf-ink-on-dark);
   cursor: not-allowed;
 }
-.market-card__save: disabled {
+.market-card__save:disabled {
   opacity: 0.92;
 }
 .market-card__body {
   display: flex;
+  /* ف32: عمود النص يتقلص مع البطاقة (خط 200% كان يخرج بالبطاقة عن الشاشة). */
+  min-width: 0;
   flex-direction: column;
   gap: var(--space-1);
   padding-inline: var(--space-1);
@@ -139,7 +141,9 @@
 .market-card__title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* ف32 (أمر 2/1/2027): ثلاثة أسطر للعنوان الطويل بدل اثنين — عنوان طويل
+   * كان يُقص قبل نهايته على عرض 360. */
+  -webkit-line-clamp: 3;
   overflow: hidden;
   color: var(--vf-ink);
   font-size: var(--vf-text-body-size);
@@ -165,10 +169,14 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* ف32: «السعر عند التواصل» يلتف بخط كبير ولا يخرج بالبطاقة عن الشاشة
+   * (الرقم نفسه يبقى بلا التفاف كما فوق). */
 .market-card__price-text--contact {
   color: var(--vf-ink);
   font-size: var(--vf-text-body-size);
   font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
 } /* المبلغ لا يُقص أبداً (§9) — الوحدة تنكسر سطراً وحدها. */
 .market-card__price-amount {
   white-space: nowrap;
@@ -193,10 +201,11 @@
 .market-card__place {
   overflow: hidden;
 }
+/* ف32: اسم المنطقة الطويل يلتف سطرين ولا يُقص بعلامة «…». */
 .market-card__area {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .market-card__city {
   white-space: nowrap;
@@ -422,10 +431,10 @@
   font-family: inherit;
   font-size: var(--vf-text-body-size);
 }
-.market-search-panel__input: focus {
+.market-search-panel__input:focus {
   outline: none;
 }
-.market-search-panel__field: focus-within {
+.market-search-panel__field:focus-within {
   border-color: var(--vf-focus);
 }
 .market-search-panel__clear {
@@ -468,6 +477,7 @@
   flex: 1;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
   min-height: 48px;
   padding: var(--space-2) var(--space-1);
   background: none;
@@ -503,14 +513,23 @@
  * بخط 150% تقلبان فعلياً، وباقي العروض تبقى مربعة بعمودين. */
 @container (max-width: 17.5em) {
   .market-grid {
-    grid-template-columns: 1fr;
+    /* ف32: minmax(0, 1fr) لا 1fr — العمود الواحد يتقلص مع الشاشة بخط كبير. */
+    grid-template-columns: minmax(0, 1fr);
   }
   .market-card__press {
     flex-direction: row;
+    min-width: 0;
+  }
+  .market-card {
+    min-width: 0;
   }
   .market-card__media {
     flex: none;
     width: 96px;
+  }
+  /* ف32: بخط كبير تصغر صورة البطاقة الأفقية ليتسع عمود النص في 360. */
+  .market-card__media {
+    width: min(96px, 26vw);
   }
   .market-card__save {
     width: 24px;
@@ -592,6 +611,9 @@
 }
 .market-row {
   display: flex;
+  /* ف32: الصف بعرض حاويه (الزر كان بعرض محتواه فيخرج عن الشاشة باسم طويل). */
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
   min-height: 48px;
@@ -609,12 +631,12 @@
   height: 24px;
   flex: none;
 }
+/* ف32: اسم القسم الطويل يلتف ولا يُقص بعلامة «…» (لا نص مقصوص على 360). */
 .market-row__name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .market-row__count {
   flex: none;
@@ -708,6 +730,8 @@
 }
 .market-search-panel-slot {
   flex: 1;
+  /* ف32: بلا هذا كان العمود أعرض من الشاشة بـ7 بكسلات حين يُكتب نص. */
+  min-width: 0;
   padding: 0 var(--space-2) var(--space-4);
 }
 

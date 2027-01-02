@@ -45,6 +45,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.search.clear": "امسح البحث",
   // ─── البطاقة (2.1.1 / الكونسبت §9) ───
   "mk.card.save_aria": "احفظ الإعلان، {العنوان}",
+  "mk.card.saved_notice": "حُفظ في المحفوظة.",
   "mk.card.verified": "موثّق",
   "mk.card.tag_unavailable": "غير متوفر",
   "mk.card.tag_unavailable_full": "غير متوفر مؤقتاً",
