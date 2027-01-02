@@ -68,15 +68,27 @@ function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<
   );
 }
 
-/** فهرس الفعل من مجموعة يليه حرف معين («اخذت من»). */
-function verbFollowedBy(words: readonly string[], verbs: ReadonlySet<string>, follower: string): number {
-  return words.findIndex((word, index) => inGroup(verbs, word) && words[index + 1] === follower);
+/** «اخذت من سامر» و«اخذت 10 من سامر»: أخذ من شخص = مال داخل (تحصيل)، لا شراء ولا سحب ولا مصروف. */
+function tookFromPerson(words: readonly string[], people: readonly string[]): boolean {
+  return tookFromAfter(words, word => findNames([word], people).length > 0);
 }
 
-/** «اخذت من سامر»: أخذ من شخص = تحصيل، لا شراء ولا سحب. */
-function tookFromPerson(words: readonly string[], people: readonly string[]): boolean {
-  const at = verbFollowedBy(words, TOOK, "من");
-  return at >= 0 && findNames(words.slice(at + 2), people).length > 0;
+/** «أخذت 10 من زبونة»، «أخذت من الزبونة عشرة عربون» (أمر النسخة الثالثة، 6): أخذ من زبون مال داخل، لا مصروف. */
+export function tookFromCustomer(words: readonly string[]): boolean {
+  return tookFromAfter(words, word => inGroup(OPS.customer, word));
+}
+
+/** «أخذت عربون 10» بلا منتج: أخذ عربوناً مال داخل، لا شراء. */
+function tookPrepayment(words: readonly string[], products: readonly string[]): boolean {
+  return has(words, TOOK) && has(words, OPS.prepayment) && findNames(words, products).length === 0;
+}
+
+/** فعل «أخذ» ثم «من» بعده، وقد يلي الفعل رقم: الكلمة بعد «من» تحقق الشرط. */
+function tookFromAfter(words: readonly string[], fromWhat: (word: string) => boolean): boolean {
+  const at = words.findIndex(word => inGroup(TOOK, word));
+  return (
+    at >= 0 && words.some((word, index) => index > at && word === "من" && fromWhat(words[index + 1] ?? ""))
+  );
 }
 
 /** «سامر دفعلي 15»، «رنا عطتني 20»: المال وصلني من شخص، فهو تحصيل. */
@@ -229,6 +241,7 @@ const DETECTORS: readonly Detect[] = [
     "transfer",
   ),
   context => (tookFromPerson(context.words, context.people) ? "collect" : null),
+  context => (tookFromCustomer(context.words) ? "collect" : null),
   when(isWithdrawal, "withdrawal"),
   when(words => has(words, OPS.deposit), "deposit"),
   when(words => has(words, OPS.paidDebt), "pay_debt"),
@@ -244,6 +257,7 @@ const DETECTORS: readonly Detect[] = [
   context => (personPaid(context.words, context.people) ? "collect" : null),
   context => (personTook(context.words, context.people) ? "sale" : null),
   context => (tookItem(context.words, context.products) ? "sale" : null),
+  context => (tookPrepayment(context.words, context.products) ? "collect" : null),
   context => (has(context.words, MONEY.bought) ? boughtType(context.words) : null),
   context => paidType(context.words, context.people),
   context => expenseOrInherited(context.words, context.inherited),
@@ -434,7 +448,12 @@ const INTO_BOX = cleanedGroup("بالصندوق|عالصندوق|للصندوق|
 
 /** «حطيت من جيبتي 100 بالصندوق»: في الإيداع الرقم قبل «بالصندوق» مبلغ لا كمية (أمر النسخة الثالثة). */
 function depositAmountFromBox(verbType: AskOperationType, words: readonly string[], money: Money): void {
-  if (verbType !== "deposit" || money.amount !== null || money.quantityMilli === null || !has(words, INTO_BOX))
+  if (
+    verbType !== "deposit" ||
+    money.amount !== null ||
+    money.quantityMilli === null ||
+    !has(words, INTO_BOX)
+  )
     return;
   money.amount = money.quantityMilli;
   money.quantityMilli = null;
@@ -538,10 +557,30 @@ function readingOf(input: ReadingInput): {
   // «سامر عطاني 50 عربون كيكة»: العربون مدفوع لطلب جديد لا تحصيل دين؛ والمبلغ الكلي غير مذكور.
   // «قبضت 50 عربون من سامر» بلا منتج: تحصيل أم طلب؟ يُسأل (collect_or_sale) ولا يُخمَّن.
   const paidSale = owesNobody ? money.amount : paidOf(detected, words, money, segmentText);
-  const orderDeposit = isDepositOrder(detected, words, money, paidSale, itemName);
-  const effective = owesNobody ? "sale" : orderDeposit ? "order" : detected;
-  const type = owesNobody ? "sale" : orderDeposit ? "order" : finalType(detected, words, money, segmentText);
-  return { paidSale, orderDeposit, effective, type, paidInFull: owesNobody || orderDeposit };
+  const depositOrder = isDepositOrder(detected, words, money, paidSale, itemName);
+  // «كيكة ب 20 وعطتني خمسة عربون»: مع السعر، العربون هو المدفوع والسعر هو المبلغ؛ لا يُؤخذ السعر عربوناً.
+  const prepayment = depositOrder ? prepaymentOf(words, money, segmentText) : null;
+  const orderDeposit = depositOrder && prepayment === null;
+  const order = orderDeposit || prepayment !== null;
+  const effective = owesNobody ? "sale" : order ? "order" : detected;
+  const type = owesNobody ? "sale" : order ? "order" : finalType(detected, words, money, segmentText);
+  return {
+    paidSale: prepayment ?? paidSale,
+    orderDeposit,
+    effective,
+    type,
+    paidInFull: owesNobody || orderDeposit,
+  };
+}
+
+/** رقم آخر غير السعر مع «عربون»: هو العربون المدفوع من السعر. */
+function prepaymentOf(words: readonly string[], money: Money, segmentText: string): number | null {
+  if (!has(words, OPS.prepayment) || money.amount === null) return null;
+  return (
+    readAmounts(segmentText).find(
+      mention => mention.kind === "amount" && mention.fils !== null && mention.fils !== money.amount,
+    )?.fils ?? null
+  );
 }
 
 /** «بدي ادفع 50»، «لازم اشتري»: نية لم تقع بعد. «بدي اسجل مصروف» أمر تسجيل. */

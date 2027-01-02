@@ -21,7 +21,7 @@ import {
   transferImperative,
   type DraftBuild,
 } from "./drafts.js";
-import { ALL_OUTSTANDING } from "./draftParts.js";
+import { ALL_OUTSTANDING, missingFields } from "./draftParts.js";
 import { inGroup, MONEY, OPS } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 import { isRecordVerb, splitSegments } from "./segments.js";
@@ -33,6 +33,10 @@ const PAID_BACK = cleanedGroup("رجعت|رجع");
 /** «سلفة»: سحب يردّه صاحبه، لا مصروفاً بالضرورة. */
 const ADVANCE = cleanedGroup("سلفه|سلف|سلفة");
 const OWED = cleanedGroup("دين|الدين");
+/** «حصيلة» و«دين» و«مستحق»: المال الوارد سداد دين، لا عربوناً لطلب. */
+const DEBT_CUES = cleanedGroup("حصيله|تحصيل|المحصل|دين|الدين|مستحق|المستحق");
+/** «عطتني» و«دفعتلي»: المال وصل من المستخدم الآخر في الجملة نفسها. */
+const GAVE_ME = cleanedGroup("عطاني|عطتني|اعطاني|اعطتني|دفعتلي|دفعلي|سددلي|سددتلي");
 const ON_ACCOUNT = cleanedGroup("الحساب");
 const NO_VERB_NOUNS = cleanedGroup(
   "مبيعات|بيع|مصروف|مصاريف|تحصيل|سحب|طلب|طلبيه|اوردر|سجل|المدفوع|المدفوعات|المقبوض|المقبوضات|المسدد|المسددات|الداخل|الداخله|الخارج|الخارجه|المصروف|المصروفات|الحصيله|الحصيلات",
@@ -413,6 +417,93 @@ function unsizedDebt(words: readonly string[], operations: readonly AskOperation
   return paidOnly ? words.filter(word => inGroup(OWED, word)) : [];
 }
 
+/** «استلمت عربون 10»: العربون بلا منتج وبلا سؤال دفعة مقدمة لطلب، فالمدفوع هو العربون والسعر الكلي يُسأل عنه؛ لا تحصيل دين. */
+function prepaymentOrderBuild(build: DraftBuild): DraftBuild {
+  const { draft, words } = build;
+  const prepaymentOnly =
+    draft.type === "collect" &&
+    draft.itemName === null &&
+    draft.amountFils !== null &&
+    has(words, OPS.prepayment) &&
+    !has(words, DEBT_CUES);
+  if (!prepaymentOnly) return build;
+  const order: AskOperationDraft = {
+    ...draft,
+    type: "order",
+    amountFils: null,
+    paidFils: draft.amountFils,
+    effectiveOn: null,
+    missing: [],
+  };
+  return { ...build, draft: { ...order, missing: missingFields("order", order, false) } };
+}
+
+/** «رنا اخذت كيكة ب 20 وعطتني خمسة عربون»: المال الذي أعطاه الزبون بعد بيعه أو طلبه جزء مدفوع من سعره، لا عملية ثانية. */
+function paymentPartOf(build: DraftBuild): boolean {
+  const { draft, words } = build;
+  return (
+    (has(words, OPS.prepayment) || has(words, GAVE_ME)) &&
+    draft.itemName === null &&
+    draft.category === null &&
+    draft.personName === null &&
+    draft.amountFils !== null &&
+    ["collect", "expense", "sale"].includes(draft.type)
+  );
+}
+
+/** أجزاء الجملة بطاقاتها بالترتيب، والضمير الذي لا يُفهم منه اتجاه المال في `bareNumbers`. */
+function buildsOf(
+  text: string,
+  today: string,
+  names: AskNamesResponse,
+  options: RecordOptions,
+  bareNumbers: string[],
+): DraftBuild[] {
+  const products = names.products.map(product => product.name);
+  const builds: DraftBuild[] = [];
+  // بلا فعل: «كهربا 20» مصروف، ويُسأل عنه قبل التسجيل.
+  let inherited: AskOperationType | null = options.verbless ? "expense" : null;
+  for (const segment of splitSegments(text, products)) {
+    const build = buildDraft(segment, today, names, inherited, products);
+    if (!build) continue;
+    if (mergePayment(builds, build)) continue;
+    // «بعت كيكة ب 5 واخذت منه 2»: ضمير يعود على شخص العملية السابقة لا يُفهم منه اتجاه المال.
+    if (builds.length > 0 && build.words.some(word => PRONOUN_OBJECT.has(word))) {
+      bareNumbers.push(...build.words.filter(word => PRONOUN_OBJECT.has(word)));
+      continue;
+    }
+    inherited = build.draft.type;
+    builds.push(build);
+  }
+  return builds;
+}
+
+/** بلا سؤال على أي جزء، العربون المجرد دفعة مقدمة لطلب. */
+function finalBuilds(builds: DraftBuild[], asked: number): DraftBuild[] {
+  return asked >= 0 ? builds : builds.map(prepaymentOrderBuild);
+}
+
+/** يدمج المال الوارد في العملية السابقة مدفوعاً إن كانت بيعاً أو طلباً بلا مدفوع؛ true إذا دُمج. */
+function mergePayment(builds: DraftBuild[], build: DraftBuild): boolean {
+  const previous = builds.at(-1);
+  if (!previous || !paymentPartOf(build) || !takesPayment(previous.draft)) return false;
+  const paid: AskOperationDraft = {
+    ...previous.draft,
+    paidFils: build.draft.amountFils,
+    box: previous.draft.box ?? build.draft.box,
+    missing: [],
+  };
+  previous.draft = { ...paid, missing: missingFields(paid.type, paid, false) };
+  return true;
+}
+
+/** البيع أو الطلب السابق بمنتج لم يُذكر مدفوعه: المال الوارد بعده مدفوع منه. */
+function takesPayment(draft: AskOperationDraft): boolean {
+  return (
+    (draft.type === "sale" || draft.type === "order") && draft.itemName !== null && draft.paidFils === null
+  );
+}
+
 export function recordOutcome(
   text: string,
   words: readonly string[],
@@ -422,25 +513,13 @@ export function recordOutcome(
 ): RecordOutcome {
   const understanding = emptyUnderstanding("record");
   const products = names.products.map(product => product.name);
-  const builds: DraftBuild[] = [];
   const bareNumbers: string[] = [];
-  // بلا فعل: «كهربا 20» مصروف، ويُسأل عنه قبل التسجيل.
-  let inherited: AskOperationType | null = options.verbless ? "expense" : null;
-  for (const segment of splitSegments(text, products)) {
-    const build = buildDraft(segment, today, names, inherited, products);
-    if (!build) continue;
-    // «بعت كيكة ب 5 واخذت منه 2»: ضمير يعود على شخص العملية السابقة لا يُفهم منه اتجاه المال.
-    if (builds.length > 0 && build.words.some(word => PRONOUN_OBJECT.has(word))) {
-      bareNumbers.push(...build.words.filter(word => PRONOUN_OBJECT.has(word)));
-      continue;
-    }
-    inherited = build.draft.type;
-    builds.push(build);
-  }
+  const builds = buildsOf(text, today, names, options, bareNumbers);
   if (builds.length === 0) return { operations: [], choice: null, special: null, unread: bareNumbers };
-  const operations = shareBox(shareDate(builds.map(build => build.draft)));
   const choices = builds.map(build => choiceFor(build, words, understanding));
   const asked = choices.findIndex(candidate => candidate !== null);
+  const final = finalBuilds(builds, asked);
+  const operations = shareBox(shareDate(final.map(build => build.draft)));
   const choice =
     withOthers(choices[asked] ?? null, operations, asked) ??
     (options.verbless ? isRecordChoice(operations, understanding) : null);
