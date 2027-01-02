@@ -23,6 +23,7 @@ export const MK_WAVE6_STRING_KEYS = [
   "mk.nc.earlier", // «سابقاً»
   "mk.nc.mark_all_read", // «علّم الكل مقروءاً»
   "mk.nc.empty", // «لا توجد إشعارات.»
+  "mk.nc.empty_hint", // ف35 (أمر 2/1/2027): ما سيظهر في صفحة الإشعارات الفارغة
   "mk.nc.more_loading", // «جارٍ تحميل المزيد…» — سوق-77 عرض المزيد
   "mk.nc.scope", // «السوق» — السطر الثاني «السوق · منذ 5 دقائق»
   "mk.nc.unread_aria", // «غير مقروء» — aria نقطة غير المقروء
