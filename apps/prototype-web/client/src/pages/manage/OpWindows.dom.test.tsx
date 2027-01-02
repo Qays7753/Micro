@@ -752,7 +752,7 @@ describe("M5.9 — P-75 إلغاء التسليم", () => {
     render(<OpUndoDeliveryPage />);
     await waitFor(() => expect(screen.getByTestId("manage-undo-sentence")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["d.undo_delivery"])).toBeTruthy();
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(screen.getByTestId("manage-undo-blockers")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["E-UNDO-DELIVERY-BLOCKED"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["a.return"])).toBeTruthy();
@@ -902,7 +902,7 @@ describe("M5.9 — P-79/P-80 إلغاء حركة ورفضه", () => {
     render(<OpCancelOperationPage />);
     await waitFor(() => expect(screen.getByTestId("manage-cancelop-sentence")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_op"])).toBeTruthy();
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(screen.getByTestId("manage-cancelop-blockers")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["op.pay"])).toBeTruthy();
@@ -975,9 +975,9 @@ describe("M5.9 — T56 حارس الاتصال على النوافذ", () => {
     paramsValue = { saleId: "sale-x" };
     undoApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpUndoDeliveryPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("manage-form-main")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -1026,7 +1026,7 @@ describe("#42 (المرحلة 2-ج) — وجهة ما بعد الحفظ من ا�
     /* الحفظ ← صفحة الطلب دائماً (P-75) لا المصدر. */
     const view = render(<OpUndoDeliveryPage />);
     await waitFor(() => expect(screen.getByTestId("manage-undo-sentence")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(undoApi).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x"));
     view.unmount();

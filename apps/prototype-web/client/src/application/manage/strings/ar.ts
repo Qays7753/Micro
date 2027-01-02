@@ -71,6 +71,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "f.short_writeoff": "لن يُحصَّل",
   "a.edit": "تعديل",
   "a.cancel": "إلغاء",
+  "a.cancel_operation": "إلغاء العملية",
   "a.deliver": "تم التسليم",
   "a.undo_delivery": "إلغاء التسليم",
   "a.return": "مرتجع",

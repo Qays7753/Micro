@@ -7,10 +7,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { activityKindLabelOf } from "@/components/manage/ActivityRowView";
 import { t } from "@/application/manage/strings";
 import { announceSave } from "@/application/manage";
-import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
+import { formatDateR21 } from "@/application/manage/presentation";
 import { ApiError } from "@/application/network";
 import { isNetworkFailure, undoDelivery } from "@/application/manage/api";
 
@@ -28,88 +30,53 @@ export default function OpUndoDeliveryPage() {
   const routeParams = useParams<{ saleId: string }>();
   const saleId = routeParams.saleId ?? "";
   const fromPath = params.get("from");
-
-  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
-  const [fatalError, setFatalError] = useState<string | null>(null);
-  const [blockers, setBlockers] = useState<BlockingOperation[] | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `undo-${Math.random()}`);
-
-  const load = useCallback(async () => {
-    /* ورقة تأكيد بلا قراءة بيانات: جاهزة فورًا (الجملة حرفية). */
-    void saleId;
-    setPhase("ready");
-  }, [saleId]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (phase === "loading") {
-    return (
-      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
-        <span className="micro-manage-page__loading" />
-      </div>
-    );
-  }
-  if (phase === "error" || phase === "missing") {
-    return (
-      <div className="micro-manage-sheet" dir="rtl">
-        <div className="micro-manage-sheet__body">
-          <Notice tone="error" role="alert">
-            {phase === "error" ? fatalError : t("e.empty_search")}
-          </Notice>
-        </div>
-        <div className="micro-manage-sheet__save">
-          <Button action="secondary" block onClick={() => navigate(backTo())}>
-            {t("a.back")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const [blockers, setBlockers] = useState<BlockingOperation[] | null>(null);
 
   const backTo = () =>
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
       ? fromPath
       : `/manage/sale/${saleId}`;
 
-  async function onConfirm(): Promise<void> {
-    setBusy(true);
-    setFormError(null);
-    setBlockers(null);
-    try {
-      await undoDelivery({ requestId: requestId.current, saleId });
-      /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-75) حتى مع
-       * from؛ وزر «رجوع» وحده يعود إلى المصدر. */
-      /* أمر «تم الحفظ» مع «تراجع» (ت2): تراجع التسليم «تم الحفظ» وحدها. */
+  /* أمر أساس القالب (البند 6): لا حقول — الجسم جاهز دائماً، فالأثر يُطلب
+   * مرة واحدة عند الفتح بالجسم نفسه الذي يُرسل. */
+  const input = useCallback(
+    (): Record<string, unknown> => ({ requestId: requestId.current, saleId }),
+    [saleId, requestId],
+  );
+  const form = useManageForm({
+    kind: "undo-delivery",
+    input,
+    send: body => undoDelivery(body as never),
+    /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-75) حتى مع from.
+     * أمر «تم الحفظ» مع «تراجع» (ت2): تراجع التسليم «تم الحفظ» وحدها. */
+    onSaved: () => {
       announceSave({ text: "saved", target: `/manage/sale/${saleId}` });
       navigate(`/manage/sale/${saleId}`);
-    } catch (error) {
-      if (isNetworkFailure(error)) {
-        setFormError(t("E-OFFLINE"));
-      } else {
-        setFormError(manageErrorText(error));
-        /* صفوف الحركات المانعة من تفاصيل الرفض الخادمية. */
-        if (error instanceof ApiError) {
-          const operations = (error.details as { operations?: BlockingOperation[] } | null)?.operations;
-          if (Array.isArray(operations)) setBlockers(operations);
-        }
-      }
-      setBusy(false);
+    },
+  });
+  /* صفوف الحركات المانعة من تفاصيل الرفض الخادمية (E-UNDO-DELIVERY-BLOCKED). */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") {
+      setBlockers(null);
+      return;
     }
-  }
+    const error = form.saveState.error;
+    if (!(error instanceof ApiError)) return;
+    const operations = (error.details as { operations?: BlockingOperation[] } | null)?.operations;
+    if (Array.isArray(operations)) setBlockers(operations);
+  }, [form.saveState.status, form.saveState.error]);
 
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.undo_delivery")}</h1>
-      <div className="micro-manage-sheet__body">
-        <p className="micro-manage-card__line" data-testid="manage-undo-sentence">
-          {t("d.undo_delivery")}
-        </p>
-
-        {/* الرفض: الجملة + صفوف الحركات المانعة (كل صف ← P-42). */}
-        {blockers !== null ? (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.undo_delivery")}
+      mainLabel={t("a.undo_delivery")}
+      dirty={false}
+      onBack={() => navigate(backTo())}
+      testId="manage-undo"
+      notice={
+        blockers !== null ? (
           <div className="micro-manage-rows" data-testid="manage-undo-blockers">
             {blockers.map(operation => (
               <button
@@ -123,21 +90,12 @@ export default function OpUndoDeliveryPage() {
               </button>
             ))}
           </div>
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(backTo())}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+        ) : null
+      }
+    >
+      <p className="micro-manage-card__line" data-testid="manage-undo-sentence">
+        {t("d.undo_delivery")}
+      </p>
+    </ManageFormFrame>
   );
 }

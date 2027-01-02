@@ -62,6 +62,7 @@ export const MANAGE_STRING_KEYS = [
   "f.short_writeoff",
   "a.edit",
   "a.cancel",
+  "a.cancel_operation",
   "a.deliver",
   "a.undo_delivery",
   "a.return",
