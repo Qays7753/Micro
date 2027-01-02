@@ -54,6 +54,12 @@ function ReportRow({
       data-testid="admin-problem-report-row"
       data-handled={handled ? "true" : "false"}
     >
+      {/* ف38 (أمر 2/1/2027): الرقم نفسه الذي قيل للمرسل — «بلاغ 12». */}
+      {row.reportNo !== null ? (
+        <span className="admin-problem-report-row__no" data-testid="admin-problem-report-no">
+          بلاغ {row.reportNo}
+        </span>
+      ) : null}
       <p className="admin-problem-report-row__text" data-testid="admin-problem-report-text">
         {row.text}
       </p>

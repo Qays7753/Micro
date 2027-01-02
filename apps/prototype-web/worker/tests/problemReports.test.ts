@@ -18,6 +18,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { purgeStaleProblemReports } from "../application/problemReports.ts";
+import { createProblemReport } from "../application/problemReports.ts";
+import { PgDb, sqlClient } from "../db/pg.ts";
+import postgres from "postgres";
+import { MIGRATION_0062_SQL } from "./problemReports.0062.helpers.ts";
 
 const MIGRATION_0058_SQL = readFileSync(
   path.join(import.meta.dirname, "..", "db", "migrations-pg", "0058_user_problem_report.sql"),
@@ -32,7 +36,8 @@ async function recreateProblemReportTable(db: Awaited<ReturnType<typeof rawDb>>)
     .map(statement => statement.trim())
     .filter(statement => statement.length > 0)) {
     await db.prepare(statement).run();
-  }
+  } /* ف38 (أمر 2/1/2027): ترحيل 0062 يلي 0058 في القاعدة الحقيقية — عمود الرقم. */
+  await apply0062(db);
 }
 
 let worker: WorkerInstance;
@@ -370,5 +375,107 @@ describe("ب1: غياب الجدول وحذف الحساب والاستبقاء"
     await db.prepare("DROP TABLE user_problem_report").run();
     expect(await purgeStaleProblemReports(db, now)).toBe(0);
     await recreateProblemReportTable(db);
+  });
+});
+
+/* ف38 (أمر «أقسام خارج نماذج المال» 2/1/2027): رقم تلقائي متزايد لكل بلاغ
+ * (ترحيل 0062) — يُقال للمرسل «وصل بلاغك، ورقمه 12» ويظهر في قائمة الإدارة،
+ * وإعادة الإرسال بالمعرّف نفسه تعطي الرقم نفسه. الكود يعمل قبل الترحيل
+ * (بلا رقم)، ودور قاعدة البيانات المحدود يدرج ويأخذ رقماً بلا إذن إضافي. */
+
+async function apply0062(db: Awaited<ReturnType<typeof rawDb>>): Promise<void> {
+  for (const statement of MIGRATION_0062_SQL.split("\n")
+    .filter(line => !line.trimStart().startsWith("--"))
+    .join("\n")
+    .split(";")
+    .map(statement => statement.trim())
+    .filter(statement => statement.length > 0)) {
+    await db.prepare(statement).run();
+  }
+}
+
+describe("ف38: رقم البلاغ (ترحيل 0062)", () => {
+  it("مع الترحيل: الرقم يتزايد ويُقال للمرسل ويظهر للإدارة، وتكرار المعرّف يعطي الرقم نفسه", async () => {
+    const user = await signInAs(worker, { sub: "problem-number", email: "problem-number@example.test" });
+    const first = await report(VALID, user.cookieHeader);
+    expect(first.status).toBe(201);
+    expect(((await first.json()) as { reportNo: unknown }).reportNo).toBe(1);
+    /* الضغط مرتين أو الإرسال ثانية بالمعرّف نفسه: 200 والرقم نفسه. */
+    const again = await report(VALID, user.cookieHeader);
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as { reportNo: unknown }).reportNo).toBe(1);
+    const second = await report({ ...VALID, id: "report-cccccccc-dddd" }, user.cookieHeader);
+    expect(second.status).toBe(201);
+    /* الإرسال المكرَّر لا ينشئ سطراً لكنه يحرق رقماً من التسلسل (سلوك identity
+     * المعروف) — المطلوب متزايد لا متتابع بلا فجوات. */
+    const secondNo = ((await second.json()) as { reportNo: number }).reportNo;
+    expect(secondNo).toBeGreaterThan(1);
+    /* سطر واحد لكل معرّف: التكرار لم يُنشئ بلاغاً ثانياً. */
+    const stored = await rows();
+    expect(stored.filter(row => row.id === VALID.id)).toHaveLength(1);
+    /* الرقم نفسه في قائمة الإدارة. */
+    const list = await listReports(adminCookie);
+    const body = (await list.json()) as { rows: Array<{ id: string; reportNo: number }> };
+    const byId = new Map(body.rows.map(row => [row.id, row.reportNo]));
+    expect(byId.get(VALID.id)).toBe(1);
+    expect(byId.get("report-cccccccc-dddd")).toBe(secondNo);
+  });
+
+  it("الدور المحدود (INSERT وSELECT وحدهما) يدرج بلاغاً ويأخذ رقماً بلا إذن إضافي", async () => {
+    const db = await rawDb(worker);
+    const identity = await identityIdOf("problem-admin@example.test");
+    /* دور كدور التطبيق في الإنتاج: لا يملك الجدول ولا تسلسله. */
+    await db.prepare("DROP ROLE IF EXISTS micro_problem_app_limited").run();
+    await db.prepare("CREATE ROLE micro_problem_app_limited LOGIN PASSWORD 'limited'").run();
+    await db.prepare("GRANT USAGE ON SCHEMA public TO micro_problem_app_limited").run();
+    await db.prepare("GRANT INSERT, SELECT ON user_problem_report TO micro_problem_app_limited").run();
+    const base = process.env.MICRO_TEST_PG_CONNECTION!;
+    /* نفس قاعدة الاختبار التي يقرؤها العامل (لا قاعدة المدير). */
+    const current = await db.prepare("SELECT current_database() AS name").first<{ name: string }>();
+    const limitedUrl = base
+      .replace(/\/\/[^@]*@/, "//micro_problem_app_limited:limited@")
+      .replace(/\/[^/]*$/, `/${current!.name}`);
+    const limited = new PgDb(sqlClient(limitedUrl));
+    try {
+      const probe = await limited
+        .prepare(
+          "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'user_problem_report'",
+        )
+        .all<{ column_name: string }>();
+      expect(probe.results.map(row => row.column_name)).toContain("report_no");
+      const created = await createProblemReport(limited, identity, VALID, Date.now());
+      expect(created.status).toBe("created");
+      expect(created.reportNo).toBeGreaterThanOrEqual(1);
+      const duplicate = await createProblemReport(limited, identity, VALID, Date.now());
+      expect(duplicate).toEqual({ status: "duplicate", reportNo: created.reportNo });
+    } finally {
+      await (limited as unknown as { client: { end(): Promise<void> } }).client.end();
+      await db.prepare("DROP OWNED BY micro_problem_app_limited").run();
+      await db.prepare("DROP ROLE micro_problem_app_limited").run();
+    }
+  });
+
+  it("قبل الترحيل: الإرسال يقول «وصل» بلا رقم (reportNo null) ولا يفشل، والقائمة بلا أرقام", async () => {
+    const db = await rawDb(worker);
+    await db.prepare("ALTER TABLE user_problem_report DROP COLUMN report_no").run();
+    const user = await signInAs(worker, { sub: "problem-nonumber", email: "problem-nonumber@example.test" });
+    const first = await report(VALID, user.cookieHeader);
+    expect(first.status).toBe(201);
+    expect(await first.json()).toEqual({ ok: true, reportNo: null });
+    const again = await report(VALID, user.cookieHeader);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ ok: true, reportNo: null });
+    const list = await listReports(adminCookie);
+    const body = (await list.json()) as { rows: Array<{ id: string; reportNo: number | null }> };
+    expect(body.rows.find(row => row.id === VALID.id)?.reportNo).toBeNull();
+    /* إعادة الترحيل آمنة: العمود يعود ولا يُعاد ترقيم ما قبله خطأً. */
+    await apply0062(db);
+    const numbered = await db
+      .prepare("SELECT id, report_no FROM user_problem_report WHERE id = ?")
+      .bind(VALID.id)
+      .first<{ report_no: number }>();
+    expect(Number(numbered?.report_no)).toBeGreaterThanOrEqual(1);
+    const next = await report({ ...VALID, id: "report-eeeeeeee-ffff" }, user.cookieHeader);
+    expect(((await next.json()) as { reportNo: unknown }).reportNo).toBeGreaterThanOrEqual(2);
   });
 });

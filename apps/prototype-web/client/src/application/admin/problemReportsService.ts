@@ -16,6 +16,8 @@ export interface AdminProblemReportRow {
   createdAt: number;
   handledAt: number | null;
   reporterName: string;
+  /* رقم البلاغ (ترحيل 0062) — null قبل تطبيقه. */
+  reportNo: number | null;
 }
 
 export interface AdminProblemReportsResponse {

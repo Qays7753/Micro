@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { putSetting } from "../db/db.ts";
 import { buildRouter } from "../routes.ts";
-import { isMaintenanceExempt, needsMaintenanceCheck } from "../application/controlCenter/gates.ts";
+import { isMaintenanceExempt, needsMaintenanceCheck, isMaintenanceExemptWrite } from "../application/controlCenter/gates.ts";
 
 const ADMIN_EMAIL = "cc-maint-admin@example.test";
 let worker: WorkerInstance;
@@ -131,10 +131,24 @@ describe("مركز التحكم — البند 5: وضع الصيانة", () => 
           route.path === "api/auth/signout" ||
           route.path === "api/auth/signout-all" ||
           route.path === "api/auth/signout-others" ||
-          /^api\/auth\/sessions\/[^/]+$/.test(route.path),
+          /^api\/auth\/sessions\/[^/]+$/.test(route.path) ||
+          /* أمر «أقسام خارج نماذج المال» 2/1/2027 (البند 5): مسارا البلاغين
+           * POST فقط — هما وسيلة المستخدم ليبلغ أثناء الصيانة. */
+          isMaintenanceExemptWrite(route.method, route.path),
         route.path,
       ).toBe(true);
     }
+    /* المساران موجودان في الجدول بـPOST ومعفيان، وبغير POST غير معفيين. */
+    const reportRoute = routes.find(route => route.path === "api/problem-reports" && route.method === "POST");
+    const crashRoute = routes.find(route => route.path === "api/client/crash-report" && route.method === "POST");
+    expect(reportRoute).toBeDefined();
+    expect(crashRoute).toBeDefined();
+    expect(isMaintenanceExemptWrite("POST", "api/problem-reports")).toBe(true);
+    expect(isMaintenanceExemptWrite("POST", "api/client/crash-report")).toBe(true);
+    expect(isMaintenanceExemptWrite("DELETE", "api/problem-reports")).toBe(false);
+    expect(isMaintenanceExemptWrite("POST", "api/problem-reports/other")).toBe(false);
+    expect(needsMaintenanceCheck("POST", "api/problem-reports")).toBe(false);
+    expect(needsMaintenanceCheck("POST", "api/client/crash-report")).toBe(false);
   });
 
   it("تحت الصيانة: القراءات وتصدير بيانات الشخص والخروج وكل عمل الإدارة تعمل، والحفظ من المستخدم يرفض", async () => {

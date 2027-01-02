@@ -20,8 +20,15 @@ export interface ProblemReportInput {
 
 /** إرسال بلاغ المستخدم — يرمي ApiError عند الرفض (401/400/429/503)
  * أو خطأ الشبكة عند الانقطاع؛ النص لا يُعاد في أي خطأ. */
-export async function submitProblemReport(input: ProblemReportInput): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>("/api/problem-reports", {
+/** رد الإرسال: ok دائماً عند القبول، وreportNo رقم البلاغ (ترحيل 0062)
+ * أو null قبل تطبيقه — وإعادة الإرسال بالمعرّف نفسه ترجع الرقم نفسه. */
+export interface ProblemReportSubmitted {
+  ok: true;
+  reportNo: number | null;
+}
+
+export async function submitProblemReport(input: ProblemReportInput): Promise<ProblemReportSubmitted> {
+  return apiFetch<ProblemReportSubmitted>("/api/problem-reports", {
     method: "POST",
     body: JSON.stringify(input),
   });

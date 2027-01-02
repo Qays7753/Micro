@@ -8,7 +8,8 @@
  *  - النص 5–500 حرفاً بعد القص، والشاشة قالب routeTemplateFor بلا معرّفات
  *    ولا استعلام، والنسخة — بنفس فحص clientCrashes.ts.
  *  - حد 5 بلاغات في الساعة لكل حساب (دلو هوية SHA-256 بلا هوية خام).
- *  - إعادة الإرسال بالمعرّف نفسه لا تنشئ بلاغاً ثانياً.
+ *  - إعادة الإرسال بالمعرّف نفسه لا تنشئ بلاغاً ثانياً وترجع الرقم نفسه.
+ *  - الرد يحمل reportNo (رقم تلقائي متزايد من ترحيل 0062) أو null قبله.
  *  - الجدول غائب (ترحيل 0058 لم يُطبَّق): 503 واضحاً — لا يقول «وصل».
  *  - النص لا يُسجَّل ولا يظهر في أي خطأ أو تفاصيل.
  *
@@ -116,8 +117,10 @@ export async function reportProblem(ctx: RouteContext, auth: AuthenticatedContex
   );
   try {
     const created = await createProblemReport(db, auth.identityId, payload, now);
-    /* 201 عند الإنشاء، و200 عند تكرار المعرّف نفسه — ولا فرق في أثرهما. */
-    return jsonResponse({ ok: true }, created === "created" ? 201 : 200);
+    /* 201 عند الإنشاء، و200 عند تكرار المعرّف نفسه — ولا فرق في أثرهما ولا
+     * في الرقم (ترحيل 0062: رقم تلقائي يُقال للمرسل ويظهر للإدارة؛ وقبل
+     * الترحيل reportNo null ويُقال «وصل بلاغك» بلا رقم). */
+    return jsonResponse({ ok: true, reportNo: created.reportNo }, created.status === "created" ? 201 : 200);
   } catch (error) {
     if (error instanceof ProblemReportsUnavailableError) {
       throw new HttpError(503, "problem_reports_unavailable");

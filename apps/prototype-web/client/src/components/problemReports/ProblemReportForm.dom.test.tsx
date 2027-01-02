@@ -32,12 +32,15 @@ async function typeText(value: string): Promise<void> {
 }
 
 describe("ب2: نموذج «أبلغ عن مشكلة»", () => {
-  it("النجاح: يرسل الحقول الأربعة ويظهر «وصل بلاغك. شكراً.» ويفريغ النص", async () => {
+  /* ف38 (أمر «أقسام خارج نماذج المال» 2/1/2027): رقم البلاغ من الخادم يُقال
+   * للمرسل، وقبل ترحيل 0062 (reportNo null) يُقال «وصل بلاغك» بلا رقم. */
+  it("النجاح: يرسل الحقول الأربعة ويظهر «وصل بلاغك، ورقمه 12.» ويفريغ النص", async () => {
+    submitMock.mockResolvedValue({ ok: true, reportNo: 12 });
     render(<ProblemReportForm screen="/market" />);
     await typeText("  زر الحفظ لا يعمل  ");
     fireEvent.click(screen.getByTestId("problem-report-submit"));
     expect(await screen.findByTestId("problem-report-success")).toBeTruthy();
-    expect(screen.getByTestId("problem-report-success").textContent).toBe("وصل بلاغك. شكراً.");
+    expect(screen.getByTestId("problem-report-success").textContent).toBe("وصل بلاغك، ورقمه 12.");
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock).toHaveBeenCalledWith({
       id: expect.any(String),
@@ -46,6 +49,14 @@ describe("ب2: نموذج «أبلغ عن مشكلة»", () => {
       appVersion: appIdentity,
     });
     expect((screen.getByTestId("problem-report-text") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("قبل ترحيل 0062: الرد بلا رقم فيظهر «وصل بلاغك. شكراً.» بلا رقم مخترع", async () => {
+    render(<ProblemReportForm screen="/market" />);
+    await typeText("زر الحفظ لا يعمل");
+    fireEvent.click(screen.getByTestId("problem-report-submit"));
+    expect(await screen.findByTestId("problem-report-success")).toBeTruthy();
+    expect(screen.getByTestId("problem-report-success").textContent).toBe("وصل بلاغك. شكراً.");
   });
 
   it("الفشل: رسالة الخادم تظهر والنص يبقى — والإرسال الثاني يعيد المعرّف نفسه", async () => {

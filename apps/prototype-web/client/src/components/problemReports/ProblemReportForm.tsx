@@ -6,7 +6,8 @@
  *  - الشاشة المرسلة يحددها المستهلك (الإعدادات: الشاشة التي كان عليها
  *    المستخدم قبل الإعدادات إن عُرفت، وإلا فالإعدادات؛ شاشة العطل: قالب
  *    الشاشة التي سقطت وقت السقوط) — ولا تُحفظ إلا في ذاكرة النموذج.
- *  - النجاح: «وصل بلاغك. شكراً.» — الفشل أو الانقطاع: رسالة الخطأ القائمة
+ *  - النجاح: «وصل بلاغك، ورقمه 12.» (ترحيل 0062) أو «وصل بلاغك. شكراً.» قبل
+ *    تطبيقه — الفشل أو الانقطاع: رسالة الخطأ القائمة
  *    (رسالة الخادم أو رسالة الانقطاع) والنص يبقى.
  *  - ضغطتان ترسلان بلاغاً واحداً (حارس الإرسال + المعرّف الثابت في
  *    المحاولة)؛ إعادة المحاولة بعد الفشل تعيد المعرّف نفسه.
@@ -45,6 +46,8 @@ export function ProblemReportForm({ screen, onSubmitted }: { screen: string; onS
   const [text, setText] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  /* رقم البلاغ من الخادم (ترحيل 0062) — null قبله فلا يُقال رقم. */
+  const [reportNo, setReportNo] = useState<number | null>(null);
   const idRef = useRef(newProblemReportId());
   const sendingRef = useRef(false);
   const length = textLength(text.trim());
@@ -63,12 +66,13 @@ export function ProblemReportForm({ screen, onSubmitted }: { screen: string; onS
     setStatus("sending");
     setErrorMessage(null);
     try {
-      await submitProblemReport({
+      const submitted = await submitProblemReport({
         id: idRef.current,
         text: trimmed,
         screen,
         appVersion: appIdentity,
       });
+      setReportNo(submitted.reportNo ?? null);
       setStatus("success");
       setText("");
       /* معرّف جديد لبلاغ لاحق — إعادة الإرسال بعد نجاح لا تكرر البلاغ. */
@@ -124,8 +128,10 @@ export function ProblemReportForm({ screen, onSubmitted }: { screen: string; onS
         يصل للإدارة مع اسم حسابك والشاشة ونسخة التطبيق. لا ترسل أرقامك ولا بيانات مشروعك.
       </p>
       {status === "success" ? (
+        /* ف38 (أمر «أقسام خارج نماذج المال» 2/1/2027): الرقم الذي يراه
+         * المرسل هو نفسه في قائمة الإدارة؛ قبله (ترحيل 0062 غير مطبَّق) بلا رقم. */
         <p className="micro-problem-report__success" role="status" data-testid="problem-report-success">
-          وصل بلاغك. شكراً.
+          {reportNo === null ? "وصل بلاغك. شكراً." : `وصل بلاغك، ورقمه ${reportNo}.`}
         </p>
       ) : null}
       {status === "error" && errorMessage !== null ? (
