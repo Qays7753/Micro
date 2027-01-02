@@ -36,6 +36,11 @@ export interface ManageFormFrameProps {
   /** نص الزر الرئيسي: «حفظ» أو اسم الفعل. */
   mainLabel: string;
   onMain: () => void;
+  /** فعل ثانوي مختلف النتيجة (مثل «حفظ فقط» بجانب «حفظ وتم التسليم») —
+   *  زر ثانوي تحت الرئيسي بلا كبسة إضافية، ويختفي حين يكون الحفظ مجهولاً. */
+  secondary?: { label: string; onSecondary: () => void; testId?: string };
+  /** معرّف اختبار زر «إظهار المزيد» (يبقى ثابتاً للنموذج). */
+  moreTestId?: string;
   /** الزر الرئيسي معطّل (حقول ناقصة) — الأثر يبقى ظاهراً. */
   mainDisabled?: boolean;
   /** الإجراء لا يُعكس: «نهائي» قبل الزر. */
@@ -62,6 +67,8 @@ export function ManageFormFrame({
   notice,
   mainLabel,
   onMain,
+  secondary,
+  moreTestId,
   mainDisabled = false,
   final = false,
   save,
@@ -102,6 +109,7 @@ export function ManageFormFrame({
                 onClick={() => setMoreOpen(open => !open)}
                 aria-expanded={moreOpen}
                 aria-controls={moreId}
+                data-testid={moreTestId}
               >
                 {moreOpen ? t("a.show_less") : t("a.show_more")}
               </Button>
@@ -157,6 +165,18 @@ export function ManageFormFrame({
         >
           {save.status === "unconfirmed" ? t("a.check_now") : mainLabel}
         </Button>
+        {secondary !== undefined && save.status !== "unconfirmed" ? (
+          <Button
+            action="secondary"
+            block
+            loading={busy}
+            disabled={unresolved}
+            onClick={secondary.onSecondary}
+            data-testid={secondary.testId}
+          >
+            {secondary.label}
+          </Button>
+        ) : null}
         {backPrompt ? null : (
           <Button action="quiet" block onClick={handleBack} data-testid="manage-form-back" disabled={busy}>
             {backLabel ?? t("a.back")}

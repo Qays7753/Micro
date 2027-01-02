@@ -1,17 +1,22 @@
 /**
  * أمر أساس القالب 2/1/2027 (البند 6): طلب سطر الأثر من نموذج — قواعد الطلب
  * كلها هنا مرة واحدة، فلا يستطيع نموذج أن يطلب أثراً على كل ضغطة حرف:
- *  - يُطلب فقط حين تكون الحقول الإلزامية كاملة (الجسم null قبل ذلك)؛
+ *  - يُطلب فقط حين تكون الحقول الإلزامية كاملة (الطلب null قبل ذلك)؛
  *  - بعد وقفة قصيرة بلا كتابة (400 مللي ثانية)؛
- *  - جواب قديم يُسقط: إن تغيّر الجسم قبل وصول الجواب فلا يُعرض؛
+ *  - جواب قديم يُسقط: إن تغيّر الطلب قبل وصول الجواب فلا يُعرض؛
  *  - الفشل ليس رفضاً: «تعذّر عرض التغيير» والحفظ يعمل؛ والرفض الموصوف من
  *    الخادم هو ما سيرفضه الحفظ نفسه، فيُعرض نصه ليصححه المستخدم.
+ *
+ * الطلب نوعان: حفظ بطلب واحد (kind + الجسم)، أو سلسلة طلبات (نموذج البيع
+ * «حفظ فقط»): أثر السلسلة يُحسب في الخادم مرة واحدة للخطوات كلها.
  */
 import { useEffect, useRef, useState } from "react";
 import {
   fetchManageEffect,
+  fetchManageEffectChain,
   isNetworkFailure,
   type ManageEffect,
+  type ManageEffectStep,
   type ManageSaveKind,
 } from "@/application/manage/api";
 import { isDefiniteRefusal } from "@/application/manage/saveRunner";
@@ -25,22 +30,23 @@ export interface ManageEffectState {
   error: unknown;
 }
 
+/** ما يُطلب أثره: طلب واحد، أو سلسلة طلبات بالترتيب الذي ستُرسل به. */
+export type ManageEffectRequest =
+  { kind: ManageSaveKind; body: Record<string, unknown> } | { steps: ManageEffectStep[] };
+
 export const EFFECT_PAUSE_MS = 400;
 
 const IDLE: ManageEffectState = { status: "idle", effect: null, error: null };
 
-export function useManageEffect(
-  kind: ManageSaveKind,
-  body: Record<string, unknown> | null,
-): ManageEffectState {
+export function useManageEffect(request: ManageEffectRequest | null): ManageEffectState {
   const [state, setState] = useState<ManageEffectState>(IDLE);
   const sequence = useRef(0);
-  /* مفتاح الجسم: الطلب يتكرر فقط حين يتغير الجسم فعلاً. */
-  const key = body === null ? "" : JSON.stringify(body);
+  /* مفتاح الطلب: يتكرر فقط حين يتغير الطلب فعلاً. */
+  const key = request === null ? "" : JSON.stringify(request);
 
   useEffect(() => {
     const current = ++sequence.current;
-    if (body === null) {
+    if (request === null) {
       setState(IDLE);
       return;
     }
@@ -48,7 +54,10 @@ export function useManageEffect(
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          const effect = await fetchManageEffect(kind, body);
+          const effect =
+            "steps" in request
+              ? await fetchManageEffectChain(request.steps)
+              : await fetchManageEffect(request.kind, request.body);
           if (sequence.current !== current) return; /* جواب قديم: يُسقط */
           setState({ status: "ready", effect, error: null });
         } catch (error) {
@@ -62,7 +71,7 @@ export function useManageEffect(
       })();
     }, EFFECT_PAUSE_MS);
     return () => window.clearTimeout(timer);
-  }, [key, kind]);
+  }, [key]);
 
   return state;
 }

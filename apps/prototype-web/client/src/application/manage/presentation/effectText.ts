@@ -32,6 +32,25 @@ function amount(text: string | null): string {
   return visibleMoneyText(text ?? "");
 }
 
+/** بعد الحفظ (البند 8 — «الرصيد الجديد»): نص الخادم لرصيد كل صندوق لمسه
+ *  الفعل، من أثر الحفظ نفسه؛ null حين لم يمس الفعل صندوقاً. */
+export function boxesAfterDetail(effect: ManageEffect | null): string | null {
+  if (effect === null || effect.boxes.length === 0) return null;
+  return join(
+    effect.boxes.map(box => fill("s.box_now", { box: boxName(box.kind), amount: amount(box.afterText) })),
+  );
+}
+
+/** بعد الحفظ (ف9 وف19: «الباقي» أو «لا باقي»): الباقي على الطلب الذي مسسه
+ *  الفعل، من أثر الحفظ نفسه؛ null حين لم يذكر الأثر طلباً. */
+export function saleRemainingDetail(effect: ManageEffect | null): string | null {
+  const sale = effect?.sales[0];
+  if (sale === undefined || sale.remaining === undefined) return null;
+  return sale.remaining.after === null || sale.remaining.after === 0
+    ? t("fx.remaining_none")
+    : fill("fx.remaining", { amount: amount(sale.remaining.afterText) });
+}
+
 function personName(name: string | null): string {
   return name ?? t("l.no_name");
 }

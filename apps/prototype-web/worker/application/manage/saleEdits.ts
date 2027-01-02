@@ -31,7 +31,6 @@
  */
 import type postgres from "postgres";
 import { OperationRejected } from "../../../../../src/domain/manage/operations/support.js";
-/* أمر أساس القالب (البند 6): تعديل الطلب يفتح معاملة أو نقطة حفظ بحسب موضع الاستدعاء — داخل معاملة الأثر يصير نقطة حفظ فتُرجَع معها، وفي المسار الحقيقي معاملة كما كانت. */
 import { withinTransaction } from "./operationHandler.ts";
 import { saleOpenRemainderFils } from "../../../../../src/domain/manage/operations/debtNameGuard.js";
 import {

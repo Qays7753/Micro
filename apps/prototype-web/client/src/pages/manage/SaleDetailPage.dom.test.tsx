@@ -337,9 +337,16 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
   it("المتتبّع: «حذف من المتتبّع» للمتتبَّع و«إضافة إلى متتبّع الطلبات» لغيره (بلا أثر مالي)", async () => {
     detailsApi.mockResolvedValue(details());
     render(<SaleDetailPage />);
-    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0),
+    );
     /* M5.9 (P-78): الحذف عبر نافذة التأكيد لا فعلاً مباشرًا. */
-    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).find(el => el.closest("button") !== null)!.closest("button")!);
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     /* #42 (المرحلة 2-ج): نافذة الحذف تحمل from = صفحة الطلب فزر
      * «رجوع» فيها يعود إليها. */
     expect(navigate).toHaveBeenCalledWith("/manage/op/tracker-hide/s1?from=%2Fmanage%2Fsale%2Fs1");
@@ -554,5 +561,30 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.share_summary"] }),
     );
+  });
+});
+
+/* ── أمر أساس القالب 2/1/2027 (البند 8): الخطوة التالية بعد حفظ البيع ── */
+
+describe("البند 8 — القدوم من «شارك الملخص» في رسالة الحفظ (?share=1)", () => {
+  it("ورقة الملخص تنفتح مباشرة بلا كبسة ثانية، ومرة واحدة بعد اكتمال القراءة", async () => {
+    searchValue = "?share=1";
+    detailsApi.mockResolvedValue(details({ customerName: "أبو أحمد" }));
+    render(<SaleDetailPage />);
+    const sheet = await screen.findByTestId("manage-message-sheet");
+    expect(sheet).toBeTruthy();
+    const text = (screen.getByTestId("manage-message-text") as HTMLTextAreaElement).value;
+    expect(text).toContain("ملخص طلبك من مطبخ أم ليث");
+    /* إغلاقها يلغي ولا تعاد للفتح من جديد. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["w.close"] }));
+    await waitFor(() => expect(screen.queryByTestId("manage-message-sheet")).toBeNull());
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
+  });
+
+  it("بلا ?share=1 لا تفتح الورقة من تلقاء نفسها", async () => {
+    detailsApi.mockResolvedValue(details({ customerName: "أبو أحمد" }));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(screen.queryByTestId("manage-message-sheet")).toBeNull();
   });
 });

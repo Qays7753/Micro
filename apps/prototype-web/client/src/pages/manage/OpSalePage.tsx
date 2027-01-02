@@ -17,7 +17,13 @@
  * واحد (س3 — أمر المالك 29/12/2026: إنشاء + تسليم + قبض فوري + توصيل في
  * معاملة واحدة)؛ و«حفظ فقط»/الطلب المستقبلي كما كانا: OP-SALE-CREATE
  * ثم OP-PREPAYMENT ثم OP-SALE-DELIVERY-COST إن وُجد توصيل — كل كتابة
- * بمفتاح تكرارها (R-25/T56). انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ * بمفتاح تكرارها (R-25/T56).
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6): النموذج يقف على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم الحفظ نفسه (تعديل ← sale-update، تسليم
+ * ← sale-deliver، «حفظ فقط» ← سلسلة الأثر بالخطوات نفسها التي ستُرسل)،
+ * وحقيقة الشبكة من useManageSave، و«شارك الملخص» الخطوة التالية بعد الحفظ
+ * (البند 8). الزر الرئيسي واحد، و«حفظ فقط» فعل ثانوي بلا كبسة إضافية.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -26,6 +32,8 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Minus, Plus } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { LinePickerStep, LineEditStep } from "@/components/manage/OpSaleLineSteps";
 import {
   BoxPicker,
@@ -45,7 +53,9 @@ import {
   manageErrorText,
   nextLocalDate,
   parseJodInputToFils,
+  saleRemainingDetail,
 } from "@/application/manage/presentation";
+import { CHAIN_CREATED_SALE, type ManageEffect, type ManageEffectStep } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
 import {
   addSaleDeliveryCost,
@@ -74,7 +84,22 @@ import {
 import type { LineDraft } from "@/components/manage/OpSaleLineSteps";
 
 type Step = "form" | "picker" | "line" | "shortfall" | "overpaid";
+/** خانة يقف بجانبها خطأ الفحص قبل الإرسال (أو سطر عام تحت الحقول). */
+type FieldSlot = "lines" | "price" | "part" | "delivery";
 type MoneyChoice = "full" | "part" | "none";
+
+/** نية الحفظ كما ضُغطت: تسليم أو حفظ فقط، وقرار الباقي من شاشة النقص. */
+interface SaveIntent {
+  deliver: boolean;
+  shortfall?: "write_off";
+}
+
+/** نتيجة سلسلة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type SaleSaveResult =
+  | { kind: "edit" }
+  | { kind: "delivered"; saleId: string; overpayKeptText: string | null }
+  | { kind: "created"; saleId: string; requestIds: string[] }
+  | { kind: "incomplete" };
 
 /** فروع الظهور المشتركة بين الأوضاع. */
 interface FormFlags {
@@ -178,11 +203,10 @@ export default function OpSalePage() {
   const [trackTouched, setTrackTouched] = useState(false);
   const [registeredText, setRegisteredText] = useState("");
   const [noteText, setNoteText] = useState("");
-  const [showMore, setShowMore] = useState(false);
   const [draft, setDraft] = useState<SaleDraftResponse | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /* أخطاء الفحص قبل الإرسال (حقول ناقصة) بجانب خانتها؛ أما رفض الخادم
+   * وحقيقة الشبكة فمن القالب المشترك (useManageForm). */
+  const [fieldError, setFieldError] = useState<{ text: string; field: FieldSlot } | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   /* تصحيح المالك (أمر «تم الحفظ»): رسالة الحفظ المؤجَّلة لشاشة «زيادة
    * محصَّلة» — تُعلَن عند ضغط زر الإغلاق فيها بنفس النص و«تراجع» المسار
@@ -204,6 +228,15 @@ export default function OpSalePage() {
       : parseJodInputToFils(priceText)
     : (draft?.suggestedFinalFils ?? null);
   const earlyHasPrice = earlyEffectivePriceFils !== null && earlyEffectivePriceFils > 0;
+  /* نفس اشتقاقات ما بعد الإرجاعات الشرطية، هنا قبلها لأن جسم الحفظ والأثر
+   * (خطافات) تُبنى قبل أي إرجاع. */
+  const earlyEditLocked =
+    mode === "edit" &&
+    (editDetails?.sale.status === "delivered" ||
+      editDetails?.sale.status === "delivered_unpaid" ||
+      editDetails?.sale.status === "completed" ||
+      editDetails?.sale.status === "cancelled");
+  const earlyTwoBoxes = flags?.twoBoxes ?? false;
   /* P-60 بند 6 (اليوم): «المبلغ كاملاً» افتراضي ما دام في سعر نهائي —
    * يُحسب أثناء الرسم لا يُكتب في الحالة عبر أثر: اختيار المستخدم إن
    * وُجد، وإلا الافتراضي (رحلة 3.3: ٣ كبسات بلا لمس سؤال الفلوس)،
@@ -219,29 +252,28 @@ export default function OpSalePage() {
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(
-    useFormDirty(
-      [
-        lines,
-        plannedDate,
-        priceText,
-        customerName,
-        titleInput,
-        moneyChoice,
-        partText,
-        box,
-        paymentDate,
-        deliveryText,
-        deliveryPersonal,
-        deliverySource,
-        trackToggle,
-        registeredText,
-        noteText,
-        formResetToken,
-      ],
+  const dirty = useFormDirty(
+    [
+      lines,
+      plannedDate,
+      priceText,
+      customerName,
+      titleInput,
+      moneyChoice,
+      partText,
+      box,
+      paymentDate,
+      deliveryText,
+      deliveryPersonal,
+      deliverySource,
+      trackToggle,
+      registeredText,
+      noteText,
       formResetToken,
-    ),
+    ],
+    formResetToken,
   );
+  useBeforeUnloadGuard(dirty);
   /* R-25/T55: مفتاح طلب ثابت لكل محاولة حفظ — إعادة المحاولة لا تكرر. */
   const requestIds = useRef({
     sale: globalThis.crypto?.randomUUID() ?? `sale-${Math.random()}`,
@@ -345,6 +377,334 @@ export default function OpSalePage() {
     };
   }, [apiLines, priceText, priceTouched, deliveryText, phase]);
 
+  /* ── أمر أساس القالب (البند 6): أجسام الحفظ كما تُرسل حرفياً — بنّاء
+   * واحد لكل طلب يستعمله الإرسال وطلب الأثر معاً، فلا يختلف الأثر عن
+   * المحفوظ. نية الضغطة (تسليم/حفظ فقط/قرار الباقي) تُقرأ وقت الإرسال. ── */
+  const intent = useRef<SaveIntent>({ deliver: false });
+  const editBody = useCallback((): Record<string, unknown> | null => {
+    if (apiLines === null || editSaleId === null) return null;
+    return {
+      saleId: editSaleId,
+      customerName: customerName.trim().length === 0 ? null : customerName.trim(),
+      /* ق2: العنوان دائم الإرسال في التعديل — والفراغ يمسحه (R-17). */
+      title: titleInput.trim().length === 0 ? null : titleInput.trim(),
+      ...(registeredText.length === 0 ? {} : { registeredOn: registeredText }),
+      note: noteText.trim().length === 0 ? null : noteText.trim(),
+      ...(earlyEditLocked
+        ? {}
+        : {
+            plannedDeliveryOn: plannedDate,
+            ...(earlyHasPrice
+              ? { finalPriceFils: earlyEffectivePriceFils ?? undefined }
+              : { finalPriceFils: null }),
+            lines: apiLines,
+          }),
+    };
+  }, [
+    apiLines,
+    editSaleId,
+    customerName,
+    titleInput,
+    registeredText,
+    noteText,
+    earlyEditLocked,
+    plannedDate,
+    earlyHasPrice,
+    earlyEffectivePriceFils,
+  ]);
+  const deliverBody = useCallback((): Record<string, unknown> | null => {
+    if (apiLines === null || apiLines.length === 0) return null;
+    const partFilsNow = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+    /* «جزء» بلا مبلغ صالح: حقل إلزامي ناقص — لا جسم ولا أثر. */
+    if (moneyChoice === "part" && partFilsNow === null) return null;
+    const collectFils =
+      moneyChoice === "full" ? earlyEffectivePriceFils : moneyChoice === "part" ? partFilsNow : null;
+    const deliveryFilsNow = deliveryText.length > 0 ? parseJodInputToFils(deliveryText) : null;
+    return {
+      requestId: requestIds.current.sale,
+      lines: apiLines,
+      plannedDeliveryOn: plannedDate,
+      ...(earlyHasPrice ? { finalPriceFils: earlyEffectivePriceFils ?? undefined } : {}),
+      ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
+      ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
+      /* ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم يختر
+       * المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
+      ...(trackTouched ? { tracked: trackToggle } : { tracked: false }),
+      ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
+      ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
+      ...(collectFils !== null && collectFils > 0
+        ? {
+            collection: {
+              amountFils: collectFils,
+              box,
+              ...(intent.current.shortfall === undefined ? {} : { shortfall: intent.current.shortfall }),
+            },
+          }
+        : {}),
+      ...(deliveryFilsNow !== null && deliveryFilsNow > 0
+        ? {
+            deliveryCost: {
+              amountFils: deliveryFilsNow,
+              source: resolveSource({
+                twoBoxes: earlyTwoBoxes,
+                personal: deliveryPersonal,
+                source: deliverySource,
+              }),
+            },
+          }
+        : {}),
+    };
+  }, [
+    apiLines,
+    moneyChoice,
+    partText,
+    earlyEffectivePriceFils,
+    deliveryText,
+    customerName,
+    titleInput,
+    trackTouched,
+    trackToggle,
+    registeredText,
+    noteText,
+    box,
+    earlyTwoBoxes,
+    deliveryPersonal,
+    deliverySource,
+    plannedDate,
+    earlyHasPrice,
+    requestIds,
+  ]);
+  const createBody = useCallback((): Record<string, unknown> | null => {
+    if (apiLines === null || apiLines.length === 0) return null;
+    return {
+      requestId: requestIds.current.sale,
+      lines: apiLines,
+      plannedDeliveryOn: plannedDate,
+      ...(earlyHasPrice ? { finalPriceFils: earlyEffectivePriceFils ?? undefined } : {}),
+      ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
+      ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
+      /* #28 (المرحلة 2-أ): tracked يُرسل إذا لمس المستخدم المفتاح لا بمجرد
+       * فتح اللوحة. */
+      ...(trackTouched ? { tracked: trackToggle } : {}),
+      ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
+      ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
+    };
+  }, [
+    apiLines,
+    requestIds,
+    plannedDate,
+    earlyHasPrice,
+    earlyEffectivePriceFils,
+    customerName,
+    titleInput,
+    trackTouched,
+    trackToggle,
+    registeredText,
+    noteText,
+  ]);
+  const prepaymentStep = useCallback(
+    (saleId: string): Record<string, unknown> => {
+      const partFils = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+      const prepayFils = moneyChoice === "full" ? earlyEffectivePriceFils : partFils;
+      return {
+        requestId: requestIds.current.money,
+        saleId,
+        amountFils: prepayFils,
+        box,
+        ...(earlyIsFuture && paymentDate.length > 0 ? { effectiveOn: paymentDate } : {}),
+      };
+    },
+    [moneyChoice, partText, earlyEffectivePriceFils, requestIds, box, earlyIsFuture, paymentDate],
+  );
+  const deliveryCostStep = useCallback(
+    (saleId: string): Record<string, unknown> => ({
+      requestId: requestIds.current.delivery,
+      saleId,
+      amountFils: parseJodInputToFils(deliveryText),
+      source: resolveSource({ twoBoxes: earlyTwoBoxes, personal: deliveryPersonal, source: deliverySource }),
+    }),
+    [requestIds, deliveryText, earlyTwoBoxes, deliveryPersonal, deliverySource],
+  );
+  /* هل خطوة المال (دفعة مقدمة) ستُرسل في سلسلة «حفظ فقط»؟ */
+  const prepaymentDue =
+    moneyChoice !== "none" &&
+    (moneyChoice === "full" ? earlyHasPrice : parseJodInputToFils(partText) !== null) &&
+    (moneyChoice === "full" ? earlyEffectivePriceFils : parseJodInputToFils(partText)) !== null &&
+    (moneyChoice === "full" ? earlyEffectivePriceFils : parseJodInputToFils(partText))! > 0;
+  const deliveryCostDue =
+    deliveryText.length > 0 &&
+    parseJodInputToFils(deliveryText) !== null &&
+    parseJodInputToFils(deliveryText)! > 0;
+  /* الزر الرئيسي في هذا الوضع: تعديل ← حفظ؛ مطابقة أو بيع اليوم ← «حفظ وتم
+   * التسليم»؛ الطلب المستقبلي ← «حفظ» (سلسلة). */
+  const mainDelivers = mode !== "edit" && (mode === "recon" || !earlyIsFuture);
+  const input = useCallback((): Record<string, unknown> | null => {
+    if (mode === "edit") return editBody();
+    return mainDelivers ? deliverBody() : createBody();
+  }, [mode, mainDelivers, editBody, deliverBody, createBody]);
+  /* أثر «حفظ فقط»: الخطوات نفسها التي سترسلها السلسلة، بالترتيب نفسه،
+   * و«$created» يعود بالطلب الذي تنشئه الخطوة الأولى. */
+  const chain = useCallback(
+    (body: Record<string, unknown>): ManageEffectStep[] | null => {
+      const steps: ManageEffectStep[] = [{ kind: "sale-create", body }];
+      if (prepaymentDue) steps.push({ kind: "prepayment", body: prepaymentStep(CHAIN_CREATED_SALE) });
+      if (deliveryCostDue)
+        steps.push({ kind: "sale-delivery-cost", body: deliveryCostStep(CHAIN_CREATED_SALE) });
+      return steps;
+    },
+    [prepaymentDue, deliveryCostDue, prepaymentStep, deliveryCostStep],
+  );
+  /* الإرسال: سلسلة الطلبات الحقيقية كلٌ بمفتاح تكراره. فشل خطوة بعد
+   * الإنشاء ينقل لصفحة الطلب المحفوظ (#46) ويعود «غير مكتمل» لا خطأ. */
+  const send = useCallback(
+    async (_body: Record<string, unknown>): Promise<SaleSaveResult> => {
+      const current = intent.current;
+      if (mode === "edit") {
+        const body = editBody();
+        if (body === null) throw new Error("E-NO-LINES");
+        await updateSaleFields(body as never);
+        return { kind: "edit" };
+      }
+      if (current.deliver) {
+        const body = deliverBody();
+        if (body === null) throw new Error("E-NO-LINES");
+        const outcome = await saveDeliveredSale(body as never);
+        /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الفعل. */
+        if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
+          return {
+            kind: "delivered",
+            saleId: outcome.result.saleId,
+            overpayKeptText: outcome.result.overpayKeptText ?? "",
+          };
+        }
+        return { kind: "delivered", saleId: outcome.result.saleId, overpayKeptText: null };
+      }
+      const body = createBody();
+      if (body === null) throw new Error("E-NO-LINES");
+      const created = await createSale(body as never);
+      const saleId = String(created.result.data?.saleId ?? "");
+      if (saleId.length === 0) throw new Error("no sale id");
+      createdSaleId.current = saleId;
+      /* أمر «تم الحفظ» مع «تراجع» (ت3): معرّفات طلبات هذا الحفظ — تُرسل مع
+       * «تراجع» فيطابقها السيرفر مع حجوزات manage_v2_idempotency. */
+      const saveRequestIds: string[] = [requestIds.current.sale];
+      /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
+      let stepAfterCreation: "prepayment" | "delivery-cost" | null = null;
+      try {
+        if (prepaymentDue) {
+          stepAfterCreation = "prepayment";
+          await recordPrepayment(prepaymentStep(saleId) as never);
+          saveRequestIds.push(requestIds.current.money);
+        }
+        stepAfterCreation = null;
+        if (deliveryCostDue) {
+          stepAfterCreation = "delivery-cost";
+          await addSaleDeliveryCost(deliveryCostStep(saleId) as never);
+          saveRequestIds.push(requestIds.current.delivery);
+        }
+        stepAfterCreation = null;
+      } catch (error) {
+        /* س4: رفض الاسم قراره بعد كل الكتابات → الحقل والرسالة عنده (القالب). */
+        if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") throw error;
+        if (stepAfterCreation !== null) {
+          /* #46: الخطوة بعد الإنشاء فشلت — صفحة الطلب المحفوظ بالنص المعتمد
+           * وسبب الخطأ، والخطوة تُكمل من هناك. */
+          const reason = isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error);
+          navigate(
+            `/manage/sale/${saleId}?incomplete=${stepAfterCreation}&error=${encodeURIComponent(reason)}`,
+          );
+          return { kind: "incomplete" };
+        }
+        throw error;
+      }
+      return { kind: "created", saleId, requestIds: saveRequestIds };
+    },
+    [
+      mode,
+      editBody,
+      deliverBody,
+      createBody,
+      prepaymentDue,
+      deliveryCostDue,
+      prepaymentStep,
+      deliveryCostStep,
+      requestIds,
+      navigate,
+    ],
+  );
+  /* أثر آخر رسم (الخادم) لجملة «ماذا تغيّر» بعد الحفظ — يُقرأ وقت النجاح. */
+  const rawEffectRef = useRef<ManageEffect | null>(null);
+  const form = useManageForm<SaleSaveResult>({
+    kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
+    input,
+    ...(mainDelivers || mode === "edit" ? {} : { chain }),
+    send,
+    onSaved: result => {
+      const target = reconMode ? reconBackTo : backTo;
+      if (result.kind === "incomplete") return;
+      if (result.kind === "edit") {
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): تعديل الطلب «تم الحفظ» وحدها،
+         * والخطوة التالية (ف10) هي صفحة الطلب نفسها. */
+        announceSave({ text: "saved", target: `/manage/sale/${editSaleId}` });
+        navigate(`/manage/sale/${editSaleId}`);
+        return;
+      }
+      /* البند 8: الخطوة التالية بعد حفظ البيع «شارك الملخص» (موجودة اليوم
+       * في صفحة الطلب، و?share=1 يفتح ورقتها مباشرة). */
+      const shareTo = `/manage/sale/${result.saleId}?share=1`;
+      if (result.kind === "delivered") {
+        const undo = { type: "sale" as const, saleId: result.saleId, requestIds: [requestIds.current.sale] };
+        if (result.overpayKeptText !== null) {
+          setOverpayText(result.overpayKeptText);
+          setOverpayNotice({ text: "delivered", undo, target, silent: reconMode });
+          setStep("overpaid");
+          return;
+        }
+        /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم التسليم» مع «تراجع» عن
+         * البيع كاملًا؛ وف9: معها الباقي أو الربح. */
+        const remainingDetail = saleRemainingDetail(rawEffectRef.current);
+        const profitText = draft?.expectedProfitText ?? null;
+        announceSave({
+          text: "delivered",
+          undo,
+          target,
+          silent: reconMode,
+          /* ف9: مع «تم التسليم» الباقي، فإن لم يبق شيء فربح هذا البيع. */
+          ...(remainingDetail !== null && remainingDetail !== t("fx.remaining_none")
+            ? { detail: remainingDetail }
+            : profitText !== null && profitText.length > 0
+              ? { detail: fill("s.profit_now", { amount: profitText }) }
+              : {}),
+          next: { label: t("w.share_summary"), to: shareTo },
+        });
+        navigate(target);
+        return;
+      }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم الحفظ» مع «تراجع» عن البيع
+       * كاملًا — والشاشة ترسل معرّفات طلباتها (حتى 3) فيطابقها السيرفر. */
+      announceSave({
+        text: "saved",
+        undo: { type: "sale", saleId: result.saleId, requestIds: result.requestIds },
+        target,
+        silent: reconMode,
+        next: { label: t("w.share_summary"), to: shareTo },
+      });
+      navigate(target);
+    },
+  });
+  rawEffectRef.current = form.rawEffect;
+  const busy = form.saveState.status === "saving" || form.saveState.status === "checking";
+  /* رفض الاسم (س4) يصل من أي شاشة (النقص) — الحقل ظاهر على النموذج. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    if (manageErrorCode(form.saveState.error) === "E-NAME-REQUIRED-FOR-DEBT") setStep("form");
+  }, [form.saveState.status, form.saveState.error]);
+  /* رفض تعديل الطلب: طلب غريب/محذوف — فراغ صادق كالقراءة. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    if (manageErrorCode(form.saveState.error) === "not_found") setPhase("missing");
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -383,53 +743,68 @@ export default function OpSalePage() {
     );
   }
 
-  const twoBoxes = flags?.twoBoxes ?? false;
-  const isFuture = plannedDate > today;
+  const twoBoxes = earlyTwoBoxes;
+  const isFuture = earlyIsFuture;
+  const editLocked = earlyEditLocked;
   const editState = editDetails?.sale.status ?? "";
-  /* #17 (المرحلة 2-ج): «بانتظار الدفع» (delivered_unpaid) يقفل التعديل
-   * كما تقفله «مسلَّم» — ux-final P-60 وضع التعديل: بعد التسليم والملغى
-   * المتاح هو اسم العميل وتاريخ التسجيل والملاحظة فقط. */
-  const editLocked =
-    mode === "edit" &&
-    (editState === "delivered" ||
-      editState === "delivered_unpaid" ||
-      editState === "completed" ||
-      editState === "cancelled");
   const cancelled = mode === "edit" && editState === "cancelled";
-  const effectivePriceFils: number | null = priceTouched
-    ? priceText.length === 0
-      ? null
-      : parseJodInputToFils(priceText)
-    : (draft?.suggestedFinalFils ?? null);
-  const hasPrice = effectivePriceFils !== null && effectivePriceFils > 0;
+  const effectivePriceFils = earlyEffectivePriceFils;
+  const hasPrice = earlyHasPrice;
 
   /* بعد التسليم: البنود للقراءة — الكبسة تعرض E-LINES-LOCKED. */
   function onLockedLineTap(): void {
-    setFormError(t("E-LINES-LOCKED"));
+    setFieldError({ text: t("E-LINES-LOCKED"), field: "lines" });
   }
 
-  /** الحفظ — سلسلة العمليات حسب الوضع والتاريخ. */
-  async function onSave(deliver: boolean): Promise<void> {
+  /* فحص قبل الإرسال (الخادم يعيد التحقق من كل شيء): الخطأ بجانب خانته.
+   * الاسم اختياري للطلب المستقبلي (ق1 27/12/2026) ويلزم التسليم الذي يبقى
+   * منه مبلغ (س4 29/12/2026). */
+  function precheck(deliver: boolean, shortfall: "write_off" | undefined): boolean {
     if (apiLines === null || apiLines.length === 0) {
-      setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
-      return;
+      setFieldError({ text: apiLines === null ? t("E-QTY") : t("E-NO-LINES"), field: "lines" });
+      return false;
     }
-    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء). الاسم اختياري
-     * للطلب المستقبلي (ق1 27/12/2026) ويلزم التسليم الذي يبقى منه مبلغ
-     * (س4 29/12/2026 — تحققه الواجهة عند الحقل والخادم بعد الكتابات). */
     if (deliver && !hasPrice) {
-      setFieldError(t("E-PRICE-REQUIRED"));
-      return;
+      setFieldError({ text: t("E-PRICE-REQUIRED"), field: "price" });
+      return false;
     }
     if (moneyChoice === "part" && (partText.length === 0 || parseJodInputToFils(partText) === null)) {
-      setFieldError(t("E-AMOUNT"));
-      return;
+      setFieldError({ text: t("E-AMOUNT"), field: "part" });
+      return false;
     }
-    /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد (خط
-     *  واحد) — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل، والمتبقي بعد
-     *  التحصيل رقم خادمي من قراءة المسودة (لا طرح في الواجهة). */
+    /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ قبل
+     * أي إنشاء — لا طلب ولا حركة. */
+    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
+      setFieldError({ text: t("E-AMOUNT"), field: "delivery" });
+      return false;
+    }
+    /* س4: بقي مبلغ بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال وكل ما كُتب
+     * باقٍ («لن يُحصَّل» للباقي لا يترك ديناً فلا اسم مطلوباً). */
+    if (deliver && shortfall !== "write_off") {
+      const partFilsPre = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+      const debtRemains =
+        hasPrice &&
+        (moneyChoice === "none" ||
+          (moneyChoice === "part" && partFilsPre !== null && partFilsPre < (effectivePriceFils ?? 0)));
+      if (debtRemains && customerName.trim().length === 0) {
+        setNameError(t("E-NAME-REQUIRED"));
+        setStep("form");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** الحفظ — فحص، ثم توجيه شاشة النقص إن لزم، ثم إرسال واحد بالقالب. */
+  function startSave(next: SaveIntent & { fromShortfall?: boolean }): void {
+    if (!precheck(next.deliver, next.shortfall)) return;
+    /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد — سؤال
+     * «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل، والمتبقي رقم خادمي من قراءة
+     * المسودة (لا طرح في الواجهة). */
     if (
-      deliver &&
+      next.fromShortfall !== true &&
+      next.deliver &&
+      next.shortfall === undefined &&
       mode !== "edit" &&
       moneyChoice === "part" &&
       hasPrice &&
@@ -447,238 +822,13 @@ export default function OpSalePage() {
       setStep("shortfall");
       return;
     }
-    void doSaveChain(deliver);
-  }
-
-  async function doSaveChain(deliver: boolean, shortfall?: "write_off"): Promise<void> {
-    if (apiLines === null || apiLines.length === 0) {
-      setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
-      return;
-    }
-    /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ قبل
-     * أي إنشاء — لا طلب ولا حركة (القيمة المكتوبة لا تُرمى بصمت). */
-    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
-      setFieldError(t("E-AMOUNT"));
-      return;
-    }
-    /* س4 (أمر المالك 29/12/2026): بقي مبلغ بلا اسم → «أدخل الاسم» عند
-     * الحقل بلا إرسال وكل ما كُتب باقٍ («لن يُحصَّل» للباقي لا يترك ديناً
-     * فلا اسم مطلوباً؛ «المبلغ كاملاً» لا يترك متبقياً). */
-    if (deliver && shortfall !== "write_off") {
-      const partFilsPre = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-      const debtRemains =
-        hasPrice &&
-        (moneyChoice === "none" ||
-          (moneyChoice === "part" && partFilsPre !== null && partFilsPre < (effectivePriceFils ?? 0)));
-      if (debtRemains && customerName.trim().length === 0) {
-        setNameError(t("E-NAME-REQUIRED"));
-        setStep("form");
-        return;
-      }
-    }
-    setBusy(true);
     setFieldError(null);
-    setFormError(null);
     setNameError(null);
-    /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
-    let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
-    /* أمر «تم الحفظ» مع «تراجع» (ت3): معرّفات طلبات هذا الحفظ — تُرسل مع
-     * «تراجع» فيطابقها السيرفر مع حجوزات manage_v2_idempotency. */
-    const saveRequestIds: string[] = [requestIds.current.sale];
-    /* ن4 (المرحلة 2-ج): نص الزيادة المحصَّلة يُحفظ محلياً — الشاشة تعرض
-     * بعد خطوة تكلفة التوصيل لا قبلها، فلا تسقط التكلفة برسالة الزيادة. */
-    let overpayKeptText: string | null = null;
-    try {
-      if (mode === "edit" && editSaleId !== null) {
-        /* وضع التعديل: تحديث مباشر R-17 — الحقول المتاحة حسب الحالة. */
-        await updateSaleFields({
-          saleId: editSaleId,
-          customerName: customerName.trim().length === 0 ? null : customerName.trim(),
-          /* ق2: العنوان دائم الإرسال في التعديل — والفراغ يمسحه (R-17). */
-          title: titleInput.trim().length === 0 ? null : titleInput.trim(),
-          ...(registeredText.length === 0 ? {} : { registeredOn: registeredText }),
-          note: noteText.trim().length === 0 ? null : noteText.trim(),
-          ...(editLocked
-            ? {}
-            : {
-                plannedDeliveryOn: plannedDate,
-                ...(hasPrice
-                  ? { finalPriceFils: effectivePriceFils ?? undefined }
-                  : { finalPriceFils: null }),
-                lines: apiLines,
-              }),
-        });
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): تعديل الطلب «تم الحفظ» وحدها. */
-        announceSave({ text: "saved", target: `/manage/sale/${editSaleId}` });
-        navigate(`/manage/sale/${editSaleId}`);
-        return;
-      }
-
-      /* س3 (أمر المالك 29/12/2026 — customer-debt-name): «حفظ وتم
-       * التسليم» = فعل سيرفر واحد بطلب واحد ومفتاح تكرار واحد — إنشاء
-       * البيع والتسليم والقبض الفوري وتكلفة التوصيل في معاملة واحدة:
-       * لا يبقى بيع محفوظاً بلا تسليم إن رُفض الطلب (بضبط الاسم)، ولا
-       * يُستهلك رقم طلب، وضغطتان تعطيان بيعاً واحداً. السجل يبقى يعرض
-       * العمليات منفصلة كما اليوم (الخادم يكتبها كذلك). */
-      if (deliver) {
-        const partFilsNow = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-        const collectFils =
-          moneyChoice === "full" ? effectivePriceFils : moneyChoice === "part" ? partFilsNow : null;
-        const deliveryFilsNow = deliveryText.length > 0 ? parseJodInputToFils(deliveryText) : null;
-        const outcome = await saveDeliveredSale({
-          requestId: requestIds.current.sale,
-          lines: apiLines,
-          plannedDeliveryOn: plannedDate,
-          ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
-          ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-          ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-          /* ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم
-           * يختر المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
-          ...(trackTouched ? { tracked: trackToggle } : { tracked: false }),
-          ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
-          ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
-          ...(collectFils !== null && collectFils > 0
-            ? {
-                collection: {
-                  amountFils: collectFils,
-                  box,
-                  ...(shortfall === undefined ? {} : { shortfall }),
-                },
-              }
-            : {}),
-          ...(deliveryFilsNow !== null && deliveryFilsNow > 0
-            ? {
-                deliveryCost: {
-                  amountFils: deliveryFilsNow,
-                  source: resolveSource({ twoBoxes, personal: deliveryPersonal, source: deliverySource }),
-                },
-              }
-            : {}),
-        });
-        /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الفعل (الرفيق
-         * مسطَّح في نتيجته). */
-        if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
-          setOverpayText(outcome.result.overpayKeptText ?? "");
-          setOverpayNotice({
-            text: "delivered",
-            undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
-            target: reconMode ? reconBackTo : backTo,
-            silent: reconMode,
-          });
-          setStep("overpaid");
-          setBusy(false);
-          return;
-        }
-        /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم التسليم» مع «تراجع» عن
-         * البيع كاملًا بمعرّف طلب الحفظ الواحد؛ والرجوع للمراجعة بلا رسالة. */
-        announceSave({
-          text: "delivered",
-          undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
-          target: reconMode ? reconBackTo : backTo,
-          silent: reconMode,
-        });
-        navigate(reconMode ? reconBackTo : backTo);
-        return;
-      }
-
-      /* #28 (المرحلة 2-أ): الإرسال حسب القيمة المكتوبة لا حسب showMore —
-       * إغلاق «المزيد» بعد الكتابة لا يرمي ما كُتب؛ وtracked يُرسل إذا لمس
-       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة. */
-      const created = await createSale({
-        requestId: requestIds.current.sale,
-        lines: apiLines,
-        plannedDeliveryOn: plannedDate,
-        ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
-        ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-        ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-        ...(trackTouched ? { tracked: trackToggle } : {}),
-        ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
-        ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
-      });
-      const saleId = String(created.result.data?.saleId ?? "");
-      if (saleId.length === 0) throw new Error("no sale id");
-      createdSaleId.current = saleId;
-
-      /* المال (طلب/«حفظ فقط»): دفعة مقدمة OP-PREPAYMENT كما هي. */
-      const partFils = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-      if (moneyChoice !== "none" && (moneyChoice === "full" ? hasPrice : true)) {
-        stepAfterCreation = "prepayment";
-        const prepayFils = moneyChoice === "full" ? effectivePriceFils : partFils;
-        if (prepayFils !== null && prepayFils > 0) {
-          await recordPrepayment({
-            requestId: requestIds.current.money,
-            saleId,
-            amountFils: prepayFils,
-            box,
-            ...(isFuture && paymentDate.length > 0 ? { effectiveOn: paymentDate } : {}),
-          });
-          saveRequestIds.push(requestIds.current.money);
-        }
-      }
-
-      stepAfterCreation = null;
-      /* التوصيل إن وُجد (Q8) — من الصندوق أو المال الشخصي (#28: بالقيمة
-       * المكتوبة لا بشرط showMore). */
-      if (deliveryText.length > 0) {
-        const deliveryFils = parseJodInputToFils(deliveryText);
-        if (deliveryFils !== null && deliveryFils > 0) {
-          stepAfterCreation = "delivery-cost";
-          await addSaleDeliveryCost({
-            requestId: requestIds.current.delivery,
-            saleId,
-            amountFils: deliveryFils,
-            source: resolveSource({ twoBoxes, personal: deliveryPersonal, source: deliverySource }),
-          });
-          saveRequestIds.push(requestIds.current.delivery);
-        }
-      }
-      stepAfterCreation = null;
-      /* ن4 (المرحلة 2-ج): الزيادة المحصَّلة تعرض بعد اكتمال السلسلة —
-       * التسليم والتحصيل وتكلفة التوصيل كلها مسجَّلة قبل الرسالة. */
-      if (overpayKeptText !== null) {
-        setOverpayText(overpayKeptText);
-        setOverpayNotice({
-          text: "saved",
-          undo: { type: "sale", saleId, requestIds: saveRequestIds },
-          target: reconMode ? reconBackTo : backTo,
-          silent: reconMode,
-        });
-        setStep("overpaid");
-        setBusy(false);
-        return;
-      }
-      /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم الحفظ» مع «تراجع» عن البيع
-       * كاملًا — والشاشة ترسل معرّفات طلباتها (حتى 3: إنشاء ودفعة مقدمة
-       * وتكلفة توصيل) فيطابقها السيرفر مع حجوزات التكرار. */
-      announceSave({
-        text: "saved",
-        undo: { type: "sale", saleId, requestIds: saveRequestIds },
-        target: reconMode ? reconBackTo : backTo,
-        silent: reconMode,
-      });
-      navigate(reconMode ? reconBackTo : backTo);
-    } catch (error) {
-      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات —
-       * لا شيء حُفظ) → الحقل والرسالة عنده وكل المدخلات باقية؛ التأكيد
-       * الثاني مع الاسم ينجح (الحجز رُجع مع المعاملة). */
-      if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
-        setNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
-        setStep("form");
-        setBusy(false);
-        return;
-      }
-      if (stepAfterCreation !== null && createdSaleId.current !== null) {
-        /* #46: الخطوة بعد الإنشاء فشلت — صفحة الطلب المحفوظ بالنص
-         * المعتمد وسبب الخطأ، والخطوة تُكمل من هناك. */
-        const reason = isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error);
-        navigate(
-          `/manage/sale/${createdSaleId.current}?incomplete=${stepAfterCreation}&error=${encodeURIComponent(reason)}`,
-        );
-        return;
-      }
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      setBusy(false);
-    }
+    intent.current = {
+      deliver: next.deliver,
+      ...(next.shortfall === undefined ? {} : { shortfall: next.shortfall }),
+    };
+    void form.submit();
   }
 
   /* ── P-61: لوحة اختيار البند. ── */
@@ -746,8 +896,11 @@ export default function OpSalePage() {
     );
   }
 
-  /* ── P-71: تحصيل أقل من المتبقي (قبل التسجيل؛ خط البقية الجديد). ── */
+  /* ── P-71: تحصيل أقل من المتبقي (قبل التسجيل؛ خط البقية الجديد). ──
+   * شاشة قرار بفعلين (يبقى ديناً / لن يُحصَّل)؛ وحقيقة الشبكة نصوصها من
+   * الكتالوج كما في القالب، وحين يجهض الحفظ لا يُعاد التسجيل. */
   if (step === "shortfall") {
+    const unconfirmed = form.saveState.status === "unconfirmed";
     return (
       <div className="micro-manage-sheet" dir="rtl">
         <h1 className="micro-manage-sheet__title">{t("f.prepayment_part")}</h1>
@@ -757,18 +910,43 @@ export default function OpSalePage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          {formError ? (
+          {form.frame.formError ? (
             <Notice tone="error" role="alert">
-              {formError}
+              {form.frame.formError}
             </Notice>
           ) : null}
-          <Button action="commit" block loading={busy} onClick={() => void doSaveChain(true)}>
-            {t("f.short_remain")}
-          </Button>
-          <Button action="secondary" block loading={busy} onClick={() => void doSaveChain(true, "write_off")}>
-            {t("f.short_writeoff")}
-          </Button>
-          <Button action="quiet" block onClick={() => setStep("form")}>
+          {form.saveState.status === "not-sent" ? <Notice tone="error">{t("s.not_sent")}</Notice> : null}
+          {unconfirmed ? <Notice tone="error">{t("s.unconfirmed")}</Notice> : null}
+          {form.saveState.status === "checking" ? (
+            <p className="micro-manage-form__status" role="status">
+              {t("s.checking")}
+            </p>
+          ) : null}
+          {unconfirmed ? (
+            <Button action="commit" block loading={busy} onClick={() => void form.check()}>
+              {t("a.check_now")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                action="commit"
+                block
+                loading={busy}
+                onClick={() => startSave({ deliver: true, fromShortfall: true })}
+              >
+                {t("f.short_remain")}
+              </Button>
+              <Button
+                action="secondary"
+                block
+                loading={busy}
+                onClick={() => startSave({ deliver: true, shortfall: "write_off", fromShortfall: true })}
+              >
+                {t("f.short_writeoff")}
+              </Button>
+            </>
+          )}
+          <Button action="quiet" block onClick={() => setStep("form")} disabled={busy}>
             {t("a.back")}
           </Button>
         </div>
@@ -776,395 +954,407 @@ export default function OpSalePage() {
     );
   }
 
-  /* ── P-60: النموذج. ── */
+  /* ── P-60: النموذج على القالب المشترك. ── */
+  /* اسم العميل ظاهر للطلب وللبيع المباشر الذي يبقى منه مبلغ (س4 29/12/2026)،
+   * وفي وضع التعديل دائمًا (P-60: «اسم العميل» متاح قبل التسليم وبعده —
+   * تحديث R-17 بلا أثر مالي)، وعند خطئه؛ وإلا فهو حقل نادر تحت «إظهار
+   * المزيد» مع توصيل البيع المدفوع كاملًا. */
+  const serverNameError = form.fieldError("name");
+  const nameVisible =
+    mode === "edit" ||
+    isFuture ||
+    moneyChoice !== "full" ||
+    nameError !== null ||
+    serverNameError !== undefined;
+  const serverFieldError =
+    form.fieldError("amount") ??
+    form.fieldError("date") ??
+    form.fieldError("box") ??
+    form.fieldError("category");
+  /* خطأ الفحص بجانب خانته؛ ورفض الخادم الذي لا يخص خانة معروفة سطر عام تحت
+   * الحقول (إلا «لا بنود»/«كمية» فبجانب البنود). */
+  const beside = (slot: FieldSlot): string | undefined =>
+    fieldError !== null && fieldError.field === slot ? fieldError.text : undefined;
+  const linesError =
+    beside("lines") ??
+    (serverFieldError === t("E-NO-LINES") || serverFieldError === t("E-QTY") ? serverFieldError : undefined);
+  const generalError =
+    serverFieldError !== undefined && serverFieldError !== t("E-NO-LINES") && serverFieldError !== t("E-QTY")
+      ? serverFieldError
+      : null;
+  /* حقل الاسم (C-05) — ظاهر حيث يلزم، وإلا أول الحقول النادرة. */
+  const nameField = (
+    <NameField
+      label={t("f.customer")}
+      value={customerName}
+      testId="manage-sale-customer"
+      error={nameError ?? serverNameError}
+      onTextChange={text => {
+        setCustomerName(text);
+        if (nameError !== null) setNameError(null);
+      }}
+      suggestions={nameSuggestions}
+    />
+  );
+  /* 8. «إظهار المزيد» (على القالب): التوصيل والتتبع وتاريخ التسجيل والعنوان
+   * والملاحظة (والاسم إن كان مخفياً). #28: الإرسال بالقيمة المكتوبة لا
+   * بشرط فتح اللوحة. */
+  const moreFields = (
+    <div className="micro-manage-picker">
+      {mode !== "edit" ? (
+        <>
+          <AmountField
+            label={t("f.sale_delivery")}
+            value={deliveryText}
+            error={beside("delivery")}
+            testId="manage-sale-delivery"
+            onTextChange={text => {
+              setDeliveryText(text);
+              if (fieldError !== null) setFieldError(null);
+            }}
+          />
+          <SourcePicker
+            twoBoxes={twoBoxes}
+            personal={deliveryPersonal}
+            onPersonalChange={setDeliveryPersonal}
+            source={deliverySource}
+            onSourceChange={setDeliverySource}
+            testId="manage-sale-delivery-source"
+          />
+          <label className="micro-manage-check">
+            <input
+              type="checkbox"
+              checked={trackToggle}
+              onChange={event => {
+                setTrackTouched(true);
+                setTrackToggle(event.target.checked);
+              }}
+            />
+            <span>{t("f.track")}</span>
+          </label>
+          <DateLine
+            value={registeredText}
+            onChange={setRegisteredText}
+            max={today}
+            testId="manage-sale-registered"
+          />
+        </>
+      ) : (
+        <DateLine
+          value={registeredText}
+          onChange={setRegisteredText}
+          max={today}
+          testId="manage-sale-registered"
+        />
+      )}
+      {!nameVisible ? nameField : null}
+      <div className="micro-manage-field">
+        <label className="micro-manage-field__label" htmlFor="manage-sale-title">
+          {t("f.title")}
+        </label>
+        <input
+          id="manage-sale-title"
+          data-testid="manage-sale-title"
+          type="text"
+          value={titleInput}
+          onChange={event => setTitleInput(event.target.value)}
+          className="micro-manage-field__input"
+        />
+      </div>
+      <div className="micro-manage-field">
+        <label className="micro-manage-field__label" htmlFor="manage-sale-note">
+          {t("f.note")}
+        </label>
+        <input
+          id="manage-sale-note"
+          data-testid="manage-sale-note"
+          type="text"
+          value={noteText}
+          onChange={event => setNoteText(event.target.value)}
+          className="micro-manage-field__input"
+        />
+      </div>
+    </div>
+  );
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("op.sale")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 2. البنود — صف لكل بند + إضافة منتج (تعديل البنود بعد التسليم مقفول). */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">{t("f.lines")}</span>
-          <div className="micro-manage-lines">
-            {lines.map((line, index) => (
-              <div
-                key={line.key}
-                className="micro-manage-line"
-                onClick={editLocked ? onLockedLineTap : undefined}
-              >
-                <span className="micro-manage-line__main">
-                  <span className="micro-manage-line__desc">{line.description}</span>
-                  <span className="micro-manage-line__meta">
-                    {`${t("f.quantity")}: ${line.quantityText}${line.unitLabel === null ? "" : ` ${line.unitLabel}`}`}
-                  </span>
+    <ManageFormFrame
+      {...form.frame}
+      title={t("op.sale")}
+      question={t(mode === "edit" ? "q.sale_edit" : "q.sale")}
+      mainLabel={
+        mode === "edit" ? t("a.save") : mode === "recon" || !isFuture ? t("a.deliver_now") : t("a.save")
+      }
+      onMain={() => startSave({ deliver: mode !== "edit" && (mode === "recon" || !isFuture) })}
+      secondary={
+        mode === "new" && !isFuture
+          ? {
+              label: t("a.save_only"),
+              onSecondary: () => startSave({ deliver: false }),
+              testId: "manage-sale-save-only",
+            }
+          : undefined
+      }
+      more={mode !== "recon" ? moreFields : undefined}
+      moreTestId="manage-sale-show-more"
+      dirty={dirty}
+      onBack={() => navigate(backTo)}
+      testId="manage-sale-form"
+    >
+      {/* 2. البنود — صف لكل بند + إضافة منتج (تعديل البنود بعد التسليم مقفول). */}
+      <div className="micro-manage-field">
+        <span className="micro-manage-field__label">{t("f.lines")}</span>
+        <div className="micro-manage-lines">
+          {lines.map((line, index) => (
+            <div
+              key={line.key}
+              className="micro-manage-line"
+              onClick={editLocked ? onLockedLineTap : undefined}
+            >
+              <span className="micro-manage-line__main">
+                <span className="micro-manage-line__desc">{line.description}</span>
+                <span className="micro-manage-line__meta">
+                  {`${t("f.quantity")}: ${line.quantityText}${line.unitLabel === null ? "" : ` ${line.unitLabel}`}`}
                 </span>
-                {!editLocked ? (
-                  <>
-                    <span className="micro-manage-line__qty">
-                      <button
-                        type="button"
-                        aria-label={t("f.quantity")}
-                        disabled={
-                          parseQuantityToMilli(line.quantityText) === null ||
-                          parseQuantityToMilli(line.quantityText)! <= 1000
-                        }
-                        onClick={event => {
-                          event.stopPropagation();
-                          const milli = parseQuantityToMilli(line.quantityText);
-                          if (milli === null || milli <= 1000) return;
-                          setLines(
-                            lines.map((row, i) =>
-                              i === index ? { ...row, quantityText: jodInputText(milli - 1000) } : row,
-                            ),
-                          );
-                        }}
-                      >
-                        <Minus size={14} aria-hidden="true" />
-                      </button>
-                      {/* تدقيق ما بعد التنفيذ H1 (P-60 بند 2): «كبسة على
-                       * الرقم بتفتح لوحة أرقام بكسور حتى 3 منازل» — حقل
-                       * إدخال مباشر بين زرّي ± (تحرير مدخل، لا حساب). */}
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        dir="ltr"
-                        lang="en"
-                        autoComplete="off"
-                        aria-label={t("f.quantity")}
-                        data-testid={`manage-line-qty-${index}`}
-                        className="micro-manage-line__qty-input"
-                        value={line.quantityText}
-                        onChange={event =>
-                          setLines(
-                            lines.map((row, i) =>
-                              /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام
-                               * العربية-الهندية والفواصل فوراً عند الكتابة. */
-                              i === index
-                                ? { ...row, quantityText: normalizeAsciiNumericInput(event.target.value) }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
-                      <button
-                        type="button"
-                        aria-label={t("f.quantity")}
-                        onClick={event => {
-                          event.stopPropagation();
-                          const milli = parseQuantityToMilli(line.quantityText) ?? 0;
-                          setLines(
-                            lines.map((row, i) =>
-                              i === index ? { ...row, quantityText: jodInputText(milli + 1000) } : row,
-                            ),
-                          );
-                        }}
-                      >
-                        <Plus size={14} aria-hidden="true" />
-                      </button>
-                    </span>
-                    <Button
-                      action="quiet"
-                      onClick={() => {
-                        setLineEditing(index);
-                        setStep("line");
+              </span>
+              {!editLocked ? (
+                <>
+                  <span className="micro-manage-line__qty">
+                    <button
+                      type="button"
+                      aria-label={t("f.quantity")}
+                      disabled={
+                        parseQuantityToMilli(line.quantityText) === null ||
+                        parseQuantityToMilli(line.quantityText)! <= 1000
+                      }
+                      onClick={event => {
+                        event.stopPropagation();
+                        const milli = parseQuantityToMilli(line.quantityText);
+                        if (milli === null || milli <= 1000) return;
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index ? { ...row, quantityText: jodInputText(milli - 1000) } : row,
+                          ),
+                        );
                       }}
                     >
-                      {t("a.edit")}
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            ))}
-            {!editLocked ? (
-              <Button action="secondary" onClick={() => setStep("picker")} data-testid="manage-sale-add-line">
-                {t("a.add_product")}
-              </Button>
-            ) : null}
-          </div>
-          {fieldError === t("E-NO-LINES") || fieldError === t("E-QTY") ? (
-            <p className="micro-manage-field__error" role="alert">
-              {fieldError}
-            </p>
+                      <Minus size={14} aria-hidden="true" />
+                    </button>
+                    {/* تدقيق ما بعد التنفيذ H1 (P-60 بند 2): «كبسة على
+                        الرقم بتفتح لوحة أرقام بكسور حتى 3 منازل» — حقل
+                        إدخال مباشر بين زرّي ± (تحرير مدخل، لا حساب). */}
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      dir="ltr"
+                      lang="en"
+                      autoComplete="off"
+                      aria-label={t("f.quantity")}
+                      data-testid={`manage-line-qty-${index}`}
+                      className="micro-manage-line__qty-input"
+                      value={line.quantityText}
+                      onChange={event =>
+                        setLines(
+                          lines.map((row, i) =>
+                            /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام
+                               العربية-الهندية والفواصل فوراً عند الكتابة. */
+                            i === index
+                              ? { ...row, quantityText: normalizeAsciiNumericInput(event.target.value) }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={t("f.quantity")}
+                      onClick={event => {
+                        event.stopPropagation();
+                        const milli = parseQuantityToMilli(line.quantityText) ?? 0;
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index ? { ...row, quantityText: jodInputText(milli + 1000) } : row,
+                          ),
+                        );
+                      }}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                    </button>
+                  </span>
+                  <Button
+                    action="quiet"
+                    onClick={() => {
+                      setLineEditing(index);
+                      setStep("line");
+                    }}
+                  >
+                    {t("a.edit")}
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          ))}
+          {!editLocked ? (
+            <Button action="secondary" onClick={() => setStep("picker")} data-testid="manage-sale-add-line">
+              {t("a.add_product")}
+            </Button>
           ) : null}
         </div>
-
-        {/* 3. السعر النهائي (C-01) — تعبئة تلقائية §3.5 + الربح المتوقع §8. */}
-        {mode !== "edit" || !editLocked ? (
-          <>
-            <AmountField
-              label={t("f.final_price")}
-              value={priceText}
-              testId="manage-sale-final-price"
-              onTextChange={text => {
-                setPriceText(text);
-                setPriceTouched(true);
-              }}
-            />
-            {draft?.expectedProfitText != null ? (
-              <p
-                className="micro-manage-card__line micro-manage-card__line--secondary"
-                data-testid="manage-sale-expected-profit"
-              >
-                {`${t("l.expected_profit")} ${draft.expectedProfitText}`}
-              </p>
-            ) : null}
-          </>
-        ) : priceText.length > 0 ? (
-          <p className="micro-manage-card__line">{`${t("f.final_price")}: ${priceText}`}</p>
-        ) : null}
-
-        {/* 4. تاريخ التسليم المخطط — اليوم/غداً/تقويم (مقفول في المطابقة). */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">{t("f.planned_date")}</span>
-          {mode === "recon" ? (
-            <p className="micro-manage-card__line" data-testid="manage-sale-recon-date">
-              {t("a.today")}
-            </p>
-          ) : editLocked ? (
-            <p className="micro-manage-card__line">{plannedDate}</p>
-          ) : (
-            <>
-              <div className="micro-manage-choice" role="group">
-                <label className="micro-manage-choice__option">
-                  <input
-                    type="radio"
-                    name="planned-date"
-                    checked={plannedDate === today}
-                    onChange={() => setPlannedDate(today)}
-                    data-testid="manage-sale-date-today"
-                  />
-                  <span>{t("a.today")}</span>
-                </label>
-                <label className="micro-manage-choice__option">
-                  <input
-                    type="radio"
-                    name="planned-date"
-                    checked={plannedDate === tomorrow}
-                    onChange={() => setPlannedDate(tomorrow)}
-                    data-testid="manage-sale-date-tomorrow"
-                  />
-                  <span>{t("a.tomorrow")}</span>
-                </label>
-                <label className="micro-manage-choice__option">
-                  <input
-                    type="radio"
-                    name="planned-date"
-                    checked={plannedDate !== today && plannedDate !== tomorrow}
-                    onChange={() => setPlannedDate(plannedDate === today ? "" : plannedDate)}
-                    data-testid="manage-sale-date-custom"
-                  />
-                  <span>{t("t.calendar")}</span>
-                </label>
-              </div>
-              {plannedDate !== today && plannedDate !== tomorrow ? (
-                <input
-                  type="date"
-                  value={plannedDate}
-                  onChange={event => setPlannedDate(event.target.value)}
-                  className="micro-manage-field__input"
-                  data-testid="manage-sale-date-input"
-                />
-              ) : null}
-            </>
-          )}
-        </div>
-
-        {/* 5. اسم العميل (C-05) — ظاهر للطلب وللبيع المباشر الذي يبقى
-         *  منه مبلغ (س4 29/12/2026: الدين الجديد يلزمه اسم)؛ مخفي تحت
-         *  «إظهار المزيد» للبيع المباشر المدفوع كاملاً؛ وفي وضع التعديل
-         *  ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل» متاح قبل التسليم
-         *  وبعده — تحديث R-17 بلا أثر مالي). */}
-        {mode === "edit" || isFuture || showMore || moneyChoice !== "full" || nameError !== null ? (
-          <NameField
-            label={t("f.customer")}
-            value={customerName}
-            testId="manage-sale-customer"
-            error={nameError}
-            onTextChange={text => {
-              setCustomerName(text);
-              if (nameError !== null) setNameError(null);
-            }}
-            suggestions={nameSuggestions}
-          />
-        ) : null}
-
-        {/* 6. سؤال الفلوس حسب التاريخ (ليس في وضع التعديل). */}
-        {mode !== "edit" ? (
-          <>
-            <ChoiceGroup<MoneyChoice>
-              label={isFuture ? t("f.prepayment_q") : t("t.collected_now")}
-              value={moneyChoice}
-              onChange={choice => {
-                if (choice === "full" && !hasPrice) return;
-                setUserMoneyChoice(choice);
-              }}
-              testId="manage-sale-money"
-              options={[
-                ...(hasPrice
-                  ? [
-                      {
-                        value: "full" as const,
-                        label: t("f.prepayment_full"),
-                        testId: "manage-sale-money-full",
-                      },
-                    ]
-                  : []),
-                { value: "part" as const, label: t("f.prepayment_part"), testId: "manage-sale-money-part" },
-                { value: "none" as const, label: t("f.no"), testId: "manage-sale-money-none" },
-              ]}
-            />
-            {moneyChoice !== "none" ? (
-              <>
-                {moneyChoice === "part" ? (
-                  /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
-                   * للكتابة لحاله — نمط باقي النماذج (autoFocus). */
-                  <AmountField
-                    label={t("f.amount")}
-                    value={partText}
-                    autoFocus
-                    testId="manage-sale-part"
-                    onTextChange={setPartText}
-                  />
-                ) : null}
-                {twoBoxes && mode !== "recon" ? (
-                  <BoxPicker value={box} onChange={setBox} testId="manage-sale-box" />
-                ) : null}
-                {isFuture ? (
-                  <DateLine
-                    value={paymentDate}
-                    onChange={setPaymentDate}
-                    max={today}
-                    testId="manage-sale-payment-date"
-                  />
-                ) : null}
-              </>
-            ) : null}
-          </>
-        ) : null}
-
-        {/* 8. «إظهار المزيد» — التوصيل والتتبع وتاريخ التسجيل والملاحظة (والاسم إن كان مخفيًا). */}
-        {mode !== "recon" ? (
-          <div className="micro-manage-field">
-            <button
-              type="button"
-              className="micro-manage-link"
-              onClick={() => setShowMore(!showMore)}
-              data-testid="manage-sale-show-more"
-            >
-              {t("a.show_more")}
-            </button>
-            {showMore ? (
-              <div className="micro-manage-picker">
-                {mode !== "edit" ? (
-                  <>
-                    <AmountField
-                      label={t("f.sale_delivery")}
-                      value={deliveryText}
-                      testId="manage-sale-delivery"
-                      onTextChange={setDeliveryText}
-                    />
-                    <SourcePicker
-                      twoBoxes={twoBoxes}
-                      personal={deliveryPersonal}
-                      onPersonalChange={setDeliveryPersonal}
-                      source={deliverySource}
-                      onSourceChange={setDeliverySource}
-                      testId="manage-sale-delivery-source"
-                    />
-                    <label className="micro-manage-check">
-                      <input
-                        type="checkbox"
-                        checked={trackToggle}
-                        onChange={event => {
-                          setTrackTouched(true);
-                          setTrackToggle(event.target.checked);
-                        }}
-                      />
-                      <span>{t("f.track")}</span>
-                    </label>
-                    <DateLine
-                      value={registeredText}
-                      onChange={setRegisteredText}
-                      max={today}
-                      testId="manage-sale-registered"
-                    />
-                  </>
-                ) : (
-                  <DateLine
-                    value={registeredText}
-                    onChange={setRegisteredText}
-                    max={today}
-                    testId="manage-sale-registered"
-                  />
-                )}
-                <div className="micro-manage-field">
-                  <label className="micro-manage-field__label" htmlFor="manage-sale-title">
-                    {t("f.title")}
-                  </label>
-                  <input
-                    id="manage-sale-title"
-                    data-testid="manage-sale-title"
-                    type="text"
-                    value={titleInput}
-                    onChange={event => setTitleInput(event.target.value)}
-                    className="micro-manage-field__input"
-                  />
-                </div>
-                <div className="micro-manage-field">
-                  <label className="micro-manage-field__label" htmlFor="manage-sale-note">
-                    {t("f.note")}
-                  </label>
-                  <input
-                    id="manage-sale-note"
-                    data-testid="manage-sale-note"
-                    type="text"
-                    value={noteText}
-                    onChange={event => setNoteText(event.target.value)}
-                    className="micro-manage-field__input"
-                  />
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {fieldError !== null && fieldError !== t("E-NO-LINES") && fieldError !== t("E-QTY") ? (
+        {linesError !== undefined ? (
           <p className="micro-manage-field__error" role="alert">
-            {fieldError}
+            {linesError}
           </p>
         ) : null}
       </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        {mode === "edit" ? (
-          <Button action="commit" block loading={busy} onClick={() => void onSave(false)}>
-            {t("a.save")}
-          </Button>
-        ) : mode === "recon" ? (
-          <Button action="commit" block loading={busy} onClick={() => void onSave(true)}>
-            {t("a.deliver_now")}
-          </Button>
-        ) : isFuture ? (
-          <Button action="commit" block loading={busy} onClick={() => void onSave(false)}>
-            {t("a.save")}
-          </Button>
+
+      {/* 3. السعر النهائي (C-01) — تعبئة تلقائية §3.5 + الربح المتوقع §8. */}
+      {mode !== "edit" || !editLocked ? (
+        <>
+          <AmountField
+            label={t("f.final_price")}
+            value={priceText}
+            error={beside("price")}
+            testId="manage-sale-final-price"
+            onTextChange={text => {
+              setPriceText(text);
+              setPriceTouched(true);
+              setFieldError(null);
+            }}
+          />
+          {draft?.expectedProfitText != null ? (
+            <p
+              className="micro-manage-card__line micro-manage-card__line--secondary"
+              data-testid="manage-sale-expected-profit"
+            >
+              {`${t("l.expected_profit")} ${draft.expectedProfitText}`}
+            </p>
+          ) : null}
+        </>
+      ) : priceText.length > 0 ? (
+        <p className="micro-manage-card__line">{`${t("f.final_price")}: ${priceText}`}</p>
+      ) : null}
+
+      {/* 4. تاريخ التسليم المخطط — اليوم/غداً/تقويم (مقفول في المطابقة). */}
+      <div className="micro-manage-field">
+        <span className="micro-manage-field__label">{t("f.planned_date")}</span>
+        {mode === "recon" ? (
+          <p className="micro-manage-card__line" data-testid="manage-sale-recon-date">
+            {t("a.today")}
+          </p>
+        ) : editLocked ? (
+          <p className="micro-manage-card__line">{plannedDate}</p>
         ) : (
           <>
-            <Button action="commit" block loading={busy} onClick={() => void onSave(true)}>
-              {t("a.deliver_now")}
-            </Button>
-            <Button action="secondary" block loading={busy} onClick={() => void onSave(false)}>
-              {t("a.save_only")}
-            </Button>
+            <div className="micro-manage-choice" role="group">
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="planned-date"
+                  checked={plannedDate === today}
+                  onChange={() => setPlannedDate(today)}
+                  data-testid="manage-sale-date-today"
+                />
+                <span>{t("a.today")}</span>
+              </label>
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="planned-date"
+                  checked={plannedDate === tomorrow}
+                  onChange={() => setPlannedDate(tomorrow)}
+                  data-testid="manage-sale-date-tomorrow"
+                />
+                <span>{t("a.tomorrow")}</span>
+              </label>
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="planned-date"
+                  checked={plannedDate !== today && plannedDate !== tomorrow}
+                  onChange={() => setPlannedDate(plannedDate === today ? "" : plannedDate)}
+                  data-testid="manage-sale-date-custom"
+                />
+                <span>{t("t.calendar")}</span>
+              </label>
+            </div>
+            {plannedDate !== today && plannedDate !== tomorrow ? (
+              <input
+                type="date"
+                value={plannedDate}
+                onChange={event => setPlannedDate(event.target.value)}
+                className="micro-manage-field__input"
+                data-testid="manage-sale-date-input"
+              />
+            ) : null}
           </>
         )}
-        <Button action="quiet" block onClick={() => navigate(backTo)}>
-          {t("a.back")}
-        </Button>
       </div>
-    </div>
+
+      {/* 5. اسم العميل (C-05) — ظاهر حيث يلزم، وإلا تحت «إظهار المزيد». */}
+      {nameVisible ? nameField : null}
+
+      {/* 6. سؤال الفلوس حسب التاريخ (ليس في وضع التعديل). */}
+      {mode !== "edit" ? (
+        <>
+          <ChoiceGroup<MoneyChoice>
+            label={isFuture ? t("f.prepayment_q") : t("t.collected_now")}
+            value={moneyChoice}
+            onChange={choice => {
+              if (choice === "full" && !hasPrice) return;
+              setUserMoneyChoice(choice);
+            }}
+            testId="manage-sale-money"
+            options={[
+              ...(hasPrice
+                ? [
+                    {
+                      value: "full" as const,
+                      label: t("f.prepayment_full"),
+                      testId: "manage-sale-money-full",
+                    },
+                  ]
+                : []),
+              { value: "part" as const, label: t("f.prepayment_part"), testId: "manage-sale-money-part" },
+              { value: "none" as const, label: t("f.no"), testId: "manage-sale-money-none" },
+            ]}
+          />
+          {moneyChoice !== "none" ? (
+            <>
+              {moneyChoice === "part" ? (
+                /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
+                   للكتابة لحاله — نمط باقي النماذج (autoFocus). */
+                <AmountField
+                  label={t("f.amount")}
+                  value={partText}
+                  autoFocus
+                  error={beside("part")}
+                  testId="manage-sale-part"
+                  onTextChange={text => {
+                    setPartText(text);
+                    if (fieldError !== null) setFieldError(null);
+                  }}
+                />
+              ) : null}
+              {twoBoxes && mode !== "recon" ? (
+                <BoxPicker value={box} onChange={setBox} testId="manage-sale-box" />
+              ) : null}
+              {isFuture ? (
+                <DateLine
+                  value={paymentDate}
+                  onChange={setPaymentDate}
+                  max={today}
+                  testId="manage-sale-payment-date"
+                />
+              ) : null}
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {generalError !== null ? (
+        <p className="micro-manage-field__error" role="alert">
+          {generalError}
+        </p>
+      ) : null}
+    </ManageFormFrame>
   );
 }

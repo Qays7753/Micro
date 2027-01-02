@@ -1284,6 +1284,10 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | a.stay | ابقَ هنا |
 | a.leave | ارجع بلا حفظ |
 | a.show_less | إظهار أقل |
+| s.box_now | رصيد {box} الآن {amount} |
+| s.profit_now | ربح هذا البيع {amount} |
+| q.sale | ماذا بيع، وبكم؟ |
+| q.sale_edit | ماذا تغيّر في الطلب؟ |
 | l.sep | ، |
 
 ## 11. Error messages (Arabic, use verbatim)
