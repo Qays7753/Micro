@@ -1252,7 +1252,16 @@ describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
     await waitFor(() => expect(screen.getByTestId("manage-transfer-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-transfer-amount"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* أمر أساس القالب (البند 2): المتصفح يقول «متصل» والطلب ضاع — لا يجوز
+     * القول «لم يُحفظ» بيقين. يظهر «لم نتأكد بعد»، والمحاولة الثانية بالطلب
+     * نفسه (نفس requestId) فلا يُحفظ مرتين، والمكتوب باقٍ. */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
+    expect(screen.getByTestId("manage-transfer-amount")).toHaveProperty("value", "5.000");
+    await waitFor(() => expect(transferApi).toHaveBeenCalledTimes(2));
+    const first = transferApi.mock.calls[0]?.[0] as { requestId?: string };
+    const second = transferApi.mock.calls[1]?.[0] as { requestId?: string };
+    expect(first.requestId).toBe(second.requestId);
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
   });
 });
