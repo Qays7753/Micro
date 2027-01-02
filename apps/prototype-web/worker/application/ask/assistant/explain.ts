@@ -79,7 +79,10 @@ export async function askPackHash(input: {
 }
 
 /** طلبات الأرقام من `need`: مقياس من القائمة بفترة السؤال إن قُبلت، وبلا فترة وإلا. */
-export function needRequestsOf(needs: readonly ExplainNeedMeasure[], body: AskExplainBody): AskFigureRequest[] {
+export function needRequestsOf(
+  needs: readonly ExplainNeedMeasure[],
+  body: AskExplainBody,
+): AskFigureRequest[] {
   const out: AskFigureRequest[] = [];
   for (const measure of needs) {
     const base: AskFigureRequest = { type: "measure", measure };
@@ -234,7 +237,10 @@ export async function explainAsk(
     if (!checked.ok) {
       await logRejection(checked);
       /* محاولة ثانية واحدة: الجواب المرفوض كما كتبه النموذج، ثم رسالة ثابتة بسبب ثابت. */
-      last = await call({ refusedAnswer: last.text.slice(0, REFUSED_ANSWER_MAX_CHARS), reason: EXPLAIN_REJECTION_REASONS[checked.code] });
+      last = await call({
+        refusedAnswer: last.text.slice(0, REFUSED_ANSWER_MAX_CHARS),
+        reason: EXPLAIN_REJECTION_REASONS[checked.code],
+      });
       checked = checkExplainAnswer(last.json, pack, checkOptions());
     }
     if (!checked.ok) {

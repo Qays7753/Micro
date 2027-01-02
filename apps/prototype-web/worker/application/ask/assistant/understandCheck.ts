@@ -25,7 +25,12 @@ import { addFils, mulFilsByQuantityMilli } from "../../../../../../src/domain/ma
 import { parseDateOnly } from "../../../clock.ts";
 import { readAmounts } from "../../../../../../src/domain/ask/understanding/amounts.js";
 import { readPeriods } from "../../../../../../src/domain/ask/understanding/periods.js";
-import { has, missingFields, PERSONAL, RECORD_CASH } from "../../../../../../src/domain/ask/understanding/draftParts.js";
+import {
+  has,
+  missingFields,
+  PERSONAL,
+  RECORD_CASH,
+} from "../../../../../../src/domain/ask/understanding/draftParts.js";
 import { MONEY } from "../../../../../../src/domain/ask/understanding/lexicon.js";
 import { wordsOf } from "../../../../../../src/domain/ask/understanding/parts.js";
 import { decimalToFils } from "./amounts.ts";
@@ -224,7 +229,8 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
   }
 
   const compareRaw = stringOrNull(record.compare_to);
-  const compare: AskCompare | null = compareRaw === "previous" || compareRaw === "same_last_year" ? compareRaw : null;
+  const compare: AskCompare | null =
+    compareRaw === "previous" || compareRaw === "same_last_year" ? compareRaw : null;
   if (compareRaw !== null && compare === null) fail();
 
   const person = personOrNull(record.person, context.names);
@@ -303,7 +309,9 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     if (kind === "edit") {
       /* تعديل مسودة مفتوحة: رقمها من الطلب، ونوعها منها، ثم الحقول المصححة فقط. */
       const draftNo =
-        typeof operation.draft_no === "number" && Number.isInteger(operation.draft_no) ? operation.draft_no : null;
+        typeof operation.draft_no === "number" && Number.isInteger(operation.draft_no)
+          ? operation.draft_no
+          : null;
       const open = draftNo === null ? undefined : drafts[draftNo - 1];
       if (open === undefined || open.type !== type) {
         fail();
@@ -329,7 +337,9 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     /* المدفوع من نسبته: المبلغ × البسط ÷ المقام، بفلس صحيح (11000 ونصها = 5500). */
     const shareRaw = stringOrNull(operation.paid_share);
     const share =
-      shareRaw !== null && (ASK_PAID_SHARES as readonly string[]).includes(shareRaw) ? (shareRaw as AskPaidShare) : null;
+      shareRaw !== null && (ASK_PAID_SHARES as readonly string[]).includes(shareRaw)
+        ? (shareRaw as AskPaidShare)
+        : null;
     if (shareRaw !== null && share === null) draft.guessed.push("paid");
     if (share === "none") {
       if (draft.paidFils === null) draft.paidFils = 0;
@@ -358,7 +368,8 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     ) {
       draft.guessed.push("amount", "paid");
     }
-    if (draft.paidFils !== null && draft.amountFils !== null && draft.paidFils > draft.amountFils) draft.guessed.push("paid");
+    if (draft.paidFils !== null && draft.amountFils !== null && draft.paidFils > draft.amountFils)
+      draft.guessed.push("paid");
     const operationCategory = stringOrNull(operation.category);
     if (operationCategory !== null && CATEGORIES.has(operationCategory)) draft.category = operationCategory;
     else if (operationCategory !== null) draft.guessed.push("category");

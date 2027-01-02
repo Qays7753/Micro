@@ -472,6 +472,17 @@ function contextOf(
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
+  /* «حطيت من جيبتي 100 بالصندوق»: في الإيداع «بالصندوق» هو المكان، فالرقم مبلغ لا كمية. */
+  const INTO_BOX = cleanedGroup("بالصندوق|عالصندوق|للصندوق|فالصندوق|وبالصندوق|صندوق");
+  if (
+    verbType === "deposit" &&
+    money.amount === null &&
+    money.quantityMilli !== null &&
+    has(words, INTO_BOX)
+  ) {
+    money.amount = money.quantityMilli;
+    money.quantityMilli = null;
+  }
   const category = findCategory(words);
   const named = namesOf(words, names);
   const schedule = named.schedule;

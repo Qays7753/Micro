@@ -70,9 +70,13 @@ function percentAfter(n: Neighbors): boolean {
 }
 
 /** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». «دفع 5 من 12»: بعد مبلغٍ يكون «من» نصيباً منه لا تاريخاً. */
-function dateBefore(n: Neighbors, previous: NumberKind | null): boolean {
+function dateBefore(n: Neighbors, previous: NumberKind | null, firstWord: string): boolean {
   if (n.prev === null) return false;
-  if (inSet(WEEKDAY_WORDS, n.prev) || inSet(DURATION_WORDS, n.prev)) return true;
+  if (inSet(WEEKDAY_WORDS, n.prev)) {
+    // «ليوم الاثنين بتسعتعش»: السعر بعد «بـ» لا يوم الشهر؛ «الاثنين تسعتعش» يوم الشهر.
+    return !firstWord.startsWith("ب") || firstWord === "ب";
+  }
+  if (inSet(DURATION_WORDS, n.prev)) return true;
   // «من تاريخ 12»، «تاريخ 12»: تاريخ صريح.
   if (n.prev === "اخر" || n.prev === "تاريخ") return true;
   if (n.prev === "من") return previous !== "amount";
@@ -122,7 +126,8 @@ export function classify(
   if (percentAfter(n)) return "percent";
   // «25 دينار» مبلغ ولو سبقه يوم؛ «25 ديسمبر» يوم.
   const currencyFollows = n.next !== null && currencyOf(n.next) !== null;
-  if (!currencyFollows && (dateBefore(n, previous) || dateAfter(n))) return "date";
+  if (!currencyFollows && (dateBefore(n, previous, tokenText(context.tokens, first) ?? "") || dateAfter(n)))
+    return "date";
   if (timeAround(n)) return "time";
   if (quantityAfter(context, n, tokenText(context.tokens, last))) return "quantity";
   if (n.prev === "ب") return kindAfterBa(n, previous);

@@ -163,7 +163,16 @@ describe("فحص الجواب", () => {
   /* الحقول الثمانية إلزامية في النسخة الثالثة: الاختبار يملأ ما لم يذكره. */
   const check = (json: Record<string, unknown>, gaps?: string[], sent?: string) =>
     checkExplainAnswer(
-      { used: [], reasoning: "", need: [], ask: null, ask_options: [], remember: null, outside: false, ...json },
+      {
+        used: [],
+        reasoning: "",
+        need: [],
+        ask: null,
+        ask_options: [],
+        remember: null,
+        outside: false,
+        ...json,
+      },
       packOf(gaps),
       {
         mode: "consult",
@@ -221,7 +230,15 @@ describe("فحص الفهم", () => {
       {
         cleanText,
         cleanRecent: [],
-        input: { today: TODAY, namedMonth: null, previousQuestion: null, drafts: [], advisor: null, recent: null, text: cleanText },
+        input: {
+          today: TODAY,
+          namedMonth: null,
+          previousQuestion: null,
+          drafts: [],
+          advisor: null,
+          recent: null,
+          text: cleanText,
+        },
         names,
       },
     );
@@ -238,7 +255,11 @@ describe("فحص الفهم", () => {
   });
 
   it("حقل guessed من النموذج يُهمل: مايكرو وحده يحدد ما يحتاج «تأكّد منه»، ونوع المصروف من المشترى مسموح", () => {
-    const result = record("دفعت 5 غاز", { type: "expense", amount: "5", category: "gas" }, { guessed: ["category"] });
+    const result = record(
+      "دفعت 5 غاز",
+      { type: "expense", amount: "5", category: "gas" },
+      { guessed: ["category"] },
+    );
     expect(result.operations[0]?.guessed).toEqual([]);
     expect(result.confident).toBe(true);
   });

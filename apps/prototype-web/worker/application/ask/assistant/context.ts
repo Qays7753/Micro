@@ -15,7 +15,11 @@ import type {
   AskPreviousQuestion,
 } from "../../../../../../src/domain/ask/conversation.js";
 import type { AskPeriod } from "../../../../../../src/domain/ask/contract.js";
-import { localDateMonthEnd, localDatePlusDays, localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
+import {
+  localDateMonthEnd,
+  localDatePlusDays,
+  localDatePlusMonthsClamped,
+} from "../../../../../../src/domain/shared/index.js";
 import { localDateWeekdayIndex } from "../../../../../../src/domain/shared/numeric.js";
 import { readPeriods } from "../../../../../../src/domain/ask/understanding/periods.js";
 import { MONTH_NAMES } from "../../../../../../src/domain/ask/understanding/periodWords.js";
@@ -92,7 +96,8 @@ export function previousQuestionPeriodText(period: AskPeriod | null): string {
 /** سطر مسودة مفتوحة: `draft 1: sale, amount 9` بالحقول المعبأة فقط، والمبالغ بالدينار. */
 export function draftLine(no: number, draft: AskOperationDraft): string {
   const parts: string[] = [draft.type];
-  const dinars = (fils: number): string => (fils % 1000 === 0 ? String(fils / 1000) : (fils / 1000).toString());
+  const dinars = (fils: number): string =>
+    fils % 1000 === 0 ? String(fils / 1000) : (fils / 1000).toString();
   if (draft.amountFils !== null) parts.push(`amount ${dinars(draft.amountFils)}`);
   if (draft.unitPriceFils !== null) parts.push(`unit_price ${dinars(draft.unitPriceFils)}`);
   if (draft.quantityMilli !== null) parts.push(`quantity ${draft.quantityMilli / 1000}`);
@@ -109,7 +114,11 @@ export function draftLine(no: number, draft: AskOperationDraft): string {
 /** سطر سؤال المساعد: `advisor asked (big_purchase): كم القسط الشهري؟` */
 export function advisorLine(advisor: AskAdvisorQuestion | null): string | null {
   if (advisor === null) return null;
-  const question = advisor.question.replace(/[【】]/g, "").replace(/[\n\r]+/g, " ").trim().slice(0, 200);
+  const question = advisor.question
+    .replace(/[【】]/g, "")
+    .replace(/[\n\r]+/g, " ")
+    .trim()
+    .slice(0, 200);
   return `advisor asked (${advisor.topic}): ${question}`;
 }
 
@@ -176,9 +185,12 @@ export function understandContextLines(input: UnderstandContextInput): string[] 
     `this month ${rangeText(calendar.monthStart, calendar.monthEnd)}; last month ${rangeText(calendar.lastMonthStart, calendar.lastMonthEnd)}`,
     `this year ${rangeText(calendar.yearStart, calendar.yearEnd)}; last year ${rangeText(calendar.lastYearStart, calendar.lastYearEnd)}`,
   ];
-  if (input.namedMonth !== null) lines.push(`${input.namedMonth.name} ${rangeText(input.namedMonth.from, input.namedMonth.to)}`);
+  if (input.namedMonth !== null)
+    lines.push(`${input.namedMonth.name} ${rangeText(input.namedMonth.from, input.namedMonth.to)}`);
   if (input.previousQuestion !== null)
-    lines.push(`previous question: ${input.previousQuestion.id}, ${previousQuestionPeriodText(input.previousQuestion.period)}`);
+    lines.push(
+      `previous question: ${input.previousQuestion.id}, ${previousQuestionPeriodText(input.previousQuestion.period)}`,
+    );
   input.drafts.forEach((draft, index) => lines.push(draftLine(index + 1, draft)));
   const advisor = advisorLine(input.advisor);
   if (advisor !== null) lines.push(advisor);
@@ -193,7 +205,9 @@ export function contextDayDates(today: string): Set<string> {
 }
 
 /** الفترات التي كتبها مايكرو في سطور `CONTEXT` (أولها وآخرها)، مع فترة السؤال السابق. */
-export function contextRanges(input: Pick<UnderstandContextInput, "today" | "namedMonth" | "previousQuestion">): string[] {
+export function contextRanges(
+  input: Pick<UnderstandContextInput, "today" | "namedMonth" | "previousQuestion">,
+): string[] {
   const calendar = calendarOf(input.today);
   const ranges = [
     rangeText(calendar.weekStart, shift(calendar.weekStart, 6)),
@@ -220,7 +234,8 @@ export function namedMonthIn(text: string, today: string): { name: string; from:
   if (!mentionsMonthName(text)) return null;
   for (const reading of readPeriods(text, today)) {
     const { period } = reading;
-    if (period.kind !== "month" || period.from === null || reading.approximate || reading.sameLastYear) continue;
+    if (period.kind !== "month" || period.from === null || reading.approximate || reading.sameLastYear)
+      continue;
     const name = ammanMonthName(period.from);
     return name === null ? null : { name, from: period.from, to: period.to };
   }

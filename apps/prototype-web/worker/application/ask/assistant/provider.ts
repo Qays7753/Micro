@@ -252,7 +252,13 @@ export async function runModel(
     maxOutputTokens: request.limits?.maxOutputTokens ?? 600,
     timeoutMs: request.limits?.timeoutMs ?? ASK_TIMEOUTS_MS[request.task],
   };
-  const inputs = buildModelRequest(spec.shape, request.messages, request.schema, limits, request.temperature ?? 0);
+  const inputs = buildModelRequest(
+    spec.shape,
+    request.messages,
+    request.schema,
+    limits,
+    request.temperature ?? 0,
+  );
   return readModelResponse(await callBinding(binding, request.model, inputs, limits.timeoutMs), limits);
 }
 

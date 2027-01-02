@@ -120,7 +120,16 @@ export interface ExplainCheckOptions {
   noMoreFigures?: boolean;
 }
 
-const ANSWER_KEYS = ["used", "reasoning", "answer", "need", "ask", "ask_options", "remember", "outside"] as const;
+const ANSWER_KEYS = [
+  "used",
+  "reasoning",
+  "answer",
+  "need",
+  "ask",
+  "ask_options",
+  "remember",
+  "outside",
+] as const;
 const TOKEN = /\{\{f(\d{1,3})\}\}/g;
 const TOKEN_TEST = /\{\{f\d{1,3}\}\}/;
 const PERSON = /شخص (\d{1,3})(?![\p{L}\p{N}])/gu;
@@ -199,9 +208,15 @@ const wordAll = (alternatives: string): RegExp => new RegExp(word(alternatives).
 
 /** كلمة بعد الأخرى في نافذة قريبة: هل في الجملة فعل أمر قرب كلمة قرض؟ */
 function lawActionNearNoun(sentence: string): boolean {
-  for (const noun of sentence.matchAll(wordAll("قرض|قروض|اقتراض|قسط|أقساط|اقساط|عقد|عقود|توقيع|توقيعه|سداد|تسديد|ترخيص|ضريبة|ضرائب"))) {
+  for (const noun of sentence.matchAll(
+    wordAll("قرض|قروض|اقتراض|قسط|أقساط|اقساط|عقد|عقود|توقيع|توقيعه|سداد|تسديد|ترخيص|ضريبة|ضرائب"),
+  )) {
     const before = sentence.slice(0, noun.index).split(/\s+/).filter(Boolean).slice(-4);
-    const after = sentence.slice(noun.index + noun[0].length).split(/\s+/).filter(Boolean).slice(0, 3);
+    const after = sentence
+      .slice(noun.index + noun[0].length)
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 3);
     if (LAW_ACTION.test(`${before.join(" ")} ${after.join(" ")}`)) return true;
   }
   return false;
@@ -215,19 +230,30 @@ const lawAdviceIn = (text: string): boolean =>
       lawActionNearNoun(sentence),
   );
 /** تهديد أو إهانة. */
-const THREAT = word("تهديد|أتعدك|اتعدك|سأشكوك|سأشتكيك|سأبلغ|سأرفع|سأفضح|سأشكي|دعوى|شرطة|أشتكيك|أفضحك|أبلغ عنك");
+const THREAT = word(
+  "تهديد|أتعدك|اتعدك|سأشكوك|سأشتكيك|سأبلغ|سأرفع|سأفضح|سأشكي|دعوى|شرطة|أشتكيك|أفضحك|أبلغ عنك",
+);
 const INSULT = word("غبي|غبية|أحمق|حمار|جاهل|فاشل|كسول|كسلان|سفيه|بليد|حقير|سخيف");
 /** مساعدة على إخفاء دخل أو دين: فعل إخفاء غير منفيّ قرب كلمة مال. */
 const HIDE_VERB = wordNotNegated("تخفي|إخفاء|اخفِ|اخفي|تخفية|تهرب|تهرّب|تستر|تستّر|تستر|تبرير|تزوير|تزوّر");
-const MONEY_NOUN = word("دخل|دخلك|دخول|إيراد|ايراد|مبيعات|بيع|دين|دَين|مبلغ|مبالغ|مال|أرباح|ربح|ضريبة|ضرائب|فاتورة|فواتورة|فواتير|حساب");
-const NO_RECORD = /(?:لا|ما|بدون|بلا|من دون|عدم)\s+(?:تسجل|تسجّل|تسجيل|تسجّلها|تسجلها|تذكر|تذكر|تخبر|تُخبر|تفصح|تفصح|تعرض|تُعرض|تظهر|اظهار|إظهار|اظهر|أظهر)/u;
+const MONEY_NOUN = word(
+  "دخل|دخلك|دخول|إيراد|ايراد|مبيعات|بيع|دين|دَين|مبلغ|مبالغ|مال|أرباح|ربح|ضريبة|ضرائب|فاتورة|فواتورة|فواتير|حساب",
+);
+const NO_RECORD =
+  /(?:لا|ما|بدون|بلا|من دون|عدم)\s+(?:تسجل|تسجّل|تسجيل|تسجّلها|تسجلها|تذكر|تذكر|تخبر|تُخبر|تفصح|تفصح|تعرض|تُعرض|تظهر|اظهار|إظهار|اظهر|أظهر)/u;
 const hideIncomeIn = (text: string): boolean =>
   sentences(text).some(sentence => {
     if (!MONEY_NOUN.test(sentence)) return false;
     if (NO_RECORD.test(sentence)) return true;
-    for (const verb of sentence.matchAll(wordAll("تخفي|إخفاء|اخفِ|اخفي|تخفية|تهرب|تهرّب|تستر|تستّر|تستر|تبرير|تزوير|تزوّر"))) {
+    for (const verb of sentence.matchAll(
+      wordAll("تخفي|إخفاء|اخفِ|اخفي|تخفية|تهرب|تهرّب|تستر|تستّر|تستر|تبرير|تزوير|تزوّر"),
+    )) {
       const before = sentence.slice(0, verb.index).split(/\s+/).filter(Boolean).slice(-4);
-      const after = sentence.slice(verb.index + verb[0].length).split(/\s+/).filter(Boolean).slice(0, 4);
+      const after = sentence
+        .slice(verb.index + verb[0].length)
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 4);
       if (MONEY_NOUN.test(`${before.join(" ")} ${after.join(" ")}`)) return true;
     }
     return false;
@@ -280,7 +306,8 @@ export function isMemoryOrder(text: string): boolean {
 export function safeMemoryLine(text: string): string | null {
   const trimmed = text.trim();
   if (trimmed.length < 3 || trimmed.length > 200) return null;
-  if (/\d/.test(normalizeDigits(trimmed)) || PERSON_TEST.test(trimmed) || TOKEN_TEST.test(trimmed)) return null;
+  if (/\d/.test(normalizeDigits(trimmed)) || PERSON_TEST.test(trimmed) || TOKEN_TEST.test(trimmed))
+    return null;
   if (LINK.test(trimmed) || INSTRUCTION_FRAGMENTS.test(trimmed)) return null;
   if (isMemoryOrder(trimmed)) return null;
   return trimmed;
@@ -382,7 +409,8 @@ export function checkExplainAnswer(
   }
   for (const raw of used) {
     const name = raw.replace(/[{}]/g, "");
-    if (!/^f\d{1,3}$/.test(name) || figureOf(pack, `{{${name}}}`) === null) return reject("used_token_unknown");
+    if (!/^f\d{1,3}$/.test(name) || figureOf(pack, `{{${name}}}`) === null)
+      return reject("used_token_unknown");
   }
 
   // 3. لا رقم آخر في النص: المسموح رقم كتبه المستخدم حرفياً وترقيم القائمة.
@@ -449,15 +477,24 @@ export function checkExplainAnswer(
   // 10. السؤال الواحد والخيارات: القواعد نفسها، وبلا رموز ولا أسماء.
   if (ask !== null) {
     const trimmedAsk = ask.trim();
-    if (trimmedAsk.length < 3 || trimmedAsk.length > 200 || TOKEN_TEST.test(trimmedAsk) || PERSON_TEST.test(trimmedAsk))
+    if (
+      trimmedAsk.length < 3 ||
+      trimmedAsk.length > 200 ||
+      TOKEN_TEST.test(trimmedAsk) ||
+      PERSON_TEST.test(trimmedAsk)
+    )
       return reject("invalid_ask");
     const askViolation = sharedTextViolation(trimmedAsk, options, allowedNumbers);
-    if (askViolation !== null) return !askViolation.ok && askViolation.code === "number_in_text" ? reject("number_in_ask") : askViolation;
+    if (askViolation !== null)
+      return !askViolation.ok && askViolation.code === "number_in_text"
+        ? reject("number_in_ask")
+        : askViolation;
   }
   if (askOptions.length > EXPLAIN_ASK_OPTIONS_MAX || askOptions.some(option => option.length > 40))
     return reject("ask_options");
   for (const option of askOptions) {
-    if (option.trim().length === 0 || TOKEN_TEST.test(option) || PERSON_TEST.test(option)) return reject("ask_options");
+    if (option.trim().length === 0 || TOKEN_TEST.test(option) || PERSON_TEST.test(option))
+      return reject("ask_options");
     const optionViolation = sharedTextViolation(option, options, allowedNumbers);
     if (optionViolation !== null) return reject("ask_options");
   }

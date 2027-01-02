@@ -186,7 +186,8 @@ export function readUnderstandBody(raw: Record<string, unknown>): AskUnderstandB
   if (raw.advisor !== undefined && raw.advisor !== null) {
     if (typeof raw.advisor !== "object" || Array.isArray(raw.advisor)) badField("advisor");
     const value = raw.advisor as Record<string, unknown>;
-    if (typeof value.topic !== "string" || !(ASK_TOPICS as readonly string[]).includes(value.topic)) badField("advisor");
+    if (typeof value.topic !== "string" || !(ASK_TOPICS as readonly string[]).includes(value.topic))
+      badField("advisor");
     if (
       typeof value.question !== "string" ||
       value.question.trim().length < 1 ||
@@ -197,7 +198,8 @@ export function readUnderstandBody(raw: Record<string, unknown>): AskUnderstandB
   }
   let previousQuestion: AskPreviousQuestion | undefined;
   if (raw.previousQuestion !== undefined && raw.previousQuestion !== null) {
-    if (typeof raw.previousQuestion !== "object" || Array.isArray(raw.previousQuestion)) badField("previousQuestion");
+    if (typeof raw.previousQuestion !== "object" || Array.isArray(raw.previousQuestion))
+      badField("previousQuestion");
     const value = raw.previousQuestion as Record<string, unknown>;
     if (
       typeof value.id !== "number" ||
@@ -223,7 +225,6 @@ async function understandRoute(ctx: RouteContext, auth: AuthenticatedContext): P
   const body = readUnderstandBody(requireJsonBody(await readJsonBody(ctx.request)));
   return jsonResponse(await understandAsk(ctx.env.DB, ctx.env, auth.identityId, body, nowMs()));
 }
-
 
 function badField(field: string): never {
   throw new HttpError(400, "bad_request", { field });
@@ -311,7 +312,11 @@ export function readExplainBody(raw: Record<string, unknown>): AskExplainBody {
   ) {
     badField("asksUsed");
   }
-  const advisorQuestion = optionalString(raw.advisorQuestion, "advisorQuestion", ASK_ADVISOR_QUESTION_MAX_CHARS);
+  const advisorQuestion = optionalString(
+    raw.advisorQuestion,
+    "advisorQuestion",
+    ASK_ADVISOR_QUESTION_MAX_CHARS,
+  );
   return {
     workspaceId: optionalString(raw.workspaceId, "workspaceId", 64),
     mode: raw.mode,

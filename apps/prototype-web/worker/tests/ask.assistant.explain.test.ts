@@ -29,7 +29,11 @@ import {
 } from "../application/ask/assistant/explainPack.ts";
 import { checkExplainAnswer } from "../application/ask/assistant/explainCheck.ts";
 import { explainAsk, needRequestsOf } from "../application/ask/assistant/explain.ts";
-import { ASK_DATA_CLOSE, ASK_DATA_OPEN, understandRequestMessage } from "../application/ask/assistant/messages.ts";
+import {
+  ASK_DATA_CLOSE,
+  ASK_DATA_OPEN,
+  understandRequestMessage,
+} from "../application/ask/assistant/messages.ts";
 import { createNameTokenizer } from "../application/ask/assistant/privacy.ts";
 
 const fils = (amount: number): AskValue => ({ unit: "fils", amount });
@@ -444,7 +448,11 @@ describe("ذ6: الحزمة وطلباتها", () => {
       }),
     ).toEqual([
       { type: "measure", measure: "balance" },
-      { type: "measure", measure: "net_profit", period: { kind: "month", from: "2026-12-01", to: "2026-12-31" } },
+      {
+        type: "measure",
+        measure: "net_profit",
+        period: { kind: "month", from: "2026-12-01", to: "2026-12-31" },
+      },
     ]);
   });
 });
@@ -567,7 +575,9 @@ describe("ذ6: مسار الشرح", () => {
       expect(variable.content.slice(open, close)).toContain(`ملاحظات العمليات: ${NOTE}`);
     }
     // سبعة أمثلة وطلب واحد في كل نداء (النص الثابت يذكر الحدود كلاماً لا حدوداً).
-    expect(sent.filter(message => message.role !== "system" && message.content.includes(ASK_DATA_OPEN))).toHaveLength(16);
+    expect(
+      sent.filter(message => message.role !== "system" && message.content.includes(ASK_DATA_OPEN)),
+    ).toHaveLength(16);
     const usage = await db
       .prepare("SELECT question_count FROM ask_daily_usage WHERE identity_id = ?")
       .bind(identityId)
@@ -613,9 +623,15 @@ describe("ذ6: مسار الشرح", () => {
     expect(result.answer).toBe(
       `نقص البيانات: بعض الأرقام غير مكتملة. رصيدك ${expected}. راجع التحصيل أولاً.`,
     );
-    const variable = (aiMock.calls.at(-1)!.inputs as { messages: Array<{ content: string }> }).messages.at(
-      -1,
-    )!.content;
+    const explainInputs = aiMock.calls.at(-1)!.inputs as {
+      temperature: number;
+      max_tokens: number;
+      messages: Array<{ content: string }>;
+    };
+    // النسخة الثالثة: حرارة الاستشارة 0.3، وحدّ الخرج 800، وحدود الأرقام كما في الشكل الجديد.
+    expect(explainInputs.temperature).toBe(0.3);
+    expect(explainInputs.max_tokens).toBe(800);
+    const variable = explainInputs.messages.at(-1)!.content;
     expect(variable).toContain(`{{f1}} الرصيد: ${expected}`);
   });
 
@@ -665,7 +681,9 @@ describe("ذ6: مسار الشرح", () => {
     expect(sent).toHaveLength(2);
     /* المحاولة الثانية (أ4): الجواب المرفوض ثم رسالة ثابتة خارج كتلة البيانات، بسبب ثابت لا نص فيه من النموذج. */
     expect(sent[0]).not.toContain("رفض مايكرو جوابك السابق");
-    expect(sent[1]).toBe("رفض مايكرو جوابك السابق. السبب: الاتجاه مخالف للرقم. أعد JSON كاملاً، وصحّح هذا السبب.");
+    expect(sent[1]).toBe(
+      "رفض مايكرو جوابك السابق. السبب: الاتجاه مخالف للرقم. أعد JSON كاملاً، وصحّح هذا السبب.",
+    );
     expect(sent[1]).not.toContain(ASK_DATA_OPEN);
     const usage = await db
       .prepare("SELECT question_count FROM ask_daily_usage WHERE identity_id = ?")
@@ -715,10 +733,7 @@ describe("ذ6: مسار الشرح", () => {
     );
     expect(same).toEqual({ status: "same", packHash: ok.packHash });
     // need: النموذج يطلب رصيداً ثم يجيب بما توفر.
-    const outputs = [
-      sound("", { need: ["balance"] }),
-      sound("رصيدك {{f6}}."),
-    ];
+    const outputs = [sound("", { need: ["balance"] }), sound("رصيدك {{f6}}.")];
     const needBinding = { run: async () => shapeB(outputs.shift()) };
     const needed = await explainAsk(
       db,

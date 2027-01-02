@@ -6,11 +6,7 @@
  * لا رقم هاتف ولا بريد ولا رابط ولا اسم مسجّل يصل هنا: ينظّفها المسار قبل البناء.
  */
 import { ASK_QUESTIONS } from "../../../../../../src/domain/ask/questions.js";
-import {
-  UNDERSTAND_CLOSING,
-  UNDERSTAND_SYSTEM_HEAD,
-  UNDERSTAND_SYSTEM_TAIL,
-} from "./prompts/understand.ts";
+import { UNDERSTAND_CLOSING, UNDERSTAND_SYSTEM_HEAD, UNDERSTAND_SYSTEM_TAIL } from "./prompts/understand.ts";
 import { UNDERSTAND_EXAMPLES } from "./prompts/understandExamples.ts";
 import {
   EXPLAIN_CLOSING,
@@ -125,7 +121,8 @@ export function explainSystemMessage(): AskMessage {
 export function explainRequestMessage(input: ExplainRequestInput): AskMessage {
   const lines: string[] = [`المطلوب: ${input.task}`];
   if (input.noMoreFigures) lines.push(EXPLAIN_NO_MORE_FIGURES);
-  if (input.previousAsk !== null) lines.push(`${EXPLAIN_PREVIOUS_ASK_LABEL}: ${askDataValue(input.previousAsk)}`);
+  if (input.previousAsk !== null)
+    lines.push(`${EXPLAIN_PREVIOUS_ASK_LABEL}: ${askDataValue(input.previousAsk)}`);
   lines.push(
     ASK_DATA_OPEN,
     "الأرقام:",

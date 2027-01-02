@@ -68,7 +68,17 @@ import { ASK_QUESTIONS } from "../../../../src/domain/ask/questions.js";
 
 /** أمر النسخة الثالثة (2/1/2027): النصان المعتمدان. */
 const SPEC = readFileSync(
-  path.join(import.meta.dirname, "..", "..", "..", "..", "docs", "system", "orders", "ask-ai-v3-2027-01-02.md"),
+  path.join(
+    import.meta.dirname,
+    "..",
+    "..",
+    "..",
+    "..",
+    "docs",
+    "system",
+    "orders",
+    "ask-ai-v3-2027-01-02.md",
+  ),
   "utf8",
 );
 
@@ -92,7 +102,9 @@ describe("النسخة الثالثة: النصوص حرفياً من الأمر
   it("نصّا التعليمات والخاتمتان ورسالة المحاولة الثانية تطابق الأمر حرفياً، ولكل نص رقم نسخته", () => {
     /* نص الأمر حتى «# EXAMPLES» هو النظام؛ والأمثلة تُرسل رسائل (اختبار لاحق). */
     const systemInSpec = specCodeBlock(0).split("\n# EXAMPLES")[0]!;
-    expect(`${UNDERSTAND_SYSTEM_HEAD}${understandQuestionsList()}\n\n${UNDERSTAND_SYSTEM_TAIL}`).toBe(`${systemInSpec.trimEnd()}\n`);
+    expect(`${UNDERSTAND_SYSTEM_HEAD}${understandQuestionsList()}\n\n${UNDERSTAND_SYSTEM_TAIL}`).toBe(
+      `${systemInSpec.trimEnd()}\n`,
+    );
     expect(EXPLAIN_SYSTEM_TEXT).toBe(`${specCodeBlock(3).split("\n# أمثلة")[0]!.trimEnd()}\n`);
     expect(EXPLAIN_CLOSING).toBe(specCodeBlock(4).trim());
     expect(`${EXPLAIN_RETRY_PREFIX}{سبب ثابت}${EXPLAIN_RETRY_SUFFIX}`).toBe(specCodeBlock(5).trim());
@@ -109,9 +121,7 @@ describe("النسخة الثالثة: النصوص حرفياً من الأمر
   });
 });
 
-const specLines = specCodeBlock(0)
-  .trim()
-  .split("\n");
+const specLines = specCodeBlock(0).trim().split("\n");
 
 describe("النسخة الثالثة: لقطة كل رسالة مرسلة", () => {
   it("الفهم: النظام (النص حول قائمة الأسئلة المولَّدة)، ثم 27 مثالاً بالشكل الحقيقي، ثم الطلب", () => {
@@ -136,13 +146,21 @@ describe("النسخة الثالثة: لقطة كل رسالة مرسلة", () 
     expect(examplePairs.map(message => message.role)).toEqual(
       UNDERSTAND_EXAMPLES.flatMap(() => ["user", "assistant"]),
     );
-    expect(examplePairs[0]!.content).toContain("【بيانات】\nرسالة المستخدم: «قديش راح علي كهربا بتشرين ثاني»\n【نهاية البيانات】\nClassify the last user message. Return JSON only.");
+    expect(examplePairs[0]!.content).toContain(
+      "【بيانات】\nرسالة المستخدم: «قديش راح علي كهربا بتشرين ثاني»\n【نهاية البيانات】\nClassify the last user message. Return JSON only.",
+    );
     expect(examplePairs[0]!.content).toContain("تشرين ثاني 2026-11-01..2026-11-30");
     expect(examplePairs[1]).toEqual({ role: "assistant", content: UNDERSTAND_EXAMPLES[0]!.json });
     // المتغير آخراً: سطور CONTEXT ثم الرسالة داخل الحدود.
     const last = messages.at(-1)!.content;
-    expect(last.startsWith("CONTEXT\ntoday 2027-01-15 (Fri); yesterday 2027-01-14; tomorrow 2027-01-16\n")).toBe(true);
-    expect(last.endsWith(`${ASK_DATA_OPEN}\nرسالة المستخدم: «شو الوضع»\n${ASK_DATA_CLOSE}\nClassify the last user message. Return JSON only.`)).toBe(true);
+    expect(
+      last.startsWith("CONTEXT\ntoday 2027-01-15 (Fri); yesterday 2027-01-14; tomorrow 2027-01-16\n"),
+    ).toBe(true);
+    expect(
+      last.endsWith(
+        `${ASK_DATA_OPEN}\nرسالة المستخدم: «شو الوضع»\n${ASK_DATA_CLOSE}\nClassify the last user message. Return JSON only.`,
+      ),
+    ).toBe(true);
   });
 
   it("الشرح: النظام كما هو، ثم 7 أمثلة بالشكل الحقيقي، ثم الطلب؛ والمحاولة الثانية خارج كتلة البيانات", () => {
@@ -173,15 +191,36 @@ describe("النسخة الثالثة: لقطة كل رسالة مرسلة", () 
     });
     // المحاولة الثانية: الطلب نفسه، ثم الجواب المرفوض، ثم رسالة ثابتة خارج الحدود.
     const second = explainMessages(
-      { task: "استشارة، حتى 6 جمل", noMoreFigures: true, previousAsk: "كم القسط؟", figures: [], notes: [], memory: [], gaps: [], text: "آخذ محلاً؟" },
+      {
+        task: "استشارة، حتى 6 جمل",
+        noMoreFigures: true,
+        previousAsk: "كم القسط؟",
+        figures: [],
+        notes: [],
+        memory: [],
+        gaps: [],
+        text: "آخذ محلاً؟",
+      },
       { refusedAnswer: '{"answer":"خذ {{f9}}"}', reason: "رمز غير موجود في الحزمة" },
     );
     expect(second).toHaveLength(1 + EXPLAIN_EXAMPLES.length * 2 + 3);
     expect(second.slice(0, -2)).toEqual(
-      explainMessages({ task: "استشارة، حتى 6 جمل", noMoreFigures: true, previousAsk: "كم القسط؟", figures: [], notes: [], memory: [], gaps: [], text: "آخذ محلاً؟" }),
+      explainMessages({
+        task: "استشارة، حتى 6 جمل",
+        noMoreFigures: true,
+        previousAsk: "كم القسط؟",
+        figures: [],
+        notes: [],
+        memory: [],
+        gaps: [],
+        text: "آخذ محلاً؟",
+      }),
     );
     expect(second.at(-2)).toEqual({ role: "assistant", content: '{"answer":"خذ {{f9}}"}' });
-    expect(second.at(-1)).toEqual({ role: "user", content: "رفض مايكرو جوابك السابق. السبب: رمز غير موجود في الحزمة. أعد JSON كاملاً، وصحّح هذا السبب." });
+    expect(second.at(-1)).toEqual({
+      role: "user",
+      content: "رفض مايكرو جوابك السابق. السبب: رمز غير موجود في الحزمة. أعد JSON كاملاً، وصحّح هذا السبب.",
+    });
     expect(second.at(-1)!.content).not.toContain(ASK_DATA_OPEN);
     expect(second.at(-3)!.content).toContain("لا توجد أرقام أخرى\nسؤالك السابق: كم القسط؟\n");
   });

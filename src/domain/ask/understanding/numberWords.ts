@@ -31,6 +31,9 @@ const UNITS: Record<string, number> = {
   خمس: 5000,
   سته: 6000,
   ست: 6000,
+  /* «بستى» و«بستي»: ستة بلهجة أردنية بعد البادئة. */
+  ستى: 6000,
+  ستي: 6000,
   سبعه: 7000,
   سبع: 7000,
   تمانيه: 8000,
@@ -56,7 +59,35 @@ const TEENS: Record<string, number> = {
   ستعش: 16_000,
   سبتعش: 17_000,
   تمانتعش: 18_000,
+  تمنتعش: 18_000,
+  تمانتش: 18_000,
+  تمنتش: 18_000,
   تستعش: 19_000,
+  /* «تسعتعش» وعائلتها (أمر النسخة الثالثة 2/1/2027): صيغ العامية الأردنية للعدد 19
+   * ولإخوته بالتاء والطاء، بلا راء وبها. تُنظَّف الكلمات قبل البحث فلا همزات. */
+  تسعتعش: 19_000,
+  تسعطعش: 19_000,
+  تسعتشر: 19_000,
+  تسعطشر: 19_000,
+  تسعتش: 19_000,
+  تسعطش: 19_000,
+  اتنعش: 12_000,
+  طنعش: 12_000,
+  تلتعشر: 13_000,
+  تلاتعش: 13_000,
+  تلتش: 13_000,
+  تلاتش: 13_000,
+  اربعتشر: 14_000,
+  اربعطعش: 14_000,
+  اربعطشر: 14_000,
+  خمستشر: 15_000,
+  خمسطعش: 15_000,
+  خمسطشر: 15_000,
+  ستعشر: 16_000,
+  ستطعش: 16_000,
+  سبتعشر: 17_000,
+  سبطعش: 17_000,
+  سبطشر: 17_000,
 };
 const TENS: Record<string, number> = {
   عشرين: 20_000,
@@ -123,20 +154,31 @@ const WORDS: Record<string, number> = {
 /** بادئة لاصقة واحدة قبل كلمة عدد قصيرة: «ونص»، «بنص»، «وسبعين». */
 // بلا «ل»: «لميت» (حصّلت) فعل لا عدد.
 const SHORT_CLITICS = ["وال", "بال", "لل", "و", "ب", "ك", "ف"];
+/** أسماء الأيام التي تبدأ بلفظ عدد: «الاحد» و«الاثنين» و«الاتنين» أيام لا أعداد. */
+const DAY_LOOK_ALIKES = new Set(["الاحد", "الاحدى", "الاثنين", "الاتنين", "الاثنين", "السبت", "الجمعه"]);
 
-/** قيمة كلمة عدد، أو null. «الاحد» و«وحده» ليستا عدداً. */
-export function numberWordValue(word: string): number | null {
+/**
+ * قيمة كلمة عدد، أو null. «الاحد» و«وحده» ليستا عدداً.
+ * «ال» التعريف وبادئة واحدة تُنزعان قبل البحث: «الثلاثين» و«بالخمسين» و«والعشرين»
+ * أعداد (أمر النسخة الثالثة 2/1/2027)؛ وأسماء الأيام التي تشبه الأعداد تبقى أياماً.
+ */
+export function numberWordValue(word: string, depth = 0): number | null {
   const direct = WORDS[word];
   if (direct !== undefined) return direct;
+  if (depth >= 2 || DAY_LOOK_ALIKES.has(word)) return null;
+  if (word.startsWith("ال") && word.length > 3) {
+    const defined = WORDS[word.slice(2)];
+    if (defined !== undefined) return defined;
+  }
   // «ونص» و«بنص» أعداد؛ و«لميت» (حصّلت) فعل، فالبادئة «ل» لا تُنزع هنا.
   const stripped = SHORT_CLITICS.some(prefix => word.startsWith(prefix))
-    ? WORDS[stripClitic(word)]
-    : undefined;
-  if (stripped !== undefined) return stripped;
+    ? numberWordValue(stripClitic(word), depth + 1)
+    : null;
+  if (stripped !== null) return stripped;
   for (const prefix of SHORT_CLITICS) {
     if (word.length > prefix.length && word.startsWith(prefix)) {
-      const value = WORDS[word.slice(prefix.length)];
-      if (value !== undefined) return value;
+      const value = numberWordValue(word.slice(prefix.length), depth + 1);
+      if (value !== null) return value;
     }
   }
   return null;

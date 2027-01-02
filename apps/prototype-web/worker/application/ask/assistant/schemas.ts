@@ -163,7 +163,11 @@ export const EXPLAIN_SCHEMA: JsonSchema = {
     used: { type: "array", items: { type: "string", pattern: "^f[0-9]{1,3}$" } },
     reasoning: { type: "string" },
     answer: { type: "string" },
-    need: { type: "array", items: { type: "string", enum: [...EXPLAIN_NEED_MEASURES] }, maxItems: EXPLAIN_NEED_MAX },
+    need: {
+      type: "array",
+      items: { type: "string", enum: [...EXPLAIN_NEED_MEASURES] },
+      maxItems: EXPLAIN_NEED_MAX,
+    },
     ask: { type: ["string", "null"] },
     ask_options: { type: "array", items: { type: "string" }, maxItems: EXPLAIN_ASK_OPTIONS_MAX },
     remember: { type: ["string", "null"] },

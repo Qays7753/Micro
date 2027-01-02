@@ -244,7 +244,12 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
     expect(period.guessedOther).toEqual(["period"]);
     expect(period.confident).toBe(false);
     const month = checkUnderstanding(
-      { kind: "question", confidence: "high", question_ids: [85], period: { from: "2026-12-01", to: "2026-12-31" } },
+      {
+        kind: "question",
+        confidence: "high",
+        question_ids: [85],
+        period: { from: "2026-12-01", to: "2026-12-31" },
+      },
       context,
     );
     expect(month.guessedOther).toBeUndefined();
@@ -276,7 +281,14 @@ describe("ذ5: مسار /api/ask/understand", () => {
     expect(understanding.operations[0]?.personName).toBe("محمود");
     expect(understanding.operations[0]?.amountFils).toBe(1_500_000_000);
     // الرسالة المرسلة: لا رقم هاتف فيها بأي شكل، والمبلغ والرمز فيها.
-    const inputs = aiMock.calls[0]!.inputs as { messages: Array<{ role: string; content: string }> };
+    const inputs = aiMock.calls[0]!.inputs as {
+      temperature: number;
+      max_tokens: number;
+      messages: Array<{ role: string; content: string }>;
+    };
+    // النسخة الثالثة: حرارة الفهم صفر، وحدّ الخرج 600.
+    expect(inputs.temperature).toBe(0);
+    expect(inputs.max_tokens).toBe(600);
     // أمثلة التعليمات الثابتة تذكر أسماء تعليمية (من المواصفة)؛ الفحص على الجزء
     // المتغير من الرسالة، وهو ما يحمل نص المستخدم.
     const sent = inputs.messages.at(-1)!.content;
