@@ -467,6 +467,9 @@ export default function MarketCategory() {
                 onOpenListing={onOpenListing}
                 onLoadMore={() => void onLoadMore()}
                 savedOf={listing => savedListings.isSaved(listing.id)}
+                noticeOf={listing =>
+                  savedListings.isJustSaved(listing.id) ? { label: t("mk.card.saved_notice") } : null
+                }
                 onSave={onSaveCard}
               />
             </>

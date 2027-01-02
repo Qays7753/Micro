@@ -40,7 +40,10 @@ const report = { screens: {}, observations: [] };
 
 async function snap(page, name, { note = "" } = {}) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
-  await page.locator(".micro-launch-splash").waitFor({ state: "detached", timeout: 15000 }).catch(() => undefined);
+  await page
+    .locator(".micro-launch-splash")
+    .waitFor({ state: "detached", timeout: 15000 })
+    .catch(() => undefined);
   await page.waitForTimeout(400);
   const metrics = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
@@ -75,8 +78,16 @@ async function snap(page, name, { note = "" } = {}) {
   const file = join(OUT, `${name}.png`);
   await page.screenshot({ path: file, fullPage: true });
   const text = await page.evaluate(() => (document.querySelector("main") ?? document.body).innerText);
-  report.screens[name] = { url: page.url(), ...metrics, horizontalScroll: metrics.scroll > metrics.width + 1, text: text.slice(0, 3000), note };
-  console.log(`${name}: ${page.url()} scroll=${metrics.scroll}/${metrics.width} clipped=${metrics.clipped.length}`);
+  report.screens[name] = {
+    url: page.url(),
+    ...metrics,
+    horizontalScroll: metrics.scroll > metrics.width + 1,
+    text: text.slice(0, 3000),
+    note,
+  };
+  console.log(
+    `${name}: ${page.url()} scroll=${metrics.scroll}/${metrics.width} clipped=${metrics.clipped.length}`,
+  );
   return report.screens[name];
 }
 
@@ -84,16 +95,21 @@ async function main() {
   const normalize = await bundleNormalize();
   const app = await startApp({ port: 4321 });
   const admin = postgres(process.env.MICRO_TEST_PG_CONNECTION, { max: 1 });
-  const rows = await admin`select datname as name from pg_database where datname like 'micro_tf_%' order by datname desc`;
+  const rows =
+    await admin`select datname as name from pg_database where datname like 'micro_tf_%' order by datname desc`;
   await admin.end();
   if (rows.length === 0) throw new Error("no test database found");
-  const sql = postgres(process.env.MICRO_TEST_PG_CONNECTION.replace(/\/[^/]*$/, `/${rows[0].name}`), { max: 1 });
+  const sql = postgres(process.env.MICRO_TEST_PG_CONNECTION.replace(/\/[^/]*$/, `/${rows[0].name}`), {
+    max: 1,
+  });
   /* حامل الاختبارات يفرغ كل الجداول بعد الترحيلات — والبيانات المرجعية
    * (المدن والمناطق والأقسام وخصائصها وإعدادات السوق) تُعاد من الترحيلات
    * نفسها: كل INSERT في تلك الجداول مكرر الآمن (ON CONFLICT DO NOTHING). */
   const migrationsDir = `${APP}/worker/db/migrations-pg`;
   const referenceTables = /^(mk_area|mk_category|mk_settings|mk_property_value|mk_city|mk_property)\b/;
-  for (const file of readdirSync(migrationsDir).filter(name => name.endsWith(".sql")).sort()) {
+  for (const file of readdirSync(migrationsDir)
+    .filter(name => name.endsWith(".sql"))
+    .sort()) {
     const body = readFileSync(join(migrationsDir, file), "utf8")
       .split("\n")
       .filter(line => !line.trimStart().startsWith("--"))
@@ -154,10 +170,12 @@ async function main() {
     report.observations.push({
       step: "contact-links",
       links: await page.evaluate(() =>
-        [...document.querySelectorAll("a[href^='tel:'], a[href*='wa.me'], a[href*='api.whatsapp']")].map(a => ({
-          text: (a.textContent ?? "").trim().slice(0, 40),
-          href: a.getAttribute("href"),
-        })),
+        [...document.querySelectorAll("a[href^='tel:'], a[href*='wa.me'], a[href*='api.whatsapp']")].map(
+          a => ({
+            text: (a.textContent ?? "").trim().slice(0, 40),
+            href: a.getAttribute("href"),
+          }),
+        ),
       ),
     });
   }
@@ -170,22 +188,31 @@ async function main() {
     report.observations.push({
       step: "contact-links-no-price",
       links: await page.evaluate(() =>
-        [...document.querySelectorAll("a[href^='tel:'], a[href*='wa.me'], a[href*='api.whatsapp']")].map(a => ({
-          text: (a.textContent ?? "").trim().slice(0, 40),
-          href: a.getAttribute("href"),
-        })),
+        [...document.querySelectorAll("a[href^='tel:'], a[href*='wa.me'], a[href*='api.whatsapp']")].map(
+          a => ({
+            text: (a.textContent ?? "").trim().slice(0, 40),
+            href: a.getAttribute("href"),
+          }),
+        ),
       ),
     });
   }
 
   /* 7. عنوان طويل */
-  const long = seeded.reduce((best, listing) => (listing.title.length > best.title.length ? listing : best), seeded[0]);
+  const long = seeded.reduce(
+    (best, listing) => (listing.title.length > best.title.length ? listing : best),
+    seeded[0],
+  );
   await page.goto(`${base}/market/listing/${long.id}`);
   await snap(page, "10-listing-long-title", { note: `title length ${long.title.length}` });
 
   /* 8. المحفوظ: احفظ من البطاقة ثم افتح المحفوظ */
   await page.goto(`${base}/market/search?q=${encodeURIComponent("كراتين")}`);
-  await page.getByTestId("market-card").first().waitFor({ state: "visible", timeout: 10000 }).catch(() => undefined);
+  await page
+    .getByTestId("market-card")
+    .first()
+    .waitFor({ state: "visible", timeout: 10000 })
+    .catch(() => undefined);
   const saveButton = page.getByTestId("market-card-save").first();
   if ((await saveButton.count()) > 0) {
     await saveButton.click();

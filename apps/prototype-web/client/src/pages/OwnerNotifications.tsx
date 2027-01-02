@@ -30,6 +30,7 @@ import {
   type NotificationCenterRowDto,
 } from "@/application/owner";
 import { renderMarketNotification } from "@/application/market";
+import { t as marketT } from "@/application/market/strings";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { Button, EmptyState, InlineError } from "@/components/primitives";
 /* بنّاء نصوص إشعارات التوصيل (§12) — صفحة→صفحة بنمط استيراد صفحات
@@ -277,7 +278,13 @@ export function OwnerNotificationsPage() {
     return (
       <section className="micro-page" data-testid="owner-notifications">
         <h1>{t("g03.title")}</h1>
-        <EmptyState title={t("v2.nc.empty")} data-testid="owner-notifications-empty" />
+        /* ف35 (أمر «أقسام خارج نماذج المال» 2/1/2027): الفارغة تشرح ما سيظهر * فيها — كان العنوان وحده بلا
+        شرح. */
+        <EmptyState
+          title={t("v2.nc.empty")}
+          description={marketT("mk.nc.empty_hint")}
+          data-testid="owner-notifications-empty"
+        />
       </section>
     );
   }

@@ -31,6 +31,8 @@ export interface ListingGridProps {
   savedOf?: (listing: ListingCardData) => boolean;
   /** تبديل الحفظ من البطاقة (المسجل ينفّذ فوراً والزائر يرى ورقة الدخول). */
   onSave?: (listing: ListingCardData) => void;
+  /* ف32: إعلان تحت البطاقة (مثل «حُفظ في المحفوظة» بعد حفظه بيده). */
+  noticeOf?: (listing: ListingCardData) => { label: string } | null;
 }
 
 const SKELETON_COUNT = 6;
@@ -46,6 +48,7 @@ export function ListingGrid({
   now,
   savedOf,
   onSave,
+  noticeOf,
 }: ListingGridProps) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -98,6 +101,7 @@ export function ListingGrid({
             now={now}
             saved={savedOf === undefined ? undefined : savedOf(listing)}
             onSave={onSave === undefined ? undefined : () => onSave(listing)}
+            notice={noticeOf === undefined ? null : noticeOf(listing)}
           />
         ))}
         {!initialLoading && hasMore ? (

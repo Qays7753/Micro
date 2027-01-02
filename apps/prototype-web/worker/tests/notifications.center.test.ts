@@ -419,3 +419,137 @@ async function seedMarketNeedsEditDecision(): Promise<{ needsAction: boolean }> 
   expect(row).toBeDefined();
   return { needsAction: row!.needsAction };
 }
+
+/* ف35 (أمر «أقسام خارج نماذج المال» 2/1/2027): جدول واحد على كل نوع إشعار
+ * في الكود — كل إشعار يعود من المركز بوجهة تفتح الصفحة التي يتحدث عنها.
+ * أنواع السوق الستة بفروعها كلها (وجهتها notificationTargetPath على الخادم)،
+ * وأنواع الشبكة التي يراها المالك (إجراءات التوصيل السبعة والأمان والتشغيل
+ * واسأل) بوجهتها المحفوظة وقت الإنشاء. */
+describe("ف35 — جدول كل نوع إشعار ووجهته", () => {
+  it("كل نوع سوق بكل فروع قراره يعود بوجهة من مسارات السوق المعروفة", async () => {
+    const cases: Array<{
+      kind: string;
+      params: Record<string, unknown>;
+      listingId?: string | null;
+      expected: string;
+    }> = [
+      {
+        kind: "moderation_decision",
+        params: { decision: "published", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/listing/lst_center_a",
+      },
+      { kind: "moderation_decision", params: { decision: "published", title: "أ" }, expected: "/market" },
+      {
+        kind: "moderation_decision",
+        params: { decision: "suspended", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=paused",
+      },
+      {
+        kind: "moderation_decision",
+        params: { decision: "needs_edit", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=action",
+      },
+      {
+        kind: "moderation_decision",
+        params: { decision: "needs_edit", base: "published", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=published&listing=lst_center_a",
+      },
+      {
+        kind: "moderation_decision",
+        params: { decision: "rejected", base: "published", title: "أ" },
+        expected: "/market/vendor?tab=published",
+      },
+      { kind: "vendor_file_decision", params: { decision: "verified" }, expected: "/market/vendor" },
+      { kind: "vendor_file_decision", params: { decision: "rejected" }, expected: "/market/vendor?verify=1" },
+      { kind: "attention_promotion", params: {}, expected: "/market/vendor" },
+      {
+        kind: "listing_freshness_reminder",
+        params: { stage: "day25", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=published",
+      },
+      {
+        kind: "listing_freshness_reminder",
+        params: { stage: "day55", title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=action",
+      },
+      {
+        kind: "listing_expired",
+        params: { title: "أ" },
+        listingId: "lst_center_a",
+        expected: "/market/vendor?tab=action",
+      },
+      {
+        kind: "market_report_result",
+        params: { outcome: "action_taken", listingNo: 12 },
+        listingId: "lst_center_a",
+        expected: "/market/listing/lst_center_a",
+      },
+      {
+        kind: "market_report_result",
+        params: { outcome: "no_violation", listingNo: 12 },
+        expected: "/market",
+      },
+    ];
+    for (const [index, entry] of cases.entries()) {
+      await seedMarket("nc-other@example.test", {
+        at: T0 - index * 1_000,
+        kind: entry.kind,
+        params: entry.params,
+        listingId: entry.listingId ?? null,
+      });
+    }
+    const res = await apiGet(worker, otherCookie, "/api/notifications/center");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as CenterResponse;
+    /* الأحدث أولاً: كل صف يطابق حالته في الجدول بوقته. */
+    const byTime = new Map(body.items.map(row => [row.createdAt, row]));
+    for (const [index, entry] of cases.entries()) {
+      const row = byTime.get(T0 - index * 1_000);
+      expect(row, `${entry.kind} ${JSON.stringify(entry.params)}`).toBeDefined();
+      expect(row!.targetPath).toBe(entry.expected);
+      expect(row!.targetPath.startsWith("/market")).toBe(true);
+    }
+    /* الأحدث أولاً داخل الصفحة. */
+    const times = body.items.map(row => row.createdAt);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+  });
+
+  it("كل نوع شبكة يراه المالك يعود بوجهته المحفوظة غير الفارغة", async () => {
+    const types = [
+      "dv2_o_driver_offered_other_price",
+      "dv2_o_proposal_received",
+      "dv2_o_delivered_recorded",
+      "dv2_o_delivered_recorded_cod",
+      "dv2_o_money_handed",
+      "dv2_o_rating_reminder",
+      "dv2_o_rate_reminder",
+      "dv2_o_driver_confirmed",
+      "dv2_o_request_expired",
+      "security_new_device_signin",
+      "ops_backup_stale",
+      "ask_capacity_warning",
+    ];
+    for (const [index, type] of types.entries()) {
+      await seedNetwork("nc-stop@example.test", {
+        at: T0 - index * 1_000,
+        type,
+        targetPath: `/go/${type}`,
+        payload: { device: "Android", project: "مشروع" },
+      });
+    }
+    const res = await apiGet(worker, stopCookie, "/api/notifications/center");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as CenterResponse;
+    /* الحساب قد يحمل إشعارات اختبار سابق — يُفحص كل نوع من الجدول وحده. */
+    for (const type of types) {
+      const row = body.items.find(item => item.type === type && item.targetPath === `/go/${type}`);
+      expect(row, type).toBeDefined();
+    }
+  });
+});

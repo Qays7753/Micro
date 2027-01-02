@@ -49,6 +49,11 @@ function applyLocal(listingId: string, saved: boolean): void {
   else savedIds.delete(listingId);
 }
 
+/* ف32 (أمر «أقسام خارج نماذج المال» 2/1/2027): ما حفظه المستخدم بيده في هذه
+ * الجلسة وأكّده الخادم — تُعلن بطاقته «حُفظ في المحفوظة» (ما حدث) حتى
+ * يُزال أو يُلغى حفظه؛ الترطيب من الخادم لا يُعدّ فعلاً من المستخدم. */
+const justSavedIds = new Set<string>();
+
 /** حقيقة الخادم لبطاقة واحدة (M-09: toggle الجاهز ثم حالة الحفظ). */
 export function applyServerSaved(listingId: string, saved: boolean): void {
   if (inflight.has(listingId)) return; // ضغطة جارية — كلمتها أحق
@@ -83,10 +88,13 @@ export function toggleSavedListingCard(listingId: string): void {
     .then(() => setSavedListingState(listingId, next))
     .then(body => {
       applyLocal(listingId, body.saved);
+      if (body.saved) justSavedIds.add(listingId);
+      else justSavedIds.delete(listingId);
       emit();
     })
     .catch(() => {
       applyLocal(listingId, !next);
+      justSavedIds.delete(listingId);
       saveError = t("mk.save.error");
       emit();
     })
@@ -108,6 +116,8 @@ export function runPendingSaveOnce(): void {
 /** الخطاف المشترك لكل شبكة وشاشة الإعلان — ترطيب وتفويض وخطأ واحد. */
 export function useSavedListings(session: { authenticated: boolean }): {
   isSaved: (listingId: string) => boolean;
+  /** حفظه المستخدم بيده في هذه الجلسة وأكّده الخادم — للإعلان على البطاقة. */
+  isJustSaved: (listingId: string) => boolean;
   toggleSave: (listingId: string) => void;
   saveError: string | null;
   clearSaveError: () => void;
@@ -122,6 +132,7 @@ export function useSavedListings(session: { authenticated: boolean }): {
     if (session.authenticated) runPendingSaveOnce();
   }, [session.authenticated]);
   const isSaved = useCallback((listingId: string) => savedIds.has(listingId), []);
+  const isJustSaved = useCallback((listingId: string) => justSavedIds.has(listingId), []);
   const toggleSave = useCallback((listingId: string) => {
     toggleSavedListingCard(listingId);
   }, []);
@@ -131,5 +142,5 @@ export function useSavedListings(session: { authenticated: boolean }): {
       emit();
     }
   }, []);
-  return { isSaved, toggleSave, saveError, clearSaveError };
+  return { isSaved, isJustSaved, toggleSave, saveError, clearSaveError };
 }

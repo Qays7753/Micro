@@ -56,6 +56,33 @@ describe("سوق-34 — مخزن الحفظ المشترك", () => {
     expect(calls).toEqual([{ id: "lst_1", saved: true }]);
   });
 
+  it("ف32: ما حفظه المستخدم بيده وأكّده الخادم يُعلن على بطاقته، والإلغاء والفشل والترطيب لا تُعلن", async () => {
+    const { result, mod } = await freshStore();
+    expect(result.current.isJustSaved("lst_1")).toBe(false);
+    await act(async () => {
+      result.current.toggleSave("lst_1");
+    });
+    expect(result.current.isJustSaved("lst_1")).toBe(true);
+    /* إلغاء الحفظ يزيل الإعلان. */
+    await act(async () => {
+      result.current.toggleSave("lst_1");
+    });
+    expect(result.current.isJustSaved("lst_1")).toBe(false);
+    /* الترطيب من الخادم (بطاقة محفوظة سابقاً) ليس فعلاً من المستخدم. */
+    act(() => {
+      mod.applyServerSaved("lst_2", true);
+    });
+    expect(result.current.isSaved("lst_2")).toBe(true);
+    expect(result.current.isJustSaved("lst_2")).toBe(false);
+    /* حفظ بيده فشل: لا إعلان. */
+    nextResults = [new Error("network")];
+    await act(async () => {
+      result.current.toggleSave("lst_3");
+    });
+    expect(result.current.isJustSaved("lst_3")).toBe(false);
+    expect(result.current.saveError).toBe("نص-mk.save.error");
+  });
+
   it("فشل الطلب: يرجع الزر كما كان مع رسالة", async () => {
     const { result } = await freshStore();
     nextResults = [new Error("network")];

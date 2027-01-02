@@ -838,13 +838,15 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(marketCss).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
   });
 
-  it("المبلغ لا يُقص أبداً — nowrap بلا قص، والمنطقة هي التي تُقص أولاً", () => {
-    /* المبلغ nowrap بلا text-overflow أبداً؛ المنطقة وحدها تحتوي القص. */
+  it("المبلغ لا يُقص أبداً — nowrap بلا قص، والمنطقة الطويلة تلتف ولا تُقص", () => {
+    /* المبلغ nowrap بلا text-overflow أبداً. المنطقة كانت تُقص بعلامة «…»،
+     * ومرجع الرحلات (ف32، أمر 2/1/2027) يمنع النص المقصوص على 360: تلتف. */
     const amountBlock = ruleBlock(marketCss, ".market-card__price-amount");
     expect(amountBlock).toContain("white-space: nowrap");
     expect(amountBlock).not.toContain("text-overflow");
     const areaBlock = ruleBlock(marketCss, ".market-card__area");
-    expect(areaBlock).toContain("text-overflow: ellipsis");
+    expect(areaBlock).toContain("white-space: normal");
+    expect(areaBlock).not.toContain("text-overflow: ellipsis");
   });
 
   /* الموجة 3 (أمر wave-3.md الخطوة 3): ملف أنماط الصفحة الثالث — الوصف

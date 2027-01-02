@@ -520,3 +520,132 @@ describe("ش4 — الجرس يقرأ counts وحده", () => {
     await waitFor(() => expect(screen.queryByTestId("owner-notifications-count")).toBeNull());
   });
 });
+
+/* ف35 (أمر «أقسام خارج نماذج المال» 2/1/2027): جدول واحد على كل نوع إشعار
+ * في الكود من جهة الصفحة — الضغط على كل نوع يفتح وجهته، وأنواع السوق
+ * تفتح المسار نفسه الذي يقرره الخادم (جدول الأعمدة: النوع، المعاملات،
+ * الإعلان، الوجهة). والفارغة تشرح ما سيظهر فيها. */
+describe("ف35 — جدول كل نوع: الضغط يفتح صفحته", () => {
+  const MARKET_ROWS: Array<{
+    kind: string;
+    payload: Record<string, unknown>;
+    listingId: string | null;
+    target: string;
+  }> = [
+    {
+      kind: "moderation_decision",
+      payload: { decision: "published", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/listing/lst_1",
+    },
+    {
+      kind: "moderation_decision",
+      payload: { decision: "suspended", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=paused",
+    },
+    {
+      kind: "moderation_decision",
+      payload: { decision: "needs_edit", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=action",
+    },
+    {
+      kind: "moderation_decision",
+      payload: { decision: "needs_edit", base: "published", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=published&listing=lst_1",
+    },
+    {
+      kind: "vendor_file_decision",
+      payload: { decision: "verified" },
+      listingId: null,
+      target: "/market/vendor",
+    },
+    {
+      kind: "vendor_file_decision",
+      payload: { decision: "rejected" },
+      listingId: null,
+      target: "/market/vendor?verify=1",
+    },
+    { kind: "attention_promotion", payload: {}, listingId: null, target: "/market/vendor" },
+    {
+      kind: "listing_freshness_reminder",
+      payload: { stage: "day25", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=published",
+    },
+    {
+      kind: "listing_freshness_reminder",
+      payload: { stage: "day55", title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=action",
+    },
+    {
+      kind: "listing_expired",
+      payload: { title: "كراتين" },
+      listingId: "lst_1",
+      target: "/market/vendor?tab=action",
+    },
+    {
+      kind: "market_report_result",
+      payload: { outcome: "action_taken", listingNo: 12 },
+      listingId: "lst_1",
+      target: "/market/listing/lst_1",
+    },
+  ];
+  const NETWORK_TYPES = [
+    "dv2_o_driver_offered_other_price",
+    "dv2_o_proposal_received",
+    "dv2_o_delivered_recorded",
+    "dv2_o_money_handed",
+    "dv2_o_rate_reminder",
+    "dv2_o_driver_confirmed",
+    "dv2_o_request_expired",
+    "security_new_device_signin",
+    "ops_backup_stale",
+    "ask_capacity_warning",
+  ];
+
+  it.each(MARKET_ROWS.map((row, index) => [index, row] as const))(
+    "السوق %i: %s يفتح %s",
+    async (_index, row) => {
+      centerMocks.fetchPage.mockResolvedValue(
+        page([
+          centerRow({
+            source: "market",
+            id: 700 + _index,
+            type: row.kind,
+            payload: row.payload,
+            listingId: row.listingId,
+            targetPath: row.target,
+          }),
+        ]),
+      );
+      render(<OwnerNotificationsPage />);
+      await screen.findByTestId("owner-notification-row");
+      fireEvent.click(screen.getByTestId("owner-notification-row"));
+      expect(wouterMocks.navigate).toHaveBeenCalledWith(row.target);
+    },
+  );
+
+  it.each(NETWORK_TYPES)("الشبكة %s يفتح وجهته المحفوظة", async type => {
+    centerMocks.fetchPage.mockResolvedValue(
+      page([
+        centerRow({ type, targetPath: `/go/${type}`, payload: { device: "Android", project: "مشروع" } }),
+      ]),
+    );
+    render(<OwnerNotificationsPage />);
+    await screen.findByTestId("owner-notification-row");
+    fireEvent.click(screen.getByTestId("owner-notification-row"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith(`/go/${type}`);
+  });
+
+  it("الفارغة تشرح ما سيظهر فيها", async () => {
+    centerMocks.fetchPage.mockResolvedValue(page([]));
+    render(<OwnerNotificationsPage />);
+    const empty = await screen.findByTestId("owner-notifications-empty");
+    expect(empty.textContent).toContain("لا توجد إشعارات.");
+    expect(empty.textContent).toContain("تظهر هنا رسائل مايكرو لك: قرار على إعلانك");
+  });
+});
