@@ -1186,4 +1186,37 @@ describe("أمر أساس القالب — البند 8: الحفظ ثم الت�
       );
     });
   }
+
+  /* ── البند 6 (مواعيد الدفع): أثر إنشاء الموعد وتعديله من الخادم ── */
+
+  it("مواعيد الدفع: أثر إنشاء الموعد من الخادم بلا قيد مالي ولا كتابة، ورفض الموعد الغائب كالمسار الحقيقي", async () => {
+    const snapshotBefore = await tableSnapshot();
+    /* معرّف الموعد UUID كما يولّده العميل (crypto.randomUUID). */
+    const scheduleId = crypto.randomUUID();
+    const effectResponse = await apiPost(worker, cookie, "/api/manage-v2/effect/payment-schedule-create", {
+      scheduleId,
+      name: "إيجار المحل",
+      amountFils: 20_000,
+      firstDueOn: TOMORROW,
+      repeat: "monthly",
+      category: "rent",
+    });
+    expect(effectResponse.status).toBe(200);
+    expect(await tableSnapshot(), "schedule effect must write nothing").toBe(snapshotBefore);
+    const announced = (await effectResponse.json()) as Announced;
+    /* الموعد بلا قيد: لا صندوق ولا ربح ولا شخص يتغير — «لن يتغير أي رقم» من الخادم. */
+    for (const box of announced.boxes) expect(box.after).toBe(box.before);
+    if (announced.netProfit !== undefined) {
+      expect(announced.netProfit.after).toBe(announced.netProfit.before);
+    }
+    expect(announced.people).toEqual([]);
+    expect(announced.sales).toEqual([]);
+    /* الموعد الغائب: رفض بالحالة نفسها التي يعيدها مسار التعديل الحقيقي (404). */
+    const missing = await apiPost(worker, cookie, "/api/manage-v2/effect/payment-schedule-update", {
+      scheduleId: crypto.randomUUID(),
+      name: "اسم",
+    });
+    expect(missing.status).toBe(404);
+    expect(await tableSnapshot()).toBe(snapshotBefore);
+  });
 });

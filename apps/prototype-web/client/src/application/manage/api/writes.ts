@@ -111,7 +111,9 @@ export type ManageSaveKind =
   | "pay-schedule-occurrences"
   | "review-answer-undo"
   | "sale-save-undo"
-  | "sale-update";
+  | "sale-update"
+  | "payment-schedule-create"
+  | "payment-schedule-update";
 
 /** ماذا سيتغير لو حُفظ هذا الجسم الآن — بلا كتابة أي شيء. */
 export function fetchManageEffect(
