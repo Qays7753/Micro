@@ -46,6 +46,8 @@ vi.mock("@/application/manage/api", async importOriginal => {
     recordPrepayment: vi.fn(),
     addSaleDeliveryCost: vi.fn(),
     updateSaleFields: vi.fn(),
+    fetchManageEffect: vi.fn(),
+    fetchManageEffectChain: vi.fn(),
   };
 });
 
@@ -61,6 +63,10 @@ const saveDeliveredApi = vi.mocked(api.saveDeliveredSale);
 const prepayApi = vi.mocked(api.recordPrepayment);
 const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const fieldsApi = vi.mocked(api.updateSaleFields);
+/* أمر أساس القالب (البند 6): سطر الأثر يُطلب من الخادم بجسم الحفظ نفسه. */
+const effectApi = vi.mocked(api.fetchManageEffect);
+const effectChainApi = vi.mocked(api.fetchManageEffectChain);
+const NO_EFFECT: api.ManageEffect = { boxes: [], people: [], sales: [] };
 
 function baseFigures(): ManageFiguresResponse {
   return {
@@ -185,6 +191,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   searchValue = "";
   paramsValue = {};
+  effectApi.mockResolvedValue(NO_EFFECT);
+  effectChainApi.mockResolvedValue(NO_EFFECT);
   figuresApi.mockResolvedValue(baseFigures());
   suggestionsApi.mockResolvedValue(suggestions());
   nameSuggestionsApi.mockResolvedValue({ names: [] });
@@ -519,7 +527,11 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* أمر أساس القالب (البند 2): ضاع الرد فالفحص بالطلب نفسه، ثم لم يعرف
+     * بعد — «لم نتأكد بعد. لا تُعد التسجيل.» (لا «لم يُحفظ» حيث لا يُعرف). */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
+    expect(saveDeliveredApi).toHaveBeenCalledTimes(2);
     expect(createApi).not.toHaveBeenCalled();
     expect(deliverApi).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
@@ -631,7 +643,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(prepayApi).not.toHaveBeenCalled();
   });
 
-  it("T56: انقطاع الشبكة عند الحفظ — E-OFFLINE ولا يُكتب شيء", async () => {
+  it("T56: انقطاع الشبكة عند الحفظ — لا يُعرف بعد فلا يُعاد التسجيل، والمسودة باقية", async () => {
+    /* عُدّل بأمر أساس القالب (البند 2): نص الحقيقة الجديد بدل E-OFFLINE. */
     createApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpSalePage />);
     await pickFirstProduct();
@@ -639,9 +652,13 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_only"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect(deliverApi).not.toHaveBeenCalled();
     expect(prepayApi).not.toHaveBeenCalled();
+    /* الحقول مقفلة ما دام الحفظ لم يُحسم — والزر الرئيسي صار «تحقّق الآن». */
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["a.save_only"])).toBeNull();
+    expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).disabled).toBe(true);
     /* المسودة باقية: البند لم يُمسح. */
     expect(screen.getByText("منسف")).toBeTruthy();
   });

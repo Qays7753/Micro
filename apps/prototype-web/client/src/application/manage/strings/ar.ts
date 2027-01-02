@@ -510,5 +510,11 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.stay": "ابقَ هنا",
   "a.leave": "ارجع بلا حفظ",
   "a.show_less": "إظهار أقل",
+  /* أمر أساس القالب 2/1/2027 (flow-base، البند 8): بعد الحفظ — ماذا تغيّر
+   * بالأرقام من أثر الحفظ نفسه، والسؤال الواحد أعلى كل نموذج. */
+  "s.box_now": "رصيد {box} الآن {amount}",
+  "s.profit_now": "ربح هذا البيع {amount}",
+  "q.sale": "ماذا بيع، وبكم؟",
+  "q.sale_edit": "ماذا تغيّر في الطلب؟",
   "l.sep": "،",
 };

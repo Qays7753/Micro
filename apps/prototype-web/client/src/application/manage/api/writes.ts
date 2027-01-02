@@ -110,7 +110,8 @@ export type ManageSaveKind =
   | "reconcile"
   | "pay-schedule-occurrences"
   | "review-answer-undo"
-  | "sale-save-undo";
+  | "sale-save-undo"
+  | "sale-update";
 
 /** ماذا سيتغير لو حُفظ هذا الجسم الآن — بلا كتابة أي شيء. */
 export function fetchManageEffect(
@@ -122,6 +123,22 @@ export function fetchManageEffect(
     body,
     typeof body.requestId === "string" ? body.requestId : freshRequestId("effect"),
   );
+}
+
+/** خطوة في سلسلة أثر: طلب حقيقي كما سيُرسل (kind = اسم مساره بعد /api/manage-v2/). */
+export interface ManageEffectStep {
+  kind: ManageSaveKind;
+  body: Record<string, unknown>;
+}
+
+/** في سلسلة الأثر: جسم خطوة لاحقة يشير إلى الطلب الذي أنشأته الخطوة الأولى. */
+export const CHAIN_CREATED_SALE = "$created";
+
+/** أثر سلسلة طلبات (نموذج يحفظ بأكثر من طلب، كل طلب بمفتاح تكراره): الخادم
+ *  يشغّل الخطوات كلها بالترتيب داخل معاملة واحدة راجعة، فالأثر المعلن فرق
+ *  السلسلة كاملة لا مجموع آثار منفصلة. */
+export function fetchManageEffectChain(steps: ManageEffectStep[]): Promise<ManageEffect> {
+  return manageWrite("/api/manage-v2/effect-chain", { steps }, freshRequestId("effect-chain"));
 }
 
 /** فتحة افتتاح صندوق OP-SETUP: {unknown:true} أو {openingFils} صحيح. */

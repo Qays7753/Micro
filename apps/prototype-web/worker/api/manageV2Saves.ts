@@ -325,22 +325,28 @@ export const MANAGE_SAVES = {
     { conflictAs409: true },
   ),
   /* أمر أساس القالب (البند 6 — نموذج البيع في وضع التعديل): تعديل حقول
-   * الطلب R-17 بالدالة نفسها التي يستعملها مسار sale-fields (بلا عملية ولا
-   * سجل) — مدخل للأثر فقط يحسب تغيّر السعر والباقي قبل الحفظ. */
+   * الطلب R-17 بالدالة نفسها وبالحقول نفسها التي يمرّرها مسار sale-fields
+   * (بلا عملية ولا سجل) — للأثر فقط: لا يُربط بمسار حفظ، فالحفظ الحقيقي
+   * يبقى مسار sale-fields وحده. */
   "sale-update": composite(
     async (sql, context) => {
+      const b = context.body;
       const sale = await updateSaleFields(sql, {
         projectId: context.projectId,
-        saleId: context.body.saleId,
-        ...(context.body.customerName === undefined ? {} : { customerName: context.body.customerName }),
-        ...(context.body.title === undefined ? {} : { title: context.body.title }),
-        ...(context.body.note === undefined ? {} : { note: context.body.note }),
-        ...(context.body.registeredOn === undefined ? {} : { registeredOn: context.body.registeredOn }),
-        ...(context.body.plannedDeliveryOn === undefined
+        saleId: b.saleId,
+        ...(b.customerName === undefined ? {} : { customerName: b.customerName }),
+        ...(b.title === undefined ? {} : { title: b.title }),
+        ...(b.note === undefined ? {} : { note: b.note }),
+        ...(b.registeredOn === undefined ? {} : { registeredOn: b.registeredOn }),
+        ...(b.tracked === undefined ? {} : { tracked: b.tracked }),
+        ...(b.hiddenFromTracker === undefined ? {} : { hiddenFromTracker: b.hiddenFromTracker }),
+        ...(b.plannedDeliveryOn === undefined ? {} : { plannedDeliveryOn: b.plannedDeliveryOn }),
+        ...(b.finalPriceFils === undefined ? {} : { finalPriceFils: b.finalPriceFils }),
+        ...(b.lines === undefined ? {} : { lines: b.lines as never }),
+        ...(b.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: b.plannedTimeMinutes }),
+        ...(b.plannedDurationMinutes === undefined
           ? {}
-          : { plannedDeliveryOn: context.body.plannedDeliveryOn }),
-        ...(context.body.finalPriceFils === undefined ? {} : { finalPriceFils: context.body.finalPriceFils }),
-        ...(context.body.lines === undefined ? {} : { lines: context.body.lines as never }),
+          : { plannedDurationMinutes: b.plannedDurationMinutes }),
       });
       return { outcome: "applied" as const, sale };
     },

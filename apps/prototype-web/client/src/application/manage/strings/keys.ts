@@ -483,6 +483,12 @@ export const MANAGE_STRING_KEYS = [
   "a.stay",
   "a.leave",
   "a.show_less",
+  /* أمر أساس القالب 2/1/2027 (flow-base، البند 8): بعد الحفظ — ماذا تغيّر
+   * بالأرقام من أثر الحفظ نفسه، والسؤال الواحد أعلى كل نموذج. */
+  "s.box_now",
+  "s.profit_now",
+  "q.sale",
+  "q.sale_edit",
   "l.sep",
 ] as const;
 

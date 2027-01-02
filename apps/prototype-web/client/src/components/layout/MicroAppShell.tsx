@@ -106,10 +106,12 @@ function SaveNoticeBar({
   hasNav,
   hiddenOnForm,
   onUndone,
+  onNext,
 }: {
   hasNav: boolean;
   hiddenOnForm: boolean;
   onUndone: () => void;
+  onNext: (to: string) => void;
 }) {
   const notice = useSyncExternalStore(subscribeSaveNotice, readSaveNotice, readSaveNotice);
   /* تصحيح المالك (أمر «تم الحفظ»): لا تظهر على مسارات النماذج — قد تغطي زر
@@ -143,6 +145,12 @@ function SaveNoticeBar({
       data-has-nav={hasNav ? "true" : "false"}
     >
       <span className="micro-save-notice__text">{text}</span>
+      {current.next !== null && current.phase === "idle" ? (
+        /* أمر أساس القالب (البند 8): الخطوة التالية الواحدة بعد الحفظ. */
+        <Button action="quiet" data-testid="save-notice-next" onClick={() => onNext(current.next.to)}>
+          {current.next.label}
+        </Button>
+      ) : null}
       {current.undo !== null && current.phase !== "undone" ? (
         <Button
           action="quiet"
@@ -152,6 +160,9 @@ function SaveNoticeBar({
         >
           {t("a.undo")}
         </Button>
+      ) : null}
+      {current.detail !== null && current.phase === "idle" ? (
+        <span className="micro-save-notice__detail">{current.detail}</span>
       ) : null}
     </section>
   );
@@ -409,6 +420,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
           if (noticeHiddenOnFormRef.current) return;
           setRemountToken(token => token + 1);
         }}
+        onNext={to => navigate(to)}
       />
       {showGlobalChrome ? (
         /* سوق-48 (أمر باقي السوق): سطر السوق وحده — المنطق في

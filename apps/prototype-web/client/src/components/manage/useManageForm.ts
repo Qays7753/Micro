@@ -12,8 +12,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { manageErrorCode } from "@/application/manage/api";
 import { effectLines, manageErrorText } from "@/application/manage/presentation";
-import type { ManageEffect, ManageSaveKind } from "@/application/manage/api";
-import { useManageEffect } from "./useManageEffect";
+import type { ManageEffect, ManageEffectStep, ManageSaveKind } from "@/application/manage/api";
+import { useManageEffect, type ManageEffectRequest } from "./useManageEffect";
 import { useManageSave, type ManageSave } from "./useManageSave";
 import type { EffectLineState } from "./EffectLine";
 
@@ -42,17 +42,25 @@ export interface ManageFormOptions<T> {
   kind: ManageSaveKind;
   /** جسم الحفظ كما سيُرسل حرفياً، أو null ما دامت الحقول الإلزامية ناقصة. */
   input: () => Record<string, unknown> | null;
+  /** نموذج يُحفظ بأكثر من طلب (سلسلة): خطوات الأثر بالترتيب نفسه وبالأجسام
+   *  نفسها التي ستُرسل — يُحسب أثرها مرة واحدة في الخادم. null = لا أثر بعد. */
+  chain?: (input: Record<string, unknown>) => ManageEffectStep[] | null;
   send: (input: Record<string, unknown>) => Promise<T>;
   /** بعد نجاح الحفظ: يعلن النموذج وينتقل (قبل أن تُحسم الحالة). */
   onSaved: (result: T) => void;
 }
 
-export function useManageForm<T>({ kind, input, send, onSaved }: ManageFormOptions<T>) {
+export function useManageForm<T>({ kind, input, chain, send, onSaved }: ManageFormOptions<T>) {
   const saveState = useManageSave<T>();
   const [formError, setFormError] = useState<string | null>(null);
   const [errorBody, setErrorBody] = useState<unknown>(null);
   const body = useMemo(() => input(), [input]);
-  const effectState = useManageEffect(kind, body);
+  const effectRequest = useMemo<ManageEffectRequest | null>(() => {
+    if (body === null) return null;
+    const steps = chain === undefined ? undefined : chain(body);
+    return steps === undefined ? { kind, body } : steps === null ? null : { steps };
+  }, [body, chain, kind]);
+  const effectState = useManageEffect(effectRequest);
 
   const submit = useCallback(async (): Promise<void> => {
     const current = input();
@@ -106,7 +114,10 @@ export function useManageForm<T>({ kind, input, send, onSaved }: ManageFormOptio
 
   /* اكتملت الحقول الإلزامية (الجسم جاهز): النموذج يعطّل الزر الرئيسي قبلها حيث
    * يكون الإرسال بلا معنى (مثل قرار لم يُختر). */
-  return { frame, fieldError, effect, submit, check, saveState, complete: body !== null };
+  /* الأثر الخام من الخادم: للنماذج التي تعلن بعد الحفظ رقماً منه (الباقي،
+   * الرصيد الجديد) — هو نفسه ما حُفظ بالفلس. */
+  const rawEffect: ManageEffect | null = effectState.effect;
+  return { frame, fieldError, effect, rawEffect, submit, check, saveState, complete: body !== null };
 }
 
 export type ManageForm = ReturnType<typeof useManageForm>;
