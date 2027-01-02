@@ -82,6 +82,14 @@
       "nbLoc": 20,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/application/ask/askCard.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/ask/askRecording.ts": {
+      "nbLoc": 444,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
       "nbLoc": 443,
       "band": "WATCH"
@@ -602,12 +610,20 @@
       "nbLoc": 625,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx": {
+      "nbLoc": 614,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
       "nbLoc": 490,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
       "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx": {
+      "nbLoc": 433,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx": {
@@ -786,6 +802,14 @@
       "nbLoc": 440,
       "band": "WATCH"
     },
+    "apps/prototype-web/scripts/perf/freeLimits.mjs": {
+      "nbLoc": 1022,
+      "band": "SPLIT_CANDIDATE"
+    },
+    "apps/prototype-web/scripts/perf/seedPerf.ts": {
+      "nbLoc": 469,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/accountDelete.ts": {
       "nbLoc": 422,
       "band": "WATCH"
@@ -918,6 +942,10 @@
       "nbLoc": 523,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/application/manage/exportDelete.ts": {
+      "nbLoc": 417,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/application/manage/importTransfer.ts": {
       "nbLoc": 401,
       "band": "WATCH"
@@ -942,6 +970,10 @@
       "nbLoc": 413,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
+      "nbLoc": 406,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/domain/marketEditorDraft.ts": {
       "nbLoc": 504,
       "band": "WATCH"
@@ -956,6 +988,10 @@
     },
     "apps/prototype-web/worker/routes.ts": {
       "nbLoc": 521,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/tests/harness.ts": {
+      "nbLoc": 406,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/webPush.ts": {
@@ -1198,6 +1234,22 @@
       "nbLoc": 51,
       "band": "NORMAL"
     },
+    "src/domain/ask/understanding/drafts.ts": {
+      "nbLoc": 555,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/lexiconMisc.ts": {
+      "nbLoc": 417,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/recordPath.ts": {
+      "nbLoc": 427,
+      "band": "WATCH"
+    },
+    "src/domain/ask/understanding/understand.ts": {
+      "nbLoc": 541,
+      "band": "WATCH"
+    },
     "src/domain/manage/operations/cancelOperation.ts": {
       "nbLoc": 411,
       "band": "WATCH"
@@ -1241,46 +1293,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx": {
-      "nbLoc": 614,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx": {
-      "nbLoc": 433,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/manage/exportDelete.ts": {
-      "nbLoc": 417,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
-      "nbLoc": 406,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/ask/askCard.ts": {
-      "nbLoc": 413,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/ask/askRecording.ts": {
-      "nbLoc": 444,
-      "band": "WATCH"
-    },
-    "src/domain/ask/understanding/drafts.ts": {
-      "nbLoc": 555,
-      "band": "WATCH"
-    },
-    "src/domain/ask/understanding/lexiconMisc.ts": {
-      "nbLoc": 417,
-      "band": "WATCH"
-    },
-    "src/domain/ask/understanding/recordPath.ts": {
-      "nbLoc": 427,
-      "band": "WATCH"
-    },
-    "src/domain/ask/understanding/understand.ts": {
-      "nbLoc": 541,
-      "band": "WATCH"
     }
   }
 }
