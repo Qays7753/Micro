@@ -128,6 +128,19 @@ export default function OpCancelSalePage() {
 
   const form = useManageForm({
     kind: "cancel-sale",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/cancel-sale",
+      values: [prepayChoice, keepText, dateText, refund, box],
+      restore: values => {
+        setPrepayChoice(values[0] as typeof prepayChoice);
+        setKeepText(values[1] as typeof keepText);
+        setDateText(values[2] as typeof dateText);
+        setRefund(values[3] as typeof refund);
+        setBox(values[4] as typeof box);
+      },
+    },
     input,
     send: body => cancelSale(body as never),
     /* أمر «تم الحفظ» (ت2): إلغاء الطلب نهائي — «تم الحفظ» بلا تراجع. */

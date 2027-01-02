@@ -137,6 +137,8 @@ function SaveNoticeBar({
     await runSaveNoticeUndo(current, onUndone);
   }
 
+  /* الخطوة التالية تُلتقط في متغير كي يضيّقها TypeScript داخل معالج الضغطة. */
+  const next = current.phase === "idle" ? current.next : null;
   return (
     <section
       className="micro-save-notice"
@@ -145,10 +147,10 @@ function SaveNoticeBar({
       data-has-nav={hasNav ? "true" : "false"}
     >
       <span className="micro-save-notice__text">{text}</span>
-      {current.next !== null && current.phase === "idle" ? (
+      {next !== null ? (
         /* أمر أساس القالب (البند 8): الخطوة التالية الواحدة بعد الحفظ. */
-        <Button action="quiet" data-testid="save-notice-next" onClick={() => onNext(current.next.to)}>
-          {current.next.label}
+        <Button action="quiet" data-testid="save-notice-next" onClick={() => onNext(next.to)}>
+          {next.label}
         </Button>
       ) : null}
       {current.undo !== null && current.phase !== "undone" ? (
@@ -420,7 +422,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
           if (noticeHiddenOnFormRef.current) return;
           setRemountToken(token => token + 1);
         }}
-        onNext={to => navigate(to)}
+        onNext={requestNavigation}
       />
       {showGlobalChrome ? (
         /* سوق-48 (أمر باقي السوق): سطر السوق وحده — المنطق في

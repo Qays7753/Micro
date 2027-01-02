@@ -23,6 +23,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { EffectLine } from "@/components/manage/EffectLine";
 import { useManageEffect } from "@/components/manage/useManageEffect";
+import { useManageFormDraft } from "@/components/manage/useManageFormDraft";
 import { useManageSave } from "@/components/manage/useManageSave";
 import { effectLines } from "@/application/manage/presentation";
 import { t } from "@/application/manage/strings";
@@ -50,6 +51,14 @@ interface CountDraft {
 
 /** الرصيد المسجَّل لحظة أول «التالي» لكل نوع صندوق (#1 — null للمجهول). */
 type RecordedAtStart = { cash: number | null; account: number | null };
+
+/** قيمة الصندوق عند بداية التسجيل — نوع الصندوق يصل كسلسلة من القراءة،
+ * والمفتاحان المعروفان هما cash وaccount فقط. */
+function recordedAtStartOf(recorded: RecordedAtStart | null, kind: string): number | null {
+  if (kind === "cash") return recorded?.cash ?? null;
+  if (kind === "account") return recorded?.account ?? null;
+  return null;
+}
 
 type Step = "balances" | "transfer" | "questions" | "result";
 
@@ -136,6 +145,11 @@ export default function ReconcilePage() {
   const finishId = useRef(globalThis.crypto?.randomUUID() ?? `recon-${Math.random()}`);
   const transferId = useRef(globalThis.crypto?.randomUUID() ?? `trans-${Math.random()}`);
   const [unexplained, setUnexplained] = useState<Array<{ kind: string; text: string }>>([]);
+  /* الحالة الخاصة «انتهاء الجلسة» (البند 4): المعدود في كل صندوق يبقى في
+   * الذاكرة ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة أثناء العدّ. */
+  useManageFormDraft("reconcile", [drafts], values => {
+    setDrafts(values[0] as typeof drafts);
+  });
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
@@ -161,7 +175,7 @@ export default function ReconcilePage() {
         boxes.push({
           box: box.kind,
           countedFils: box.balanceFils ?? 0,
-          recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+          recordedAtStartFils: recordedAtStartOf(recordedAtStart, box.kind) ?? box.balanceFils,
         });
         continue;
       }
@@ -170,7 +184,7 @@ export default function ReconcilePage() {
       boxes.push({
         box: box.kind,
         countedFils: fils,
-        recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+        recordedAtStartFils: recordedAtStartOf(recordedAtStart, box.kind) ?? box.balanceFils,
       });
     }
     return boxes.length === 0 ? null : { requestId: finishId.current, context: reconcileContext, boxes };

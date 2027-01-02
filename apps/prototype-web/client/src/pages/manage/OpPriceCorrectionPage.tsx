@@ -76,6 +76,16 @@ export default function OpPriceCorrectionPage() {
   const send = useCallback(async (body: Record<string, unknown>) => correctPrice(body as never), []);
   const form = useManageForm({
     kind: "price-correction",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/price-correction",
+      values: [priceText, customerName],
+      restore: values => {
+        setPriceText(values[0] as typeof priceText);
+        setCustomerName(values[1] as typeof customerName);
+      },
+    },
     input,
     send,
     onSaved: () => {

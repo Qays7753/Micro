@@ -122,6 +122,18 @@ export default function AddPriorPage() {
   );
   const form = useManageForm<{ operationId: string | null }>({
     kind: correctId !== null ? "correct" : "add-prior-balance",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/prior",
+      values: [direction, name, amountText, dateText],
+      restore: values => {
+        setDirection(values[0] as typeof direction);
+        setName(values[1] as typeof name);
+        setAmountText(values[2] as typeof amountText);
+        setDateText(values[3] as typeof dateText);
+      },
+    },
     input,
     send,
     onSaved: result => {

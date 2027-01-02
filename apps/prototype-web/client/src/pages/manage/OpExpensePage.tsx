@@ -347,6 +347,35 @@ export default function OpExpensePage() {
   );
   const form = useManageForm<ExpenseSaveResult>({
     kind: correctId !== null ? "correct" : "expense",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/expense",
+      values: [
+        amountText,
+        category,
+        deliveryText,
+        payment,
+        paidText,
+        personal,
+        source,
+        supplier,
+        dateText,
+        note,
+      ],
+      restore: values => {
+        setAmountText(values[0] as typeof amountText);
+        setCategory(values[1] as typeof category);
+        setDeliveryText(values[2] as typeof deliveryText);
+        setPayment(values[3] as typeof payment);
+        setPaidText(values[4] as typeof paidText);
+        setPersonal(values[5] as typeof personal);
+        setSource(values[6] as typeof source);
+        setSupplier(values[7] as typeof supplier);
+        setDateText(values[8] as typeof dateText);
+        setNote(values[9] as typeof note);
+      },
+    },
     input,
     send,
     onSaved: result => {

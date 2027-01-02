@@ -56,6 +56,15 @@ export default function OpCancelOperationPage() {
   }, [nameFieldShown, customerName, operationId, requestId]);
   const form = useManageForm({
     kind: "cancel-operation",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/cancel-operation",
+      values: [customerName],
+      restore: values => {
+        setCustomerName(values[0] as typeof customerName);
+      },
+    },
     input,
     send: body => cancelOperation(body as never),
     /* أمر «تم الحفظ» مع «تراجع» (ت2): إلغاء العملية «تم الحفظ» وحدها. */

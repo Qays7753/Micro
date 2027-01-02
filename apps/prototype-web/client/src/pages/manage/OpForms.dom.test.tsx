@@ -21,6 +21,7 @@ import OpWriteOffPage from "@/pages/manage/OpWriteOffPage";
 import AddPriorPage from "@/pages/manage/AddPriorPage";
 import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
+import { clearFormDrafts, markSessionExpired } from "@/application/manage/formDraft";
 import * as api from "@/application/manage/api";
 import { ApiError } from "@/application/network";
 import type {
@@ -1716,5 +1717,39 @@ describe("د4 (أمر «مواعيد الدفع» 30/12/2026) — PS-11: اقت�
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
     expect(expenseApi.mock.calls[0]?.[0]?.paymentOccurrence).toBeUndefined();
+  });
+});
+
+describe("أمر أساس القالب (البند 4) — انتهاء الجلسة أثناء كتابة المصروف", () => {
+  beforeEach(() => clearFormDrafts());
+  afterEach(() => clearFormDrafts());
+
+  it("ما كُتب في المصروف يبقى في الذاكرة ويُستعاد بعد الدخول مجدداً", async () => {
+    const first = render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    /* انتهت الجلسة: البوابة تفكّ الصفحة وتضع العلامة. */
+    first.unmount();
+    markSessionExpired();
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    await waitFor(() => {
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+      expect((screen.getByTestId("manage-expense-category-utilities") as HTMLInputElement).checked).toBe(
+        true,
+      );
+    });
+  });
+
+  it("المغادرة العادية بلا انتهاء جلسة: العودة إلى المصروف تجده فارغاً", async () => {
+    const first = render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    first.unmount();
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("");
   });
 });

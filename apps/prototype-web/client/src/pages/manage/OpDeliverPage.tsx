@@ -57,6 +57,7 @@ import {
   type ManageFiguresResponse,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
+import { manageErrorText } from "@/application/manage/presentation";
 import { withSavedOperations } from "@/application/manage/returnFlow";
 import { announceSave } from "@/application/manage";
 
@@ -222,7 +223,7 @@ export default function OpDeliverPage() {
       const body = input();
       if (body === null) throw new Error("E-PRICE-REQUIRED");
       const result = await deliverSale({
-        ...(body as never),
+        ...(body as Record<string, unknown>),
         ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
           ? {
               collection: {
@@ -247,6 +248,20 @@ export default function OpDeliverPage() {
   );
   const form = useManageForm<DeliverSaveResult>({
     kind: "deliver",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/deliver",
+      values: [dateText, priceText, userMoneyChoice, partText, customerName, box],
+      restore: values => {
+        setDateText(values[0] as typeof dateText);
+        setPriceText(values[1] as typeof priceText);
+        setUserMoneyChoice(values[2] as typeof userMoneyChoice);
+        setPartText(values[3] as typeof partText);
+        setCustomerName(values[4] as typeof customerName);
+        setBox(values[5] as typeof box);
+      },
+    },
     input,
     send,
     onSaved: result => {

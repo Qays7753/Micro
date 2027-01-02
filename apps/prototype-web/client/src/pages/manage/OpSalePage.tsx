@@ -463,6 +463,45 @@ export default function OpSalePage() {
   );
   const form = useManageForm<SaleSaveResult>({
     kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/sale",
+      values: [
+        lines,
+        plannedDate,
+        priceText,
+        customerName,
+        titleInput,
+        userMoneyChoice,
+        partText,
+        box,
+        paymentDate,
+        deliveryText,
+        deliveryPersonal,
+        deliverySource,
+        trackToggle,
+        registeredText,
+        noteText,
+      ],
+      restore: values => {
+        setLines(values[0] as typeof lines);
+        setPlannedDate(values[1] as typeof plannedDate);
+        setPriceText(values[2] as typeof priceText);
+        setCustomerName(values[3] as typeof customerName);
+        setTitleInput(values[4] as typeof titleInput);
+        setUserMoneyChoice(values[5] as typeof userMoneyChoice);
+        setPartText(values[6] as typeof partText);
+        setBox(values[7] as typeof box);
+        setPaymentDate(values[8] as typeof paymentDate);
+        setDeliveryText(values[9] as typeof deliveryText);
+        setDeliveryPersonal(values[10] as typeof deliveryPersonal);
+        setDeliverySource(values[11] as typeof deliverySource);
+        setTrackToggle(values[12] as typeof trackToggle);
+        setRegisteredText(values[13] as typeof registeredText);
+        setNoteText(values[14] as typeof noteText);
+      },
+    },
     input,
     ...(mainDelivers || mode === "edit" ? {} : { chain }),
     send,

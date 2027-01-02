@@ -10,7 +10,7 @@
  *  - saved: النتيجة بين يدي النموذج لينتقل.
  */
 import { useCallback, useRef, useState } from "react";
-import { SaveRunner, type SaveRunOutcome } from "@/application/manage/saveRunner";
+import { SaveRunner, type SaveRunOutcome } from "@/application/manage";
 
 export type ManageSaveStatus =
   "idle" | "saving" | "checking" | "not-sent" | "unconfirmed" | "refused" | "saved";

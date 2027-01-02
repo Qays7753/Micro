@@ -451,6 +451,21 @@ export default function OpCollectPage() {
   );
   const form = useManageForm<CollectSaveResult>({
     kind: correctId !== null ? "correct" : direction === "to_me" ? "collect" : "pay",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/collect",
+      values: [direction, name, prior, amountText, box, dateText, note],
+      restore: values => {
+        setDirection(values[0] as typeof direction);
+        setName(values[1] as typeof name);
+        setPrior(values[2] as typeof prior);
+        setAmountText(values[3] as typeof amountText);
+        setBox(values[4] as typeof box);
+        setDateText(values[5] as typeof dateText);
+        setNote(values[6] as typeof note);
+      },
+    },
     input,
     send,
     onSaved: result => {

@@ -91,6 +91,15 @@ export default function BoxSplitPage() {
    * المبلغ فارغاً أو غير صالح (لا أثر قبله). */
   const form = useManageForm({
     kind: "split-boxes",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "boxes/split",
+      values: [amountText],
+      restore: values => {
+        setAmountText(values[0] as typeof amountText);
+      },
+    },
     input: () =>
       amountState.fils === null ? null : { requestId: requestId.current, amountFils: amountState.fils },
     send: async body => splitManageBoxes(body as never),

@@ -20,7 +20,7 @@ import { createElement, type ComponentType, type ReactNode, useEffect, useRef } 
 import { Link, useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import { markSessionExpired } from "@/application/manage/formDraft";
+import { markSessionExpired } from "@/application/manage";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 /** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */

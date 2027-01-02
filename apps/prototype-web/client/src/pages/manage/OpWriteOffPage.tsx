@@ -148,6 +148,17 @@ export default function OpWriteOffPage() {
   }, [amountFils, correctId, dateText, lineId, requestId]);
   const form = useManageForm({
     kind: correctId !== null ? "correct" : "write-off",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/write-off",
+      values: [lineId, amountText, dateText],
+      restore: values => {
+        setLineId(values[0] as typeof lineId);
+        setAmountText(values[1] as typeof amountText);
+        setDateText(values[2] as typeof dateText);
+      },
+    },
     input,
     send: body => (correctId !== null ? correctOperation(body as never) : writeOffLine(body as never)),
     onSaved: outcome => {

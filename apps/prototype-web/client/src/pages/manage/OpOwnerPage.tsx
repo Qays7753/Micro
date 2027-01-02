@@ -248,6 +248,21 @@ export default function OpOwnerPage() {
   );
   const form = useManageForm<OwnerSaveResult>({
     kind: correctId !== null ? "correct" : side === "deposit" ? "owner-deposit" : "owner-withdrawal",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/owner",
+      values: [side, kind, amountText, box, name, dateText, note],
+      restore: values => {
+        setSide(values[0] as typeof side);
+        setKind(values[1] as typeof kind);
+        setAmountText(values[2] as typeof amountText);
+        setBox(values[3] as typeof box);
+        setName(values[4] as typeof name);
+        setDateText(values[5] as typeof dateText);
+        setNote(values[6] as typeof note);
+      },
+    },
     input,
     send,
     onSaved: result => {

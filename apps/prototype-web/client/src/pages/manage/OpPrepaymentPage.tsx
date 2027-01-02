@@ -183,6 +183,18 @@ export default function OpPrepaymentPage() {
   );
   const form = useManageForm<PrepaymentSaveResult>({
     kind: correctId !== null ? "correct" : "prepayment",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/prepayment",
+      values: [choice, partText, box, dateText],
+      restore: values => {
+        setChoice(values[0] as typeof choice);
+        setPartText(values[1] as typeof partText);
+        setBox(values[2] as typeof box);
+        setDateText(values[3] as typeof dateText);
+      },
+    },
     input,
     send,
     onSaved: result => {

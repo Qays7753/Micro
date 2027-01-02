@@ -19,7 +19,7 @@ import {
   type ManageEffectStep,
   type ManageSaveKind,
 } from "@/application/manage/api";
-import { isDefiniteRefusal } from "@/application/manage/saveRunner";
+import { isDefiniteRefusal } from "@/application/manage";
 
 export type ManageEffectStatus = "idle" | "loading" | "ready" | "failed" | "refused";
 

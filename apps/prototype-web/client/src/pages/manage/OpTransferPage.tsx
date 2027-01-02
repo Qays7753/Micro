@@ -136,6 +136,17 @@ export default function OpTransferPage() {
   }, [amountFils, fromBox, toBox, dateText, correctId, requestId]);
   const form = useManageForm({
     kind: correctId !== null ? "correct" : "transfer",
+    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
+     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    draft: {
+      key: "op/transfer",
+      values: [fromBox, amountText, dateText],
+      restore: values => {
+        setFromBox(values[0] as typeof fromBox);
+        setAmountText(values[1] as typeof amountText);
+        setDateText(values[2] as typeof dateText);
+      },
+    },
     input,
     send: body =>
       correctId !== null ? correctOperation(body as never) : transferBetweenBoxes(body as never),
