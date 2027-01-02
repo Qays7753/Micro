@@ -623,7 +623,10 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): المطاب
       sales: [],
     });
     diffApi.mockResolvedValue(
-      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 }]),
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 50_000 },
+      ]),
     );
     render(<ReconcilePage />);
     await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
@@ -650,5 +653,13 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): المطاب
     await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["d.final"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["r.finish"])).toBeTruthy();
+    /* مراجعة الـDiff: ما أُرسل للإنهاء هو ما عُرض أثره — السياق والصناديق
+     * والرقم نفسه. */
+    finishApi.mockResolvedValue({ outcome: "applied", result: { operationId: "op-fin" } } as never);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
+    await waitFor(() => expect(finishApi).toHaveBeenCalledTimes(1));
+    const effectBody = effectApi.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+    const savedBody = finishApi.mock.calls[0]?.[0] as unknown as Record<string, unknown>;
+    expect(savedBody).toEqual(effectBody);
   });
 });

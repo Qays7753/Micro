@@ -32,7 +32,9 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
-import { useManageForm } from "@/components/manage/useManageForm";
+import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
+import { useManageEffect } from "@/components/manage/useManageEffect";
+import { EffectLine } from "@/components/manage/EffectLine";
 import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
@@ -146,6 +148,7 @@ export default function OpDeliverPage() {
       setDetails(sale);
       const ctx = await fetchDeliverContext({ saleId });
       setContext(ctx);
+      setContextPriceFils(null);
       setDateText(ctx.defaultActualOn);
       setPriceText(sale.sale.finalPriceFils === null ? "" : jodInputText(sale.sale.finalPriceFils));
       setPhase("ready");
@@ -174,6 +177,15 @@ export default function OpDeliverPage() {
   const earlyNeedsPrice = earlyStoredPrice === null;
   const earlyPartFils = partText.length === 0 ? null : parseJodInputToFils(partText);
   const earlyFullFils = moneyChoice === "full" ? (context?.collectFullFils ?? null) : earlyPartFils;
+  /* مراجعة الـDiff: السياق (وفيه «الكامل») يُجلب بكتابة السعر؛ لا يُوعد
+   * بأثر قبل أن يصل جواب آخر سعر كُتب — فلا يُعرض مبلغٌ لسعر سابق. */
+  const contextSeq = useRef(0);
+  const [contextPriceFils, setContextPriceFils] = useState<number | null>(null);
+  const contextStale =
+    earlyNeedsPrice &&
+    earlyTypedPrice !== null &&
+    moneyChoice === "full" &&
+    contextPriceFils !== earlyTypedPrice;
   /* أمر أساس القالب (البند 6): جسم التسليم كما يُرسل حرفياً — الإرسال
    * والأثر بالبنّاء نفسه. null ما دام السعر الإلزامي ناقصاً أو «جزء» بلا
    * مبلغ صالح. */
@@ -247,8 +259,25 @@ export default function OpDeliverPage() {
     },
     [earlyFullFils, earlyNeedsPrice, earlyTypedPrice, moneyChoice, saleId, input, box],
   );
+  const effectInput = useCallback(
+    (): Record<string, unknown> | null => (contextStale ? null : input()),
+    [contextStale, input],
+  );
+  /* مراجعة الـDiff: قرار «لن يُحصَّل» يغيّر الربح وما لك، فله أثره الخاص
+   * المطلوب من الخادم بجسمه نفسه (البنّاء نفسه + قرار النقص) ويُعرض على
+   * شاشة القرار فوق زره. */
+  const writeOffBody = useCallback((): Record<string, unknown> | null => {
+    const body = effectInput();
+    const collection = body?.collection as { amountFils: number; box: string } | undefined;
+    if (body === null || collection === undefined) return null;
+    return { ...body, collection: { ...collection, shortfall: "write_off" as const } };
+  }, [effectInput]);
+  const writeOffEffectState = useManageEffect(
+    step === "shortfall" && writeOffBody() !== null ? { kind: "deliver", body: writeOffBody()! } : null,
+  );
   const form = useManageForm<DeliverSaveResult>({
     kind: "deliver",
+    effectInput,
     /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/deliver",
@@ -461,6 +490,12 @@ export default function OpDeliverPage() {
             </Button>
           ) : (
             <>
+              {/* أثر كل قرار بجسمه نفسه: الباقي ديناً، أو «لن يُحصَّل». */}
+              <EffectLine
+                state={form.effect}
+                caption={fill("s.effect_if", { action: t("f.short_remain") })}
+                testId="manage-effect-remain"
+              />
               <Button
                 action="commit"
                 block
@@ -469,6 +504,11 @@ export default function OpDeliverPage() {
               >
                 {t("f.short_remain")}
               </Button>
+              <EffectLine
+                state={effectLineStateOf(writeOffEffectState)}
+                caption={fill("s.effect_if", { action: t("f.short_writeoff") })}
+                testId="manage-effect-writeoff"
+              />
               <Button
                 action="secondary"
                 block
@@ -526,12 +566,16 @@ export default function OpDeliverPage() {
                * السياق (والافتراضي المشتق منه أثناء الرسم) — أما اختيار
                * المستخدم الصريح فلا يُمس (DOC-064). */
               const candidateFils = parseJodInputToFils(text);
+              /* جواب آخر سعر وحده يُقبل (DOC-064): جواب متأخر لسعر سابق يُسقط. */
+              const seq = ++contextSeq.current;
               void fetchDeliverContext({
                 saleId,
                 ...(candidateFils === null ? {} : { finalPriceFils: candidateFils }),
               })
                 .then(ctx => {
+                  if (seq !== contextSeq.current) return;
                   setContext(ctx);
+                  setContextPriceFils(candidateFils);
                 })
                 .catch(() => undefined);
             }}

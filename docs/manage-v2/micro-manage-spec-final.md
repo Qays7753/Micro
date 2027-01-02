@@ -1260,6 +1260,7 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | s.not_sent | لم يُحفظ. ما كتبته باقٍ. |
 | s.checking | نتأكد من الحفظ… |
 | s.unconfirmed | لم نتأكد بعد. لا تُعد التسجيل. |
+| s.effect_if | إن اخترت «{action}»: |
 | a.check_now | تحقّق الآن |
 
 > توسيع مؤرخ (2/1/2027 — الأمر نفسه، DOC-085): قالب النموذج وسطر الأثر (البند 4) — نصوص الأمر كما هي.
@@ -1281,6 +1282,7 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | fx.empty | لن يتغير أي رقم |
 | d.final | هذا الإجراء نهائي |
 | d.back_dirty | ما كتبته لم يُحفظ بعد. |
+| d.back_unconfirmed | لم نتأكد بعد إن كان ما كتبته قد حُفظ. إن خرجت الآن فتحقّق من سجل الحركات قبل أن تسجّله مرة أخرى. |
 | a.stay | ابقَ هنا |
 | a.leave | ارجع بلا حفظ |
 | a.show_less | إظهار أقل |

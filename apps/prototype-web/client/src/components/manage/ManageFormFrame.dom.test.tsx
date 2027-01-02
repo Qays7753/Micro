@@ -6,7 +6,7 @@
  * الحالات الخاصة: تحميل بلا صفر كاذب، مبالغ مخفية، ضغط مرتين، والرجوع
  * بلا ضياع لما كُتب).
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { AmountField } from "@/components/manage/AmountField";
@@ -183,6 +183,19 @@ describe("أمر أساس القالب — البند 4: الزر والرجوع
     fireEvent.click(screen.getByTestId("manage-form-back"));
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(S["d.back_dirty"])).toBeNull();
+  });
+
+  it("مراجعة الـDiff: الرجوع أثناء «لم نتأكد بعد» يبدأ بالفحص، ولا يُقال «ما كتبته لم يُحفظ»", async () => {
+    const { onBack, onCheck } = renderFrame({ save: saveWith("unconfirmed"), dirty: true });
+    fireEvent.click(screen.getByTestId("manage-form-back"));
+    await waitFor(() => expect(onCheck).toHaveBeenCalledTimes(1));
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.queryByText(S["d.back_dirty"])).toBeNull();
+    /* بقي مجهولاً بعد الفحص: تنبيه صادق، والخروج بيد المستخدم. */
+    await waitFor(() => expect(screen.getByText(S["d.back_unconfirmed"])).toBeTruthy());
+    expect(screen.queryByText(S["d.back_dirty"])).toBeNull();
+    fireEvent.click(screen.getByTestId("manage-form-leave"));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("رجوع بعد كتابة: تنبيه أول مرة، و«ابقَ هنا» يبقي، و«ارجع بلا حفظ» يعود", () => {

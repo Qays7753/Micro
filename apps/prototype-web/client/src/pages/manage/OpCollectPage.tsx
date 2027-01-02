@@ -36,7 +36,9 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
-import { useManageForm } from "@/components/manage/useManageForm";
+import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
+import { useManageEffect } from "@/components/manage/useManageEffect";
+import { EffectLine } from "@/components/manage/EffectLine";
 import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
@@ -450,8 +452,20 @@ export default function OpCollectPage() {
     },
     [buildBody, correctId, correctOriginal, direction],
   );
+  /* مراجعة الـDiff: قرار «لن يُحصَّل» يغيّر الربح وما لك، فله أثره الخاص
+   * المطلوب من الخادم بالبنّاء نفسه + قرار النقص، ويُعرض على شاشة القرار. */
+  const collectKind = correctId !== null ? "correct" : direction === "to_me" ? "collect" : "pay";
+  const writeOffBody = useCallback((): Record<string, unknown> | null => {
+    if (direction !== "to_me") return null;
+    return buildBody("write_off");
+  }, [buildBody, direction]);
+  const writeOffEffectState = useManageEffect(
+    step === "shortfall" && writeOffBody() !== null
+      ? { kind: collectKind as "collect" | "pay" | "correct", body: writeOffBody()! }
+      : null,
+  );
   const form = useManageForm<CollectSaveResult>({
-    kind: correctId !== null ? "correct" : direction === "to_me" ? "collect" : "pay",
+    kind: collectKind,
     /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/collect",
@@ -812,9 +826,20 @@ export default function OpCollectPage() {
             </Button>
           ) : (
             <>
+              {/* أثر كل قرار بجسمه نفسه: الباقي ديناً، أو «لن يُحصَّل». */}
+              <EffectLine
+                state={form.effect}
+                caption={fill("s.effect_if", { action: t("f.short_remain") })}
+                testId="manage-effect-remain"
+              />
               <Button action="commit" block loading={busy} onClick={() => startSave()}>
                 {t("f.short_remain")}
               </Button>
+              <EffectLine
+                state={effectLineStateOf(writeOffEffectState)}
+                caption={fill("s.effect_if", { action: t("f.short_writeoff") })}
+                testId="manage-effect-writeoff"
+              />
               <Button action="secondary" block loading={busy} onClick={() => startSave("write_off")}>
                 {t("f.short_writeoff")}
               </Button>

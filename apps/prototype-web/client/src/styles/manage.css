@@ -460,6 +460,12 @@
 .micro-manage-effect__line {
   margin: 0;
 }
+/* أمر أساس القالب: عنوان صغير لأثر فعل ثانٍ في الشاشة نفسها (قرار النقص). */
+.micro-manage-effect__caption {
+  margin: 0 0 var(--space-1);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+}
 .micro-manage-effect__line--more {
   color: var(--vf-ink-secondary);
 }
