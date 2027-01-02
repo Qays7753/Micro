@@ -41,15 +41,25 @@ import {
   createImprovementQuestion,
 } from "../application/ask/assistant/improve.ts";
 import { enforceRate, identityBucketKey, windowBucket } from "../ratelimit.ts";
-import { ASK_MEMORY_MAX_LINES } from "../../../../src/domain/ask/conversation.js";
 import {
   ASK_TEXT_MAX_CHARS,
   ASK_TOPICS,
   ASK_VOICE_MAX_BYTES,
   ASK_VOICE_TYPES,
+  type AskAdvisorQuestion,
   type AskExplainBody,
+  type AskOperationDraft,
+  type AskPreviousQuestion,
+  type AskUnderstandBody,
 } from "../../../../src/domain/ask/conversation.js";
 import type { AskPeriod } from "../../../../src/domain/ask/contract.js";
+import { ASK_QUESTIONS } from "../../../../src/domain/ask/questions.js";
+import {
+  ASK_OPERATION_BOXES,
+  ASK_OPERATION_TYPES,
+  ASK_TO_BOXES,
+} from "../application/ask/assistant/schemas.ts";
+import { ASK_MEMORY_MAX_LINES } from "../../../../src/domain/ask/conversation.js";
 import { parseDateOnly } from "../clock.ts";
 
 export function registerAskAssistantRoutes(router: ApiRouter): void {
@@ -59,7 +69,7 @@ export function registerAskAssistantRoutes(router: ApiRouter): void {
       jsonResponse(await readAskAssistantStatus(ctx.env.DB, ctx.env, auth.identityId, nowMs())),
     ),
   );
-  // أمر ذ5: فهم رسالة المستخدم — الجسم { workspaceId?, text, recent }.
+  // أمر ذ5 (والنسخة الثالثة): فهم رسالة المستخدم — الجسم AskUnderstandBody.
   router.post(
     "api/ask/understand",
     authedRoute(async (ctx, auth) => understandRoute(ctx, auth)),
@@ -104,38 +114,116 @@ async function transcribeRoute(ctx: RouteContext, auth: AuthenticatedContext): P
   return jsonResponse(await transcribeAsk(ctx.env.DB, ctx.env, auth.identityId, audio, nowMs()));
 }
 
-/** جسم الفهم كما في العقد: نص 1–500 حرفاً، وآخر رسالتين كذلك. */
-async function understandRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const body = requireJsonBody(await readJsonBody(ctx.request));
-  const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (text.length < 1 || text.length > ASK_TEXT_MAX_CHARS)
-    throw new HttpError(400, "bad_request", { field: "text" });
-  const recent = Array.isArray(body.recent) ? body.recent : [];
-  if (
-    recent.length > 2 ||
-    recent.some(item => typeof item !== "string" || item.length > ASK_TEXT_MAX_CHARS)
-  ) {
-    throw new HttpError(400, "bad_request", { field: "recent" });
-  }
-  if (body.workspaceId !== undefined && typeof body.workspaceId !== "string") {
-    throw new HttpError(400, "bad_request", { field: "workspaceId" });
-  }
-  return jsonResponse(
-    await understandAsk(
-      ctx.env.DB,
-      ctx.env,
-      auth.identityId,
-      {
-        workspaceId: typeof body.workspaceId === "string" ? body.workspaceId : undefined,
-        text,
-        recent: recent as string[],
-      },
-      nowMs(),
-    ),
-  );
+/** أقصى عدد مسودات مفتوحة تُرسل في طلب الفهم. */
+export const ASK_DRAFTS_MAX = 5;
+/** أقصى طول لسؤال المساعد. */
+export const ASK_ADVISOR_QUESTION_MAX_CHARS = 200;
+
+const PERIOD_KINDS = new Set(["day", "week", "month", "year", "range", "last_days", "since_start"]);
+
+/** فترة كما في العقد: `to` تاريخ صحيح، و`from` تاريخ صحيح أو null. */
+function readOptionalPeriod(value: unknown, field: string): AskPeriod | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) badField(field);
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.kind !== "string" || !PERIOD_KINDS.has(candidate.kind)) badField(field);
+  if (typeof candidate.to !== "string" || parseDateOnly(candidate.to) === null) badField(field);
+  const from = candidate.from === null ? null : candidate.from;
+  if (from !== null && (typeof from !== "string" || parseDateOnly(from) === null)) badField(field);
+  return { kind: candidate.kind as AskPeriod["kind"], from: from as string | null, to: candidate.to };
 }
 
-const ASK_PERIOD_KINDS = new Set(["day", "week", "month", "year", "range", "last_days", "since_start"]);
+function readDraft(value: unknown): AskOperationDraft {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) badField("drafts");
+  const draft = value as Record<string, unknown>;
+  if (typeof draft.type !== "string" || !(ASK_OPERATION_TYPES as readonly string[]).includes(draft.type))
+    badField("drafts");
+  const number = (field: string): number | null => {
+    const raw = draft[field];
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 0) badField("drafts");
+    return raw;
+  };
+  const text = (field: string): string | null => {
+    const raw = draft[field];
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw !== "string" || raw.length > ASK_TEXT_MAX_CHARS) badField("drafts");
+    return raw;
+  };
+  const box = text("box");
+  const toBox = text("toBox");
+  if (box !== null && !(ASK_OPERATION_BOXES as readonly string[]).includes(box)) badField("drafts");
+  if (toBox !== null && !(ASK_TO_BOXES as readonly string[]).includes(toBox)) badField("drafts");
+  return {
+    type: draft.type as AskOperationDraft["type"],
+    amountFils: number("amountFils"),
+    unitPriceFils: number("unitPriceFils"),
+    quantityMilli: number("quantityMilli"),
+    paidFils: number("paidFils"),
+    category: text("category"),
+    personName: text("personName"),
+    itemName: text("itemName"),
+    box: box as AskOperationDraft["box"],
+    toBox: toBox as AskOperationDraft["toBox"],
+    effectiveOn: text("effectiveOn"),
+    timeMinutes: number("timeMinutes"),
+    missing: [],
+    guessed: [],
+  };
+}
+
+/** جسم الفهم كما في العقد: نص 1–500 حرفاً، وآخر رسالتين كذلك، والمسودات المفتوحة
+ * وسؤال المساعد والسؤال السابق اختيارية (النسخة الثالثة 2/1/2027). */
+export function readUnderstandBody(raw: Record<string, unknown>): AskUnderstandBody {
+  const text = typeof raw.text === "string" ? raw.text.trim() : "";
+  if (text.length < 1 || text.length > ASK_TEXT_MAX_CHARS) badField("text");
+  let drafts: AskOperationDraft[] | undefined;
+  if (raw.drafts !== undefined && raw.drafts !== null) {
+    if (!Array.isArray(raw.drafts) || raw.drafts.length > ASK_DRAFTS_MAX) badField("drafts");
+    drafts = raw.drafts.map(readDraft);
+  }
+  let advisor: AskAdvisorQuestion | undefined;
+  if (raw.advisor !== undefined && raw.advisor !== null) {
+    if (typeof raw.advisor !== "object" || Array.isArray(raw.advisor)) badField("advisor");
+    const value = raw.advisor as Record<string, unknown>;
+    if (typeof value.topic !== "string" || !(ASK_TOPICS as readonly string[]).includes(value.topic)) badField("advisor");
+    if (
+      typeof value.question !== "string" ||
+      value.question.trim().length < 1 ||
+      value.question.length > ASK_ADVISOR_QUESTION_MAX_CHARS
+    )
+      badField("advisor");
+    advisor = { topic: value.topic as AskAdvisorQuestion["topic"], question: value.question.trim() };
+  }
+  let previousQuestion: AskPreviousQuestion | undefined;
+  if (raw.previousQuestion !== undefined && raw.previousQuestion !== null) {
+    if (typeof raw.previousQuestion !== "object" || Array.isArray(raw.previousQuestion)) badField("previousQuestion");
+    const value = raw.previousQuestion as Record<string, unknown>;
+    if (
+      typeof value.id !== "number" ||
+      !Number.isInteger(value.id) ||
+      value.id < 1 ||
+      value.id > ASK_QUESTIONS.length
+    )
+      badField("previousQuestion");
+    previousQuestion = { id: value.id, period: readOptionalPeriod(value.period, "previousQuestion") };
+  }
+  return {
+    workspaceId: optionalString(raw.workspaceId, "workspaceId", 64),
+    text,
+    recent: readRecent(raw.recent),
+    ...(drafts === undefined ? {} : { drafts }),
+    ...(advisor === undefined ? {} : { advisor }),
+    ...(previousQuestion === undefined ? {} : { previousQuestion }),
+  };
+}
+
+/** POST /api/ask/understand */
+async function understandRoute(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const body = readUnderstandBody(requireJsonBody(await readJsonBody(ctx.request)));
+  return jsonResponse(await understandAsk(ctx.env.DB, ctx.env, auth.identityId, body, nowMs()));
+}
+
 
 function badField(field: string): never {
   throw new HttpError(400, "bad_request", { field });
@@ -166,7 +254,7 @@ export function readExplainBody(raw: Record<string, unknown>): AskExplainBody {
   if (raw.period !== undefined && raw.period !== null) {
     const candidate = raw.period as Record<string, unknown>;
     if (typeof candidate !== "object" || candidate === null) badField("period");
-    if (typeof candidate.kind !== "string" || !ASK_PERIOD_KINDS.has(candidate.kind)) badField("period");
+    if (typeof candidate.kind !== "string" || !PERIOD_KINDS.has(candidate.kind)) badField("period");
     if (typeof candidate.to !== "string" || parseDateOnly(candidate.to) === null) badField("period");
     const from = candidate.from === null ? null : candidate.from;
     if (from !== null && (typeof from !== "string" || parseDateOnly(from) === null)) badField("period");
@@ -223,12 +311,14 @@ export function readExplainBody(raw: Record<string, unknown>): AskExplainBody {
   ) {
     badField("asksUsed");
   }
+  const advisorQuestion = optionalString(raw.advisorQuestion, "advisorQuestion", ASK_ADVISOR_QUESTION_MAX_CHARS);
   return {
     workspaceId: optionalString(raw.workspaceId, "workspaceId", 64),
     mode: raw.mode,
     text,
     recent: readRecent(raw.recent),
     topic: raw.topic as AskExplainBody["topic"],
+    ...(advisorQuestion === undefined ? {} : { advisorQuestion }),
     ...(period === undefined ? {} : { period }),
     ...(filter === undefined ? {} : { filter }),
     ...(params === undefined ? {} : { params }),

@@ -59,23 +59,26 @@ export interface AskProviderOutcome {
   finishReason: "stop" | "length" | null;
 }
 
-/** جسم الطلب لشكل النموذج — دالة خالصة تُختبر لكل نموذج. */
+/** جسم الطلب لشكل النموذج — دالة خالصة تُختبر لكل نموذج. درجة الحرارة لكل مهمة (النسخة الثالثة). */
 export function buildModelRequest(
   shape: AskModelShape,
   messages: AskMessage[],
   schema: JsonSchema,
   limits: AskProviderLimits,
+  temperature: number = 0,
 ): Record<string, unknown> {
   if (shape === "a") {
     return {
       messages,
       max_tokens: limits.maxOutputTokens,
+      temperature,
       response_format: { type: "json_schema", json_schema: schema },
     };
   }
   return {
     messages,
     max_completion_tokens: limits.maxOutputTokens,
+    temperature,
     response_format: { type: "json_schema", json_schema: { name: "ask_micro_answer", schema, strict: true } },
     chat_template_kwargs: { enable_thinking: false },
   };
@@ -239,6 +242,8 @@ export async function runModel(
     messages: AskMessage[];
     schema: JsonSchema;
     limits?: Partial<AskProviderLimits>;
+    /** درجة الحرارة (ASK_TEMPERATURES[task])؛ الصفر افتراضاً. */
+    temperature?: number;
   },
 ): Promise<AskProviderOutcome> {
   const spec = askModelSpec(request.model);
@@ -247,7 +252,7 @@ export async function runModel(
     maxOutputTokens: request.limits?.maxOutputTokens ?? 600,
     timeoutMs: request.limits?.timeoutMs ?? ASK_TIMEOUTS_MS[request.task],
   };
-  const inputs = buildModelRequest(spec.shape, request.messages, request.schema, limits);
+  const inputs = buildModelRequest(spec.shape, request.messages, request.schema, limits, request.temperature ?? 0);
   return readModelResponse(await callBinding(binding, request.model, inputs, limits.timeoutMs), limits);
 }
 

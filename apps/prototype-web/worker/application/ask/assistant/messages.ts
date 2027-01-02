@@ -1,12 +1,28 @@
 /**
- * رسائل «اسأل مايكرو» إلى النموذج (أمر خادم المساعد الذكي 31/12/2026 — ذ4):
- * الجزء الثابت أولاً (التعليمات ثم الأمثلة) والمتغير آخراً، ونص المستخدم
- * والملاحظات والذاكرة داخل حدود واضحة كبيانات. لا رقم هاتف ولا اسم مسجّل
- * يصل هنا: ينظّفها المسار قبل البناء (ذ5 وذ6).
+ * رسائل «اسأل مايكرو» إلى النموذج — النسخة الثالثة (أمر 2/1/2027): الجزء الثابت
+ * أولاً (التعليمات ثم الأمثلة) والمتغير آخراً. نص المستخدم والملاحظات والذاكرة
+ * داخل حدود واضحة كبيانات، وكل ما خارج الحدود من كلام مايكرو وحده.
+ * الأمثلة تُبنى بالدالتين نفسيهما اللتين تبنيان الطلب الحقيقي، فتُرسل بالشكل نفسه.
+ * لا رقم هاتف ولا بريد ولا رابط ولا اسم مسجّل يصل هنا: ينظّفها المسار قبل البناء.
  */
 import { ASK_QUESTIONS } from "../../../../../../src/domain/ask/questions.js";
-import { UNDERSTAND_EXAMPLES, UNDERSTAND_SYSTEM_TEXT } from "./prompts/understand.ts";
-import { EXPLAIN_EXAMPLES, EXPLAIN_SYSTEM_TEXT } from "./prompts/explain.ts";
+import {
+  UNDERSTAND_CLOSING,
+  UNDERSTAND_SYSTEM_HEAD,
+  UNDERSTAND_SYSTEM_TAIL,
+} from "./prompts/understand.ts";
+import { UNDERSTAND_EXAMPLES } from "./prompts/understandExamples.ts";
+import {
+  EXPLAIN_CLOSING,
+  EXPLAIN_NO_MORE_FIGURES,
+  EXPLAIN_PREVIOUS_ASK_LABEL,
+  EXPLAIN_RETRY_PREFIX,
+  EXPLAIN_RETRY_SUFFIX,
+  EXPLAIN_SYSTEM_TEXT,
+  EXPLAIN_TASK_LINES,
+} from "./prompts/explain.ts";
+import { EXPLAIN_EXAMPLES } from "./prompts/explainExamples.ts";
+import { understandContextLines, type UnderstandContextInput } from "./context.ts";
 
 export interface AskMessage {
   role: "system" | "user" | "assistant";
@@ -17,113 +33,150 @@ export interface AskMessage {
 export const ASK_DATA_OPEN = "【بيانات】";
 export const ASK_DATA_CLOSE = "【نهاية البيانات】";
 
-/** أسطر «المفتاح: القيمة» داخل حدود البيانات؛ القيمة النصية بين «». */
-export function askDataBlock(lines: Array<[string, string]>): string {
-  /* حدود البيانات رموز خادمية: أي قيمة قادمة من المستخدم أو الملاحظات أو
-   * الذاكرة تُنزع منها الأقواس نفسها، فلا يخرج نصٌ من داخل الحدود بكتابة
-   * «نهاية البيانات» فيه (مراجعة الإغلاق 01/01/2027). */
-  const body = lines.map(([label, value]) => `${label}: «${value.replace(/[【】]/g, "")}»`).join("\n");
-  return `${ASK_DATA_OPEN}\n${body}\n${ASK_DATA_CLOSE}`;
+const NOTHING = "لا شيء";
+
+/** قيمة متغيرة داخل حدود البيانات: بلا أقواس الحدود نفسها، فلا يخرج نص من داخلها. */
+export function askDataValue(value: string): string {
+  return value.replace(/[【】]/g, "");
 }
 
-/** قائمة الأسئلة (الرقم والعنوان) — ثابتة في أول التعليمات. */
+const joined = (values: readonly string[]): string => (values.length === 0 ? NOTHING : values.join("\n"));
+
+/** قائمة الأسئلة (الرقم والعنوان) — ثابتة في أول التعليمات، ومولَّدة من كود مايكرو. */
 export function understandQuestionsList(): string {
   return ASK_QUESTIONS.map(question => `${question.id}. ${question.title}`).join("\n");
 }
 
-/** نص تعليمات الفهم الكامل: النص الثابت + قائمة الأسئلة + المخطط. */
-export function understandSystemMessage(schemaJson: string): AskMessage {
+/** نص تعليمات الفهم الكامل: النص الثابت حول قائمة الأسئلة المولَّدة من الكود. */
+export function understandSystemMessage(): AskMessage {
   return {
     role: "system",
-    content: `${UNDERSTAND_SYSTEM_TEXT}\nالأسئلة المعروفة (الرقم والعنوان):\n${understandQuestionsList()}\nالمخطط:\n${schemaJson}`,
+    content: `${UNDERSTAND_SYSTEM_HEAD}${understandQuestionsList()}\n\n${UNDERSTAND_SYSTEM_TAIL}`,
   };
 }
 
-/** أمثلة الفهم: رسالة مستخدم ثم جواب النموذج، بهذا الترتيب. */
+/** الجزء المتغير للفهم: سطرا `CONTEXT` عند الحاجة، ثم الرسالة السابقة والرسالة داخل البيانات. */
+export function understandRequestMessage(input: UnderstandContextInput): AskMessage {
+  const lines = [
+    ...understandContextLines(input),
+    ASK_DATA_OPEN,
+    ...(input.recent === null ? [] : [`الرسالة السابقة: «${askDataValue(input.recent)}»`]),
+    `رسالة المستخدم: «${askDataValue(input.text)}»`,
+    ASK_DATA_CLOSE,
+    UNDERSTAND_CLOSING,
+  ];
+  return { role: "user", content: lines.join("\n") };
+}
+
+/** مثال واحد كطلب كامل بالشكل الحقيقي: سياقه ورسالته في رسالة، وجوابه في الثانية. */
+export function understandExamplePair(example: (typeof UNDERSTAND_EXAMPLES)[number]): AskMessage[] {
+  const request = understandRequestMessage({
+    today: example.context.today,
+    namedMonth: example.context.namedMonth ?? null,
+    previousQuestion: example.context.previousQuestion ?? null,
+    drafts: example.context.drafts ?? [],
+    advisor: example.context.advisor ?? null,
+    recent: null,
+    text: example.user,
+  });
+  return [request, { role: "assistant", content: example.json }];
+}
+
+/** أمثلة الفهم السبعة والعشرون، كل مثال رسالتان، بترتيب المواصفة. */
 export function understandExampleMessages(): AskMessage[] {
-  return UNDERSTAND_EXAMPLES.flatMap(example => [
-    { role: "user" as const, content: example.user },
-    { role: "assistant" as const, content: example.json },
-  ]);
-}
-
-export interface UnderstandVariable {
-  today: string;
-  /** آخر رسالتين من المستخدم، الأقدم أولاً (منظّفتان). */
-  recent: string[];
-  /** نص المستخدم (منظّف). */
-  text: string;
-}
-
-/** الجزء المتغير للفهم: اليوم، ثم الرسالتان السابقتان، ثم الرسالة. */
-export function understandVariableMessage(variable: UnderstandVariable): AskMessage {
-  return {
-    role: "user",
-    content: askDataBlock([
-      ["تاريخ اليوم", variable.today],
-      ...variable.recent.map((recent, index): [string, string] => [`الرسالة السابقة ${index + 1}`, recent]),
-      ["رسالة المستخدم", variable.text],
-    ]),
-  };
+  return UNDERSTAND_EXAMPLES.flatMap(example => understandExamplePair(example));
 }
 
 /** رسائل طلب الفهم كاملة. */
-export function understandMessages(schemaJson: string, variable: UnderstandVariable): AskMessage[] {
-  return [
-    understandSystemMessage(schemaJson),
-    ...understandExampleMessages(),
-    understandVariableMessage(variable),
-  ];
+export function understandMessages(input: UnderstandContextInput): AskMessage[] {
+  return [understandSystemMessage(), ...understandExampleMessages(), understandRequestMessage(input)];
 }
 
-/** نص تعليمات الشرح الكامل: النص الثابت + المخطط. */
-export function explainSystemMessage(schemaJson: string): AskMessage {
-  return { role: "system", content: `${EXPLAIN_SYSTEM_TEXT}\nالمخطط:\n${schemaJson}` };
+export interface ExplainRequestInput {
+  /** سطر «المطلوب» كما في المواصفة. */
+  task: string;
+  /** «لا توجد أرقام أخرى»: لا أرقام أخرى تُطلب. */
+  noMoreFigures: boolean;
+  /** سؤال المساعد السابق حين تكون رسالة المستخدم جوابه. */
+  previousAsk: string | null;
+  /** الحزمة: سطر لكل رقم برمزه ووحدته واتجاهه. */
+  figures: string[];
+  /** ملاحظات العمليات التي في الحزمة (منظّفة)، أو لا شيء. */
+  notes: string[];
+  /** ما في الذاكرة (منظّف)، أو لا شيء. */
+  memory: string[];
+  /** تنبيهات نقص البيانات، أو لا شيء. */
+  gaps: string[];
+  /** نص رسالة المستخدم (منظّف). */
+  text: string;
 }
 
-/** أمثلة الشرح: الحزمة ثم الجواب. */
+/** سطر «المطلوب» لوضع حقيقي: الشرح حتى 4 جمل، والاستشارة حتى 6. */
+export function explainTaskLine(mode: "explain" | "consult"): string {
+  return EXPLAIN_TASK_LINES[mode];
+}
+
+/** نص تعليمات الشرح الكامل — النص الثابت كما هو. */
+export function explainSystemMessage(): AskMessage {
+  return { role: "system", content: EXPLAIN_SYSTEM_TEXT };
+}
+
+/** الجزء المتغير للشرح: المطلوب، وما يكتبه مايكرو قبل البيانات، ثم الحزمة والسؤال. */
+export function explainRequestMessage(input: ExplainRequestInput): AskMessage {
+  const lines: string[] = [`المطلوب: ${input.task}`];
+  if (input.noMoreFigures) lines.push(EXPLAIN_NO_MORE_FIGURES);
+  if (input.previousAsk !== null) lines.push(`${EXPLAIN_PREVIOUS_ASK_LABEL}: ${askDataValue(input.previousAsk)}`);
+  lines.push(
+    ASK_DATA_OPEN,
+    "الأرقام:",
+    ...input.figures.map(figure => askDataValue(figure)),
+    `نقص البيانات: ${askDataValue(joined(input.gaps))}`,
+    `ملاحظات العمليات: ${askDataValue(joined(input.notes))}`,
+    `الذاكرة: ${askDataValue(joined(input.memory))}`,
+    `رسالة المستخدم: ${askDataValue(input.text)}`,
+    ASK_DATA_CLOSE,
+    EXPLAIN_CLOSING,
+  );
+  return { role: "user", content: lines.join("\n") };
+}
+
+/** أمثلة الشرح السبعة: الطلب ثم الجواب، بترتيب المواصفة. */
 export function explainExampleMessages(): AskMessage[] {
   return EXPLAIN_EXAMPLES.flatMap(example => [
-    { role: "user" as const, content: example.pack },
+    explainRequestMessage({
+      task: example.task,
+      noMoreFigures: example.noMoreFigures,
+      previousAsk: example.previousAsk,
+      figures: [...example.figures],
+      notes: [example.notes],
+      memory: [example.memory],
+      gaps: [example.gap],
+      text: example.user,
+    }),
     { role: "assistant" as const, content: example.json },
   ]);
 }
 
-export interface ExplainVariable {
-  today: string;
-  /** الحزمة: سطر لكل رقم برمزه ووحدته واتجاهه. */
-  pack: string[];
-  /** ملاحظات العمليات التي في الحزمة (منظّفة، ≤ 200 حرف لكل ملاحظة)، أو لا شيء. */
-  notes: string[];
-  /** ما في الذاكرة مما يخص الموضوع (منظّف)، أو لا شيء. */
-  memory: string[];
-  /** تنبيهات نقص البيانات، أو لا شيء. */
-  gaps: string[];
-  mode: "explain" | "consult";
-  /** نص سؤال المستخدم (منظّف). */
-  text: string;
-  recent: string[];
-  /** سبب رفض المحاولة الأولى، في المحاولة الثانية فقط. */
-  rejectionReason: string | null;
+/** المحاولة الثانية: الجواب المرفوض كما كتبه النموذج، وسبب ثابت من مايكرو. */
+export interface ExplainRetry {
+  refusedAnswer: string;
+  reason: string;
 }
 
-/** الجزء المتغير للشرح: الحزمة، وملاحظات عملياتها، والذاكرة، ونقص البيانات، ثم السؤال. */
-export function explainVariableMessage(variable: ExplainVariable): AskMessage {
-  const lines: Array<[string, string]> = [
-    ["تاريخ اليوم", variable.today],
-    ["الوضع", variable.mode],
+/** رسالة المحاولة الثانية — خارج كتلة البيانات، وسببها نص ثابت لا متغير فيه. */
+export function explainRetryMessage(reason: string): AskMessage {
+  return { role: "user", content: `${EXPLAIN_RETRY_PREFIX}${reason}${EXPLAIN_RETRY_SUFFIX}` };
+}
+
+/** رسائل طلب الشرح كاملة؛ وفي المحاولة الثانية يُعاد الطلب نفسه ثم الجواب المرفوض ثم رسالة التصحيح. */
+export function explainMessages(input: ExplainRequestInput, retry: ExplainRetry | null = null): AskMessage[] {
+  const request = explainRequestMessage(input);
+  if (retry === null) return [explainSystemMessage(), ...explainExampleMessages(), request];
+  return [
+    explainSystemMessage(),
+    ...explainExampleMessages(),
+    request,
+    { role: "assistant", content: retry.refusedAnswer },
+    explainRetryMessage(retry.reason),
   ];
-  lines.push(["حزمة الأرقام", variable.pack.length === 0 ? "لا شيء" : variable.pack.join("\n")]);
-  lines.push(["ملاحظات العمليات", variable.notes.length === 0 ? "لا شيء" : variable.notes.join("\n")]);
-  lines.push(["الذاكرة", variable.memory.length === 0 ? "لا شيء" : variable.memory.join("\n")]);
-  lines.push(["نقص البيانات", variable.gaps.length === 0 ? "لا شيء" : variable.gaps.join("\n")]);
-  variable.recent.forEach((recent, index) => lines.push([`الرسالة السابقة ${index + 1}`, recent]));
-  lines.push(["رسالة المستخدم", variable.text]);
-  if (variable.rejectionReason !== null) lines.push(["سبب رفض الجواب السابق", variable.rejectionReason]);
-  return { role: "user", content: askDataBlock(lines) };
-}
-
-/** رسائل طلب الشرح كاملة. */
-export function explainMessages(schemaJson: string, variable: ExplainVariable): AskMessage[] {
-  return [explainSystemMessage(schemaJson), ...explainExampleMessages(), explainVariableMessage(variable)];
 }

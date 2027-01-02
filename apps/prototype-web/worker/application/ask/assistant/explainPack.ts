@@ -31,7 +31,7 @@ import {
   periodText,
   rowLabelOf,
 } from "./packLabels.ts";
-import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
+import { createNameTokenizer, stripContacts, stripPhones, type NameTokenizer } from "./privacy.ts";
 
 /** مصدر الأرقام: الطلبات بالترتيب ← الأجوبة بالترتيب. المساعد لا يصل إلى SQL. */
 export type AskFigureSource = (requests: AskFigureRequest[]) => Promise<AskFigureAnswer[]>;
@@ -386,7 +386,7 @@ function addMainValue(pack: AskPack, label: string, answer: AskFigureAnswer): vo
 function addNotes(pack: AskPack, answer: AskFigureAnswer): void {
   for (const operation of answer.operations.slice(0, MAX_PACK_ROWS)) {
     if (operation.title !== null && operation.title.trim().length > 0) {
-      pack.notes.push(pack.names.clean(stripPhones(operation.title)).slice(0, 200));
+      pack.notes.push(pack.names.clean(stripContacts(stripPhones(operation.title))).slice(0, 200));
     }
   }
   pack.notes = [...new Set(pack.notes)];

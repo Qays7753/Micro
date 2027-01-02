@@ -13,6 +13,7 @@ import type { Db } from "../../../db/db.ts";
 import { utcDayStartMs } from "./clock.ts";
 import { neuronsOfUsage, reserveNeuronsFor } from "./pricing.ts";
 import { ASK_FALLBACK_KINDS, AskProviderError, runModel, type AskProviderOutcome } from "./provider.ts";
+import { ASK_TEMPERATURES } from "./schemas.ts";
 import type { AskAiBinding } from "../../../env.ts";
 import type { AskMessage } from "./messages.ts";
 import type { JsonSchema } from "./schemas.ts";
@@ -127,7 +128,7 @@ export async function runAskModelWithFallback(
   db: Db,
   binding: AskAiBinding,
   input: {
-    task: keyof typeof ASK_TIMEOUTS_MS;
+    task: keyof typeof ASK_TEMPERATURES;
     primaryModel: string;
     fallbackModel: string;
     messages: AskMessage[];
@@ -157,6 +158,7 @@ export async function runAskModelWithFallback(
           messages: input.messages,
           schema: input.schema,
           limits: { maxOutputTokens: input.maxOutputTokens },
+          temperature: ASK_TEMPERATURES[input.task],
         });
         return {
           value: outcome,

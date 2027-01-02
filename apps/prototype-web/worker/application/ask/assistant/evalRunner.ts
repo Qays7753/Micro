@@ -5,6 +5,7 @@
  */
 import type { AskFigureRequest } from "../../../../../../src/domain/ask/contract.js";
 import type { AskExplainBody, AskUnderstanding } from "../../../../../../src/domain/ask/conversation.js";
+import type { UnderstandContextInput } from "./context.ts";
 import { askModelSpec } from "./models.ts";
 import {
   ASK_TIMEOUTS_MS,
@@ -17,20 +18,24 @@ import {
   ASK_DATA_CLOSE,
   ASK_DATA_OPEN,
   explainMessages,
+  explainTaskLine,
   understandMessages,
   type AskMessage,
+  type ExplainRetry,
 } from "./messages.ts";
 import {
+  ASK_TEMPERATURES,
   EXPLAIN_MAX_OUTPUT_TOKENS,
   EXPLAIN_SCHEMA,
   UNDERSTAND_MAX_OUTPUT_TOKENS,
   UNDERSTAND_SCHEMA,
   type JsonSchema,
 } from "./schemas.ts";
-import { checkExplainAnswer } from "./explainCheck.ts";
+import { EXPLAIN_REJECTION_REASONS, checkExplainAnswer } from "./explainCheck.ts";
 import { checkUnderstanding } from "./understandCheck.ts";
+import { namedMonthIn } from "./context.ts";
 import { buildAskPack, type AskFigureSource, type AskPack } from "./explainPack.ts";
-import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
+import { createNameTokenizer, stripContacts, stripPhones, type NameTokenizer } from "./privacy.ts";
 import type {
   AskEvalErrorKind,
   AskEvalOptions,
@@ -63,7 +68,7 @@ async function callModel(
   const spec = askModelSpec(context.options.model);
   if (spec === null) return { ok: false, kind: "provider", detail: "model_not_listed" };
   const limits: AskProviderLimits = { maxOutputTokens, timeoutMs: ASK_TIMEOUTS_MS[task] };
-  const inputs = buildModelRequest(spec.shape, messages, schema, limits);
+  const inputs = buildModelRequest(spec.shape, messages, schema, limits, ASK_TEMPERATURES[task]);
   context.report.requests += 1;
   try {
     const raw = await context.options.transport(context.options.model, inputs, {
@@ -115,12 +120,17 @@ export async function evalUnderstand(
   text: string,
 ): Promise<UnderstandOutcome> {
   const names = context.names;
-  const cleanText = names.clean(stripPhones(text));
-  const messages = understandMessages(JSON.stringify(UNDERSTAND_SCHEMA), {
+  const cleanText = names.clean(stripContacts(stripPhones(text)));
+  const input: UnderstandContextInput = {
     today: context.options.today,
-    recent: [],
+    namedMonth: namedMonthIn(cleanText, context.options.today),
+    previousQuestion: null,
+    drafts: [],
+    advisor: null,
+    recent: null,
     text: cleanText,
-  });
+  };
+  const messages = understandMessages(input);
   const reply = await callModel(
     context,
     "understand",
@@ -132,12 +142,7 @@ export async function evalUnderstand(
     addError(context, suite, id, reply.kind, reply.detail);
     return { understood: null, reply: null };
   }
-  const understood = checkUnderstanding(reply.json, {
-    cleanText,
-    cleanRecent: [],
-    today: context.options.today,
-    names,
-  });
+  const understood = checkUnderstanding(reply.json, { cleanText, cleanRecent: [], input, names });
   const rawOperations =
     typeof reply.json === "object" &&
     reply.json !== null &&
@@ -197,21 +202,23 @@ export async function evalExplain(
   memory: string[],
 ): Promise<ExplainOutcome> {
   const names = context.names;
-  const clean = (text: string): string => names.clean(stripPhones(text));
+  const clean = (text: string): string => names.clean(stripContacts(stripPhones(text)));
   const text = clean(body.text);
   const pack: AskPack = await buildAskPack(body.topic, body, names.names, source, context.options.today);
-  const build = (rejectionReason: string | null): AskMessage[] =>
-    explainMessages(JSON.stringify(EXPLAIN_SCHEMA), {
-      today: context.options.today,
-      pack: pack.lines,
-      notes: pack.notes,
-      memory: memory.map(clean),
-      gaps: pack.gaps,
-      mode: body.mode,
-      text,
-      recent: (body.recent ?? []).map(clean),
-      rejectionReason,
-    });
+  const build = (retry: ExplainRetry | null): AskMessage[] =>
+    explainMessages(
+      {
+        task: explainTaskLine(body.mode),
+        noMoreFigures: false,
+        previousAsk: body.advisorQuestion ?? null,
+        figures: pack.lines,
+        notes: pack.notes,
+        memory: memory.map(clean),
+        gaps: pack.gaps,
+        text,
+      },
+      retry,
+    );
   const maxSentences = body.mode === "explain" ? 4 : 6;
   let reply = await callModel(context, body.mode, build(null), EXPLAIN_SCHEMA, EXPLAIN_MAX_OUTPUT_TOKENS);
   if (!reply.ok) {
@@ -225,7 +232,7 @@ export async function evalExplain(
     const second = await callModel(
       context,
       body.mode,
-      build(checked.reason),
+      build({ refusedAnswer: reply.text.slice(0, 2_000), reason: EXPLAIN_REJECTION_REASONS[checked.code] }),
       EXPLAIN_SCHEMA,
       EXPLAIN_MAX_OUTPUT_TOKENS,
     );
