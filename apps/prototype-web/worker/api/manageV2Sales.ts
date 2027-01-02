@@ -196,6 +196,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           today,
           saleId: body.saleId,
           requestIds: body.requestIds,
+          /* بطاقة «اسأل» ببيع وتحصيل: العمليات المفردة من الحفظ نفسه تنعكس معه (البند 4). */
+          ...(body.operationIds === undefined ? {} : { operationIds: body.operationIds }),
           nowMs: Date.now() /* ساعة السيرفر — المجال بلا ساعة (س5). */,
         });
         if (outcome.outcome === "conflict") throw new HttpError(409, "conflict", { code: outcome.reason });

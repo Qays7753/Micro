@@ -131,11 +131,14 @@ it("الأجزاء تملأ التصفية والمدخلات", () => {
   expect(cake.every(request => request.type === "measure" && request.filter?.productId === "p-cake")).toBe(
     true,
   );
-  const person = planned("كم على رنا").requests;
+  // «رنا» ثلاثة أسماء في المشروع فيسأل الفهم أيّهم (أمر 1/1/2027، 3أ)؛ التصفية تُختبر باسم وحيد.
+  const person = planned("كم على سامر").requests;
   expect(person.length).toBeGreaterThan(0);
   expect(
     person.every(request =>
-      request.type === "report" ? request.params?.personName === "رنا" : request.filter?.personName === "رنا",
+      request.type === "report"
+        ? request.params?.personName === "سامر"
+        : request.filter?.personName === "سامر",
     ),
   ).toBe(true);
   const flour = planned("لو صار كيلو الطحين بدينارين شو رح يصير بالربح").requests;
@@ -237,5 +240,7 @@ it("كل جملة من الـ200 فُهمت سؤالاً واثقاً بخطط �
     else plannedCount += 1;
   }
   expect(silent, silent.join("\n")).toEqual([]);
-  expect(plannedCount).toBeGreaterThan(100);
+  // 101 كانت الحد؛ والجملتان 44 و91 («قديش ضايل على رنا»، «شو اشترت رنا») صارتا تسألان «أي رنا؟»
+  // بأمر 1/1/2027 (3أ: اسمان متشابهان)، فلم تعودا سؤالاً واحداً واثقاً.
+  expect(plannedCount).toBeGreaterThanOrEqual(99);
 });

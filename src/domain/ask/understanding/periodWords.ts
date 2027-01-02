@@ -38,6 +38,9 @@ export const START_WORDS = cleaned(["البدايه", "البداية"]);
 export const OPENED_WORDS = cleaned(["فتحت", "فتحنا", "بدات", "بدأت", "بلشت", "افتتحت", "باشرت"]);
 /** «من وقت ما بدأت»، «من يوم ما فتحت»: وقت البداية نفسه. */
 export const START_REF_WORDS = cleaned(["وقت", "يوم"]);
+/** «نفس الشهر السنة الماضية»: الفترة نفسها قبل سنة. */
+export const SAME_WORDS = cleaned(["نفس"]);
+
 /** «كل شهر لحاله»: قسمة فترة إلى شهور. */
 export const EACH_MONTH_WORDS = cleaned(["لحاله", "لحالها"]);
 
@@ -68,6 +71,9 @@ export const WEEKDAY_INDEX: ReadonlyMap<string, number> = new Map(
 );
 
 export const RAMADAN_WORDS = cleaned(["رمضان"]);
+
+/** «يوم 12» و«تاريخ 12»: كلمة تقدّم رقماً بوصفه يوماً من الشهر. */
+export const DAY_HEADS = cleaned(["يوم", "تاريخ"]);
 
 /**
  * رمضان في الأردن، تقريبياً (± يوم بحسب الرؤية). للعرض مع «تأكّد منه» فقط،

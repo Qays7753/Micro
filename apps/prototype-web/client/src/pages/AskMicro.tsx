@@ -20,6 +20,7 @@ import { todayInAmman } from "@/application/time";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { saveManageRecord } from "@/application/manage/api";
 import { announceSave } from "@/application/manage";
+import { fetchExpenseOccurrenceSuggestion } from "@/application/manage/api";
 import { manageErrorText } from "@/application/manage/presentation";
 import { useOptionalMoneyVisibility } from "@/contexts/MoneyVisibilityContext";
 import { amountsHiddenNow } from "@/lib/moneyVisibility";
@@ -62,6 +63,7 @@ export default function AskMicro() {
         /* التسجيل (ح4): دوال مانج من أبوابها — بيت «اسأل» لا يستورد بيت مانج (R9). */
         saveRecord: saveManageRecord,
         announceSave,
+        fetchOccurrence: fetchExpenseOccurrenceSuggestion,
         writeErrorText: manageErrorText,
         /* المساعد (ح5): الاستشارة تحتاج المبالغ ظاهرة. */
         amountsHidden: () => amountsHiddenRef.current,

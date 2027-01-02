@@ -2,7 +2,9 @@
   "id": "WS-279",
   "title": "أمر النسخ الليلي المشفّر 1/1/2027 — نسخة مشفّرة من القاعدة والصور كل ليلة في R2 منفصل، مع التشفير والتخزين والتحذير والاستعادة وقياس الكلفة، على feat/nightly-backup",
   "status": "VERIFIED",
-  "items": ["DOC-081"],
+  "items": [
+    "DOC-081"
+  ],
   "branch": "feat/nightly-backup-v2",
   "base_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
   "areas": [
@@ -38,10 +40,6 @@
     "apps/prototype-web/client/src/application/admin/index.ts"
   ],
   "contracts": [],
-  "evidence": [
-    "https://github.com/Qays7753/Micro/commit/2ce2757acd6acd8963893cf0cf39be800501c780/checks",
-    "https://github.com/Qays7753/Micro/pull/513"
-  ],
   "agent": "ZAI Agent 2 — nightly-backup (senior backend engineer: backups, encryption, Cloudflare Workers)",
   "pr": 513,
   "started_at": "2027-01-01",
@@ -77,17 +75,21 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "PR #513 مدموج في main (2ce2757a) وبقي IN_REVIEW؛ نقل وسيط إلى MERGED_UNVERIFIED قبل التحقق، وفق سجل الحالات (أمر «مركز التحكم»، الوكيل 2، 2/1/2027)."
+      "actor": "zai-agent-3",
+      "reason": "PR #513 مدموج في main (2ce2757a) والبند بقي IN_REVIEW على main، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر تقوية «اسأل مايكرو» (WS-281)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "PR #513 مدموج في main (2ce2757a) وCI أخضر على commit الدمج نفسه، فنُقل إلى VERIFIED بمعرّف الدمج بأمر «مركز التحكم» (الوكيل 2، 2/1/2027)."
+      "actor": "zai-agent-3",
+      "reason": "PR #513 مدموج في main (2ce2757a) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
   "migration_baseline": false,
   "merge_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
-  "verified_on_main_sha": "2ce2757acd6acd8963893cf0cf39be800501c780"
+  "verified_on_main_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/commit/2ce2757acd6acd8963893cf0cf39be800501c780/checks",
+    "https://github.com/Qays7753/Micro/pull/513"
+  ]
 }
