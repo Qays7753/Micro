@@ -30,8 +30,8 @@ export const APPROVED_4: readonly ApprovedQuestion[] = [
         buttons: [],
       },
       {
-        state: "ملغى",
-        text: "طلب {اسم} رقم {رقم} ملغى.",
+        state: "أُلغي",
+        text: "طلب {اسم} رقم {رقم} أُلغي.",
         buttons: [],
       },
       {
@@ -75,7 +75,7 @@ export const APPROVED_4: readonly ApprovedQuestion[] = [
   },
   {
     id: 59,
-    title: "كم عدد الطلبات الملغاة وقيمتها؟",
+    title: "كم عدد الطلبات التي أُلغيت وقيمتها؟",
     states: [
       {
         state: "يوجد",

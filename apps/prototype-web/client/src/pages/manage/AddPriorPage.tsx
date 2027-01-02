@@ -9,14 +9,20 @@
  * #5 (المرحلة 2-ج): وضع التصحيح (?correct=) — الاتجاه والاسم والمبلغ
  * وتاريخ النشوء من الحركة الأصلية، وسطر التاريخ ظاهر، والحفظ OP-CORRECT
  * (originOn يبقى الأصلي ما لم يغيّره المستخدم — يحقنه الخادم).
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6): النموذج على القالب المشترك — سطر
+ * «ماذا سيتغير» فوق الزر بجسم الحفظ نفسه، وحقيقة الشبكة من useManageSave،
+ * وسؤال واحد أعلى الصفحة.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { useFormDirty } from "@/components/forms/useFormDirty";
-import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { NameField } from "@/components/manage/NameField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { DateLine } from "@/components/manage/opFormParts";
 import {
   CorrectionRefusedView,
@@ -25,14 +31,12 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { announceSave } from "@/application/manage";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   addPriorBalance,
   correctOperation,
   fetchNameSuggestions,
   fetchOperationDetails,
-  isNetworkFailure,
-  type ManageWriteOutcome,
   type OperationVersion,
 } from "@/application/manage/api";
 
@@ -71,15 +75,81 @@ export default function AddPriorPage() {
   const [amountError, setAmountError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
   const [dateError, setDateError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   /* R-25/T55: مفتاح الطلب لكل محاولة حفظ — إعادة المحاولة لا تكرر. */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `prior-${Math.random()}`);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(useFormDirty([direction, name, amountText, dateText], formResetToken));
+  const dirty = useFormDirty([direction, name, amountText, dateText], formResetToken);
+  useBeforeUnloadGuard(dirty);
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً — الإرسال
+   * والأثر بالبنّاء نفسه؛ null ما دام الاسم أو المبلغ ناقصاً. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    if (name.trim().length === 0 || amountText.length === 0) return null;
+    const fils = parseJodInputToFils(amountText);
+    if (fils === null) return null;
+    const originOn = dateText.length === 0 ? undefined : dateText;
+    if (correctId !== null && correctOriginal !== null) {
+      return {
+        requestId: requestId.current,
+        operationId: correctId,
+        inputs: {
+          direction,
+          counterpartyName: name.trim(),
+          amountFils: fils,
+          ...(originOn === undefined ? {} : { originOn }),
+        },
+      };
+    }
+    return {
+      requestId: requestId.current,
+      direction,
+      counterpartyName: name.trim(),
+      amountFils: fils,
+      originOn,
+    };
+  }, [name, amountText, dateText, correctId, correctOriginal, direction, requestId]);
+  const send = useCallback(
+    async (body: Record<string, unknown>): Promise<{ operationId: string | null }> => {
+      if (correctId !== null && correctOriginal !== null) {
+        const outcome = await correctOperation(body as never);
+        return { operationId: outcome.result.operationId };
+      }
+      await addPriorBalance(body as never);
+      return { operationId: null };
+    },
+    [correctId, correctOriginal],
+  );
+  const form = useManageForm<{ operationId: string | null }>({
+    kind: correctId !== null ? "correct" : "add-prior-balance",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/prior",
+      values: [direction, name, amountText, dateText],
+      restore: restoreWith([setDirection, setName, setAmountText, setDateText]),
+    },
+    input,
+    send,
+    onSaved: result => {
+      if (result.operationId !== null) {
+        /* #50: بعد التعديل تظهر العملية الجديدة غير ملغاة (replace)؛ وت2:
+         * «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${result.operationId}` });
+        navigate(`/manage/activity/${result.operationId}`, { replace: true });
+        return;
+      }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» وحدها بلا تراجع. */
+      announceSave({ text: "saved", target: backTo });
+      navigate(backTo);
+    },
+  });
+  /* #30 (المرحلة 2-ج): رفض تعديل مكسور للتوازن — P-80 بقائمة الحركات. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
 
   const title = direction === "to_me" ? t("a.add_prior") : t("a.add_prior_payable");
 
@@ -135,9 +205,9 @@ export default function AddPriorPage() {
     };
   }, [correctId]);
 
-  async function onSave(): Promise<void> {
-    /* التحقق المحلي: الاسم إلزامي والمبلغ صالح والتاريخ قانوني (الخادم
-     * يعيد التحقق من كل شيء — هذا عرض الأخطاء تحت الحقول C-08). */
+  function onSave(): void {
+    /* التحقق المحلي: الاسم إلزامي والمبلغ صالح (الخادم يعيد التحقق من كل
+     * شيء — هذا عرض الأخطاء تحت الحقول C-08). */
     if (name.trim().length === 0) {
       setNameError(t("E-NAME-REQUIRED"));
       focusMissingField("manage-prior-name");
@@ -149,57 +219,7 @@ export default function AddPriorPage() {
       focusMissingField("manage-prior-amount");
       return;
     }
-    /* تدقيق ما بعد التنفيذ H4: C-04 (DateLine بأقصى اليوم) يمنع المستقبل
-     * من الواجهة والخادم يعيد التحقق (E-FUTURE-DATE من الخادم عندئذ) —
-     * كان هنا فحص ميت لا يتحقق أبدًا (originOn لا يكون null). */
-    const originOn = dateText.length === 0 ? undefined : dateText;
-    setSaving(true);
-    setFormError(null);
-    try {
-      /* #5 (المرحلة 2-ج): وضع التصحيح — الحفظ OP-CORRECT (originOn يبقى
-       * الأصلي ما لم يغيّره المستخدم؛ الخادم يحقن تاريخ الأصل). */
-      if (correctId !== null && correctOriginal !== null) {
-        const outcome: ManageWriteOutcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            direction,
-            counterpartyName: name.trim(),
-            amountFils: fils,
-            ...(originOn === undefined ? {} : { originOn }),
-          },
-        });
-        /* #50: بعد التعديل تظهر العملية الجديدة غير ملغاة (replace). */
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({ text: "saved", target: `/manage/activity/${outcome.result.operationId}` });
-        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
-        return;
-      }
-      const outcome: ManageWriteOutcome = await addPriorBalance({
-        requestId: requestId.current,
-        direction,
-        counterpartyName: name.trim(),
-        amountFils: fils,
-        originOn,
-      });
-      if (outcome.outcome === "applied" || outcome.outcome === "replay") {
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» وحدها بلا تراجع
-         * (المستحق السابق من جدول «تم الحفظ» وحدها). */
-        announceSave({ text: "saved", target: backTo });
-        navigate(backTo);
-        return;
-      }
-    } catch (error) {
-      if (isNetworkFailure(error)) {
-        setFormError(t("E-OFFLINE"));
-      } else {
-        setFormError(manageErrorText(error));
-        /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 المشترك. */
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-    }
-    setSaving(false);
+    void form.submit();
   }
 
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
@@ -218,73 +238,61 @@ export default function AddPriorPage() {
   /* ن2 (المرحلة 2-أ): الزر لا يُعطَّل لنقص حقل — الفحص داخل الحفظ
    * برسالة عند الحقل الناقص (E-NAME-REQUIRED/E-AMOUNT الموجودَين) مع
    * انتقال التركيز إليه. */
-  const saveDisabled = saving;
-
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      {/* 1. العنوان = نص الزر اللي فتحها. */}
-      <h1 className="micro-manage-sheet__title">{title}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 2. C-05 «الاسم» — باقتراحات الأسماء السابقة (تدقيق H2). */}
-        <NameField
-          label={t("f.name")}
-          value={name}
-          error={nameError}
-          testId="manage-prior-name"
-          autoFocus
-          onTextChange={text => {
-            setName(text);
-            setNameError(null);
-          }}
-          suggestions={nameSuggestions}
-        />
+    <ManageFormFrame
+      {...form.frame}
+      title={title}
+      question={t(correctId !== null ? "q.correct" : "q.prior")}
+      mainLabel={t("a.save")}
+      onMain={onSave}
+      dirty={dirty}
+      onBack={() => navigate(backTo)}
+      testId="manage-prior-form"
+    >
+      {/* 2. C-05 «الاسم» — باقتراحات الأسماء السابقة (تدقيق H2). */}
+      <NameField
+        label={t("f.name")}
+        value={name}
+        error={nameError}
+        testId="manage-prior-name"
+        autoFocus
+        onTextChange={text => {
+          setName(text);
+          setNameError(null);
+        }}
+        suggestions={nameSuggestions}
+      />
 
-        {/* 3. C-01 «المبلغ». */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          error={amountError ?? undefined}
-          testId="manage-prior-amount"
-          onTextChange={text => {
-            setAmountText(text);
-            setAmountError(null);
-          }}
-        />
+      {/* 3. C-01 «المبلغ». */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        error={amountError ?? undefined}
+        testId="manage-prior-amount"
+        onTextChange={text => {
+          setAmountText(text);
+          setAmountError(null);
+        }}
+      />
 
-        {/* 4. C-04 تاريخ النشوء (الافتراضي اليوم، لا مستقبل — تدقيق H4:
-         * كان الحقل معنونًا «تاريخ التسليم الفعلي» بإدخال تاريخ مجرد). */}
-        <DateLine
-          value={dateText}
-          onChange={date => {
-            setDateText(date);
-            setDateError(null);
-          }}
-          testId="manage-prior-date"
-        />
-        {dateError ? (
-          <p className="micro-manage-field__error" role="alert">
-            {dateError}
-          </p>
-        ) : null}
+      {/* 4. C-04 تاريخ النشوء (الافتراضي اليوم، لا مستقبل — تدقيق H4:
+       * كان الحقل معنونًا «تاريخ التسليم الفعلي» بإدخال تاريخ مجرد). */}
+      <DateLine
+        value={dateText}
+        onChange={date => {
+          setDateText(date);
+          setDateError(null);
+        }}
+        testId="manage-prior-date"
+      />
+      {dateError ? (
+        <p className="micro-manage-field__error" role="alert">
+          {dateError}
+        </p>
+      ) : null}
 
-        {/* 5. «لا يؤثر على ربح الفترة». */}
-        <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("l.prior_no_profit")}</p>
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block disabled={saveDisabled} loading={saving} onClick={() => void onSave()}>
-          {t("a.save")}
-        </Button>
-        {/* تدقيق (§1.2 — فئة L10): كل ورقة فيها «رجوع» — كان الحفظ المخرج
-         * الوحيد لـP-46؛ الرجوع إلى تبويب الفتح (لك/عليك) بلا تسجيل. */}
-        <Button action="quiet" block onClick={() => navigate(backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+      {/* 5. «لا يؤثر على ربح الفترة». */}
+      <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("l.prior_no_profit")}</p>
+    </ManageFormFrame>
   );
 }

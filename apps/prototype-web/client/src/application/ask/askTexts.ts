@@ -54,8 +54,13 @@ export const EXPENSE_CATEGORY_KEYS: readonly string[] = [
   "sale_delivery",
 ];
 
-/** اسم الصندوق كما في النصوص المعتمدة (أزرار القسم 3: [الكاش] [الحساب]). */
-export const BOX_NAMES: Readonly<Record<string, string>> = { cash: "الكاش", account: "الحساب" };
+/** اسم الصندوق كما في النصوص المعتمدة (أزرار القسم 3: [نقد] [الحساب]) — كلمة
+ * واحدة لكل شيء (مرجع الرحلات 2/1/2027): «نقد» لا «الكاش». فهم الكلام المكتوب
+ * لا يتغير: من يكتب «كاش» يُفهم (askCardAnswers). */
+export const BOX_NAMES: Readonly<Record<string, string>> = { cash: "نقد", account: "الحساب" };
+
+/** اسم الصندوق داخل جملة (بأل التعريف): «رصيد النقد سيصبح سالباً». */
+export const BOX_NAMES_IN_TEXT: Readonly<Record<string, string>> = { cash: "النقد", account: "الحساب" };
 
 /** أزرار معتمدة تفتح صفحة في مايكرو (النص ← المسار). */
 export const BUTTON_PAGES: Readonly<Record<string, string>> = {

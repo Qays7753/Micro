@@ -68,7 +68,7 @@ export default function OpTrackerHidePage() {
           </Notice>
         ) : null}
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
+          {t("a.hide_tracker")}
         </Button>
         <Button action="quiet" block onClick={() => navigate(backTo())}>
           {t("a.back")}

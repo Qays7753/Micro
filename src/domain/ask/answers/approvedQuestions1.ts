@@ -33,11 +33,11 @@ export const APPROVED_1: readonly ApprovedQuestion[] = [
   },
   {
     id: 2,
-    title: "كم الرصيد في الكاش وفي الحساب؟",
+    title: "كم الرصيد في النقد وفي الحساب؟",
     states: [
       {
         state: "عادي",
-        text: "في الكاش {مبلغ}، وفي الحساب {مبلغ}.",
+        text: "في النقد {مبلغ}، وفي الحساب {مبلغ}.",
         buttons: [],
       },
     ],

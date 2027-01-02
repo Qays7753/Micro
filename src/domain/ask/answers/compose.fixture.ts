@@ -61,7 +61,7 @@ export function sampleAnswer(overrides: Partial<AskFigureAnswer> = {}): AskFigur
 export const LABELS: Record<string, string> = {
   utilities: "كهرباء",
   rent: "إيجار",
-  cash: "الكاش",
+  cash: "نقد",
   account: "الحساب",
   opening: "الرصيد الافتتاحي",
   payment_overdue: "دفعة متأخرة",

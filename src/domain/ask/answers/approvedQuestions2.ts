@@ -274,7 +274,7 @@ export const APPROVED_2: readonly ApprovedQuestion[] = [
   },
   {
     id: 36,
-    title: "كم دفعت للمشروع من مالي الخاص؟",
+    title: "كم دفعت للمشروع من مالي الشخصي؟",
     states: [
       {
         state: "عادي",

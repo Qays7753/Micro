@@ -16,16 +16,42 @@
  * (كل مسارات مانج-في₂ خلف authedRoute — 401 للضيف)؛ البوابة عرض قارئ صادق
  * لا حدود أمن: منع الوصول الحقيقي عند الخادم.
  */
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { clearFormDrafts, markSessionExpired } from "@/application/manage";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 /** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */
 export function NetworkSessionGate({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();
   const { loading, failed, session, refresh, signIn } = useNetworkSession();
+  /* أمر أساس القالب 2/1/2027 (الحالة الخاصة «انتهاء الجلسة»): حين ينتهي
+   * الدخول بعد أن كان، تُعلَم العلامة فتستعيد نماذج مانج ما كُتب فيها بعد
+   * الدخول مجدداً (الذاكرة وحدها — انظر application/manage/formDraft.ts). */
+  const wasAuthenticated = useRef(false);
+  const lastIdentity = useRef<string | null>(null);
+  useEffect(() => {
+    if (session.authenticated) {
+      wasAuthenticated.current = true;
+      return;
+    }
+    if (wasAuthenticated.current) {
+      wasAuthenticated.current = false;
+      markSessionExpired();
+    }
+  }, [session.authenticated]);
+  /* مراجعة الـDiff (وكيل مستقل): المسودات في ذاكرة التبويب، فلا يجوز أن
+   * يعود حساب آخر على التبويب نفسه فيرى ما كتبه صاحب الحساب الأول. هنا
+   * يُمسح ما في الذاكرة حين يصبح المسجَّل شخصاً آخر — في effect تخطيطي
+   * يسبق آثار الأبناء، فلا يستعيد نموذج جديد مسودة الحساب السابق. */
+  const identityKey = session.authenticated ? (session.identity?.email ?? "") : null;
+  useLayoutEffect(() => {
+    if (identityKey === null) return;
+    if (lastIdentity.current !== null && lastIdentity.current !== identityKey) clearFormDrafts();
+    lastIdentity.current = identityKey;
+  }, [identityKey]);
 
   if (loading) {
     return (

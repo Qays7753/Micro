@@ -139,7 +139,9 @@ function iOweIndex(words: readonly string[]): number {
     (word, index) => word === "علي" && (words[index + 1] ?? "").startsWith("للمورد"),
   );
   const afterAna = words.some((word, index) => word === "علي" && words[index + 1] === "انا");
-  return owed || askedFromMe || selfDebt || owedToSupplier || afterAna ? 0 : -1;
+  // «كم طلب تأخر علي»: «علي» بمعنى عندي لا ما عليّ؛ الطلبات المتأخرة سؤالها الخاص.
+  const lateOnMe = words.some((word, index) => inGroup(TOPIC.late, word) && words[index + 1] === "علي");
+  return (!owed || !lateOnMe) && (owed || askedFromMe || selfDebt || owedToSupplier || afterAna) ? 0 : -1;
 }
 
 /** «من» بداية سؤال عن الشخص («من عليه مستحق»)، لا جزءاً من فترة («من أول الشهر»). */

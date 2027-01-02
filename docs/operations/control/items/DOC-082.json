@@ -57,8 +57,8 @@
  ],
  "evidence": [
   "docs/system/reports/free-limits-2027-01-01.md",
-  "https://github.com/Qays7753/Micro/commit/5c1de4fd8d66aa175294a66fc22a14e1e96d9687/checks",
-  "https://github.com/Qays7753/Micro/pull/516"
+  "https://github.com/Qays7753/Micro/pull/516",
+  "https://github.com/Qays7753/Micro/commit/5c1de4fd8d66aa175294a66fc22a14e1e96d9687/checks"
  ],
  "dependencies": [
   "DOC-079"
@@ -88,14 +88,14 @@
   {
    "status": "MERGED_UNVERIFIED",
    "changed_at": "2027-01-02",
-   "actor": "zai-agent-1",
-   "reason": "PR #516 مدموج في main (5c1de4f) والبند بقي IN_REVIEW على main؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر النسخة الثالثة (WS-284)."
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4fd) وبقي IN_REVIEW، فأوقف فحص بيانات Operations Control في CI (تداخل مساحات مع WS-283 على client/src/pages/manage/ وworker/api/manageV2.ts)؛ نُقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
   },
   {
    "status": "VERIFIED",
    "changed_at": "2027-01-02",
-   "actor": "zai-agent-1",
-   "reason": "PR #516 مدموج في main (5c1de4f) وهو رأس main عند بدء أمر النسخة الثالثة؛ VERIFIED بـSHA الدمج 5c1de4fd كما نص الأمر."
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4fd) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة."
   }
  ],
  "tests_required": [
@@ -111,7 +111,7 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "تنفيذ البنود 1 إلى 7 واحداً بعد واحد على perf/free-limits؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر.",
+ "next_action": "لا شيء — مدموج في main (5c1de4fd) وفحوصه خضراء.",
  "merge_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
  "verified_on_main_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687"
 }

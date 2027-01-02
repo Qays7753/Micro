@@ -27,9 +27,8 @@ import {
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
 import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
-import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.js";
-import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
+import { MANAGE_SAVES } from "./manageV2Saves.ts";
 
 export function registerManageV2PaymentRoutes(router: ApiRouter): void {
   // §2.3: «أضف موعداً» — R-17 تعديل بيانات عادية (PS-2: لا قيد مالي).
@@ -163,15 +162,7 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
       return jsonResponse(
-        await payScheduleOccurrences(sql, {
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          scheduleId: body.scheduleId,
-          dueOns: body.dueOns,
-          box: body.box,
-        }),
+        await MANAGE_SAVES["pay-schedule-occurrences"](sql, { projectId, createdByAccountId, today, body }),
       );
     }),
   );
@@ -186,15 +177,7 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
       return jsonResponse(
-        await reviewAnswerUndo(sql, {
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          operationIds: body.operationIds,
-          /* ساعة السيرفر يمررها المسار — المجال بلا ساعة (س5 نفسها). */
-          nowMs: Date.now(),
-        }),
+        await MANAGE_SAVES["review-answer-undo"](sql, { projectId, createdByAccountId, today, body }),
       );
     }),
   );

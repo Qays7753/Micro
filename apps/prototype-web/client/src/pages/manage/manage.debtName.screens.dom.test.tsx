@@ -383,7 +383,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     /* «لا جمع» → بقي المبلغ كله: الحقل ظاهر أصلاً (س4). */
     fireEvent.click(screen.getByTestId("manage-deliver-money-none"));
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     /* الخادم يرفض (القرار بعد كل الكتابات — لا شيء حُفظ): الرسالة عند
      * الحقل وكل ما كُتب باقٍ. */
     await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
@@ -392,7 +392,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     );
     expect((screen.getByTestId("manage-deliver-customer") as HTMLInputElement).value).toBe("سامي");
     /* التأكيد الثاني يرسل العملية مع الاسم. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
         expect.objectContaining({ saleId: "sale-x", customerName: "سامي" }),
@@ -458,7 +458,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     cancelOpApi.mockRejectedValueOnce(debtNameRejection());
     render(<OpCancelOperationPage />);
     await waitFor(() => expect(screen.getByTestId("manage-cancelop-sentence")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     /* الرفض: يظهر الحقل والرسالة عنده. */
     await waitFor(() => expect(screen.getByTestId("manage-cancelop-name-error")).toBeTruthy());
     expect(screen.getByTestId("manage-cancelop-name-error").textContent).toBe(
@@ -466,7 +466,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     );
     /* الاسم ثم التأكيد: الإلغاء يُرسل معه. */
     fireEvent.change(screen.getByTestId("manage-cancelop-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() =>
       expect(cancelOpApi).toHaveBeenCalledWith(
         expect.objectContaining({ operationId: "op-9", customerName: "سامي" }),

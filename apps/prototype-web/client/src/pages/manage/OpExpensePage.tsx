@@ -6,8 +6,11 @@
  *
  * وضع المطابقة (P-52 r.less.expense ?recon=1): مدفوع بالكامل من صندوق
  * الفرق والحقول 4 و5 و7 مخفية (G-21). وضع التصحيح (?correct=): الحقول
- * معبّأة والتاريخ الأصلي (OP-CORRECT). T56: انقطاع الشبكة = E-OFFLINE
- * ولا يُحفظ شيء.
+ * معبّأة والتاريخ الأصلي (OP-CORRECT).
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): النموذج على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم الحفظ نفسه، وحقيقة الشبكة من
+ * useManageSave، وسؤال واحد أعلى الصفحة، وبعد الحفظ «الرصيد الجديد» (ف18).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -17,6 +20,9 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -27,6 +33,7 @@ import {
   fill,
   formatDateR21,
   jodInputText,
+  boxesAfterDetail,
   manageErrorText,
   parseJodInputToFils,
 } from "@/application/manage/presentation";
@@ -41,6 +48,7 @@ import {
   fetchOperationDetails,
   isNetworkFailure,
   recordExpense,
+  type ManageEffect,
   type ManageFiguresResponse,
   type OperationVersion,
 } from "@/application/manage/api";
@@ -63,6 +71,9 @@ const CATEGORIES: ReadonlyArray<ManageStringKey> = [
 ];
 
 type PaymentChoice = "full" | "credit" | "partial";
+
+/** نتيجة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type ExpenseSaveResult = { kind: "correct"; operationId: string } | { kind: "saved"; operationId: string };
 
 export default function OpExpensePage() {
   const [, navigate] = useLocation();
@@ -110,8 +121,9 @@ export default function OpExpensePage() {
   const [supplierError, setSupplierError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
   const [note, setNote] = useState("");
-  const [showMore, setShowMore] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  /* أخطاء الفحص قبل الإرسال بجانب خانتها؛ ورفض الخادم وحقيقة الشبكة من القالب. */
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [paidError, setPaidError] = useState<string | null>(null);
   /* ن2 (المرحلة 2-أ): خطأ التصنيف الناقص يظهر عند الحقل نفسه وينتقل
    * التركيز إليه — كان الزر معطلاً بلا أي رسالة. */
   const [categoryError, setCategoryError] = useState<string | null>(null);
@@ -133,32 +145,31 @@ export default function OpExpensePage() {
   /* لا اقتراح في التعديل ولا المطابقة ولا حين يأتي النموذج من دفعة
    * محددة (وضع المراجعة مربوط بدفعته أصلاً). */
   const suggestionEligible = !reconMode && correctId === null && !reviewMode;
-  const [busy, setBusy] = useState(false);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `expense-${Math.random()}`);
+  const rawEffectRef = useRef<ManageEffect | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(
-    useFormDirty(
-      [
-        amountText,
-        category,
-        deliveryText,
-        payment,
-        paidText,
-        personal,
-        source,
-        supplier,
-        dateText,
-        note,
-        formResetToken,
-      ],
+  const dirty = useFormDirty(
+    [
+      amountText,
+      category,
+      deliveryText,
+      payment,
+      paidText,
+      personal,
+      source,
+      supplier,
+      dateText,
+      note,
       formResetToken,
-    ),
+    ],
+    formResetToken,
   );
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -242,6 +253,166 @@ export default function OpExpensePage() {
     void load();
   }, [load]);
 
+  /* اشتقاقات ما بعد الإرجاعات الشرطية نفسها، هنا قبلها لأن جسم الحفظ (خطاف)
+   * يُبنى قبل أي إرجاع. */
+  const earlyTwoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  const earlyAmountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const earlyBackTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : "/manage/activity";
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً — بنّاء واحد
+   * يستعمله الإرسال وطلب الأثر (مصروف أو تصحيحه). null ما دامت الحقول
+   * الإلزامية ناقصة (مبلغ، تصنيف، مدفوع «جزئي»، مبلغ توصيل صالح). */
+  const buildBody = useCallback((): Record<string, unknown> | null => {
+    if (earlyAmountFils === null || earlyAmountFils <= 0 || category === null) return null;
+    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) return null;
+    if (payment === "partial" && (paidText.length === 0 || parseJodInputToFils(paidText) === null)) {
+      return null;
+    }
+    const deliveryFils = deliveryText.length === 0 ? 0 : parseJodInputToFils(deliveryText);
+    return {
+      requestId: requestId.current,
+      amountFils: earlyAmountFils,
+      category,
+      ...(deliveryFils !== null && deliveryFils > 0 ? { deliveryCostFils: deliveryFils } : {}),
+      payment: reconMode
+        ? ({ type: "full" } as const)
+        : payment === "partial"
+          ? { type: "partial" as const, paidFils: parseJodInputToFils(paidText)! }
+          : ({ type: payment } as { type: "full" } | { type: "credit" }),
+      ...(payment !== "credit" || reconMode
+        ? { source: resolveSource({ twoBoxes: earlyTwoBoxes, personal, source }) }
+        : {}),
+      ...((payment === "credit" || payment === "partial") && supplier.trim().length > 0
+        ? { supplierName: supplier.trim() }
+        : {}),
+      ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+      ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+      /* ر4: الربط بالدفعة في وضع المراجعة؛ وPS-11 (د4): تحديد «هذا هو موعد». */
+      ...(reviewMode && reviewScheduleId !== null && reviewDueOn !== null
+        ? { paymentOccurrence: { scheduleId: reviewScheduleId, dueOn: reviewDueOn } }
+        : suggestionEligible && useSuggestion && suggestion !== null
+          ? { paymentOccurrence: { scheduleId: suggestion.scheduleId, dueOn: suggestion.dueOn } }
+          : {}),
+    };
+  }, [
+    earlyAmountFils,
+    category,
+    deliveryText,
+    payment,
+    paidText,
+    reconMode,
+    earlyTwoBoxes,
+    personal,
+    source,
+    supplier,
+    dateText,
+    note,
+    reviewMode,
+    reviewScheduleId,
+    reviewDueOn,
+    suggestionEligible,
+    useSuggestion,
+    suggestion,
+    requestId,
+  ]);
+  /* مراجعة الـDiff (وكيل مستقل): جسم التصحيح (operationId + inputs) يُبنى هنا
+   * أيضاً فيستعمله الإرسال وطلب الأثر معاً — كان الأثر يُطلب بجسمٍ مسطّح
+   * مع نوع «تصحيح» فيرفضه الخادم برسالة مبلغ زائفة. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    const body = buildBody();
+    if (body === null) return null;
+    if (correctId === null) return body;
+    return {
+      requestId: requestId.current,
+      operationId: correctId,
+      inputs: {
+        amountFils: body.amountFils,
+        category: body.category,
+        ...(body.deliveryCostFils === undefined ? {} : { deliveryCostFils: body.deliveryCostFils }),
+        payment: body.payment,
+        ...(body.supplierName === undefined ? {} : { supplierName: body.supplierName }),
+        ...(body.source === undefined ? {} : { source: body.source }),
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+      },
+    };
+  }, [buildBody, correctId, dateText, note, requestId]);
+  const send = useCallback(
+    async (body: Record<string, unknown>): Promise<ExpenseSaveResult> => {
+      if (correctId !== null) {
+        const outcome = await correctOperation(body as never);
+        return { kind: "correct", operationId: outcome.result.operationId };
+      }
+      const outcome = await recordExpense(body as never);
+      return { kind: "saved", operationId: outcome.result.operationId };
+    },
+    [correctId],
+  );
+  const form = useManageForm<ExpenseSaveResult>({
+    kind: correctId !== null ? "correct" : "expense",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/expense",
+      values: [
+        amountText,
+        category,
+        deliveryText,
+        payment,
+        paidText,
+        personal,
+        source,
+        supplier,
+        dateText,
+        note,
+      ],
+      restore: restoreWith([
+        setAmountText,
+        setCategory,
+        setDeliveryText,
+        setPayment,
+        setPaidText,
+        setPersonal,
+        setSource,
+        setSupplier,
+        setDateText,
+        setNote,
+      ]),
+    },
+    input,
+    send,
+    onSaved: result => {
+      if (result.kind === "correct") {
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة،
+         * والرجوع لا يعيد نموذج التعديل (replace). وت2: بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${result.operationId}` });
+        navigate(`/manage/activity/${result.operationId}`, { replace: true });
+        return;
+      }
+      const target = reconMode ? reconBackTo : earlyBackTo;
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «سُجّل الدفع» للمصروف المربوط بموعد
+       * دفع، و«تراجع» للعملية المفردة؛ وف18: معها «الرصيد الجديد». */
+      announceSave({
+        text: reviewMode && reviewScheduleId !== null && reviewDueOn !== null ? "payment" : "saved",
+        undo: { type: "operations", operationIds: [result.operationId] },
+        target,
+        silent: reconMode,
+        detail: boxesAfterDetail(rawEffectRef.current) ?? undefined,
+      });
+      navigate(withSavedOperations(target, [result.operationId], "payment"));
+    },
+  });
+  rawEffectRef.current = form.rawEffect;
+  /* #30 (المرحلة 2-ج): رفض تعديل مكسور للتوازن — P-80 بقائمة الحركات. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -266,26 +437,20 @@ export default function OpExpensePage() {
     );
   }
 
-  const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
-  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
-  const backTo =
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : "/manage/activity";
-  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
-   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
-  const reconBackTo =
-    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  const twoBoxes = earlyTwoBoxes;
+  const amountFils = earlyAmountFils;
+  const backTo = earlyBackTo;
 
-  async function onSave(): Promise<void> {
+  /** الحفظ: فحص الحقول الإلزامية بجانب خانتها، ثم إرسال واحد بالقالب. */
+  function onSave(): void {
     if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
+      setAmountError(t("E-AMOUNT"));
       return;
     }
     /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ —
      * لا يُرسل طلب ولا تُرمى القيمة بصمت. */
     if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
-      setFormError(t("E-AMOUNT"));
+      setAmountError(t("E-AMOUNT"));
       return;
     }
     if (category === null) {
@@ -297,100 +462,19 @@ export default function OpExpensePage() {
       return;
     }
     if (payment === "partial" && (paidText.length === 0 || parseJodInputToFils(paidText) === null)) {
-      setFormError(t("E-AMOUNT"));
+      setPaidError(t("E-AMOUNT"));
       return;
     }
     if ((payment === "credit" || payment === "partial") && supplier.trim().length === 0) {
       setSupplierError(t("E-NAME-REQUIRED"));
       return;
     }
-    setBusy(true);
-    setFormError(null);
+    setAmountError(null);
+    setPaidError(null);
     setCategoryError(null);
-    try {
-      const deliveryFils = deliveryText.length === 0 ? 0 : parseJodInputToFils(deliveryText);
-      const body = {
-        requestId: requestId.current,
-        amountFils,
-        category,
-        ...(deliveryFils !== null && deliveryFils > 0 ? { deliveryCostFils: deliveryFils } : {}),
-        payment: reconMode
-          ? ({ type: "full" } as const)
-          : payment === "partial"
-            ? { type: "partial" as const, paidFils: parseJodInputToFils(paidText)! }
-            : ({ type: payment } as { type: "full" } | { type: "credit" }),
-        ...(payment !== "credit" || reconMode
-          ? { source: resolveSource({ twoBoxes, personal, source }) }
-          : {}),
-        ...((payment === "credit" || payment === "partial") && supplier.trim().length > 0
-          ? { supplierName: supplier.trim() }
-          : {}),
-        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-      };
-      if (correctId !== null) {
-        const outcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            amountFils: body.amountFils,
-            category: body.category,
-            ...(body.deliveryCostFils === undefined ? {} : { deliveryCostFils: body.deliveryCostFils }),
-            payment: body.payment,
-            ...(body.supplierName === undefined ? {} : { supplierName: body.supplierName }),
-            ...(body.source === undefined ? {} : { source: body.source }),
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-          },
-        });
-        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
-         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({
-          text: "saved",
-          target: `/manage/activity/${outcome.result.operationId}`,
-        });
-        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
-        return;
-      }
-      /* ر4: الربط بالدفعة في وضع المراجعة — إغلاقها داخل معاملة الحفظ
-       * نفسها (PS-3/PS-4 كما في مسار /expense). PS-11 (د4): وتحديد خيار
-       * «هذا هو موعد» في مصروف عادي يربط الحفظ بالدفعة المقترحة أيضاً. */
-      const outcome = await recordExpense({
-        ...body,
-        ...(reviewMode && reviewScheduleId !== null && reviewDueOn !== null
-          ? { paymentOccurrence: { scheduleId: reviewScheduleId, dueOn: reviewDueOn } }
-          : suggestionEligible && useSuggestion && suggestion !== null
-            ? { paymentOccurrence: { scheduleId: suggestion.scheduleId, dueOn: suggestion.dueOn } }
-            : {}),
-      });
-      /* أمر «تم الحفظ» مع «تراجع» (ت2): رسالة الحفظ قبل الانتقال —
-       * «سُجّل الدفع» للمصروف المربوط بموعد دفع، و«تراجع» (ت1) للعملية
-       * المفردة؛ وحفظ المطابقة والرجوع للمراجعة بلا رسالة هنا. */
-      announceSave({
-        text: reviewMode && reviewScheduleId !== null && reviewDueOn !== null ? "payment" : "saved",
-        undo: { type: "operations", operationIds: [outcome.result.operationId] },
-        target: reconMode ? reconBackTo : backTo,
-        silent: reconMode,
-      });
-      navigate(
-        withSavedOperations(reconMode ? reconBackTo : backTo, [outcome.result.operationId], "payment"),
-      );
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
-       * المشترك بقائمة الحركات المعتمِدة. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
-    }
+    setSupplierError(null);
+    void form.submit();
   }
-
-  /* ن2: الزر لا يُعطّل لنقص تصنيف أو مبلغ — الفحص داخل الحفظ برسالة عند
-   * الحقل الناقص (كانت الضغطة لا تصل أصلاً فلا رسالة). */
-  const saveDisabled = busy;
 
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
   if (refused !== null) {
@@ -405,180 +489,181 @@ export default function OpExpensePage() {
     );
   }
 
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("op.expense")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. المبلغ — التركيز التلقائي. */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          autoFocus
-          testId="manage-expense-amount"
-          onTextChange={setAmountText}
-        />
-
-        {/* 2. التصنيف (R-10 بلا «توصيل طلب») — بلا افتراضي (G-08). */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">{t("f.category")}</span>
-          <div
-            className="micro-manage-choice"
-            role="radiogroup"
-            data-testid="manage-expense-category"
-            ref={categoryRef}
-          >
-            {CATEGORIES.map(key => (
-              <label key={key} className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="expense-category"
-                  checked={category === key}
-                  onChange={() => {
-                    setCategory(key);
-                    setCategoryError(null);
-                    /* PS-11: تصنيف جديد — التحديد القديم يسقط، واقتراح
-                     * التصنيف الجديد يُطلب (إن كان النموذج مؤهلاً). */
-                    setUseSuggestion(false);
-                    setSuggestion(null);
-                    if (suggestionEligible) {
-                      const seq = ++suggestionSeq.current;
-                      fetchExpenseOccurrenceSuggestion(key)
-                        .then(response => {
-                          if (suggestionSeq.current !== seq) return;
-                          setSuggestion(response.occurrence);
-                        })
-                        .catch(() => undefined);
-                    }
-                  }}
-                  data-testid={`manage-expense-category-${key}`}
-                />
-                <span>{t(key)}</span>
-              </label>
-            ))}
-          </div>
-          {categoryError !== null ? (
-            <p className="micro-manage-field__error" role="alert" data-testid="manage-expense-category-error">
-              {categoryError}
-            </p>
-          ) : null}
-        </div>
-        {/* PS-11 (د4): خيار الموعد المقترح — غير محدد دائماً عند ظهوره،
-         * وتحديده وحده يربط الحفظ بالدفعة (لا إغلاق تلقائي). */}
-        {suggestionEligible && suggestion !== null ? (
-          <label className="micro-manage-check" data-testid="manage-expense-occurrence">
-            <input
-              type="checkbox"
-              checked={useSuggestion}
-              onChange={event => setUseSuggestion(event.target.checked)}
-            />
-            <span>
-              {fill("d.occurrence_option", {
-                name: suggestion.name,
-                date: formatDateR21(suggestion.dueOn),
-              })}
-            </span>
-          </label>
-        ) : null}
-
-        {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
-         * G-21 يخفي الحقول 4 و5 و7 فقط — هذه دائمة حتى بالمطابقة). */}
-        <AmountField
-          label={t("f.delivery_cost")}
-          value={deliveryText}
-          testId="manage-expense-delivery"
-          onTextChange={setDeliveryText}
-        />
-
-        {/* 4. الدفع + 5. المصدر + 6. المورد — مخفية بالمطابقة (G-21). */}
-        {!reconMode ? (
-          <>
-            <ChoiceGroup<PaymentChoice>
-              /* #54 (المرحلة 2-ج): عنوان المجموعة بالنص المعتمد —
-               * «كيف دفعت؟» (الخيارات كما هي). */
-              label={t("f.how_paid")}
-              value={payment}
-              onChange={setPayment}
-              testId="manage-expense-payment"
-              options={[
-                { value: "full", label: t("f.pay_full") },
-                { value: "credit", label: t("f.pay_credit") },
-                { value: "partial", label: t("f.pay_partial") },
-              ]}
-            />
-            {payment === "partial" ? (
-              <AmountField
-                label={t("f.paid_amount")}
-                value={paidText}
-                testId="manage-expense-paid"
-                onTextChange={setPaidText}
-              />
-            ) : null}
-            {payment !== "credit" ? (
-              <SourcePicker
-                twoBoxes={twoBoxes}
-                personal={personal}
-                onPersonalChange={setPersonal}
-                source={source}
-                onSourceChange={setSource}
-                testId="manage-expense-source"
-              />
-            ) : null}
-            {payment === "credit" || payment === "partial" ? (
-              <NameField
-                label={t("f.supplier")}
-                value={supplier}
-                error={supplierError}
-                testId="manage-expense-supplier"
-                onTextChange={text => {
-                  setSupplier(text);
-                  setSupplierError(null);
-                }}
-                suggestions={nameSuggestions}
-              />
-            ) : null}
-          </>
-        ) : null}
-
-        {/* 7. C-04 التاريخ — مخفي بالمطابقة. */}
-        {!reconMode ? (
-          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-expense-date" />
-        ) : null}
-
-        {/* 8. «إظهار المزيد» ← الملاحظة. */}
-        <div className="micro-manage-field">
-          <button type="button" className="micro-manage-link" onClick={() => setShowMore(!showMore)}>
-            {t("a.show_more")}
-          </button>
-          {showMore ? (
-            <div className="micro-manage-field">
-              <label className="micro-manage-field__label" htmlFor="manage-expense-note">
-                {t("f.note")}
-              </label>
-              <input
-                id="manage-expense-note"
-                data-testid="manage-expense-note"
-                type="text"
-                value={note}
-                onChange={event => setNote(event.target.value)}
-                className="micro-manage-field__input"
-              />
-            </div>
-          ) : null}
-        </div>
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block disabled={saveDisabled} loading={busy} onClick={() => void onSave()}>
-          {t("a.save")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
+  /* أمر أساس القالب (البند 6): النموذج على القالب المشترك — سؤال واحد
+   * (ف18)، و«الملاحظة» حقل نادر تحت «إظهار المزيد». ن2: الزر لا يُعطّل
+   * لنقص تصنيف أو مبلغ — الفحص عند الضغط برسالة عند الحقل الناقص. */
+  const serverAmountError = form.fieldError("amount");
+  const serverCategoryError = form.fieldError("category");
+  const noteField = (
+    <div className="micro-manage-field">
+      <label className="micro-manage-field__label" htmlFor="manage-expense-note">
+        {t("f.note")}
+      </label>
+      <input
+        id="manage-expense-note"
+        data-testid="manage-expense-note"
+        type="text"
+        value={note}
+        onChange={event => setNote(event.target.value)}
+        className="micro-manage-field__input"
+      />
     </div>
+  );
+  return (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("op.expense")}
+      question={t(correctId !== null ? "q.correct" : "q.expense")}
+      mainLabel={t("a.save")}
+      onMain={onSave}
+      more={noteField}
+      moreTestId="manage-expense-more"
+      dirty={dirty}
+      onBack={() => navigate(reconMode ? reconBackTo : backTo)}
+      testId="manage-expense-form"
+    >
+      {/* 1. المبلغ — التركيز التلقائي. */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        autoFocus
+        error={amountError ?? serverAmountError}
+        testId="manage-expense-amount"
+        onTextChange={text => {
+          setAmountText(text);
+          setAmountError(null);
+        }}
+      />
+
+      {/* 2. التصنيف (R-10 بلا «توصيل طلب») — بلا افتراضي (G-08). */}
+      <div className="micro-manage-field">
+        <span className="micro-manage-field__label">{t("f.category")}</span>
+        <div
+          className="micro-manage-choice"
+          role="radiogroup"
+          data-testid="manage-expense-category"
+          ref={categoryRef}
+        >
+          {CATEGORIES.map(key => (
+            <label key={key} className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="expense-category"
+                checked={category === key}
+                onChange={() => {
+                  setCategory(key);
+                  setCategoryError(null);
+                  /* PS-11: تصنيف جديد — التحديد القديم يسقط، واقتراح
+                   * التصنيف الجديد يُطلب (إن كان النموذج مؤهلاً). */
+                  setUseSuggestion(false);
+                  setSuggestion(null);
+                  if (suggestionEligible) {
+                    const seq = ++suggestionSeq.current;
+                    fetchExpenseOccurrenceSuggestion(key)
+                      .then(response => {
+                        if (suggestionSeq.current !== seq) return;
+                        setSuggestion(response.occurrence);
+                      })
+                      .catch(() => undefined);
+                  }
+                }}
+                data-testid={`manage-expense-category-${key}`}
+              />
+              <span>{t(key)}</span>
+            </label>
+          ))}
+        </div>
+        {categoryError !== null || serverCategoryError !== undefined ? (
+          <p className="micro-manage-field__error" role="alert" data-testid="manage-expense-category-error">
+            {categoryError ?? serverCategoryError}
+          </p>
+        ) : null}
+      </div>
+      {/* PS-11 (د4): خيار الموعد المقترح — غير محدد دائماً عند ظهوره،
+       * وتحديده وحده يربط الحفظ بالدفعة (لا إغلاق تلقائي). */}
+      {suggestionEligible && suggestion !== null ? (
+        <label className="micro-manage-check" data-testid="manage-expense-occurrence">
+          <input
+            type="checkbox"
+            checked={useSuggestion}
+            onChange={event => setUseSuggestion(event.target.checked)}
+          />
+          <span>
+            {fill("d.occurrence_option", {
+              name: suggestion.name,
+              date: formatDateR21(suggestion.dueOn),
+            })}
+          </span>
+        </label>
+      ) : null}
+
+      {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
+       * G-21 يخفي الحقول 4 و5 و7 فقط — هذه دائمة حتى بالمطابقة). */}
+      <AmountField
+        label={t("f.delivery_cost")}
+        value={deliveryText}
+        testId="manage-expense-delivery"
+        onTextChange={setDeliveryText}
+      />
+
+      {/* 4. الدفع + 5. المصدر + 6. المورد — مخفية بالمطابقة (G-21). */}
+      {!reconMode ? (
+        <>
+          <ChoiceGroup<PaymentChoice>
+            /* #54 (المرحلة 2-ج): عنوان المجموعة بالنص المعتمد —
+             * «كيف دفعت؟» (الخيارات كما هي). */
+            label={t("f.how_paid")}
+            value={payment}
+            onChange={setPayment}
+            testId="manage-expense-payment"
+            options={[
+              { value: "full", label: t("f.pay_full") },
+              { value: "credit", label: t("f.pay_credit") },
+              { value: "partial", label: t("f.pay_partial") },
+            ]}
+          />
+          {payment === "partial" ? (
+            <AmountField
+              label={t("f.paid_amount")}
+              value={paidText}
+              error={paidError ?? undefined}
+              testId="manage-expense-paid"
+              onTextChange={text => {
+                setPaidText(text);
+                setPaidError(null);
+              }}
+            />
+          ) : null}
+          {payment !== "credit" ? (
+            <SourcePicker
+              twoBoxes={twoBoxes}
+              personal={personal}
+              onPersonalChange={setPersonal}
+              source={source}
+              onSourceChange={setSource}
+              testId="manage-expense-source"
+            />
+          ) : null}
+          {payment === "credit" || payment === "partial" ? (
+            <NameField
+              label={t("f.supplier")}
+              value={supplier}
+              error={supplierError}
+              testId="manage-expense-supplier"
+              onTextChange={text => {
+                setSupplier(text);
+                setSupplierError(null);
+              }}
+              suggestions={nameSuggestions}
+            />
+          ) : null}
+        </>
+      ) : null}
+
+      {/* 7. C-04 التاريخ — مخفي بالمطابقة. */}
+      {!reconMode ? (
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-expense-date" />
+      ) : null}
+    </ManageFormFrame>
   );
 }
