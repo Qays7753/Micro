@@ -33,6 +33,7 @@ import {
 } from "../../../../../../src/domain/ask/understanding/draftParts.js";
 import { MONEY } from "../../../../../../src/domain/ask/understanding/lexicon.js";
 import { wordsOf } from "../../../../../../src/domain/ask/understanding/parts.js";
+import { recordVerbIn } from "../../../../../../src/domain/ask/understanding/recordPath.js";
 import { decimalToFils } from "./amounts.ts";
 import { contextDayDates, contextRanges, type UnderstandContextInput } from "./context.ts";
 import {
@@ -286,6 +287,12 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
       questionIds.push(...(inherited.length > 0 ? inherited : [previousQuestion.id]));
       if (period === null && previousQuestion.period !== null) period = previousQuestion.period;
     }
+  }
+  /* جواب سؤال المساعد (النسخة الثالثة، ج11): مع سؤال مفتوح لا تكون الرسالة تسجيلاً إلا بفعل
+   * تسجيل يقرؤه قارئ مايكرو نفسه؛ وإلا فهو جواب لا عملية («حوالي ستين»، «بالكاش»). */
+  if (advisor !== null && OPERATION_KINDS.has(kind) && !recordVerbIn(words, [])) {
+    kind = "unknown";
+    fail();
   }
   /* موضوع الاستشارة: من النموذج، وإلا من سطر سؤال المساعد، وإلا عام. */
   const finalTopic = topic ?? (kind === "advice" ? (advisor?.topic ?? "general") : null);

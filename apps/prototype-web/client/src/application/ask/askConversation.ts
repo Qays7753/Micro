@@ -8,8 +8,11 @@ import {
   composeFailure,
   planQuestion,
   understandMessage,
+  type AskAdvisorQuestion,
   type AskLastAnswer,
   type AskNamesResponse,
+  type AskOperationDraft,
+  type AskPreviousQuestion,
   type AskUnderstanding,
 } from "@micro-domain/ask/index.js";
 import {
@@ -24,7 +27,9 @@ import {
   type AskQuestionContext,
 } from "./askQuestion";
 import { ALL_QUESTIONS, questionTitle, questionUnderstanding } from "./askStart";
-import { isExplanationRequest, SWITCH_ON } from "./askAssistantRules";
+import { emptyUnderstanding, isExplanationRequest, SWITCH_ON } from "./askAssistantRules";
+import { notUnderstood } from "./askGuidance";
+import type { AskLine } from "./askOutcome";
 import { REFRESH_ANSWER } from "./askHistoryTexts";
 import type { AskAssistant } from "./askAssistant";
 import type { AskHistory } from "./askHistory";
@@ -62,11 +67,19 @@ interface Waiting {
   afterTurnId: string;
 }
 
+/** سطر «لم يُفهم» بديلاً حين يتعذّر فهم المساعد لجواب سؤاله. */
+function notUnderstoodLine(): AskLine {
+  const outcome = notUnderstood(emptyUnderstanding());
+  return outcome.kind === "line" ? outcome.line : { text: "", buttons: [] };
+}
+
 export class AskConversation {
   /** رسالة تنتظر جوابها (سؤال ناقص أو خيار) أو null. */
   private waiting: Waiting | null = null;
   /** الرسالة الأخيرة التي تعذرت، لإعادة محاولتها بالنص نفسه. */
   private failedText = "";
+  /** سؤال المساعد الذي يجيب عنه الفهم الجاري (ج11): يُرسل مع الاستشارة ثم يُنسى. */
+  private answerTo: string | null = null;
 
   /** محادثات الهاتف (ح7) يسجل عليها جواب الأرقام؛ تضبطه المحادثة بعد إنشائها. */
   history: AskHistory | null = null;
@@ -168,6 +181,26 @@ export class AskConversation {
     await this.run(fillNeed(pending.understanding, pending.need, value), lastUserTurnId(this.state.turns));
   }
 
+  /** سؤال المساعد المفتوح الذي يجيب عنه النص: آخر رسالة قبل رسالة المستخدم جوابُ مساعد
+   *  فيه سؤال. (النسخة الثالثة، ج11.) */
+  private openAdvisor(afterTurnId: string | undefined): AskAdvisorQuestion | null {
+    const turns = this.state.turns;
+    const at = turns.findIndex(turn => turn.id === afterTurnId);
+    const before = at > 0 ? turns[at - 1] : undefined;
+    if (before?.who !== "micro" || before.kind !== "assistant" || !before.ask || !before.request) return null;
+    return {
+      topic: before.request.understanding.topic ?? "general",
+      question: before.ask.text,
+    };
+  }
+
+  /** السؤال السابق الذي أجاب عنه مايكرو، لسياق طلب الفهم (ج11). */
+  private previousQuestion(): AskPreviousQuestion | null {
+    const last = this.state.lastAnswer;
+    const id = last?.questionIds[0];
+    return id === undefined ? null : { id, period: last?.period ?? null };
+  }
+
   /** ينفّذ الطريق على نص أو فهم جاهز، ويضع نتيجته بعد رسالتها (بلا خلط عند التأخر). */
   private async run(input: string | AskUnderstanding, afterTurnId: string | undefined): Promise<void> {
     const names = this.state.names;
@@ -176,6 +209,22 @@ export class AskConversation {
     const spoken = typeof input === "string" ? input : (this.userTextOf(afterTurnId) ?? "");
     this.store.set({ busy: true });
     try {
+      /* جواب مكتوب لسؤال المساعد (ج11): لا يُفهم بقارئ مايكرو (فقد يقرأ «بالكاش» سؤالاً
+       * ولا يُسجّل عملية)، بل يُرسل للمساعد مع سؤاله؛ والمساعد المطفأ يعيد الطريق الاعتيادي. */
+      const advisor = typeof input === "string" ? this.openAdvisor(afterTurnId) : null;
+      if (advisor) {
+        const assisted = await this.assistant.understandFor(spoken, notUnderstoodLine(), afterTurnId, {
+          drafts: this.openDrafts(),
+          advisor,
+          previousQuestion: this.previousQuestion(),
+        });
+        if (assisted?.kind === "understanding") {
+          this.answerTo = advisor.question;
+          await this.run(assisted.understanding, afterTurnId);
+          return;
+        }
+        if (assisted !== null) return;
+      }
       const understanding =
         typeof input === "string"
           ? understandMessage({
@@ -191,6 +240,12 @@ export class AskConversation {
     } finally {
       this.store.set({ busy: false });
     }
+  }
+
+  /** المسودات المفتوحة على الهاتف لسياق طلب الفهم (ج11). */
+  private openDrafts(): AskOperationDraft[] {
+    const draft = this.recorder.openDraft();
+    return draft ? [draft] : [];
   }
 
   /** فهم من المساعد الذكي (ح5) يُوجَّه كرسالة مايكرو: رقم أو بطاقة أو استشارة. */
@@ -216,11 +271,17 @@ export class AskConversation {
       /* سؤال رأي أو استشارة: الرقم إن وُجد يبقى ظاهراً، ثم جواب المساعد تحته أو نص تعذّره. */
       if (understanding.questionIds.length > 0)
         this.present(await answerUnderstanding(understanding, ctx, this.deps.api), afterTurnId);
-      await this.assistant.consult(understanding, spoken, afterTurnId);
+      /* جواب سؤال المساعد (ج11): يُرسل السؤال مع الاستشارة («سؤالك السابق»). */
+      const answerTo = this.answerTo;
+      this.answerTo = null;
+      await this.assistant.consult(understanding, spoken, afterTurnId, answerTo);
       return;
     }
     if (outcome.kind === "line" && outcome.line.notUnderstood) {
-      const assisted = await this.assistant.understandFor(spoken, outcome.line, afterTurnId);
+      const assisted = await this.assistant.understandFor(spoken, outcome.line, afterTurnId, {
+        drafts: this.openDrafts(),
+        previousQuestion: this.previousQuestion(),
+      });
       /* مطفأً: طريق مايكرو. والإذن أو التعذّر أو الانقطاع: أضاف المساعد ما يلزم بنفسه. */
       if (assisted === null) this.present(outcome, afterTurnId);
       else if (assisted.kind === "understanding") await this.run(assisted.understanding, afterTurnId);

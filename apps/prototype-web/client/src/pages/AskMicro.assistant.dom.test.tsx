@@ -346,8 +346,14 @@ describe("ح5 — المساعد الذكي يعمل", () => {
     await screen.findByText("صافي ربحك هذا الشهر 235.000.");
     expect(callsTo("/api/ask/consent").map(call => call.body)).toEqual([{ version: 1 }]);
     /* جسم الفهم كما في العقد: النص وآخر رسلتين. */
+    /* النسخة الثالثة (ج11): مع الطلب المسودات المفتوحة (لا مسودات) والسؤال السابق الذي أجاب عنه مايكرو. */
     expect(bodiesOf<AskUnderstandBody>("/api/ask/understand")).toEqual([
-      { text: "كم المتبقي عليها؟", recent: ["كم المتبقي عليها؟"] },
+      {
+        text: "كم المتبقي عليها؟",
+        recent: ["كم المتبقي عليها؟"],
+        drafts: [],
+        previousQuestion: null,
+      },
     ]);
     expect(screen.queryByTestId("ask-consent")).toBeNull();
     /* الجواب تحت رسالة المستخدم، والبطاقة زالت. */
@@ -662,5 +668,61 @@ describe("ح5 — المساعد الذكي يعمل", () => {
     expect(guessed.textContent).toContain("period");
     expect(within(guessed).getByText("تأكّد منه")).toBeTruthy();
     expect(screen.queryByTestId("ask-card-review")).toBeNull();
+  });
+});
+
+/*
+ * ج11 (أمر النسخة الثالثة 2/1/2027): جواب سؤال المساعد — المكتوب والمختار — يُرسل مع سؤاله،
+ * ولا يُسجَّل عملية ولا يُفهم بقارئ مايكرو («بالكاش» سؤال عند القارئ، جواب هنا).
+ */
+describe("ج11: جواب سؤال المساعد مكتوباً ومختاراً", () => {
+  it("الجواب المكتوب يذهب للمساعد مع سؤاله ومسوداته المفتوحة، ثم يُرسل السؤال مع الاستشارة، ولا بطاقة ولا سؤال أرقام", async () => {
+    granted();
+    explainReplies = [
+      okExplain({ ask: "كم القسط الشهري؟", askOptions: ["حوالي ستين", "تسعين"] }),
+      okExplain({ answer: "القسط معقول مقارنة بمصاريفك.", packHash: "b".repeat(64), adviceUsed: 2 }),
+    ];
+    understandReply = {
+      status: "ok",
+      understanding: understood({ kind: "advice", topic: "big_purchase", questionIds: [], period: null }),
+    };
+    await ready();
+    await send("شو رأيك أستأجر مخزن بتسعين بالشهر؟");
+    await screen.findByText("كم القسط الشهري؟");
+    figuresCalls = [];
+    await send("بالكاش");
+    await screen.findByText("القسط معقول مقارنة بمصاريفك.");
+    /* طلب الفهم حمل سؤال المساعد والمسودات المفتوحة (لا مسودات) والسؤال السابق إن وُجد. */
+    const [understoodBody] = bodiesOf<AskUnderstandBody>("/api/ask/understand");
+    expect(understoodBody).toMatchObject({
+      text: "بالكاش",
+      advisor: { topic: "general", question: "كم القسط الشهري؟" },
+      drafts: [],
+    });
+    /* القارئ لوحده يجعل «بالكاش» سؤال الرصيد؛ هنا لا طلب أرقام ولا بطاقة. */
+    expect(figuresCalls).toEqual([]);
+    expect(screen.queryByTestId("ask-card")).toBeNull();
+    const second = bodiesOf<AskExplainBody>("/api/ask/explain")[1]!;
+    expect(second).toMatchObject({
+      mode: "consult",
+      text: "بالكاش",
+      advisorQuestion: "كم القسط الشهري؟",
+      topic: "big_purchase",
+    });
+  });
+
+  it("الجواب المختار زرّاً يُرسل مع سؤاله أيضاً", async () => {
+    granted();
+    explainReplies = [
+      okExplain({ ask: "كم القسط الشهري؟", askOptions: ["حوالي ستين", "تسعين"] }),
+      okExplain({ answer: "القسط معقول مقارنة بمصاريفك.", packHash: "c".repeat(64), adviceUsed: 2 }),
+    ];
+    await ready();
+    await send("كيف أزيد ربحي؟");
+    const turn = await screen.findByTestId("ask-assistant");
+    fireEvent.click(within(turn).getByRole("button", { name: "حوالي ستين" }));
+    await screen.findByText("القسط معقول مقارنة بمصاريفك.");
+    const second = bodiesOf<AskExplainBody>("/api/ask/explain")[1]!;
+    expect(second).toMatchObject({ text: "حوالي ستين", advisorQuestion: "كم القسط الشهري؟" });
   });
 });

@@ -999,3 +999,29 @@ describe("أ5و: البريد والروابط و{{}} تُحذف قبل الإر
     expect(message).toContain("الرسالة السابقة: «زيد رصيدي »");
   });
 });
+
+/* ---------- ج11 (الخادم): جواب سؤال المساعد لا يُسجَّل عملية ---------- */
+
+const ADVISOR = { topic: "big_purchase" as const, question: "كم القسط الشهري؟" };
+
+describe("ج11 (الخادم): مع سؤال مساعد مفتوح لا تُسجَّل الرسالة عملية إلا بفعل تسجيل صريح", () => {
+  const answering = (text: string, operation: Record<string, unknown>) =>
+    checkAt(text, { kind: "record", confidence: "high", operations: [operation] }, { advisor: ADVISOR });
+
+  it("«حوالي ستين» و«بالكاش» جوابان: تسجيل النموذج مرفوض إلى unknown غير واثق، والاستشارة مقبولة بموضوع السؤال", () => {
+    const answered = answering("حوالي ستين", { type: "expense", amount: "60" });
+    expect(answered).toMatchObject({ kind: "unknown", confident: false, operations: [] });
+    const cash = answering("بالكاش", { type: "expense", amount: "60" });
+    expect(cash).toMatchObject({ kind: "unknown", confident: false, operations: [] });
+    const advice = checkAt("حوالي ستين", { kind: "advice", confidence: "high" }, { advisor: ADVISOR });
+    expect(advice).toMatchObject({ kind: "advice", topic: "big_purchase", confident: true });
+  });
+
+  it("رسالة فيها فعل تسجيل صريح («بعت كيكة ب 20») تُقبل تسجيلاً حتى مع السؤال المفتوح؛ وبلا سؤال كل شيء كما كان", () => {
+    const sold = answering("بعت كيكة ب 20", { type: "sale", amount: "20" });
+    expect(sold).toMatchObject({ kind: "record", confident: true });
+    expect(sold.operations[0]).toMatchObject({ type: "sale", amountFils: 20_000 });
+    const withoutQuestion = record("بعت كيكة ب 20", { type: "sale", amount: "20" });
+    expect(withoutQuestion).toMatchObject({ kind: "record", confident: true });
+  });
+});
