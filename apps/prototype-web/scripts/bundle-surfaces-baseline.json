@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "1e1b7f9b5d6ee09d7b8b85837b565828c0b69c23",
+        "head": "61ea6f7e1f6bbcdeef38b555c9bb2cf151d07627",
         "date": "2027-01-02",
-        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 1e1b7f9b بعد دمج main (5c1de4fd): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
+        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 61ea6f7e (بعد إصلاحات مراجعة الفرق): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر، وبعد المراجعة سطر الأثر الثانوي لـ«حفظ فقط» وسطرا أثر قراري النقص — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1476849,
-        "lazyGzipNormTotal": 448433,
-        "precacheBytesTotal": 2872975,
+        "lazyRawTotal": 1478746,
+        "lazyGzipNormTotal": 449069,
+        "precacheBytesTotal": 2875540,
         "swRuntimeRawTotal": 34997
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "1e1b7f9b5d6ee09d7b8b85837b565828c0b69c23",
+        "head": "61ea6f7e1f6bbcdeef38b555c9bb2cf151d07627",
         "date": "2027-01-02",
-        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 1e1b7f9b بعد دمج main (5c1de4fd): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
+        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 61ea6f7e (بعد إصلاحات مراجعة الفرق): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر، وبعد المراجعة سطر الأثر الثانوي لـ«حفظ فقط» وسطرا أثر قراري النقص — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1476849,
-        "lazyGzipNormTotal": 448433,
-        "precacheBytesTotal": 2873065,
+        "lazyRawTotal": 1478746,
+        "lazyGzipNormTotal": 449069,
+        "precacheBytesTotal": 2875630,
         "swRuntimeRawTotal": 34997
       },
       "counts": {
@@ -72,16 +72,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "1e1b7f9b5d6ee09d7b8b85837b565828c0b69c23",
+        "head": "61ea6f7e1f6bbcdeef38b555c9bb2cf151d07627",
         "date": "2027-01-02",
-        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 1e1b7f9b بعد دمج main (5c1de4fd): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
+        "method": "أمر المالك 2/1/2027 «أساس قالب النماذج المشترك» (DOC-085/WS-283) عند 61ea6f7e (بعد إصلاحات مراجعة الفرق): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) مقيسة مباشرة. نمو مقصود: القالب المشترك للنماذج (ManageFormFrame وسطر الأثر وخطافات الأثر والحفظ ومشغّل الشبكة الصادق ومسودة انتهاء الجلسة) ونصوص الكتالوج الجديدة وطلب سلسلة الأثر، وبعد المراجعة سطر الأثر الثانوي لـ«حفظ فقط» وسطرا أثر قراري النقص — كلها في الطبقة الكسولة؛ لا سقف ولا سماحية تغيّرت."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1476849,
-        "lazyGzipNormTotal": 448433,
-        "precacheBytesTotal": 2873065,
+        "lazyRawTotal": 1478746,
+        "lazyGzipNormTotal": 449069,
+        "precacheBytesTotal": 2875630,
         "swRuntimeRawTotal": 34997
       },
       "counts": {
@@ -151,6 +151,7 @@
     "ASK-HARDENING (أمر المالك 1/1/2027 — WS-281/DOC-083، 2/1/2027): re-anchored local from a fresh local build and github-actions from the real CI static build (run on 10f1c545); cloudflare-pages takes the same values per the documented +90 precache identity delta. Intentional growth: Ask understanding rules/vocabulary/periods in the lazy chunk and ask.css in precache. No ceiling or tolerance changed.",
     "DOC-084/WS-282 (مركز التحكم — أمر 2/1/2027، نفس-الـPR بعد دمج main): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA). Intended growth over main: one new lazy chunk for the /admin/control page (+1 lazy JS, +1 dynamic root) and its stylesheet in the PWA precache (+1 entry). Initial surfaces unchanged; no ceiling or tolerance raised.",
     "FREE-LIMITS (WS-280/DOC-082, same-PR 2027-01-02, after merging main 072691ab): re-anchored on measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages); intentional growth: precache +52 raw for the session-request coalescing in the entry chunk; lazy JS and counts unchanged from the control-center anchor; no ceiling or tolerance raised.",
-    "FLOW-BASE (DOC-085/WS-283, same-PR 2027-01-02, after merging main 5c1de4fd): re-anchored on measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages); intentional growth: lazy JS +22,781 raw / +8,909 gzip for the shared manage form frame (ManageFormFrame, EffectLine, the effect/save/draft hooks, the honest network save runner, the new catalog strings and the effect-chain request), precache +28,269 raw (same files) and service-worker runtime +110 raw (two more lazy chunks in the precache manifest); entry chunk unchanged (224,387 raw / 71,311 gzip); no ceiling or tolerance changed."
+    "FLOW-BASE (DOC-085/WS-283, same-PR 2027-01-02, after merging main 5c1de4fd): re-anchored on measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages); intentional growth: lazy JS +22,781 raw / +8,909 gzip for the shared manage form frame (ManageFormFrame, EffectLine, the effect/save/draft hooks, the honest network save runner, the new catalog strings and the effect-chain request), precache +28,269 raw (same files) and service-worker runtime +110 raw (two more lazy chunks in the precache manifest); entry chunk unchanged (224,387 raw / 71,311 gzip); no ceiling or tolerance changed.",
+    "FLOW-BASE (DOC-085/WS-283, same-PR 2027-01-02, after the strict-diff review fixes at 61ea6f7e): re-anchored on measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages); intentional growth over the previous FLOW-BASE anchor: lazy JS +1,897 raw / +636 gzip for the second effect line of «حفظ فقط» (save-only) in the sale form, the per-decision effect lines on the shortfall screens (deliver/collect), the stale-context guard on the typed delivery price and the identity-cleared session drafts; precache +2,565 raw (the same lazy chunks re-hashed). Entry chunk, counts and ceilings unchanged (650,000/155,300 owned by check-bundle-budget)."
   ]
 }

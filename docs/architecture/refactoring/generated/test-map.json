@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "1e1b7f9b5d6ee09d7b8b85837b565828c0b69c23",
+  "head": "61ea6f7e1f6bbcdeef38b555c9bb2cf151d07627",
   "pages": {
     "total": 138,
     "map": {
@@ -1099,6 +1099,7 @@
         "curated": [
           "apps/prototype-web/client/src/AskMicro.noFinancialDraft.dom.test.tsx",
           "apps/prototype-web/client/src/AskMicro.noFinancialDraft.scan.test.ts",
+          "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
           "apps/prototype-web/client/src/application/drafts/formDraftService.test.ts",
           "apps/prototype-web/client/src/application/manage/formDraft.test.ts",
           "apps/prototype-web/client/src/components/manage/useManageFormDraft.dom.test.tsx"
