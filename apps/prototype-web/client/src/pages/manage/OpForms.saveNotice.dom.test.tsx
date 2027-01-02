@@ -59,6 +59,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchNameSuggestions: vi.fn(),
     fetchSaleDetails: vi.fn(),
     fetchOperationDetails: vi.fn(),
+    fetchManageEffect: vi.fn(),
     fetchSaleDraft: vi.fn(),
     fetchLineSuggestions: vi.fn(),
     collectPayment: vi.fn(),
@@ -99,6 +100,8 @@ const collectApi = vi.mocked(api.collectPayment);
 const payApi = vi.mocked(api.payDebt);
 const returnApi = vi.mocked(api.returnSale);
 const expenseApi = vi.mocked(api.recordExpense);
+/* أمر أساس القالب (البند 8): «الرصيد الجديد» بعد الحفظ يُقرأ من أثر الخادم. */
+const effectApi = vi.mocked(api.fetchManageEffect);
 const depositApi = vi.mocked(api.ownerDeposit);
 const withdrawApi = vi.mocked(api.ownerWithdrawal);
 const transferApi = vi.mocked(api.transferBetweenBoxes);
@@ -318,6 +321,7 @@ function lineSuggestions(): LineSuggestionsResponse {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  effectApi.mockResolvedValue({ boxes: [], people: [], sales: [] });
   clearSaveNotice();
   searchValue = "";
   paramsValue = {};
@@ -396,14 +400,30 @@ async function pickFirstProduct(): Promise<void> {
 }
 
 describe("ت2 — الصف الأول: «تم الحفظ» مع «تراجع» (ت1) للعمليات المفردة", () => {
-  it("مصروف: «تم الحفظ» مع «تراجع» عن العملية", async () => {
+  it("مصروف: «تم الحفظ» مع «تراجع» عن العملية، ومعها الرصيد الجديد (ف18)", async () => {
+    /* أمر أساس القالب (البند 8): «الرصيد الجديد» نص الخادم من أثر الحفظ نفسه. */
+    effectApi.mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 300_000, after: 290_000, beforeText: "300.000 د", afterText: "290.000 د" },
+      ],
+      people: [],
+      sales: [],
+    });
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "10.000" } });
     fireEvent.click(screen.getByText("إيجار"));
+    await waitFor(() => expect(screen.getByTestId("manage-effect").textContent).toContain("290.000 د"), {
+      timeout: 4_000,
+    });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
     expectSingleOperationUndo("op-OP-EXPENSE");
+    expect(readSaveNotice()!.detail).toBe(
+      MANAGE_STRINGS_AR["s.box_now"]
+        .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+        .replace("{amount}", "290.000 د"),
+    );
   });
 
   it("تحصيل: «تم الحفظ» مع «تراجع» عن العملية", async () => {

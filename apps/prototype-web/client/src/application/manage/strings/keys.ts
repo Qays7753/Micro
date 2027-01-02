@@ -494,6 +494,7 @@ export const MANAGE_STRING_KEYS = [
   "q.collect",
   "q.pay",
   "q.correct",
+  "q.expense",
   "l.sep",
 ] as const;
 
