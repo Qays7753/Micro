@@ -652,8 +652,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
       sale: { ...saleDetails().sale, prepaymentFils: 0, paidFils: 0, prepaymentsText: "0.000 د" },
     } as unknown as SaleDetailsResponse);
     render(<OpCancelSalePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(cancelSaleApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });

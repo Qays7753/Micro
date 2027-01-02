@@ -51,6 +51,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchOperationDetails: vi.fn(),
     deliverSale: vi.fn(),
     cancelSale: vi.fn(),
+    fetchManageEffect: vi.fn(),
     returnSale: vi.fn(),
     undoDelivery: vi.fn(),
     writeOffLine: vi.fn(),
@@ -70,6 +71,7 @@ const collectCtxApi = vi.mocked(api.fetchCollectContext);
 const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const deliverApi = vi.mocked(api.deliverSale);
 const cancelSaleApi = vi.mocked(api.cancelSale);
+const effectApi = vi.mocked(api.fetchManageEffect);
 const returnApi = vi.mocked(api.returnSale);
 const undoApi = vi.mocked(api.undoDelivery);
 const writeOffApi = vi.mocked(api.writeOffLine);
@@ -250,6 +252,7 @@ beforeEach(() => {
   nameSuggestionsApi.mockResolvedValue({ names: [] });
   deliverApi.mockResolvedValue(applied("OP-DELIVER"));
   cancelSaleApi.mockResolvedValue(applied("OP-CANCEL-SALE"));
+  effectApi.mockResolvedValue({ boxes: [], people: [], sales: [] });
   returnApi.mockResolvedValue(applied("OP-RETURN"));
   undoApi.mockResolvedValue(applied("OP-UNDO-DELIVERY"));
   writeOffApi.mockResolvedValue(applied("OP-WRITE-OFF"));
@@ -600,20 +603,47 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
 });
 
 describe("M5.9 — P-73 إلغاء الطلب", () => {
-  it("مبلغ الاحتفاظ الافتراضي كامل الدفعات وسؤال الرد عند النقصان", async () => {
+  const main = () => screen.getByTestId("manage-form-main") as HTMLButtonElement;
+
+  it("أمر أساس القالب (7): لا شيء مُختار مسبقاً والإلغاء لا يُرسل قبل اختيار مصير الدفعات", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpCancelSalePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
-    expect((screen.getByTestId("manage-cancel-keep") as HTMLInputElement).value).toBe("10.000");
-    /* المحتفَظ = الدفعات: لا سؤال رد. */
+    /* سؤال واحد بثلاثة أجوبة، ولا راديو مُختار، ولا مبلغ معبّأ مسبقاً. */
+    const group = screen.getByTestId("manage-cancel-prepay");
+    expect(group.querySelectorAll("input[type=radio]").length).toBe(3);
+    expect(group.querySelectorAll("input[type=radio]:checked").length).toBe(0);
+    expect(screen.queryByTestId("manage-cancel-keep")).toBeNull();
     expect(screen.queryByTestId("manage-cancel-refund")).toBeNull();
-    /* أنقص الاحتفاظ: يظهر سؤال الرد بخياريه. */
-    fireEvent.change(screen.getByTestId("manage-cancel-keep"), { target: { value: "4.000" } });
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.cancel_prepay_question"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.prepay_return_all"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.prepay_keep_part"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.prepay_keep_all"])).toBeTruthy();
+    /* الزر الرئيسي باسم الفعل لا «تأكيد»، ومعطّل قبل الاختيار. */
+    expect(main().textContent).toBe(MANAGE_STRINGS_AR["op.cancel_sale"]);
+    expect(main().disabled).toBe(true);
+    fireEvent.click(main());
+    fireEvent.keyDown(document.body);
+    expect(cancelSaleApi).not.toHaveBeenCalled();
+    /* الإجراء نهائي يُقال قبل الزر. */
+    expect(screen.getByText(MANAGE_STRINGS_AR["d.final"])).toBeTruthy();
+
+    /* «أحتفظ بجزء»: يظهر المبلغ فارغاً، وسؤال الرد بلا اختيار، ولا إرسال بعد. */
+    fireEvent.click(screen.getByTestId("manage-cancel-prepay-keep-part"));
+    const keep = screen.getByTestId("manage-cancel-keep") as HTMLInputElement;
+    expect(keep.value).toBe("");
+    expect(main().disabled).toBe(true);
+    fireEvent.change(keep, { target: { value: "4.000" } });
     await waitFor(() => expect(screen.getByTestId("manage-cancel-refund")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["f.refund_now"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["f.refund_later"])).toBeTruthy();
+    expect(screen.getAllByTestId("manage-cancel-refund")[0].querySelectorAll("input:checked").length).toBe(0);
+    expect(main().disabled).toBe(true);
+    fireEvent.click(main());
+    expect(cancelSaleApi).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.refund_later"]));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    fireEvent.click(main());
     await waitFor(() =>
       expect(cancelSaleApi).toHaveBeenCalledWith(
         expect.objectContaining({ saleId: "sale-x", keptFils: 4_000, refund: { mode: "later" } }),
@@ -621,25 +651,60 @@ describe("M5.9 — P-73 إلغاء الطلب", () => {
     );
   });
 
-  it("تدقيق M4: C-04 تاريخ الإلغاء يظهر ويُرسل مع التأكيد", async () => {
+  it("أمر أساس القالب (6): سطر الأثر يُطلب بجسم الإلغاء نفسه بعد الاختيار فقط", async () => {
+    paramsValue = { saleId: "sale-x" };
+    render(<OpCancelSalePage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    await new Promise(resolve => setTimeout(resolve, 500));
+    /* قبل الاختيار: لا طلب أثر. */
+    expect(effectApi).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("manage-cancel-prepay-return-all"));
+    /* إرجاع الكل يحتاج جواب الرد قبل أن يكتمل القرار. */
+    await waitFor(() => expect(screen.getByTestId("manage-cancel-refund")).toBeTruthy());
+    expect(main().disabled).toBe(true);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.refund_now"]));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    await waitFor(() =>
+      expect(effectApi).toHaveBeenCalledWith(
+        "cancel-sale",
+        expect.objectContaining({ saleId: "sale-x", keptFils: 0, refund: { mode: "now", box: "cash" } }),
+      ),
+    );
+    fireEvent.click(main());
+    await waitFor(() => expect(cancelSaleApi).toHaveBeenCalledTimes(1));
+    /* الأثر المعلن والحفظ الحقيقي بالجسم نفسه. */
+    const effectBody = { ...(effectApi.mock.calls[0]?.[1] as Record<string, unknown>) };
+    const saveBody = { ...(cancelSaleApi.mock.calls[0]?.[0] as Record<string, unknown>) };
+    expect(effectBody).toEqual(saveBody);
+  });
+
+  it("تدقيق M4: C-04 تاريخ الإلغاء يظهر ويُرسل مع الحفظ", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpCancelSalePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
     expect(screen.getByTestId("manage-cancel-date")).toBeTruthy();
     fireEvent.change(screen.getByTestId("manage-cancel-date-input"), { target: { value: "2026-11-25" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-cancel-prepay-keep-all"));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    /* المحتفَظ = الدفعات: لا سؤال رد. */
+    expect(screen.queryByTestId("manage-cancel-refund")).toBeNull();
+    fireEvent.click(main());
     await waitFor(() =>
-      expect(cancelSaleApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-25" })),
+      expect(cancelSaleApi).toHaveBeenCalledWith(
+        expect.objectContaining({ effectiveOn: "2026-11-25", keptFils: 10_000 }),
+      ),
     );
   });
 
-  it("بلا دفعات: تأكيد مباشر بلا قيد ولا سؤال", async () => {
+  it("بلا دفعات: حفظ مباشر بلا سؤال", async () => {
     paramsValue = { saleId: "sale-x" };
     detailsApi.mockResolvedValue(saleDetails({ prepaymentFils: 0, prepaymentFullText: "0.000 د" }));
     render(<OpCancelSalePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    expect(screen.queryByTestId("manage-cancel-prepay")).toBeNull();
     expect(screen.queryByTestId("manage-cancel-keep")).toBeNull();
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(main().disabled).toBe(false));
+    fireEvent.click(main());
     await waitFor(() =>
       expect(cancelSaleApi).toHaveBeenCalledWith(expect.objectContaining({ saleId: "sale-x", keptFils: 0 })),
     );

@@ -104,8 +104,9 @@ export function useManageForm<T>({ kind, input, send, onSaved }: ManageFormOptio
     [effect, saveState, check, submit, formError],
   );
 
-  return { frame, fieldError, effect, submit, check, saveState };
+  /* اكتملت الحقول الإلزامية (الجسم جاهز): النموذج يعطّل الزر الرئيسي قبلها حيث
+   * يكون الإرسال بلا معنى (مثل قرار لم يُختر). */
+  return { frame, fieldError, effect, submit, check, saveState, complete: body !== null };
 }
 
 export type ManageForm = ReturnType<typeof useManageForm>;
-

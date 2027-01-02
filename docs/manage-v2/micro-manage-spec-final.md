@@ -822,6 +822,10 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | f.keep_amount       | كم المبلغ الذي ستحتفظ به؟ |
 | f.refund_now        | تم الرد الآن                |
 | f.refund_later      | لاحقاً                    |
+| f.cancel_prepay_question | ماذا يحدث للمبلغ الذي دفعه الزبون؟ |
+| f.prepay_return_all | أرجعه كاملاً |
+| f.prepay_keep_part | أحتفظ بجزء منه وأرجع الباقي |
+| f.prepay_keep_all | أحتفظ به كاملاً |
 | f.short_remain      | يبقى ديناً              |
 | f.short_writeoff    | لن يُحصَّل                |
 | a.edit              | تعديل                     |
