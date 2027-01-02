@@ -21,6 +21,7 @@ import OpWriteOffPage from "@/pages/manage/OpWriteOffPage";
 import AddPriorPage from "@/pages/manage/AddPriorPage";
 import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
+import { clearFormDrafts, markSessionExpired } from "@/application/manage/formDraft";
 import * as api from "@/application/manage/api";
 import { ApiError } from "@/application/network";
 import type {
@@ -451,6 +452,42 @@ describe("M5.8 — P-64 مصروف أو شراء", () => {
     );
   });
 
+  it("أمر أساس القالب (مراجعة الـDiff): في وضع التعديل يُطلب الأثر بجسم التصحيح نفسه الذي يُرسل", async () => {
+    searchValue = "?correct=op-exp";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { amountText: "12.000 د", name: "أحمد", category: "gas" },
+        { amountFils: 10_000, category: "gas", payment: { type: "full" }, source: "cash" },
+      ),
+    );
+    const effectApi = vi
+      .spyOn(api, "fetchManageEffect")
+      .mockResolvedValue({ boxes: [], people: [], sales: [] } as never);
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "15.000" } });
+    await waitFor(
+      () =>
+        expect(effectApi).toHaveBeenCalledWith(
+          "correct",
+          expect.objectContaining({
+            operationId: "op-exp",
+            inputs: expect.objectContaining({ amountFils: 15_000 }),
+          }),
+        ),
+      { timeout: 4_000 },
+    );
+    expect(screen.queryByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    /* الجسم نفسه حرفياً: ما حُفظ هو ما عُرض أثره. */
+    expect(correctApi.mock.calls[0]?.[0]).toEqual(effectApi.mock.calls.at(-1)?.[1]);
+    effectApi.mockRestore();
+  });
+
   it("#9 (المرحلة 2-أ): تعديل مصروف كامل وآجل (كل نوع دفع) — نوع الدفع من inputs", async () => {
     for (const [payment, checked, supplier] of [
       ["full", "manage-expense-payment-full", null],
@@ -583,6 +620,36 @@ describe("M5.8 — P-67 تكلفة التوصيل التي دفعتها", () => 
       ),
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-7"));
+  });
+
+  it("أمر أساس القالب (البند 6): سؤال واحد، وسطر الأثر بجسم الحفظ نفسه من الخادم", async () => {
+    paramsValue = { saleId: "sale-7" };
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 100_000, after: 97_000, beforeText: "100.000 د", afterText: "97.000 د" },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<OpSaleDeliveryPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-sdelivery-amount")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["q.delivery_cost"])).toBeTruthy();
+    fireEvent.change(screen.getByTestId("manage-sdelivery-amount"), { target: { value: "3.000" } });
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "sale-delivery-cost",
+          expect.objectContaining({ saleId: "sale-7", amountFils: 3_000, source: "cash" }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "97.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    effectApi.mockRestore();
   });
 });
 
@@ -1068,13 +1135,15 @@ describe("#28 (المرحلة 2-أ) — المصروف: توصيل غير صال
 
 describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص ورسالة الفشل فوق زر الحفظ", () => {
   it("#51: فشل حفظ المصروف — الرسالة داخل شريط الحفظ فوق الزر الأساسي (role=alert) والقيم باقية", async () => {
+    /* عُدّل بأمر أساس القالب (البند 2): ضاع الرد فالفحص بالطلب نفسه ثم
+     * «لم نتأكد بعد» — لا E-OFFLINE حيث لا يُعرف. */
     expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
     fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     /* بنية #51: الإشارة داخل شريط الحفظ الثابت نفسه (فلا تختفي تحت الشريط
      * عند 390×844 و320×640) وتسبق زر الحفظ الأساسي. */
     const alert = screen.getByRole("alert");
@@ -1087,10 +1156,11 @@ describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص �
     ).toBeTruthy();
     /* القيم المكتوبة باقية والمسودة لم تُمسح. */
     expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
-    /* إعادة المحاولة تمسح الرسالة. */
+    /* «تحقّق الآن» يعيد الطلب نفسه فينجح، فتختفي الرسالة ويُنتقل. */
     expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeNull());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.check_now"]));
+    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeNull());
+    expect(expenseApi).toHaveBeenCalledTimes(3);
   });
 
   it("ن2: «مستحق سابق» بلا اسم ولا مبلغ — رسالة عند الحقل الأول الناقص وتركيز عليه ولا يُرسل طلب", async () => {
@@ -1231,21 +1301,22 @@ describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العم�
     await waitFor(() =>
       expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
   });
 });
 
 describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
-  it("انقطاع الشبكة عند حفظ المصروف: E-OFFLINE ولا يُكتب شيء والمسودة باقية", async () => {
+  it("انقطاع الشبكة عند حفظ المصروف: «لم نتأكد بعد» بلا انتقال والمسودة باقية", async () => {
+    /* عُدّل بأمر أساس القالب (البند 2): نص الحقيقة الجديد بدل E-OFFLINE. */
     expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "9.000" } });
     fireEvent.click(screen.getByTestId("manage-expense-category-other"));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("9.000");
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -1256,7 +1327,16 @@ describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
     await waitFor(() => expect(screen.getByTestId("manage-transfer-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-transfer-amount"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* أمر أساس القالب (البند 2): المتصفح يقول «متصل» والطلب ضاع — لا يجوز
+     * القول «لم يُحفظ» بيقين. يظهر «لم نتأكد بعد»، والمحاولة الثانية بالطلب
+     * نفسه (نفس requestId) فلا يُحفظ مرتين، والمكتوب باقٍ. */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
+    expect(screen.getByTestId("manage-transfer-amount")).toHaveProperty("value", "5.000");
+    await waitFor(() => expect(transferApi).toHaveBeenCalledTimes(2));
+    const first = transferApi.mock.calls[0]?.[0] as { requestId?: string };
+    const second = transferApi.mock.calls[1]?.[0] as { requestId?: string };
+    expect(first.requestId).toBe(second.requestId);
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
   });
 });
@@ -1537,14 +1617,14 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
     fireEvent.change(screen.getByTestId("manage-return-date-input"), { target: { value: "2026-11-15" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
     await waitFor(() => expect(screen.queryByTestId("manage-return-before-delivery")).toBeNull());
-    expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.save"])).toBeTruthy();
     /* «نعم، احفظ» (بعد إعادة إطلاق السؤال) يرسل بالتاريخ نفسه. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
     await waitFor(() =>
@@ -1703,5 +1783,39 @@ describe("د4 (أمر «مواعيد الدفع» 30/12/2026) — PS-11: اقت�
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
     expect(expenseApi.mock.calls[0]?.[0]?.paymentOccurrence).toBeUndefined();
+  });
+});
+
+describe("أمر أساس القالب (البند 4) — انتهاء الجلسة أثناء كتابة المصروف", () => {
+  beforeEach(() => clearFormDrafts());
+  afterEach(() => clearFormDrafts());
+
+  it("ما كُتب في المصروف يبقى في الذاكرة ويُستعاد بعد الدخول مجدداً", async () => {
+    const first = render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-utilities"));
+    /* انتهت الجلسة: البوابة تفكّ الصفحة وتضع العلامة. */
+    first.unmount();
+    markSessionExpired();
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    await waitFor(() => {
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+      expect((screen.getByTestId("manage-expense-category-utilities") as HTMLInputElement).checked).toBe(
+        true,
+      );
+    });
+  });
+
+  it("المغادرة العادية بلا انتهاء جلسة: العودة إلى المصروف تجده فارغاً", async () => {
+    const first = render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    first.unmount();
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("");
   });
 });

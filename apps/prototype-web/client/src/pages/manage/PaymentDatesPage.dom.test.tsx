@@ -347,14 +347,17 @@ describe("د3 — ورقة «أضف موعداً»", () => {
   it("فشل الحفظ يبقي النموذج كما كُتب، وإعادة المحاولة تكرر المعرّف نفسه", async () => {
     await openAddSheet();
     fillSheet("إيجار", "250", "2027-01-01");
-    createApi.mockRejectedValueOnce(new Error("E-NO"));
+    /* أمر أساس القالب (البند 2): الفشل غير الموصوف مجهول — الفحص بالطلب
+     * نفسه فوراً، ثم «لم نتأكد بعد» بلا انتقال، والحقول مقفلة. */
+    createApi.mockRejectedValue(new Error("E-NO"));
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
-    expect(await screen.findByTestId("payment-dates-sheet-error")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
+    expect(createApi).toHaveBeenCalledTimes(2);
     /* النموذج كما كُتب. */
     expect((screen.getByTestId("payment-dates-sheet-name") as HTMLInputElement).value).toBe("إيجار");
     expect((screen.getByTestId("payment-dates-sheet-amount") as HTMLInputElement).value).toBe("250");
-    /* إعادة المحاولة: المعرّف نفسه — لا موعدان. */
-    createApi.mockResolvedValueOnce({
+    /* «تحقّق الآن»: المعرّف نفسه — لا موعدان. */
+    createApi.mockResolvedValue({
       schedule: {
         scheduleId: "x",
         name: "إيجار",
@@ -365,9 +368,9 @@ describe("د3 — ورقة «أضف موعداً»", () => {
         stoppedOn: null,
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
-    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(2));
-    expect(createApi.mock.calls[1]?.[0]?.scheduleId).toBe(createApi.mock.calls[0]?.[0]?.scheduleId);
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.check_now"] }));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(3));
+    expect(createApi.mock.calls[2]?.[0]?.scheduleId).toBe(createApi.mock.calls[0]?.[0]?.scheduleId);
   });
 });
 

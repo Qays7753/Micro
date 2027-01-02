@@ -16,7 +16,7 @@
  * وحدها (دالة بناء نقية) وبالباقي نص الخادم الجديد؛ لا إرسال تلقائي ولا
  * حفظ للنص.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Edit, MoreHorizontal, Plus } from "lucide-react";
@@ -95,6 +95,12 @@ export default function SaleDetailPage() {
    * واسم المشروع لسطر «ملخص طلبك من …» — قراءة ثانوية لا تُسقط الصفحة. */
   const [summary, setSummary] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
+  const [projectNameSettled, setProjectNameSettled] = useState(false);
+  /* أمر أساس القالب 2/1/2027 (البند 8): الخطوة التالية بعد حفظ البيع هي
+   * «شارك الملخص»، وهي موجودة اليوم في هذه الصفحة؛ القدوم منها (?share=1)
+   * يفتح ورقة الملخص مباشرة بلا كبسة ثانية، ومرة واحدة بعد اكتمال القراءة. */
+  const openShareOnArrival = searchParams.get("share") === "1";
+  const shareOpened = useRef(false);
   /* مق2 (27/12/2026): فشل قراءة المنتجات عند «احفظه كمنتج» — رسالة بلا
    * انتقال (التحقق من الاسم نفسه يتعذّر بلا القراءة، فلا فتح للمحرر). */
   const [saveAsProductError, setSaveAsProductError] = useState<string | null>(null);
@@ -131,10 +137,38 @@ export default function SaleDetailPage() {
   }, [load, saleId]);
   useEffect(() => {
     void fetchManageProject().then(
-      project => setProjectName(project.name),
-      () => setProjectName(""),
+      project => {
+        setProjectName(project.name);
+        setProjectNameSettled(true);
+      },
+      () => {
+        setProjectName("");
+        setProjectNameSettled(true);
+      },
     );
   }, []);
+  useEffect(() => {
+    if (!openShareOnArrival || shareOpened.current || details === null || !projectNameSettled) return;
+    if (details.sale.status === "cancelled") return;
+    shareOpened.current = true;
+    setSummary(
+      buildSaleSummary({
+        projectName,
+        orderNo: details.sale.orderNo,
+        lines: details.lines.map(line => ({
+          description: line.description,
+          quantityMilli: line.quantityMilli,
+          unitLabel: line.unitLabel,
+        })),
+        finalPriceText: details.sale.finalPriceText,
+        paidFils: details.sale.paidFils,
+        remainingText: details.sale.remainingText,
+        deliveredOn: details.sale.deliveredOn,
+        plannedDeliveryOn: details.sale.plannedDeliveryOn,
+        plannedTimeMinutes: details.sale.plannedTimeMinutes,
+      }),
+    );
+  }, [openShareOnArrival, details, projectName, projectNameSettled]);
 
   if (missing) {
     return (
@@ -332,12 +366,15 @@ export default function SaleDetailPage() {
       {/* الدفع + خط الرد المفتوح + الربح المتوقع. */}
       <section className="micro-manage-card">
         <p className="micro-manage-card__line">
-          {sale.paidOfFils === null
-            ? fill("l.paid_only", { X: `${jodInputText(sale.paidFils)} ${t("l.currency")}` })
-            : fill("l.paid_of", {
-                X: `${jodInputText(sale.paidFils)} ${t("l.currency")}`,
-                Y: `${jodInputText(sale.paidOfFils)} ${t("l.currency")}`,
-              })}
+          {/* المدفوع كله: «مدفوع بالكامل» (كلمة واحدة لكل شيء، مرجع 2/1/2027). */}
+          {sale.paidOfFils !== null && sale.paidOfFils === sale.paidFils
+            ? t("f.pay_full")
+            : sale.paidOfFils === null
+              ? fill("l.paid_only", { X: `${jodInputText(sale.paidFils)} ${t("l.currency")}` })
+              : fill("l.paid_of", {
+                  X: `${jodInputText(sale.paidFils)} ${t("l.currency")}`,
+                  Y: `${jodInputText(sale.paidOfFils)} ${t("l.currency")}`,
+                })}
         </p>
         {hasOpenRefund ? (
           <p className="micro-manage-card__line">

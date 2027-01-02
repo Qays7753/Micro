@@ -183,7 +183,7 @@ export function cardRows(draft: AskOperationDraft, ctx: AskQuestionContext): Car
     draft.box === null
       ? null
       : draft.box === "personal"
-        ? "من مالي الخاص"
+        ? "من مالي الشخصي"
         : (BOX_NAMES[draft.box] ?? draft.box),
   );
   add("to_box", draft.toBox === null ? null : (BOX_NAMES[draft.toBox] ?? draft.toBox));
@@ -409,7 +409,7 @@ export function answerQuestion(
   const draft = card.operations[question.operation];
   if (!draft) return card;
   if (question.field === "box" && draft.type === "transfer") {
-    const [from, to] = label === "من الحساب إلى الكاش" ? ["الحساب", "الكاش"] : ["الكاش", "الحساب"];
+    const [from, to] = label === "من الحساب إلى النقد" ? ["الحساب", "نقد"] : ["نقد", "الحساب"];
     return setField(
       setField(card, question.operation, "to_box", to, ctx),
       question.operation,

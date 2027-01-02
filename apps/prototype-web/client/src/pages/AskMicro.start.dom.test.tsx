@@ -371,7 +371,7 @@ describe("ح3 — كل الأسئلة", () => {
     figuresHandler = () => [answer(500_000)];
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "كل الأسئلة" }));
-    fireEvent.click(screen.getByRole("button", { name: "كم المتبقي على [اسم]؟" }));
+    fireEvent.click(screen.getByRole("button", { name: "كم الباقي على [اسم]؟" }));
     const ask = await screen.findByTestId("ask-ask");
     expect(ask.textContent).toContain("ممن؟");
     expect(

@@ -415,3 +415,77 @@
 .micro-manage-message-sheet__link {
   text-decoration: none;
 }
+
+/* -- أمر أساس القالب 2/1/2027 (البند 4): قالب النموذج وسطر الأثر ----------- */
+/* حقل النموذج حاوية بلا إطار (fieldset) — تُقفل حقوله ما دام الحفظ غير محسوم. */
+.micro-manage-form__fields {
+  display: contents;
+}
+.micro-manage-form__fields:disabled {
+  opacity: 1;
+}
+.micro-manage-form__question {
+  padding: 0 var(--space-4) var(--space-2);
+}
+.micro-manage-form__more-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* سطر الأثر: مكان ثابت محجوز فوق الزر — لا يقفز الزر ولا يظهر صفر كاذب. */
+.micro-manage-effect {
+  display: flex;
+  min-height: calc(var(--vf-text-body-size) * 1.5 + var(--space-2));
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface-page);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.micro-manage-effect--empty {
+  background: transparent;
+}
+.micro-manage-effect--loading,
+.micro-manage-effect--failed {
+  color: var(--vf-ink-secondary);
+}
+.micro-manage-effect--refused {
+  color: var(--vf-error);
+}
+.micro-manage-effect__line {
+  margin: 0;
+}
+/* أمر أساس القالب: عنوان صغير لأثر فعل ثانٍ في الشاشة نفسها (قرار النقص). */
+.micro-manage-effect__caption {
+  margin: 0 0 var(--space-1);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+}
+.micro-manage-effect__line--more {
+  color: var(--vf-ink-secondary);
+}
+.micro-manage-form__final {
+  margin: 0 0 var(--space-2);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+}
+.micro-manage-form__status {
+  margin: 0 0 var(--space-2);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+}
+.micro-manage-form__back-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface-page);
+}

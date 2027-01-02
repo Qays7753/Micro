@@ -11,7 +11,7 @@ export const ASK_QUESTIONS_PART_ONE: readonly AskQuestion[] = [
   {
     id: 2,
     group: "balance",
-    title: "كم الرصيد في الكاش وفي الحساب؟",
+    title: "كم الرصيد في النقد وفي الحساب؟",
     requests: [{ type: "measure", measure: "balance", groupBy: "box" }],
   },
   {
@@ -281,7 +281,7 @@ export const ASK_QUESTIONS_PART_ONE: readonly AskQuestion[] = [
   {
     id: 36,
     group: "expenses",
-    title: "كم دفعت للمشروع من مالي الخاص؟",
+    title: "كم دفعت للمشروع من مالي الشخصي؟",
     requests: [{ type: "measure", measure: "paid_personally", period: "this_month" }],
   },
   {
@@ -293,7 +293,7 @@ export const ASK_QUESTIONS_PART_ONE: readonly AskQuestion[] = [
   {
     id: 38,
     group: "receivables",
-    title: "كم إجمالي المستحقات لي؟",
+    title: "كم إجمالي ما لي؟",
     requests: [{ type: "measure", measure: "receivables" }],
   },
   {
@@ -325,7 +325,7 @@ export const ASK_QUESTIONS_PART_ONE: readonly AskQuestion[] = [
   {
     id: 42,
     group: "receivables",
-    title: "كم المتبقي على [اسم]؟",
+    title: "كم الباقي على [اسم]؟",
     needs: ["personName"],
     requests: [{ type: "measure", measure: "receivables" }],
   },

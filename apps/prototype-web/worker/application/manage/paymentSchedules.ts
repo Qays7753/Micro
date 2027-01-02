@@ -29,6 +29,9 @@
  * بمشروع المتصل وحده (R-24) — معرّف غريب لا يُميَّز عن «لا يوجد» (404).
  */
 import type postgres from "postgres";
+/* أمر أساس القالب 2/1/2027 (البند 6): معاملة جديدة أو نقطة حفظ بحسب موضع
+ * الاستدعاء — داخل معاملة الأثر تُفتح نقطة حفظ فتُرجَع معها. */
+import { withinTransaction, type ManageSql } from "./operationHandler.ts";
 import {
   scheduleDueDatesThrough,
   validatePaymentScheduleForm,
@@ -87,11 +90,14 @@ function rowOf(record: ScheduleRecord): PaymentScheduleRow {
 }
 
 async function scheduleOf(
-  sql: postgres.Sql,
+  sql: ManageSql,
   projectId: string,
   scheduleId: string,
 ): Promise<PaymentScheduleRow> {
-  const rows = (await sql`
+  /* الاتحاد (Sql | TransactionSql) لا يُستدعى كوسم مباشرة في الأنواع،
+   * والمعاملة توارث Sql — فالمحو إلى Sql آمن للحالتين. */
+  const db = sql as postgres.Sql;
+  const rows = (await db`
     SELECT id, name, amount_minor, first_due_on::text AS first_due_on, repeat, category, stopped_on::text AS stopped_on
     FROM payment_schedule WHERE id = ${scheduleId} AND project_id = ${projectId}`) as ScheduleRecord[];
   const row = rows[0];
@@ -109,7 +115,7 @@ function requireScheduleId(value: unknown): string {
 
 /** إنشاء موعد ودفعة الأولى (open) في معاملة واحدة (PS-2: لا قيد مالي). */
 export async function createPaymentSchedule(
-  sql: postgres.Sql,
+  sql: ManageSql,
   input: { projectId: string; scheduleId: unknown } & Record<string, unknown>,
 ): Promise<PaymentScheduleRow> {
   const scheduleId = requireScheduleId(input.scheduleId);
@@ -121,7 +127,8 @@ export async function createPaymentSchedule(
     category: input.category,
   });
   const now = new Date().toISOString();
-  await sql.begin(async tx => {
+  /* القراءة بعد الكتابة من المعاملة نفسها — فتُرى داخل معاملة الأثر الراجعة. */
+  return withinTransaction(sql, async tx => {
     const inserted = await tx`
       INSERT INTO payment_schedule (id, project_id, name, amount_minor, first_due_on, repeat, category, created_at, updated_at)
       VALUES (${scheduleId}, ${input.projectId}, ${form.name}, ${form.amountFils}, ${form.firstDueOn},
@@ -144,8 +151,8 @@ export async function createPaymentSchedule(
       INSERT INTO payment_occurrence (id, schedule_id, project_id, due_on, amount_minor, status)
       VALUES (${crypto.randomUUID()}, ${scheduleId}, ${input.projectId}, ${form.firstDueOn}, ${form.amountFils}, 'open')
       ON CONFLICT (schedule_id, due_on) DO NOTHING`;
+    return scheduleOf(tx, input.projectId, scheduleId);
   });
-  return scheduleOf(sql, input.projectId, scheduleId);
 }
 
 /** تعديل موعد (PS-9): يسري على الدفعات المفتوحة القادمة وحدها — صفوف
@@ -165,7 +172,7 @@ export async function createPaymentSchedule(
  *  - المدفوع والمتخطّى لا يتغيران أبداً. تعديل الاسم أو المبلغ وحده (بلا
  *    تاريخ ولا تكرار) يعمل كما اليوم — مسار PS-9 وحده. */
 export async function updatePaymentSchedule(
-  sql: postgres.Sql,
+  sql: ManageSql,
   input: { projectId: string; scheduleId: unknown; today: string } & Record<string, unknown>,
 ): Promise<PaymentScheduleRow> {
   const scheduleId = requireScheduleId(input.scheduleId);
@@ -179,7 +186,7 @@ export async function updatePaymentSchedule(
   });
   const dateOrRepeatChanged = form.firstDueOn !== existing.firstDueOn || form.repeat !== existing.repeat;
   const now = new Date().toISOString();
-  await sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     const updated = await tx`
       UPDATE payment_schedule SET name = ${form.name}, amount_minor = ${form.amountFils},
         first_due_on = ${form.firstDueOn}, repeat = ${form.repeat}, category = ${form.category}, updated_at = ${now}
@@ -250,8 +257,8 @@ export async function updatePaymentSchedule(
       UPDATE payment_occurrence SET amount_minor = ${form.amountFils}
       WHERE schedule_id = ${scheduleId} AND project_id = ${input.projectId}
         AND status = 'open' AND due_on > ${input.today}`;
+    return scheduleOf(tx, input.projectId, scheduleId);
   });
-  return scheduleOf(sql, input.projectId, scheduleId);
 }
 
 /** إيقاف موعد (PS-10): stopped_on فقط — لا يحذف ما دُفع ولا ما جُسِّد. */

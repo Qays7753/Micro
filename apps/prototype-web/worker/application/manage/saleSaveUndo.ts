@@ -43,6 +43,8 @@ import { SaleNotFound } from "./saleEdits.js";
 import {
   applyManageOperationInTx,
   claimIdempotencyReservation,
+  withinTransaction,
+  type ManageSql,
   optionsOfPlan,
   requestHashOfBasis,
   storeReservedResponse,
@@ -146,10 +148,7 @@ function validatedRequestIds(input: SaleSaveUndoInput): string[] {
 
 /** الفعل الواحد: معاملة واحدة (قفل المشروع ← حجز المفتاح ← الفحوص ←
  *  العكس)، وكل رفض يرجعها كلها بما فيها الحجز. */
-export async function saleSaveUndo(
-  sql: postgres.Sql,
-  input: SaleSaveUndoInput,
-): Promise<SaleSaveUndoOutcome> {
+export async function saleSaveUndo(sql: ManageSql, input: SaleSaveUndoInput): Promise<SaleSaveUndoOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف. */
   const ctx = requireContext(input);
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-UNDO-ANSWER-INVALID");
@@ -167,7 +166,7 @@ export async function saleSaveUndo(
     intent: { saleId, requestIds, operationIds: requestedOperationIds },
   });
 
-  return sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
     await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
     const claim = await claimIdempotencyReservation(

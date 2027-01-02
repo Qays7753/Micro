@@ -50,7 +50,8 @@ export function categoryOf(text: string, labels: Readonly<Record<string, string>
 export function boxOf(label: string): AskOperationDraft["box"] | null {
   if (label === BOX_NAMES.cash || /كاش/u.test(label)) return "cash";
   if (label === BOX_NAMES.account || /حساب/u.test(label)) return "account";
-  if (label === "من مالي الخاص" || /مالي الخاص/u.test(label)) return "personal";
+  /* الفهم يقبل الصيغتين: المعتمدة «من مالي الشخصي» وما يكتبه الناس «من مالي الخاص». */
+  if (label === "من مالي الشخصي" || /مالي الخاص|مالي الشخصي/u.test(label)) return "personal";
   return null;
 }
 

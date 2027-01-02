@@ -157,6 +157,8 @@ export function fillDate(date: string): string {
 /** مجموعة خيارات حصرية بعنوان (أسئلة الفلوس والدفع — P-60/P-64/P-68). */
 export function ChoiceGroup<T extends string>(props: {
   label: string;
+  /** سؤال الصفحة نفسه: يبقى للقارئ الشاشي وحده كي لا يُقال السؤال مرتين. */
+  labelHidden?: boolean;
   value: T;
   options: Array<{ value: T; label: string; testId?: string }>;
   onChange: (value: T) => void;
@@ -165,7 +167,10 @@ export function ChoiceGroup<T extends string>(props: {
   const groupId = useId();
   return (
     <div className="micro-manage-field" data-testid={props.testId}>
-      <span className="micro-manage-field__label" id={groupId}>
+      <span
+        className={`micro-manage-field__label${props.labelHidden === true ? " micro-visually-hidden" : ""}`}
+        id={groupId}
+      >
         {props.label}
       </span>
       <div className="micro-manage-choice" role="radiogroup" aria-labelledby={groupId}>

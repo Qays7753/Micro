@@ -67,7 +67,7 @@ export const PF_STRINGS_AR: Record<ProfileStringKey, string> = {
   "pf.restore.uncertain":
     "يبدو أن الاسترجاع اكتمل قبل انقطاع الاتصال، لأن مشروعك لم يعد فارغاً. افتح الشاشة الرئيسية للتحقق من بياناتك.",
   "pf.restore.phone_too_large": "هذا الملف أكبر من الحد المسموح. اختر نسخة أخرى. لم تتغير بياناتك.",
-  "pf.restore.box_cash": "النقدي",
+  "pf.restore.box_cash": "نقد",
   "pf.restore.box_account": "الحساب",
   "pf.restore.downloaded_notice": "نُزّلت نسخة من بيانات مشروعك. يمكنك استرجاعها من هذا القسم.",
 };

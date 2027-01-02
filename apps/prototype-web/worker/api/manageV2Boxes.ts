@@ -20,89 +20,33 @@ import { readReconciliationLog } from "../application/manage/reconciliationLog.j
 import { readReconcileDiff } from "../application/manage/reconcileDiff.js";
 import { ammanDateString } from "../clock.ts";
 import { rawSqlOf } from "../db/db.ts";
-import { jsonResponse, planOr400, projectWrite, requireProject, runPlan } from "./manageV2Shared.ts";
+import { jsonResponse, projectWrite, requireProject } from "./manageV2Shared.ts";
+import { MANAGE_SAVES } from "./manageV2Saves.ts";
 
 export function registerManageV2BoxRoutes(router: ApiRouter): void {
   // M5.5 — OP-ADD-BOX (§5): add the missing box kind (P-38: the account)
   // with its opening — Q1 TODAY when known (R-26 exception), none when
   // unknown. The kind comes from the body; P-38 always sends "account".
-  router.post(
-    "api/manage-v2/add-box",
+  const save = (kind: "add-box" | "merge-boxes" | "split-boxes" | "reconcile") =>
     authedRoute(async (ctx, auth) => {
-      const { sql, projectId, createdByAccountId, today, body } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planAddBox({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          kind: body.kind,
-          opening: body.opening,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
+      return jsonResponse(await MANAGE_SAVES[kind](sql, { projectId, createdByAccountId, today, body }));
+    });
+  // M5.5 — OP-ADD-BOX (§5): add the missing box kind (P-38: the account)
+  // with its opening — Q1 TODAY when known (R-26 exception), none when
+  // unknown. The kind comes from the body; P-38 always sends "account".
+  router.post("api/manage-v2/add-box", save("add-box"));
   // M4.1 — OP-MERGE-BOXES (§5): the Q14 that zeroes the account into
   // cash, then the account row merged. No inputs beyond the context.
-  router.post(
-    "api/manage-v2/merge-boxes",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, createdByAccountId, today, body } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planMergeBoxes({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/merge-boxes", save("merge-boxes"));
   // M4.1 — OP-SPLIT-BOXES (§5): reactivate the merged account + the
   // user-entered amount as Q14 cash → account (0 → no entry, T59).
-  router.post(
-    "api/manage-v2/split-boxes",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, createdByAccountId, today, body } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planSplitBoxes({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/split-boxes", save("split-boxes"));
   // M4.2 — OP-RECONCILE (§7.1): the reconciliation finish — Q19 per box
   // with the remaining Δ (computed from the ledger inside the
   // transaction) + the §3.10 rows. The counted amounts come from P-50;
   // the answers ran as their own operations before it.
-  router.post(
-    "api/manage-v2/reconcile",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, createdByAccountId, today, body } = await projectWrite(ctx, auth);
-      const boxes = Array.isArray(body.boxes) ? body.boxes : [];
-      const plan = planOr400(() =>
-        planReconcile({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          context: body.context,
-          boxes,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
+  router.post("api/manage-v2/reconcile", save("reconcile"));
 
   // M4.3 — the absence detection (§7.2-1): on app open. NOT an operation
   // (no request id): idempotent by state — the same inputs write the same

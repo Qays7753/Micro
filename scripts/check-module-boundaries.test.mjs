@@ -745,8 +745,12 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * التشخيص يصدّر نسخة البناء appIdentity لنموذج البلاغ (هدف معفى OD-10
      * بنمط حافة crashReporter نفسه)؛ 17/16/1 ← 18/17/1 إعادة إرساء موثقة
      * نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
-    expect(result.stats.houseEdges).toBe(18);
-    expect(result.stats.houseEdgesValue).toBe(17);
+    /* أمر أساس قالب النماذج المشترك (2/1/2027، DOC-085/WS-283): +1 حافة قيمة —
+     * مخزن مسودة النموذج (manage/formDraft.ts) يقرأ اللحظة عبر منفذ الساعة
+     * الموثق systemClock (هدف معفى OD-10) بعد تصحيح OD-TIME؛ 18/17/1 ← 19/18/1
+     * إعادة إرساء موثقة نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
+    expect(result.stats.houseEdges).toBe(19);
+    expect(result.stats.houseEdgesValue).toBe(18);
     expect(result.stats.houseEdgesType).toBe(1);
   });
 

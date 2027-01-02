@@ -59,6 +59,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchNameSuggestions: vi.fn(),
     fetchSaleDetails: vi.fn(),
     fetchOperationDetails: vi.fn(),
+    fetchManageEffect: vi.fn(),
     fetchSaleDraft: vi.fn(),
     fetchLineSuggestions: vi.fn(),
     collectPayment: vi.fn(),
@@ -99,6 +100,8 @@ const collectApi = vi.mocked(api.collectPayment);
 const payApi = vi.mocked(api.payDebt);
 const returnApi = vi.mocked(api.returnSale);
 const expenseApi = vi.mocked(api.recordExpense);
+/* أمر أساس القالب (البند 8): «الرصيد الجديد» بعد الحفظ يُقرأ من أثر الخادم. */
+const effectApi = vi.mocked(api.fetchManageEffect);
 const depositApi = vi.mocked(api.ownerDeposit);
 const withdrawApi = vi.mocked(api.ownerWithdrawal);
 const transferApi = vi.mocked(api.transferBetweenBoxes);
@@ -318,6 +321,7 @@ function lineSuggestions(): LineSuggestionsResponse {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  effectApi.mockResolvedValue({ boxes: [], people: [], sales: [] });
   clearSaveNotice();
   searchValue = "";
   paramsValue = {};
@@ -396,14 +400,30 @@ async function pickFirstProduct(): Promise<void> {
 }
 
 describe("ت2 — الصف الأول: «تم الحفظ» مع «تراجع» (ت1) للعمليات المفردة", () => {
-  it("مصروف: «تم الحفظ» مع «تراجع» عن العملية", async () => {
+  it("مصروف: «تم الحفظ» مع «تراجع» عن العملية، ومعها الرصيد الجديد (ف18)", async () => {
+    /* أمر أساس القالب (البند 8): «الرصيد الجديد» نص الخادم من أثر الحفظ نفسه. */
+    effectApi.mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 300_000, after: 290_000, beforeText: "300.000 د", afterText: "290.000 د" },
+      ],
+      people: [],
+      sales: [],
+    });
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "10.000" } });
     fireEvent.click(screen.getByText("إيجار"));
+    await waitFor(() => expect(screen.getByTestId("manage-effect").textContent).toContain("290.000 د"), {
+      timeout: 4_000,
+    });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
     expectSingleOperationUndo("op-OP-EXPENSE");
+    expect(readSaveNotice()!.detail).toBe(
+      MANAGE_STRINGS_AR["s.box_now"]
+        .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+        .replace("{amount}", "290.000 د"),
+    );
   });
 
   it("تحصيل: «تم الحفظ» مع «تراجع» عن العملية", async () => {
@@ -476,7 +496,7 @@ describe("ت2 — الصف الأول: «تم الحفظ» مع «تراجع» (
     paramsValue = { saleId: "sale-x" };
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
     expectSingleOperationUndo("op-OP-DELIVER", "delivered");
   });
@@ -499,6 +519,12 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
       saleId: "sale-1",
       requestIds: [createApi.mock.calls[0]![0].requestId],
     });
+    /* أمر أساس القالب (البند 8): الخطوة التالية الواحدة بعد حفظ البيع هي
+     * «شارك الملخص» (موجودة اليوم في صفحة الطلب). */
+    expect(notice!.next).toEqual({
+      label: MANAGE_STRINGS_AR["w.share_summary"],
+      to: "/manage/sale/sale-1?share=1",
+    });
   });
 
   it("«حفظ وتم التسليم»: «تم التسليم» مع «تراجع» عن البيع بمعرّف الطلب الواحد", async () => {
@@ -518,6 +544,10 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
       type: "sale",
       saleId: "sale-1",
       requestIds: [saveDeliveredApi.mock.calls[0]![0].requestId],
+    });
+    expect(notice!.next).toEqual({
+      label: MANAGE_STRINGS_AR["w.share_summary"],
+      to: "/manage/sale/sale-1?share=1",
     });
   });
 });
@@ -587,7 +617,7 @@ describe("تصحيح المالك — شاشة «زيادة محصَّلة» ت�
     );
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-overpaid")).toBeTruthy());
     expect(readSaveNotice()).toBeNull();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
@@ -620,24 +650,24 @@ describe("تصحيح المالك — شاشة «زيادة محصَّلة» ت�
 });
 
 describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا تراجع", () => {
-  it("مرتجع: «تم الحفظ» وحدها", async () => {
+  it("مرتجع: «تم الحفظ» مع «تراجع»", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpReturnPage />);
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(returnApi).toHaveBeenCalledTimes(1));
-    expectSavedOnly();
+    expectSingleOperationUndo("op-OP-RETURN");
   });
 
-  it("شطب: «تم الحفظ» وحدها", async () => {
+  it("شطب: «تم الحفظ» مع «تراجع»", async () => {
     searchValue = "?line=line-1";
     render(<OpWriteOffPage />);
     await waitFor(() => expect(screen.getByTestId("manage-woff-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-woff-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(writeOffApi).toHaveBeenCalledTimes(1));
-    expectSavedOnly();
+    expectSingleOperationUndo("op-OP-WRITE-OFF");
   });
 
   it("تصحيح سعر: «تم الحفظ» وحدها", async () => {
@@ -656,8 +686,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
       sale: { ...saleDetails().sale, prepaymentFils: 0, paidFils: 0, prepaymentsText: "0.000 د" },
     } as unknown as SaleDetailsResponse);
     render(<OpCancelSalePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(cancelSaleApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -665,8 +695,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("إلغاء عملية: «تم الحفظ» وحدها", async () => {
     paramsValue = { operationId: "op-1" };
     render(<OpCancelOperationPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-form-main")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(cancelOpApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -674,8 +704,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("تراجع عن تسليم: «تم الحفظ» وحدها", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpUndoDeliveryPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-form-main")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(undoDeliveryApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -736,8 +766,15 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("تعديل المتتبّع: «تم الحفظ» وحدها", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpTrackerHidePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() =>
+      expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0),
+    );
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     await waitFor(() => expect(hideApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });

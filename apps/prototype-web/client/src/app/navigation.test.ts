@@ -57,7 +57,7 @@ describe("Prototype navigation contract", () => {
     expect(getNavigationLabel("/manage/op/price-correction/s1")).toBe("تصحيح السعر");
     expect(getNavigationLabel("/manage/op/undo-delivery/s1")).toBe("إلغاء التسليم");
     expect(getNavigationLabel("/manage/op/cancel/op-9")).toBe("إلغاء");
-    expect(getNavigationLabel("/manage/op/tracker-hide/s1")).toBe("حذف من المتتبّع");
+    expect(getNavigationLabel("/manage/op/tracker-hide/s1")).toBe("إخفاء من القائمة");
     /* ومسار البيع نفسه يبقى «بيع أو طلب». */
     expect(getNavigationLabel("/manage/op/sale")).toBe("بيع أو طلب");
   });
