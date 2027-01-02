@@ -50,17 +50,14 @@ import { normalizeAsciiNumericInput } from "@/application/input";
 import {
   fill,
   jodInputText,
-  manageErrorText,
   nextLocalDate,
   parseJodInputToFils,
   saleRemainingDetail,
 } from "@/application/manage/presentation";
-import { CHAIN_CREATED_SALE, type ManageEffect, type ManageEffectStep } from "@/application/manage/api";
+import type { ManageEffect, ManageEffectStep } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
 import {
-  addSaleDeliveryCost,
   fetchNameSuggestions,
-  createSale,
   deliverSale,
   fetchLineSuggestions,
   fetchManageFiguresWithoutLists,
@@ -69,9 +66,6 @@ import {
   fetchSaleDraft,
   isNetworkFailure,
   manageErrorCode,
-  recordPrepayment,
-  saveDeliveredSale,
-  updateSaleFields,
   type LineSuggestionsResponse,
   type ManageFiguresResponse,
   type SaleDetailsResponse,
@@ -82,24 +76,21 @@ import {
 /* M5.9 (قسمة السطح): مسودة البند المشتركة مع خطوتي P-61/P-62 —
  * المكوّن يملكها والصفحة تستوردها (الاتجاه المسموح R7). */
 import type { LineDraft } from "@/components/manage/OpSaleLineSteps";
+import {
+  runSaleSave,
+  saleChainSteps,
+  saleCreateBody,
+  saleDeliverBody,
+  saleEditBody,
+  type SaleIntent,
+  type SaleSaveResult,
+  type SaleSaveState,
+} from "./opSaleSave";
 
 type Step = "form" | "picker" | "line" | "shortfall" | "overpaid";
 /** خانة يقف بجانبها خطأ الفحص قبل الإرسال (أو سطر عام تحت الحقول). */
 type FieldSlot = "lines" | "price" | "part" | "delivery";
 type MoneyChoice = "full" | "part" | "none";
-
-/** نية الحفظ كما ضُغطت: تسليم أو حفظ فقط، وقرار الباقي من شاشة النقص. */
-interface SaveIntent {
-  deliver: boolean;
-  shortfall?: "write_off";
-}
-
-/** نتيجة سلسلة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
-type SaleSaveResult =
-  | { kind: "edit" }
-  | { kind: "delivered"; saleId: string; overpayKeptText: string | null }
-  | { kind: "created"; saleId: string; requestIds: string[] }
-  | { kind: "incomplete" };
 
 /** فروع الظهور المشتركة بين الأوضاع. */
 interface FormFlags {
@@ -378,262 +369,98 @@ export default function OpSalePage() {
   }, [apiLines, priceText, priceTouched, deliveryText, phase]);
 
   /* ── أمر أساس القالب (البند 6): أجسام الحفظ كما تُرسل حرفياً — بنّاء
-   * واحد لكل طلب يستعمله الإرسال وطلب الأثر معاً، فلا يختلف الأثر عن
-   * المحفوظ. نية الضغطة (تسليم/حفظ فقط/قرار الباقي) تُقرأ وقت الإرسال. ── */
-  const intent = useRef<SaveIntent>({ deliver: false });
-  const editBody = useCallback((): Record<string, unknown> | null => {
-    if (apiLines === null || editSaleId === null) return null;
-    return {
-      saleId: editSaleId,
-      customerName: customerName.trim().length === 0 ? null : customerName.trim(),
-      /* ق2: العنوان دائم الإرسال في التعديل — والفراغ يمسحه (R-17). */
-      title: titleInput.trim().length === 0 ? null : titleInput.trim(),
-      ...(registeredText.length === 0 ? {} : { registeredOn: registeredText }),
-      note: noteText.trim().length === 0 ? null : noteText.trim(),
-      ...(earlyEditLocked
-        ? {}
-        : {
-            plannedDeliveryOn: plannedDate,
-            ...(earlyHasPrice
-              ? { finalPriceFils: earlyEffectivePriceFils ?? undefined }
-              : { finalPriceFils: null }),
-            lines: apiLines,
-          }),
-    };
-  }, [
-    apiLines,
-    editSaleId,
-    customerName,
-    titleInput,
-    registeredText,
-    noteText,
-    earlyEditLocked,
-    plannedDate,
-    earlyHasPrice,
-    earlyEffectivePriceFils,
-  ]);
-  const deliverBody = useCallback((): Record<string, unknown> | null => {
-    if (apiLines === null || apiLines.length === 0) return null;
-    const partFilsNow = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-    /* «جزء» بلا مبلغ صالح: حقل إلزامي ناقص — لا جسم ولا أثر. */
-    if (moneyChoice === "part" && partFilsNow === null) return null;
-    const collectFils =
-      moneyChoice === "full" ? earlyEffectivePriceFils : moneyChoice === "part" ? partFilsNow : null;
-    const deliveryFilsNow = deliveryText.length > 0 ? parseJodInputToFils(deliveryText) : null;
-    return {
-      requestId: requestIds.current.sale,
-      lines: apiLines,
-      plannedDeliveryOn: plannedDate,
-      ...(earlyHasPrice ? { finalPriceFils: earlyEffectivePriceFils ?? undefined } : {}),
-      ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-      ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-      /* ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم يختر
-       * المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
-      ...(trackTouched ? { tracked: trackToggle } : { tracked: false }),
-      ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
-      ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
-      ...(collectFils !== null && collectFils > 0
-        ? {
-            collection: {
-              amountFils: collectFils,
-              box,
-              ...(intent.current.shortfall === undefined ? {} : { shortfall: intent.current.shortfall }),
-            },
-          }
-        : {}),
-      ...(deliveryFilsNow !== null && deliveryFilsNow > 0
-        ? {
-            deliveryCost: {
-              amountFils: deliveryFilsNow,
-              source: resolveSource({
-                twoBoxes: earlyTwoBoxes,
-                personal: deliveryPersonal,
-                source: deliverySource,
-              }),
-            },
-          }
-        : {}),
-    };
-  }, [
-    apiLines,
-    moneyChoice,
-    partText,
-    earlyEffectivePriceFils,
-    deliveryText,
-    customerName,
-    titleInput,
-    trackTouched,
-    trackToggle,
-    registeredText,
-    noteText,
-    box,
-    earlyTwoBoxes,
-    deliveryPersonal,
-    deliverySource,
-    plannedDate,
-    earlyHasPrice,
-    requestIds,
-  ]);
-  const createBody = useCallback((): Record<string, unknown> | null => {
-    if (apiLines === null || apiLines.length === 0) return null;
-    return {
-      requestId: requestIds.current.sale,
-      lines: apiLines,
-      plannedDeliveryOn: plannedDate,
-      ...(earlyHasPrice ? { finalPriceFils: earlyEffectivePriceFils ?? undefined } : {}),
-      ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-      ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-      /* #28 (المرحلة 2-أ): tracked يُرسل إذا لمس المستخدم المفتاح لا بمجرد
-       * فتح اللوحة. */
-      ...(trackTouched ? { tracked: trackToggle } : {}),
-      ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
-      ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
-    };
-  }, [
-    apiLines,
-    requestIds,
-    plannedDate,
-    earlyHasPrice,
-    earlyEffectivePriceFils,
-    customerName,
-    titleInput,
-    trackTouched,
-    trackToggle,
-    registeredText,
-    noteText,
-  ]);
-  const prepaymentStep = useCallback(
-    (saleId: string): Record<string, unknown> => {
-      const partFils = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-      const prepayFils = moneyChoice === "full" ? earlyEffectivePriceFils : partFils;
-      return {
-        requestId: requestIds.current.money,
-        saleId,
-        amountFils: prepayFils,
-        box,
-        ...(earlyIsFuture && paymentDate.length > 0 ? { effectiveOn: paymentDate } : {}),
-      };
-    },
-    [moneyChoice, partText, earlyEffectivePriceFils, requestIds, box, earlyIsFuture, paymentDate],
-  );
-  const deliveryCostStep = useCallback(
-    (saleId: string): Record<string, unknown> => ({
-      requestId: requestIds.current.delivery,
-      saleId,
-      amountFils: parseJodInputToFils(deliveryText),
-      source: resolveSource({ twoBoxes: earlyTwoBoxes, personal: deliveryPersonal, source: deliverySource }),
+   * واحد لكل طلب (opSaleSave.ts) يستعمله الإرسال وطلب الأثر معاً، فلا يختلف
+   * الأثر عن المحفوظ. نية الضغطة (تسليم/حفظ فقط/قرار الباقي) تُقرأ وقت
+   * الإرسال. ── */
+  const intent = useRef<SaleIntent>({ deliver: false });
+  const rawEffectRef = useRef<ManageEffect | null>(null);
+  /* صورة النموذج التي تُبنى منها الأجسام — كل ما يرسله الطلب، بلا شيء آخر. */
+  const saveState = useMemo<SaleSaveState>(
+    () => ({
+      mode,
+      editSaleId,
+      apiLines,
+      plannedDate,
+      isFuture: earlyIsFuture,
+      hasPrice: earlyHasPrice,
+      effectivePriceFils: earlyEffectivePriceFils,
+      customerName,
+      titleInput,
+      registeredText,
+      noteText,
+      editLocked: earlyEditLocked,
+      moneyChoice,
+      partText,
+      box,
+      paymentDate,
+      trackTouched,
+      trackToggle,
+      deliveryText,
+      deliverySource: resolveSource({
+        twoBoxes: earlyTwoBoxes,
+        personal: deliveryPersonal,
+        source: deliverySource,
+      }),
+      requestIds: requestIds.current,
     }),
-    [requestIds, deliveryText, earlyTwoBoxes, deliveryPersonal, deliverySource],
+    [
+      mode,
+      editSaleId,
+      apiLines,
+      plannedDate,
+      earlyIsFuture,
+      earlyHasPrice,
+      earlyEffectivePriceFils,
+      customerName,
+      titleInput,
+      registeredText,
+      noteText,
+      earlyEditLocked,
+      moneyChoice,
+      partText,
+      box,
+      paymentDate,
+      trackTouched,
+      trackToggle,
+      deliveryText,
+      deliveryPersonal,
+      deliverySource,
+      earlyTwoBoxes,
+      requestIds,
+    ],
   );
-  /* هل خطوة المال (دفعة مقدمة) ستُرسل في سلسلة «حفظ فقط»؟ */
-  const prepaymentDue =
-    moneyChoice !== "none" &&
-    (moneyChoice === "full" ? earlyHasPrice : parseJodInputToFils(partText) !== null) &&
-    (moneyChoice === "full" ? earlyEffectivePriceFils : parseJodInputToFils(partText)) !== null &&
-    (moneyChoice === "full" ? earlyEffectivePriceFils : parseJodInputToFils(partText))! > 0;
-  const deliveryCostDue =
-    deliveryText.length > 0 &&
-    parseJodInputToFils(deliveryText) !== null &&
-    parseJodInputToFils(deliveryText)! > 0;
   /* الزر الرئيسي في هذا الوضع: تعديل ← حفظ؛ مطابقة أو بيع اليوم ← «حفظ وتم
    * التسليم»؛ الطلب المستقبلي ← «حفظ» (سلسلة). */
   const mainDelivers = mode !== "edit" && (mode === "recon" || !earlyIsFuture);
-  const input = useCallback((): Record<string, unknown> | null => {
-    if (mode === "edit") return editBody();
-    return mainDelivers ? deliverBody() : createBody();
-  }, [mode, mainDelivers, editBody, deliverBody, createBody]);
-  /* أثر «حفظ فقط»: الخطوات نفسها التي سترسلها السلسلة، بالترتيب نفسه،
-   * و«$created» يعود بالطلب الذي تنشئه الخطوة الأولى. */
+  const input = useCallback(
+    (): Record<string, unknown> | null =>
+      mode === "edit"
+        ? saleEditBody(saveState)
+        : mainDelivers
+          ? saleDeliverBody(saveState)
+          : saleCreateBody(saveState),
+    [mode, mainDelivers, saveState],
+  );
+  /* أثر «حفظ فقط»: الخطوات نفسها التي سترسلها السلسلة، بالترتيب نفسه. */
   const chain = useCallback(
     (body: Record<string, unknown>): ManageEffectStep[] | null => {
-      const steps: ManageEffectStep[] = [{ kind: "sale-create", body }];
-      if (prepaymentDue) steps.push({ kind: "prepayment", body: prepaymentStep(CHAIN_CREATED_SALE) });
-      if (deliveryCostDue)
-        steps.push({ kind: "sale-delivery-cost", body: deliveryCostStep(CHAIN_CREATED_SALE) });
-      return steps;
+      void body;
+      return saleChainSteps(saveState);
     },
-    [prepaymentDue, deliveryCostDue, prepaymentStep, deliveryCostStep],
+    [saveState],
   );
-  /* الإرسال: سلسلة الطلبات الحقيقية كلٌ بمفتاح تكراره. فشل خطوة بعد
-   * الإنشاء ينقل لصفحة الطلب المحفوظ (#46) ويعود «غير مكتمل» لا خطأ. */
   const send = useCallback(
-    async (_body: Record<string, unknown>): Promise<SaleSaveResult> => {
-      const current = intent.current;
-      if (mode === "edit") {
-        const body = editBody();
-        if (body === null) throw new Error("E-NO-LINES");
-        await updateSaleFields(body as never);
-        return { kind: "edit" };
-      }
-      if (current.deliver) {
-        const body = deliverBody();
-        if (body === null) throw new Error("E-NO-LINES");
-        const outcome = await saveDeliveredSale(body as never);
-        /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الفعل. */
-        if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
-          return {
-            kind: "delivered",
-            saleId: outcome.result.saleId,
-            overpayKeptText: outcome.result.overpayKeptText ?? "",
-          };
-        }
-        return { kind: "delivered", saleId: outcome.result.saleId, overpayKeptText: null };
-      }
-      const body = createBody();
-      if (body === null) throw new Error("E-NO-LINES");
-      const created = await createSale(body as never);
-      const saleId = String(created.result.data?.saleId ?? "");
-      if (saleId.length === 0) throw new Error("no sale id");
-      createdSaleId.current = saleId;
-      /* أمر «تم الحفظ» مع «تراجع» (ت3): معرّفات طلبات هذا الحفظ — تُرسل مع
-       * «تراجع» فيطابقها السيرفر مع حجوزات manage_v2_idempotency. */
-      const saveRequestIds: string[] = [requestIds.current.sale];
-      /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
-      let stepAfterCreation: "prepayment" | "delivery-cost" | null = null;
-      try {
-        if (prepaymentDue) {
-          stepAfterCreation = "prepayment";
-          await recordPrepayment(prepaymentStep(saleId) as never);
-          saveRequestIds.push(requestIds.current.money);
-        }
-        stepAfterCreation = null;
-        if (deliveryCostDue) {
-          stepAfterCreation = "delivery-cost";
-          await addSaleDeliveryCost(deliveryCostStep(saleId) as never);
-          saveRequestIds.push(requestIds.current.delivery);
-        }
-        stepAfterCreation = null;
-      } catch (error) {
-        /* س4: رفض الاسم قراره بعد كل الكتابات → الحقل والرسالة عنده (القالب). */
-        if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") throw error;
-        if (stepAfterCreation !== null) {
+    async (_body: Record<string, unknown>): Promise<SaleSaveResult> =>
+      runSaleSave(saveState, intent.current, {
+        onIncomplete: (saleId, step, reason) => {
           /* #46: الخطوة بعد الإنشاء فشلت — صفحة الطلب المحفوظ بالنص المعتمد
            * وسبب الخطأ، والخطوة تُكمل من هناك. */
-          const reason = isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error);
-          navigate(
-            `/manage/sale/${saleId}?incomplete=${stepAfterCreation}&error=${encodeURIComponent(reason)}`,
-          );
-          return { kind: "incomplete" };
-        }
-        throw error;
-      }
-      return { kind: "created", saleId, requestIds: saveRequestIds };
-    },
-    [
-      mode,
-      editBody,
-      deliverBody,
-      createBody,
-      prepaymentDue,
-      deliveryCostDue,
-      prepaymentStep,
-      deliveryCostStep,
-      requestIds,
-      navigate,
-    ],
+          createdSaleId.current = saleId;
+          navigate(`/manage/sale/${saleId}?incomplete=${step}&error=${encodeURIComponent(reason)}`);
+        },
+      }),
+    [saveState, navigate, requestIds],
   );
-  /* أثر آخر رسم (الخادم) لجملة «ماذا تغيّر» بعد الحفظ — يُقرأ وقت النجاح. */
-  const rawEffectRef = useRef<ManageEffect | null>(null);
   const form = useManageForm<SaleSaveResult>({
     kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
     input,
@@ -653,7 +480,11 @@ export default function OpSalePage() {
        * في صفحة الطلب، و?share=1 يفتح ورقتها مباشرة). */
       const shareTo = `/manage/sale/${result.saleId}?share=1`;
       if (result.kind === "delivered") {
-        const undo = { type: "sale" as const, saleId: result.saleId, requestIds: [requestIds.current.sale] };
+        const undo = {
+          type: "sale" as const,
+          saleId: result.saleId,
+          requestIds: [requestIds.current.sale],
+        };
         if (result.overpayKeptText !== null) {
           setOverpayText(result.overpayKeptText);
           setOverpayNotice({ text: "delivered", undo, target, silent: reconMode });
@@ -661,7 +492,7 @@ export default function OpSalePage() {
           return;
         }
         /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم التسليم» مع «تراجع» عن
-         * البيع كاملًا؛ وف9: معها الباقي أو الربح. */
+         * البيع كاملًا؛ وف9: معها الباقي، فإن لم يبق شيء فربح هذا البيع. */
         const remainingDetail = saleRemainingDetail(rawEffectRef.current);
         const profitText = draft?.expectedProfitText ?? null;
         announceSave({
@@ -669,7 +500,6 @@ export default function OpSalePage() {
           undo,
           target,
           silent: reconMode,
-          /* ف9: مع «تم التسليم» الباقي، فإن لم يبق شيء فربح هذا البيع. */
           ...(remainingDetail !== null && remainingDetail !== t("fx.remaining_none")
             ? { detail: remainingDetail }
             : profitText !== null && profitText.length > 0
@@ -692,17 +522,13 @@ export default function OpSalePage() {
       navigate(target);
     },
   });
-  rawEffectRef.current = form.rawEffect;
   const busy = form.saveState.status === "saving" || form.saveState.status === "checking";
+  /* أثر آخر رسم (الخادم) لجملة «ماذا تغيّر» بعد الحفظ — يُقرأ وقت النجاح. */
+  rawEffectRef.current = form.rawEffect;
   /* رفض الاسم (س4) يصل من أي شاشة (النقص) — الحقل ظاهر على النموذج. */
   useEffect(() => {
     if (form.saveState.status !== "refused") return;
     if (manageErrorCode(form.saveState.error) === "E-NAME-REQUIRED-FOR-DEBT") setStep("form");
-  }, [form.saveState.status, form.saveState.error]);
-  /* رفض تعديل الطلب: طلب غريب/محذوف — فراغ صادق كالقراءة. */
-  useEffect(() => {
-    if (form.saveState.status !== "refused") return;
-    if (manageErrorCode(form.saveState.error) === "not_found") setPhase("missing");
   }, [form.saveState.status, form.saveState.error]);
 
   if (phase === "loading") {
@@ -796,7 +622,7 @@ export default function OpSalePage() {
   }
 
   /** الحفظ — فحص، ثم توجيه شاشة النقص إن لزم، ثم إرسال واحد بالقالب. */
-  function startSave(next: SaveIntent & { fromShortfall?: boolean }): void {
+  function startSave(next: SaleIntent & { fromShortfall?: boolean }): void {
     if (!precheck(next.deliver, next.shortfall)) return;
     /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد — سؤال
      * «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل، والمتبقي رقم خادمي من قراءة
