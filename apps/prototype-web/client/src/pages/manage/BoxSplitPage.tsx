@@ -189,7 +189,7 @@ export default function BoxSplitPage() {
             loading={saving}
             onClick={() => void onConfirm()}
           >
-            {t("a.confirm")}
+            {t("a.split")}
           </Button>
         ) : null}
         <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>

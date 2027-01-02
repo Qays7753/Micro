@@ -283,7 +283,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
     expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy();
     /* تأكيد بالكامل: OP-DELIVER بتحصيله الفوري (حركة منفصلة بالمعاملة). */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
         expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 40_000, box: "cash" } }),
@@ -323,7 +323,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     /* «الكامل» غائب قبل السعر. */
     expect(screen.queryByTestId("manage-deliver-money-full")).toBeNull();
     /* تأكيد بلا سعر: خطأ الحقل (التسمية والخطأ بالنص نفسه). */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() =>
       expect(screen.getAllByText(MANAGE_STRINGS_AR["E-PRICE-REQUIRED"]).length).toBeGreaterThanOrEqual(2),
     );
@@ -342,7 +342,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     deliverCtxApi.mockResolvedValue(
       deliverContext({ remainingAfterFils: 10_000, remainingAfterText: "10.000 د" }),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     expect(
       screen.getByText(MANAGE_STRINGS_AR["d.short_remaining"].replace("{amount}", "10.000 د")),
@@ -373,7 +373,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     deliverCtxApi.mockResolvedValue(
       deliverContext({ remainingAfterFils: 10_000, remainingAfterText: "10.000 د" }),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     /* عدّل بأمر المالك 29/12/2026 (س4 — كان يثبّت ق1 27/12/2026 أن
      * «يبقى مستحقاً» والاسم فارغ يُحفظ والباقي دين «بدون اسم»): بقي مبلغ
@@ -387,7 +387,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     /* كتابة الاسم ثم التأكيد — الطلب الواحد يحمله (س3: لا طلب تعديل
      * منفصلاً). */
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
     await waitFor(() =>
@@ -416,7 +416,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-overpaid")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
@@ -460,7 +460,7 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
     fireEvent.click(screen.getByTestId("manage-deliver-money-none"));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     /* عدّل بأمر المالك 29/12/2026 (س3/س4): كان السعر يُحفظ بطلب تعديل
      * منفصل قبل التسليم؛ الآن الطلب واحد يحمل السعر (والاسم — بقي مبلغ
      * بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال). */
@@ -468,7 +468,7 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     expect(deliverApi).not.toHaveBeenCalled();
     expect(saleFieldsApi).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -507,7 +507,7 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     await waitFor(() =>
       expect((screen.getByTestId("manage-deliver-money-full") as HTMLInputElement).checked).toBe(true),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     /* قراءة التأكيد أُرسلت بالسعر المكتوب، والتحصيل من ردها نفسه.
      * س3 (29/12/2026): طلب واحد — السعر يمر مع التسليم (لا طلب تعديل
      * منفصلاً)، وبقي تحصيل كامل فلا اسم مطلوباً (اختياري). */
@@ -573,7 +573,7 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
     fireEvent.click(screen.getByTestId("manage-deliver-money-part"));
     fireEvent.change(screen.getByTestId("manage-deliver-part"), { target: { value: "10.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     /* سؤال P-71 ظهر بمتبقي السعر المكتوب (25−10=15). */
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     expect(
@@ -585,7 +585,7 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
     expect(deliverApi).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
     await waitFor(() =>
@@ -935,7 +935,7 @@ describe("M5.9 — P-78 حذف من المتتبّع", () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpTrackerHidePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.hide_tracker"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"]));
     await waitFor(() => expect(hideApi).toHaveBeenCalledWith("sale-x"));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x");
   });
@@ -999,7 +999,7 @@ describe("#42 (المرحلة 2-ج) — وجهة ما بعد الحفظ من ا�
     searchValue = "?from=%2F";
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalled());
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
   });
@@ -1009,7 +1009,7 @@ describe("#42 (المرحلة 2-ج) — وجهة ما بعد الحفظ من ا�
     searchValue = "?from=%2Fmanage%2Ftracker%3Fday%3D2026-12-02%26mode%3Dlist";
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalled());
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/tracker?day=2026-12-02&mode=list"));
   });

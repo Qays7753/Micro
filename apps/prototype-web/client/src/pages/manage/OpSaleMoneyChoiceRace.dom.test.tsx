@@ -346,7 +346,7 @@ describe("DOC-064 — سباق اختيار التحصيل في «التسليم
      * التسليم يحمل اختيار المستخدم: بلا تحصيل. */
     deliverCtxApi.mockResolvedValue(deliverCtx());
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
     expect(deliverApi.mock.lastCall?.[0].collection).toBeUndefined();
   });

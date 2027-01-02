@@ -379,7 +379,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     /* «لا جمع» → بقي المبلغ كله: الحقل ظاهر أصلاً (س4). */
     fireEvent.click(screen.getByTestId("manage-deliver-money-none"));
     fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     /* الخادم يرفض (القرار بعد كل الكتابات — لا شيء حُفظ): الرسالة عند
      * الحقل وكل ما كُتب باقٍ. */
     await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
@@ -388,7 +388,7 @@ describe("س4 (29/12/2026) — الشاشات الحالية مع دين الز�
     );
     expect((screen.getByTestId("manage-deliver-customer") as HTMLInputElement).value).toBe("سامي");
     /* التأكيد الثاني يرسل العملية مع الاسم. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
         expect.objectContaining({ saleId: "sale-x", customerName: "سامي" }),
