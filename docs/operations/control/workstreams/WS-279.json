@@ -40,6 +40,10 @@
     "apps/prototype-web/client/src/application/admin/index.ts"
   ],
   "contracts": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/commit/2ce2757acd6acd8963893cf0cf39be800501c780/checks",
+    "https://github.com/Qays7753/Micro/pull/513"
+  ],
   "agent": "ZAI Agent 2 — nightly-backup (senior backend engineer: backups, encryption, Cloudflare Workers)",
   "pr": 513,
   "started_at": "2027-01-01",
@@ -71,6 +75,12 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-2",
       "reason": "الأمر الثاني للنسخ الليلي (2/1/2027): البنود 1–5 منتهية باختباراتها؛ PR #513 بديل عن #511 (بلا دمج)؛ CI يُتابع على آخر التزام."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #513 مدموج في main (2ce2757a) وبقي IN_REVIEW؛ نقل وسيط إلى MERGED_UNVERIFIED قبل التحقق، وفق سجل الحالات (أمر «مركز التحكم»، الوكيل 2، 2/1/2027)."
     },
     {
       "status": "VERIFIED",
