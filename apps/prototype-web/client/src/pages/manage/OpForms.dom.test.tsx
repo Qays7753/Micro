@@ -1547,9 +1547,9 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
     await waitFor(() => expect(screen.queryByTestId("manage-return-before-delivery")).toBeNull());
-    expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.save"])).toBeTruthy();
     /* «نعم، احفظ» (بعد إعادة إطلاق السؤال) يرسل بالتاريخ نفسه. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
     await waitFor(() =>
