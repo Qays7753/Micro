@@ -155,26 +155,34 @@ export default function OpSaleDeliveryPage() {
       ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
     };
   }, [amountText, correctId, correctOriginal, dateText, personal, saleId, source, twoBoxes, requestId]);
-  const input = useCallback((): Record<string, unknown> | null => buildBody(), [buildBody]);
-  const send = useCallback(async (): Promise<DeliveryCostSaveResult> => {
+  /* جسم التصحيح (operationId + inputs) يُبنى هنا أيضاً فيستعمله الإرسال
+   * وطلب الأثر معاً. */
+  const input = useCallback((): Record<string, unknown> | null => {
     const body = buildBody();
-    if (body === null) throw new Error("E-AMOUNT");
-    if (correctId !== null) {
-      const outcome = await correctOperation({
-        requestId: body.requestId as string,
-        operationId: correctId,
-        inputs: {
-          saleId: body.saleId,
-          amountFils: body.amountFils,
-          source: body.source,
-          ...(body.effectiveOn === undefined ? {} : { effectiveOn: body.effectiveOn }),
-        },
-      });
-      return { kind: "correct", operationId: outcome.result.operationId };
-    }
-    await addSaleDeliveryCost(body as never);
-    return { kind: "saved" };
+    if (body === null) return null;
+    if (correctId === null) return body;
+    return {
+      requestId: body.requestId as string,
+      operationId: correctId,
+      inputs: {
+        saleId: body.saleId,
+        amountFils: body.amountFils,
+        source: body.source,
+        ...(body.effectiveOn === undefined ? {} : { effectiveOn: body.effectiveOn }),
+      },
+    };
   }, [buildBody, correctId]);
+  const send = useCallback(
+    async (body: Record<string, unknown>): Promise<DeliveryCostSaveResult> => {
+      if (correctId !== null) {
+        const outcome = await correctOperation(body as never);
+        return { kind: "correct", operationId: outcome.result.operationId };
+      }
+      await addSaleDeliveryCost(body as never);
+      return { kind: "saved" };
+    },
+    [correctId],
+  );
   const rawEffectRef = useRef<ManageEffect | null>(null);
   const form = useManageForm<DeliveryCostSaveResult>({
     kind: correctId !== null ? "correct" : "sale-delivery-cost",

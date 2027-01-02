@@ -20,4 +20,4 @@ export { buildDebtReminder, buildSaleSummary } from "./whatsappMessage";
  * من الباب أيضاً — قالب النماذج وقشرة الجلسة لا تلمسان دواخل البيت (R6). */
 export { SaveRunner, isDefiniteRefusal } from "./saveRunner";
 export type { SaveRunOutcome } from "./saveRunner";
-export { markSessionExpired, rememberFormDraft, takeFormDraft } from "./formDraft";
+export { clearFormDrafts, markSessionExpired, rememberFormDraft, takeFormDraft } from "./formDraft";
