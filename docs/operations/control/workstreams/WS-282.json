@@ -1,7 +1,7 @@
 {
   "id": "WS-282",
   "title": "أمر «مركز التحكم» 2/1/2027 — صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها ويكتب رسالة للمستخدمين ويغيّر الحدود المهمة ويسترجع أي تغيير، على feat/control-center",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-084"
   ],
@@ -42,7 +42,7 @@
   "pr": 515,
   "started_at": "2027-01-02",
   "updated_at": "2027-01-02",
-  "next_action": "مراجعة المنسق على PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main. قراران ينتظران المالك في سجل الأمر (البند 3أ والبند 5).",
+  "next_action": "لا شيء — مدموج في main (072691ab) وفحوصه خضراء. قرارا المالك (البند 3أ والبند 5) ينتظران في سجل الأمر.",
   "notes": [
     "الملكية حسب أمر الوكيل 2: القائمة الواحدة للإعدادات في ملفات جديدة (application/controlCenter/)، وفي الملفات المشتركة (system.ts وroutes.ts وrouter.ts وhttp.ts وauth.ts وadminPanel.ts وaccountDelete.ts وإعدادات التوصيل) أسطر الاستدعاء وحدها.",
     "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
@@ -69,7 +69,24 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-2",
       "reason": "فتح PR #515 واحدًا إلى main؛ السلسلة المحلية كاملة واختبارات التطبيق في ثلاثة أجزاء ناجحة على الشجرة المدمجة (531 ملفًا / 4226 اختبارًا)."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "PR #515 مدموج في main عند 072691ab؛ النقل الوسيط قبل التحقق."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "فحوص main على commit الدمج 072691ab كلها خضراء (static وapp-tests-1..3 وchecks). أُغلق من أمر «أساس قالب النماذج» لأن بقاءه IN_REVIEW كان يتعارض مع WS-283 ويوقف فحص بيانات PR."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "072691abb8a36968ec59dec0fa004c73611c32cf",
+  "verified_on_main_sha": "072691abb8a36968ec59dec0fa004c73611c32cf",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/commit/072691abb8a36968ec59dec0fa004c73611c32cf/checks"
+  ]
 }

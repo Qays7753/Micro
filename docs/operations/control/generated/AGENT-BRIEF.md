@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · CLAIMED: 1 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 106 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · CLAIMED: 1 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 107 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -47,5 +47,4 @@ python3 scripts/operations-control/validate.py
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-282 | IN_REVIEW | `feat/control-center` | 515 | DOC-084 | مراجعة المنسق على PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main. قراران ينتظران المالك في سجل الأمر (البند 3أ والبند 5). |
 | WS-283 | CLAIMED | `feat/flow-base` | — | DOC-085 | تنفيذ البنود 1 إلى 8 بالترتيب على feat/flow-base؛ البنود 1 إلى 4 قبل لمس صفحات النماذج، ثم دمج عمل الوكيل 1 (perf/free-limits) قبل البنود 6 إلى 8. |
