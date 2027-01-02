@@ -1,7 +1,7 @@
 {
   "id": "WS-282",
   "title": "أمر «مركز التحكم» 2/1/2027 — صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها ويكتب رسالة للمستخدمين ويغيّر الحدود المهمة ويسترجع أي تغيير، على feat/control-center",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-084"
   ],
@@ -9,42 +9,40 @@
   "base_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
   "areas": [
     "apps/prototype-web/worker/application/controlCenter/",
+    "apps/prototype-web/worker/api/adminAccountDelete.ts",
     "apps/prototype-web/worker/api/system.ts",
     "apps/prototype-web/worker/api/accountDelete.ts",
-    "apps/prototype-web/worker/api/adminPanel.ts",
     "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/worker/api/deliveryV2*.ts",
     "apps/prototype-web/worker/application/delivery/settings.ts",
-    "apps/prototype-web/worker/application/account/adminDelete.ts",
     "apps/prototype-web/worker/routes.ts",
     "apps/prototype-web/worker/router.ts",
     "apps/prototype-web/worker/http.ts",
     "apps/prototype-web/worker/tests/controlCenter.*.test.ts",
     "apps/prototype-web/worker/tests/adminAccountDelete.test.ts",
     "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
     "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
-    "apps/prototype-web/client/src/application/admin/controlCenterService.ts",
-    "apps/prototype-web/client/src/application/admin/index.ts",
-    "apps/prototype-web/client/src/application/network/sessionService.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
+    "apps/prototype-web/client/src/application/admin/",
     "apps/prototype-web/client/src/application/controlCenter/",
     "apps/prototype-web/client/src/components/controlCenter/",
-    "apps/prototype-web/client/src/app/AdminRouter.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.tsx",
-    "apps/prototype-web/client/src/app/useNetworkSession.ts",
+    "apps/prototype-web/client/src/application/network/",
+    "apps/prototype-web/client/src/application/formatting/formatters.ts",
+    "apps/prototype-web/client/src/styles/control-center.css",
+    "apps/prototype-web/client/src/app/",
+    "apps/prototype-web/client/src/components/layout/",
     "apps/prototype-web/client/src/pages/Privacy.tsx",
-    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/SignInGate.tsx",
-    "docs/system/reports/control-center-2027-01-02.md",
-    "docs/operations/control/items/DOC-084.json",
-    "docs/operations/control/workstreams/WS-282.json"
+    "apps/prototype-web/client/src/pages/delivery/DeliveryV2Gate.tsx",
+    "src/domain/shared/businessTime.ts",
+    "src/domain/shared/index.ts",
+    "docs/system/reports/control-center-2027-01-02.md"
   ],
   "contracts": [],
   "agent": "ZAI Agent 2 — control-center (senior full-stack engineer: admin tools safe on a live system)",
-  "pr": null,
+  "pr": 515,
   "started_at": "2027-01-02",
   "updated_at": "2027-01-02",
-  "next_action": "البند 1: اختبار القبول (إعداد مصطنع في القائمة يظهر ويتحقق ويُحفظ ويدخل السجل)، ثم البنود 2–8 واحداً بعد واحد.",
+  "next_action": "مراجعة المنسق على PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main. قراران ينتظران المالك في سجل الأمر (البند 3أ والبند 5).",
   "notes": [
     "الملكية حسب أمر الوكيل 2: القائمة الواحدة للإعدادات في ملفات جديدة (application/controlCenter/)، وفي الملفات المشتركة (system.ts وroutes.ts وrouter.ts وhttp.ts وauth.ts وadminPanel.ts وaccountDelete.ts وإعدادات التوصيل) أسطر الاستدعاء وحدها.",
     "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
@@ -58,6 +56,18 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-2",
       "reason": "أمر «مركز التحكم» 2/1/2027: مطالبة WS-282 وبند DOC-084 قبل أول سطر كود، كما في AGENTS.md §14."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "البنود 1–8 من أمر «مركز التحكم» منتهية واحدًا واحدًا باختباراتها (الالتزامات a59caa15 … ad10aa14) ثم إغلاق §7 (8f475e55 و4374654b) ودمج main (d013859a)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "فتح PR #515 واحدًا إلى main؛ السلسلة المحلية كاملة واختبارات التطبيق في ثلاثة أجزاء ناجحة على الشجرة المدمجة (531 ملفًا / 4226 اختبارًا)."
     }
   ],
   "migration_baseline": false

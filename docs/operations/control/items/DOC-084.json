@@ -2,7 +2,7 @@
   "id": "DOC-084",
   "title": "أمر «مركز التحكم» 2/1/2027: صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها (السوق، التوصيل، اسأل مايكرو، الحسابات الجديدة)، ويضع وضع صيانة، ويكتب رسالة للمستخدمين، ويغيّر الحدود المهمة، ويسترجع أي تغيير بتاريخه — على feat/control-center — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "priority": "P1",
   "stage": "control-center-20270102",
   "summary": "تنفيذ أمر الوكيل 2 (2/1/2027): قائمة واحدة تصف كل إعداد (المفتاح والاسم العربي والشرح والنوع والحدود والافتراضي وهل يحتاج تأكيداً ثانياً) تُرسم منها الصفحة وتُشتق منها صحّة الحفظ؛ والحفظ يرسل القيمة التي رآها المدير فيرفض الخادم التعارض؛ وكل تغيير يسجل من وهو ومتى وقبل وبعد وسبب؛ والاسترجاع يمر بالفحوص نفسها؛ ومفاتيح الفتح والإغلاق على الخادم مع رسائل قابلة للتحرير؛ ورسالة المستخدمين تصل داخل رد الجلسة الذي يطلبه التطبيق أصلاً؛ ووضع الصيانة يرفض كل حفظ من المستخدمين عند مدخل المسارات مع استثناءات صريحة يمرّ عليها اختبار؛ والحدود المعروضة هي التي يقرأها الكود فعلاً فقط؛ وحذف الحساب الموقوف من صفحة الشخص بالكود والعوائق نفسها؛ وتحديث جملة في صفحة الخصوصية. بلا ترحيل وبلا اعتماد جديد وبلا تغيير في أي معادلة مالية، وكل افتراضي يساوي سلوك اليوم.",
@@ -28,39 +28,38 @@
   ],
   "areas": [
     "apps/prototype-web/worker/application/controlCenter/",
+    "apps/prototype-web/worker/api/adminAccountDelete.ts",
     "apps/prototype-web/worker/api/system.ts",
     "apps/prototype-web/worker/api/accountDelete.ts",
-    "apps/prototype-web/worker/api/adminPanel.ts",
     "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/worker/api/deliveryV2*.ts",
     "apps/prototype-web/worker/application/delivery/settings.ts",
-    "apps/prototype-web/worker/application/account/adminDelete.ts",
     "apps/prototype-web/worker/routes.ts",
     "apps/prototype-web/worker/router.ts",
     "apps/prototype-web/worker/http.ts",
     "apps/prototype-web/worker/tests/controlCenter.*.test.ts",
     "apps/prototype-web/worker/tests/adminAccountDelete.test.ts",
     "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
     "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
-    "apps/prototype-web/client/src/application/admin/controlCenterService.ts",
-    "apps/prototype-web/client/src/application/admin/index.ts",
-    "apps/prototype-web/client/src/application/network/sessionService.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
+    "apps/prototype-web/client/src/application/admin/",
     "apps/prototype-web/client/src/application/controlCenter/",
     "apps/prototype-web/client/src/components/controlCenter/",
-    "apps/prototype-web/client/src/app/AdminRouter.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.tsx",
-    "apps/prototype-web/client/src/app/useNetworkSession.ts",
+    "apps/prototype-web/client/src/application/network/",
+    "apps/prototype-web/client/src/application/formatting/formatters.ts",
+    "apps/prototype-web/client/src/styles/control-center.css",
+    "apps/prototype-web/client/src/app/",
+    "apps/prototype-web/client/src/components/layout/",
     "apps/prototype-web/client/src/pages/Privacy.tsx",
-    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx",
-    "apps/prototype-web/client/src/pages/SignInGate.tsx",
-    "docs/system/reports/control-center-2027-01-02.md",
-    "docs/operations/control/items/DOC-084.json",
-    "docs/operations/control/workstreams/WS-282.json"
+    "apps/prototype-web/client/src/pages/delivery/DeliveryV2Gate.tsx",
+    "src/domain/shared/businessTime.ts",
+    "src/domain/shared/index.ts",
+    "docs/system/reports/control-center-2027-01-02.md"
   ],
   "contracts": [],
   "evidence": [
-    "docs/system/reports/control-center-2027-01-02.md"
+    "docs/system/reports/control-center-2027-01-02.md",
+    "https://github.com/Qays7753/Micro/pull/515"
   ],
   "dependencies": [],
   "related_items": [],
@@ -74,6 +73,18 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-2",
       "reason": "أمر «مركز التحكم» 2/1/2027: بند DOC-084 ومطالبة WS-282 قبل أول سطر كود."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "البنود 1–8 منتهية باختباراتها؛ التفصيل والدليل في سجل الأمر."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-2",
+      "reason": "PR #515 مفتوح إلى main بعد دمج main والفحوص الكاملة."
     }
   ],
   "tests_required": [
@@ -96,5 +107,5 @@
   "gate_classification": "NOT_APPLICABLE",
   "owner": "Qays7753 (owner order 2/1/2027) / ZAI Agent 2 (sole implementer of the control-center order)",
   "migration_baseline": false,
-  "next_action": "البند 1: اختبار القبول أولاً."
+  "next_action": "مراجعة PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main."
 }
