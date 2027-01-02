@@ -23,6 +23,7 @@ export function summary(got: AskUnderstanding): string {
     filled(got.params),
     got.topic ?? "",
     got.special ?? "",
+    got.page ?? "",
     got.choice ? `choice ${got.choice.reason}` : "",
     got.unread.length > 0 ? `unread ${got.unread.join(",")}` : "",
     ...got.operations.map(filled),

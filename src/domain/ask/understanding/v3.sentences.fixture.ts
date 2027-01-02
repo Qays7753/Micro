@@ -113,3 +113,60 @@ export const V3_MONEY_IN_NEAR: readonly (readonly [string, string])[] = [
     'واثق | record | {"type":"credit_purchase","amountFils":20000,"paidFils":5000,"itemName":"كيكة","missing":["category","person","box"]}',
   ],
 ];
+
+/**
+ * البند 7 (الأفعال ذات الصفحة): «سلّمت طلب سلمى» و«شطبت دين سلمى» و«الطلبية انلغت» تفتح صفحتها
+ * ولا تُجاب كأسئلة ولا تُسجّل؛ والشخص المسمّى يُحدد معها. والمرتجع بزون أو اسم كذلك.
+ */
+export const V3_PAGE_ACTS: readonly (readonly [string, string])[] = [
+  ["سلّمت طلب سلمى", 'واثق | page | {"personName":"سلمى"} | deliver_order'],
+  ["شطبت دين سلمى", 'واثق | page | {"personName":"سلمى"} | write_off'],
+  ["الطلبية انلغت", "واثق | page | cancel_order"],
+  ["سلمت الطلب", "واثق | page | deliver_order"],
+  ["تم تسليم الطلبية", "واثق | page | deliver_order"],
+  ["شطبنا دين أبو علي", 'واثق | page | {"personName":"أبو علي"} | write_off'],
+  ["تنازل سامر عن الدين", 'واثق | page | {"personName":"سامر"} | write_off'],
+  ["كنسلت الطلب", "واثق | page | cancel_order"],
+  ["رجّعت زبونة صينية", "واثق | page | return"],
+  ["مرتجع من سلمى", 'واثق | page | {"personName":"سلمى"} | return'],
+  ["رجعت صينية", "واثق | page | return"],
+  ["شطب دين رنا الحسن", 'واثق | page | {"personName":"رنا الحسن"} | write_off'],
+  ["سلمت طلب رنا", 'واثق | page | {"personName":"رنا"} | deliver_order'],
+  ["الطلب انلغى", "واثق | page | cancel_order"],
+];
+
+/** ما لا يتغير بالقاعدة: الأسئلة عن التسليم والإلغاء أسئلة، والأفعال الخطرة ذات النص المعتمد تبقى بنصها. */
+export const V3_PAGE_ACTS_NEAR: readonly (readonly [string, string])[] = [
+  ["كم طلب سلمته بالوقت هذا الشهر", "واثق | question | 58 | month 2027-01-01..2027-01-31"],
+  ["شو الطلبات اللي المفروض سلمتها وما سلمتها", "واثق | question | 54"],
+  ["سلمت سلمى 10", "غير واثق | unknown"],
+  ["هل انلغت الطلبية", "واثق | question | 59"],
+  ["الغي طلب سامر", "واثق | edit | cancel_order"],
+  ["خصم 5 لرنا", "واثق | edit | discount"],
+  ["رجعت لرنا 5", "واثق | edit | return"],
+  [
+    "رجعت لابو علي 30",
+    'واثق | record | {"type":"pay_debt","amountFils":30000,"personName":"أبو علي","missing":["box"]}',
+  ],
+  [
+    "قبضت 60 من طلب رنا",
+    'غير واثق | record | choice which_person | {"type":"collect","amountFils":60000,"personName":"رنا","missing":["box"]}',
+  ],
+  [
+    "رنا رجعتلي 15 كاش",
+    'غير واثق | record | choice which_person | {"type":"collect","amountFils":15000,"personName":"رنا","box":"cash"}',
+  ],
+  ["رجع سامر الكيكة", "واثق | edit | return"],
+  ["سامر رجعلي الكيكة واعطيته 15", "واثق | edit | return"],
+  [
+    "بعت كيكة لسلمى",
+    'واثق | record | {"type":"sale","personName":"سلمى","itemName":"كيكة","missing":["amount","box"]}',
+  ],
+  ["رجعت عالبيت", "غير واثق | unknown"],
+  ["استلمت الطلب", "واثق | question | 26"],
+  ["مرتجع", "غير واثق | unknown"],
+  ["قديش المرتجعات هذا الشهر", "واثق | question | 27 | month 2027-01-01..2027-01-31"],
+  ["رجعت لسلمى", "واثق | edit | return"],
+  ["امسح كل البيانات", "واثق | edit | delete_data"],
+  ["تراجع", "واثق | edit | undo"],
+];
