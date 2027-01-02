@@ -9,6 +9,8 @@ import { understandMessage } from "./understand.js";
 import {
   V3_MONEY_IN,
   V3_MONEY_IN_NEAR,
+  V3_LATE_DEMAND_DEPOSIT,
+  V3_LATE_DEMAND_DEPOSIT_NEAR,
   V3_NUMBERS,
   V3_NUMBERS_NEAR,
   V3_PAGE_ACTS,
@@ -51,5 +53,15 @@ it("ب8: «تسعتعش» وعائلتها و«الثلاثين» و«إلا ر�
 
 it("ب8: الأرقام المعروفة والأسئلة لا تتغير", () => {
   const changed = check(V3_NUMBERS_NEAR);
+  expect(changed, changed.join("\n")).toEqual([]);
+});
+
+it("ب9: الطلبات المتأخرة سؤالها الخاص، وممن أطالبه سؤاله، وإيداع الصندوق يحفظ مبلغه", () => {
+  const changed = check(V3_LATE_DEMAND_DEPOSIT);
+  expect(changed, changed.join("\n")).toEqual([]);
+});
+
+it("ب9: ما عليّ والتعادل والمتأخرون بالدفع والسحب لا تتغير", () => {
+  const changed = check(V3_LATE_DEMAND_DEPOSIT_NEAR);
   expect(changed, changed.join("\n")).toEqual([]);
 });

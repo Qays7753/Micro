@@ -21,6 +21,9 @@ import {
 } from "./ruleWords.js";
 import type { QuestionRule } from "./questionRules.js";
 
+/** «أطالبه بالفلوس»، «لازم أطالبه»: طلب المال ممن عليه لي (أمر النسخة الثالثة، ب9). */
+const DEMAND = cleanedGroup("اطالب|طالب|يطالب|اطالبهم|يطالبني|يطالبوني|طالبهم");
+
 /** قواعد الأسئلة، من الأخص إلى الأعم داخل كل مجموعة. */
 export const RULES_TWO: readonly QuestionRule[] = [
   /* المصاريف */
@@ -109,6 +112,9 @@ export const RULES_TWO: readonly QuestionRule[] = [
   // «سامر كم عليه»: المتبقي على الشخص لا إجمالي المستحقات.
   { id: 42, all: [cleanedGroup("__person__"), cleanedGroup("عليه|عليها|عليهم"), Q.howMuch] },
   { id: 40, all: [WHO, TOPIC.collectFirst] },
+  // «مين لازم أطالبه بالفلوس؟» (أمر النسخة الثالثة، ب9): من أطالبه بمالي، والأولوية لمن أبدأ به.
+  { id: 40, all: [WHO, DEMAND, Q.enough], none: [cleanedGroup("__i_owe__")] },
+  { id: 39, all: [WHO, DEMAND], none: [cleanedGroup("__i_owe__")] },
   // «المستحق اللي لازم أبدأ فيه»: من أبدأ به، بلا «مين».
   { id: 40, all: [TOPIC.dueToMe, TOPIC.collectFirst], none: [Q.who] },
   { id: 41, all: [WHO, TOPIC.overdue], none: [PAYMENT_WORDS, cleanedGroup("__not_ordered__")] },
