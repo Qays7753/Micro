@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/application/network";
+import { manageErrorText } from "@/application/manage/presentation";
 import { SaveRunner } from "./saveRunner";
 
 function setOnline(value: boolean): void {
@@ -157,6 +158,37 @@ describe("أمر أساس القالب — البند 2: حقيقة الشبكة
     const send = vi
       .fn()
       .mockRejectedValueOnce(new ApiError(503, { code: "unavailable", message: "x" }))
+      .mockResolvedValueOnce({
+        outcome: "replay",
+        result: { operationId: "op-1" },
+      });
+    const outcome = await new SaveRunner().run(send);
+    expect(outcome.phase).toBe("saved");
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  /* أمر البيع والطلبات 2/1/2027 — البند 1: الصيانة رفض مؤكد. */
+  it("الصيانة (503 maintenance_mode): رفض مؤكد لم يُحفظ فيه شيء، بلا فحص، والطلب غير معلَّق", async () => {
+    const send = vi.fn().mockRejectedValue(
+      new ApiError(503, {
+        code: "maintenance_mode",
+        message: "نحن في صيانة حتى الساعة 11.",
+        details: { code: "maintenance_mode", message: "نحن في صيانة حتى الساعة 11." },
+      }),
+    );
+    const runner = new SaveRunner();
+    const outcome = await runner.run(send);
+    expect(outcome.phase).toBe("refused");
+    /* نص الخادم نفسه هو ما يُعرض، لا نص «لم نتأكد بعد». */
+    expect(manageErrorText(outcome.error)).toBe("نحن في صيانة حتى الساعة 11.");
+    expect(runner.hasPending()).toBe(false);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("كل 5xx آخر يبقى مجهولاً ويُفحص بالطلب نفسه (500)", async () => {
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(500, { code: "internal", message: "x" }))
       .mockResolvedValueOnce({
         outcome: "replay",
         result: { operationId: "op-1" },
