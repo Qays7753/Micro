@@ -860,6 +860,40 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
     const response = await apiPost(worker, cookie, "/api/manage-v2/effect/not-a-save", { requestId: rid() });
     expect(response.status).toBe(400);
   });
+
+  it("أثر يطلب طلب مشروع آخر: الرفض نفسه من الأثر والحفظ، ولا يظهر رقم من ذلك المشروع", async () => {
+    /* مالك آخر بمشروعه الخاص يسأل عن أثر دفعة مقدمة على طلب projectId غيره
+       (saleB) — الأثر قراءة فقط لكنه لا يقرأ عبر حدود المشروع. */
+    const other = (await signInAs(worker, { sub: "effect-other", email: "other@example.com" })).cookieHeader;
+    const setup = await apiPost(worker, other, "/api/manage-v2/setup", {
+      requestId: rid(),
+      projectName: "مشروع الجار",
+      boxes: [{ kind: "cash", opening: { openingFils: 10_000 } }],
+    });
+    expect(setup.status).toBe(200);
+    const before = await tableSnapshot();
+    const body = { requestId: rid(), saleId: saleB, amountFils: 100, box: "cash" };
+    const effect = await apiPost(worker, other, "/api/manage-v2/effect/prepayment", body);
+    const save = await apiPost(worker, other, "/api/manage-v2/prepayment", body);
+    /* الرفض من نوع «الطلب غير موجود في مشروعك» كالمسار الحقيقي (400 بلا تمييز). */
+    expect(effect.status).toBe(400);
+    expect(effect.status).toBe(save.status);
+    const effectBody = (await effect.json()) as Record<string, unknown>;
+    const saveBody = (await save.json()) as Record<string, unknown>;
+    expect(effectBody).toEqual(saveBody);
+    for (const key of ["boxes", "netProfit", "people", "sales", "result"]) {
+      expect(effectBody[key], `effect body must not carry ${key}`).toBeUndefined();
+    }
+    expect(await tableSnapshot()).toBe(before);
+    /* ومسار السلسلة كذلك: خطوة على طلب مشروع آخر مرفوضة كالحفظ. */
+    const chain = await apiPost(worker, other, "/api/manage-v2/effect-chain", {
+      steps: [
+        { kind: "prepayment", body: { requestId: rid(), saleId: saleB, amountFils: 100, box: "cash" } },
+      ],
+    });
+    expect(chain.status).toBe(400);
+    expect(await tableSnapshot()).toBe(before);
+  });
   /* ── البند 6 (نموذج البيع على القالب): نوعان كانا ينقصان الأثر ── */
 
   it("تعديل الطلب (السعر والباقي): أثر sale-update يساوي فرق الحفظ الحقيقي بsale-fields", async () => {

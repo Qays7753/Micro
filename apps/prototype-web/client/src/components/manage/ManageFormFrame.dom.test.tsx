@@ -161,6 +161,27 @@ describe("أمر أساس القالب — البند 4: حقيقة الشبكة
     expect(onCheck).toHaveBeenCalledTimes(1);
   });
 
+  it("مراجعة الـDiff: الزر الثانوي له أثره الخاص فوقه بعنوان يسمّيه", () => {
+    renderFrame({
+      effect: { status: "ready", lines: ["أثر الزر الرئيسي"] },
+      secondaryEffect: { status: "ready", lines: ["أثر الزر الثانوي"] },
+      secondary: { label: S["a.save_only"], onSecondary: vi.fn(), testId: "secondary" },
+    });
+    expect(screen.getByTestId("manage-effect").textContent).toBe("أثر الزر الرئيسي");
+    expect(screen.getByTestId("manage-effect-secondary").textContent).toBe("أثر الزر الثانوي");
+    expect(screen.getByTestId("manage-effect-secondary-caption").textContent).toBe(
+      S["s.effect_if"].replace("{action}", S["a.save_only"]),
+    );
+    /* الأثر الثانوي فوق زره لا فوق الزر الرئيسي. */
+    const secondary = screen.getByTestId("secondary");
+    const main = screen.getByTestId("manage-form-main");
+    expect(main.compareDocumentPosition(secondary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      screen.getByTestId("manage-effect-secondary").compareDocumentPosition(secondary) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("ضغط مرتين أثناء الإرسال: لا إرسال ثانٍ", () => {
     const { onMain } = renderFrame({ save: saveWith("saving") });
     const main = screen.getByTestId("manage-form-main");

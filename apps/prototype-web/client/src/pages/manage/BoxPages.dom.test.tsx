@@ -347,6 +347,40 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
 /* ── P-39 دمج الصندوقين ──────────────────────────────────────────────── */
 
 describe("M5.5 — P-39 دمج الصندوقين", () => {
+  it("أمر أساس القالب (البند 6): سطر الأثر لجسم الدمج نفسه يُسأل من الخادم قبل الحفظ", async () => {
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        {
+          kind: "cash",
+          before: 120_000,
+          after: 160_000,
+          beforeText: "120.000 د",
+          afterText: "160.000 د",
+        },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<BoxMergePage />);
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "merge-boxes",
+          expect.objectContaining({ requestId: expect.any(String) }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "160.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    /* ما دام الرصيد معروفاً لا يُعاد السؤال بلا سبب. */
+    expect(effectApi).toHaveBeenCalledTimes(1);
+    effectApi.mockRestore();
+  });
+
   it("جملة «سيصبح رصيد النقد» بالرصيد الإجمالي؛ التأكيد → OP-MERGE-BOXES ← P-37", async () => {
     mergeApi.mockResolvedValue({
       outcome: "applied",
@@ -405,6 +439,40 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
 /* ── P-40 فصل الصندوقين ──────────────────────────────────────────────── */
 
 describe("M5.5 — P-40 فصل الصندوقين", () => {
+  it("أمر أساس القالب (البند 6): لا أثر والمبلغ فارغ، ثم سطر الأثر بجسم الفصل نفسه (amountFils)", async () => {
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        {
+          kind: "cash",
+          before: 120_000,
+          after: 80_000,
+          beforeText: "120.000 د",
+          afterText: "80.000 د",
+        },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<BoxSplitPage />);
+    await waitFor(() => expect(screen.getByText("نقد: 120 د")).toBeTruthy());
+    expect(effectApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-box-split-amount"), { target: { value: "40.000" } });
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "split-boxes",
+          expect.objectContaining({ requestId: expect.any(String), amountFils: 40_000 }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "80.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    effectApi.mockRestore();
+  });
   it("«نقد» برصيده + «مبلغ الحساب» (صفر مقبول) → OP-SPLIT-BOXES ← P-37", async () => {
     splitApi.mockResolvedValue({
       outcome: "applied",

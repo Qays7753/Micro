@@ -248,8 +248,9 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
       people: [],
       sales: [],
     } as never);
-    await waitFor(() => expect(screen.getByTestId("manage-effect-writeoff")).toBeTruthy(), { timeout: 4_000 });
-    if (process.env.DBG) throw new Error("DBG " + JSON.stringify(effectApi.mock.calls.map(c => c[1])) + " STATUS " + JSON.stringify(screen.getByTestId("manage-effect-writeoff").textContent));
+    await waitFor(() => expect(screen.getByTestId("manage-effect-writeoff")).toBeTruthy(), {
+      timeout: 4_000,
+    });
     await waitFor(
       () =>
         expect(effectApi).toHaveBeenCalledWith(
@@ -264,7 +265,6 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
       ),
     );
     const writeOffBody = effectApi.mock.calls.at(-1)![1];
-    if (process.env.DBG) throw new Error("DBG " + JSON.stringify(effectApi.mock.calls.map(c => c[1])));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]));
     await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
     expect(collectApi.mock.calls[0]![0]).toEqual(writeOffBody);

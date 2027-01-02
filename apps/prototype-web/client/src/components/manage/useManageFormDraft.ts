@@ -54,3 +54,16 @@ export function restoreWith(
     });
   };
 }
+
+/** مواصفة المسودة من أزواج (القيمة، مُعيِّنها) بالترتيب — سطر واحد لكل
+ *  نموذج بدل قائمتين متوازيتين. */
+export function draftOf(
+  key: string,
+  pairs: ReadonlyArray<readonly [unknown, (value: never) => void]>,
+): ManageFormDraftSpec {
+  return {
+    key,
+    values: pairs.map(([value]) => value),
+    restore: restoreWith(pairs.map(([, set]) => set)),
+  };
+}
