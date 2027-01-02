@@ -7,6 +7,7 @@
 import type { AskOperationDraft, AskSpecialCase, AskTopic, AskUnderstanding } from "../conversation.js";
 import type { AskBox, AskFilter, AskNamesResponse, AskPeriod, AskReportParams } from "../contract.js";
 import { readAmounts, type NumberMention } from "./amounts.js";
+import { pageAct } from "./pages.js";
 import {
   dangerCase,
   isDispute,
@@ -432,6 +433,15 @@ function beforeParts(message: Message): AskUnderstanding | null {
   if (isShortGreeting(words)) return emptyUnderstanding("smalltalk");
   const danger = dangerCase(words, message.question, message.names);
   if (danger) return { ...emptyUnderstanding("edit"), special: danger, operations: [] };
+  // «سلّمت طلب سلمى»، «شطبت دين سلمى»، «الطلبية انلغت»: فعل له صفحته يفتحها ولا يُسجَّل (النسخة الثالثة، ب7).
+  const act = message.question ? null : pageAct(words, message.names);
+  if (act)
+    return {
+      ...emptyUnderstanding("page"),
+      page: act.page,
+      filter: act.personName === null ? {} : { personName: act.personName },
+      operations: [],
+    };
   if (!pressConfirm(words)) return null;
   return {
     ...emptyUnderstanding(openDraft ? "edit" : "unknown"),
