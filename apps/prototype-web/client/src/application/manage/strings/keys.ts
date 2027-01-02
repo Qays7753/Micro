@@ -454,6 +454,11 @@ export const MANAGE_STRING_KEYS = [
   "px.days_2",
   "px.days_few",
   "px.days_many",
+  /* أمر أساس القالب 2/1/2027 (flow-base): حقيقة الشبكة عند الحفظ (البند 2). */
+  "s.not_sent",
+  "s.checking",
+  "s.unconfirmed",
+  "a.check_now",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */
