@@ -28111,6 +28111,25 @@
         "trigger": "حارس حجم الملفات (R8-2): النمو المقصود من أمر «أساس القالب» 2/1/2027 يُسجَّل في السجل بنفس الـPR (DOC-085/WS-283).",
         "ocRef": "DOC-085"
       }
+    },
+    {
+      "id": "FLOW-BASE-2027-01-02-18",
+      "date": "2027-01-02",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 697,
+        "band": "WATCH"
+      },
+      "reason": "أمر أساس القالب (البندان 1 و4): تصنيف ملفَي جسم القراءة الجديدين manage/presentation/effectText.ts وmanage/saveRunner.ts في READ_LIKE_CORPUS_BASELINE بتعليق مؤرخ (قاعدة D-04/R10A-F-019 — التصنيف في نفس الـPR).",
+      "authorization": {
+        "ownerReview": "مراجعة المنسق على PR الفرع feat/flow-base قبل الدمج (DOC-085/WS-283) — لا رفع لأي سقف ولا استثناء؛ إدخال نمو موثق فقط",
+        "trigger": "within-band-growth rule — تسجيل ملفي قراءة جديدين في الجسم المحروس بتصنيف مؤرخ نفس-الـPR (DOC-085/WS-283)",
+        "ocRef": "DOC-085"
+      }
     }
   ]
 }
