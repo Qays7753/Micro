@@ -370,6 +370,15 @@ export default function OpOwnerPage() {
       onMain={onSave}
       more={noteField}
       moreTestId="manage-owner-more"
+      /* ف23 (مرجع الرحلات): الفرق بين السحب والمصروف مذكور في السحب الشخصي
+       * وحده — جملة من الكتالوج، لا رقم يحسبه العميل. */
+      notice={
+        correctId === null && side === "withdraw" && kind === "personal" ? (
+          <p className="micro-manage-card__line micro-manage-card__line--secondary">
+            {t("l.withdraw_no_profit")}
+          </p>
+        ) : undefined
+      }
       dirty={dirty}
       onBack={() => navigate(reconMode ? reconBackTo : backTo)}
       testId="manage-owner-form"

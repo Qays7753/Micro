@@ -585,6 +585,36 @@ describe("M5.8 — P-67 تكلفة التوصيل التي دفعتها", () => 
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-7"));
   });
+
+  it("أمر أساس القالب (البند 6): سؤال واحد، وسطر الأثر بجسم الحفظ نفسه من الخادم", async () => {
+    paramsValue = { saleId: "sale-7" };
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 100_000, after: 97_000, beforeText: "100.000 د", afterText: "97.000 د" },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<OpSaleDeliveryPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-sdelivery-amount")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["q.delivery_cost"])).toBeTruthy();
+    fireEvent.change(screen.getByTestId("manage-sdelivery-amount"), { target: { value: "3.000" } });
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "sale-delivery-cost",
+          expect.objectContaining({ saleId: "sale-7", amountFils: 3_000, source: "cash" }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "97.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    effectApi.mockRestore();
+  });
 });
 
 describe("M5.8 — P-68 دفعة مقدمة", () => {
