@@ -170,3 +170,104 @@ export const V3_PAGE_ACTS_NEAR: readonly (readonly [string, string])[] = [
   ["امسح كل البيانات", "واثق | edit | delete_data"],
   ["تراجع", "واثق | edit | undo"],
 ];
+
+/**
+ * البند 8 (الأرقام): «تسعتعش» وعائلتها، و«الثلاثين» بـ«ال»، و«إلا ربع»، والمثنى «صينيتين».
+ * الحساب اليدوي (بالدينار ثم بالفلس، دينار = 1000 فلس):
+ * - تسعتعش = 19 د = 19000 فلس.
+ * - الثلاثين = 30 د = 30000 فلس.
+ * - خمسين إلا ربع = 50 − 0.25 = 49.750 د = 49750 فلس؛ وعشرين إلا ربع = 20 − 0.25 = 19.750 د = 19750 فلس.
+ * - ليرتين إلا ربع = 2 د (الليرة = الدينار) − 0.25 = 1.750 د = 1750 فلس.
+ * - صينيتين ب 30: الكمية 2 (2000 بالألف)، وسعر الواحدة 30 د؛ المجموع 60 د أو 30 د فيُسأل.
+ * - بستى = 6 د = 6000 فلس؛ دينارين = نيرتين = 2 د = 2000 فلس؛ ثمانية وتسعين = 98 د = 98000 فلس.
+ */
+export const V3_NUMBERS: readonly (readonly [string, string])[] = [
+  [
+    "بعت كيكة بتسعتعش",
+    'واثق | record | {"type":"sale","amountFils":19000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة بتسعطعش",
+    'واثق | record | {"type":"sale","amountFils":19000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة بتسعتاش",
+    'واثق | record | {"type":"sale","amountFils":19000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة بتسعة عشر",
+    'واثق | record | {"type":"sale","amountFils":19000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "دفعت الثلاثين كهربا",
+    'واثق | record | {"type":"expense","amountFils":30000,"category":"utilities","missing":["box"]}',
+  ],
+  [
+    "دفعت ثلاثين كهربا",
+    'واثق | record | {"type":"expense","amountFils":30000,"category":"utilities","missing":["box"]}',
+  ],
+  ["بعت بثلاثين", 'واثق | record | {"type":"sale","amountFils":30000,"missing":["box"]}'],
+  [
+    "صرفت خمسين إلا ربع غاز",
+    'واثق | record | {"type":"expense","amountFils":49750,"category":"gas","missing":["box"]}',
+  ],
+  [
+    "صرفت 50 إلا ربع غاز",
+    'واثق | record | {"type":"expense","amountFils":49750,"category":"gas","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة بليرتين إلا ربع",
+    'واثق | record | {"type":"sale","amountFils":1750,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة ب 2 إلا ربع",
+    'واثق | record | {"type":"sale","amountFils":1750,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت صينيتين ب 30",
+    'غير واثق | record | choice is_amount | {"type":"sale","amountFils":60000,"unitPriceFils":30000,"quantityMilli":2000,"missing":["box"]}',
+  ],
+  [
+    "بعت كيكتين ب 30",
+    'واثق | record | {"type":"sale","amountFils":30000,"quantityMilli":2000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  ["بعت بستى", 'واثق | record | {"type":"sale","amountFils":6000,"missing":["box"]}'],
+  [
+    "بعت كيكة بدينارين",
+    'واثق | record | {"type":"sale","amountFils":2000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "بعت كيكة بنيرتين",
+    'واثق | record | {"type":"sale","amountFils":2000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "شحنت بثمانية وتسعين",
+    'واثق | record | {"type":"expense","amountFils":98000,"missing":["category","box"]}',
+  ],
+  [
+    "بعت كيكة بعشرين إلا ربع",
+    'واثق | record | {"type":"sale","amountFils":19750,"itemName":"كيكة","missing":["box"]}',
+  ],
+];
+
+/** ما لا يتغير بالقاعدة: الأرقام المكتوبة والمعروفة كما هي، والسؤال عن الكمية سؤال. */
+export const V3_NUMBERS_NEAR: readonly (readonly [string, string])[] = [
+  [
+    "بعت كيكة بخمسة وعشرين",
+    'واثق | record | {"type":"sale","amountFils":25000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  [
+    "صرفت خمسين غاز",
+    'واثق | record | {"type":"expense","amountFils":50000,"category":"gas","missing":["box"]}',
+  ],
+  [
+    "دفعت 20 دينار كهربا",
+    'واثق | record | {"type":"expense","amountFils":20000,"category":"utilities","missing":["box"]}',
+  ],
+  [
+    "بعت 3 كيكات ب 45",
+    'غير واثق | record | choice is_amount | {"type":"sale","amountFils":135000,"unitPriceFils":45000,"quantityMilli":3000,"itemName":"كيكة","missing":["box"]}',
+  ],
+  ["الاثنين بتسعتعش", "غير واثق | unknown"],
+  ["كم كيكة بعتت مبارح", 'واثق | question | 87 | day 2027-01-14..2027-01-14 | {"productId":"p-cake"}'],
+];
