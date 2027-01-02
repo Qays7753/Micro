@@ -1,0 +1,44 @@
+{
+ "id": "WS-284",
+ "title": "أمر «اسأل مايكرو» النسخة الثالثة 2/1/2027 — تعليمات الذكاء v3 في الخادم وحماية الجواب، وفهم مايكرو بلا ذكاء للنقود الداخلة والأفعال ذات الصفحة والأرقام، وهاتف اسأل مايكرو (ف30 وف31) على feat/ask-ai-v3",
+ "status": "CLAIMED",
+ "items": [
+  "DOC-086"
+ ],
+ "branch": "feat/ask-ai-v3",
+ "base_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+ "areas": [
+  "apps/prototype-web/worker/application/ask/assistant/",
+  "apps/prototype-web/worker/tests/assistant",
+  "src/domain/ask/understanding/",
+  "apps/prototype-web/client/src/application/ask/",
+  "apps/prototype-web/client/src/pages/ask/",
+  "docs/system/reports/ask-ai-v3-2027-01-02.md",
+  "docs/operations/control/items/DOC-086.json",
+  "docs/operations/control/workstreams/WS-284.json",
+  "docs/system/TRACKER.md"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-ai-v3-2027-01-02.md"
+ ],
+ "agent": "ZAI Agent 1 — ask-ai-v3 (senior full-stack engineer; sole implementer of the v3 AI-instructions order 2/1/2027)",
+ "pr": null,
+ "started_at": "2027-01-02",
+ "updated_at": "2027-01-02",
+ "next_action": "الجزء أ (الخادم: النصان والأمثلة والمخططان وسطور CONTEXT وفحص الفهم وإعادة المحاولة والحماية) ثم الجزء ب (فهم مايكرو بلا ذكاء) ثم الجزء ج (الهاتف بعد دمج main وfeat/flow-base)؛ بنداً بعد بند مع commit وpush.",
+ "notes": [
+  "الفرع feat/ask-ai-v3 من origin/main عند 5c1de4fd مع دمج origin/docs/orders-2027-01-02 (النصان المعتمدان).",
+  "الذكاء مطفأ وغير موصول ويبقى كذلك: لا نداء نموذج حقيقي ولا ربط AI في هذا الأمر.",
+  "الوكيل 2 يملك نماذج Manage ومعالجاتها الخادمية على feat/flow-base؛ والوكيل 3 يملك السوق والإشعارات والإعدادات والملف وبلاغات الأعطال — لا تُلمس.",
+  "لا دمج في main وبلا git add -A وبلا force-push وبلا حذف ملفات وبلا ترحيل أو تبعية جديدة."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "أمر «اسأل مايكرو» النسخة الثالثة 2/1/2027: مطالبة WS-284 وبند المتابعة DOC-086 قبل أول سطر كود."
+  }
+ ],
+ "migration_baseline": false
+}
