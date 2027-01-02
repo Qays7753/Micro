@@ -310,7 +310,7 @@ describe("ف36 — اسم مشروع واحد", () => {
   });
 
   it("لغير المسجَّل: الاسم المحلي هو الظاهر في «مشروعي»، ومعرّفاته في الصفحة التقنية", async () => {
-    sessionState.session = { authenticated: false };
+    sessionState.session = { authenticated: false } as typeof sessionState.session;
     try {
       await renderSettings();
       expect((await screen.findByTestId("project-name-value")).textContent).toBe("ورشة محلية");

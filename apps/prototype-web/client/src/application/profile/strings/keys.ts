@@ -48,7 +48,7 @@ export const PF_STRING_KEYS = [
   "pf.restore.row_action", // «اختر ملف النسخة» — زر اختيار الملف
   "pf.restore.previewing", // حالة فحص الملف قبل الرد
   "pf.restore.review_overline", // «ملف النسخة جاهز للمراجعة» — علو بطاقة المعاينة
-  "pf.restore.not_empty", // المعاينة: مشروع المتصل فيه بيانات فلا استرجاع الآن
+  "pf.restore.not_empty", // المعاينة: مشروع المتصل فيه بيانات — ف37: شرح الترتيب (نسخة ثم مسح ثم استرجاع)
   "pf.restore.confirm_warning", // ما يحدث عند التأكيد
   "pf.restore.restoring", // حالة الاسترجاع جارٍ
   "pf.restore.done_title", // «اكتمل الاسترجاع»
@@ -60,6 +60,22 @@ export const PF_STRING_KEYS = [
   "pf.restore.box_cash", // اسم صندوق النقدي في معاينة الأرصدة
   "pf.restore.box_account", // اسم صندوق الحساب في معاينة الأرصدة
   "pf.restore.downloaded_notice", // إشعار إتمام التنزيل: النسخة تُسترجع من هذا القسم
+  // ─── ف37 (أمر «أقسام خارج نماذج المال» 2/1/2027): الاسترجاع فوق مشروع فيه بيانات ───
+  "pf.restore.replace_final", // «المسح نهائي…» — يُقال قبل زر المسح والاسترجاع
+  "pf.restore.replace_button", // «امسح واسترجع» — الزر الواحد الذي يبدأ الترتيب
+  "pf.restore.step_copy", // الخطوة 1: تنزيل نسخة من البيانات الحالية
+  "pf.restore.step_wipe", // الخطوة 2: مسح بيانات المشروع الحالية
+  "pf.restore.step_restore", // الخطوة 3: استرجاع ملف النسخة
+  "pf.restore.step_done", // علامة الخطوة التامة: «تم»
+  "pf.restore.replace_copy_failed", // فشل الخطوة 1: لم يُمسح شيء
+  "pf.restore.replace_wipe_failed", // فشل الخطوة 2 (تأكدنا أن المسح لم يحدث): لم يُمسح شيء
+  "pf.restore.replace_wipe_uncertain", // فشل نداء المسح وتعذّر التأكد من الحالة
+  "pf.restore.wiped_title", // الحقيقة بعد مسح ناجح واسترجاع لم يكتمل
+  "pf.restore.wiped_message", // طريق العودة: نسخة البيانات السابقة محفوظة في ملفها على الجهاز
+  "pf.restore.wiped_return_button", // «أعد نسختي السابقة» — طريق العودة بالنسخة
+  "pf.restore.wiped_retry_button", // «أعد استرجاع ملف النسخة»
+  "pf.restore.replace_interrupted", // انقطاع بعد المسح أثناء الاسترجاع
+  "pf.restore.download_button", // «نزّل نسخة من مشروعي» — الزر الواحد للنسخة
 ] as const;
 
 export type ProfileStringKey = (typeof PF_STRING_KEYS)[number];
