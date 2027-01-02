@@ -54,6 +54,9 @@
 @import "./styles/market-notifications.css";
 @import "./styles/market-verification.css";
 @import "./styles/market-install-invite.css";
+/* مركز التحكم (أمر 2/1/2027): صفحة /admin/control وشريط رسالة المستخدمين. */
+@import "./styles/control-center.css";
+
 /* سوق Micro v2 — الموجة 7 (أمر docs/market/orders/wave-7.md الخطوتان 2
  * و3): شاشة مراجعة السوق الجديدة للإدارة /admin/market (الإطار والتبويبات
  * والبطاقة المصغرة وشاشة القرار) في ملفها المفصول الأول، وتبويبات

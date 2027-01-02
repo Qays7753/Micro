@@ -23,11 +23,18 @@ export async function fetchAdminSetting(key: string): Promise<unknown> {
 }
 
 /** تحديث إعداد إداري مسموح — المشرف فقط، والتحقق خادمي.
- * أ.14.4 (الخطوة 3): السبب إلزامي (3 أحرف على الأقل بعد التقليم). */
-export async function updateAdminSetting(key: string, value: unknown, reason: string): Promise<unknown> {
+ * أ.14.4 (الخطوة 3): السبب إلزامي (3 أحرف على الأقل بعد التقليم).
+ * مركز التحكم (أمر 2/1/2027 — البند 1): الطلب يحمل `expected` — القيمة
+ * التي رآها المدير حين فتح الإعداد — فيرفض الخادم الحفظ إن سبقه أحد إليها. */
+export async function updateAdminSetting(
+  key: string,
+  value: unknown,
+  reason: string,
+  expected: unknown,
+): Promise<unknown> {
   const body = await apiFetch<{ key: string; value: unknown }>(
     `/api/admin/settings/${encodeURIComponent(key)}`,
-    { method: "PUT", body: JSON.stringify({ value, reason }) },
+    { method: "PUT", body: JSON.stringify({ value, reason, expected: expected ?? null }) },
   );
   return body.value;
 }

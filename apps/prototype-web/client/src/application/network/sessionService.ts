@@ -17,8 +17,22 @@ export interface NetworkWorkspace {
   capabilities: { market: boolean; delivery: boolean };
 }
 
+/** المفاتيح العامة من مركز التحكم (أمر 2/1/2027 — البند 3): تصل داخل رد
+ * الجلسة للزائر والمسجل معاً. القرار للخادم؛ هنا عرض فقط. */
+export interface NetworkSwitches {
+  market: { enabled: boolean; message: string };
+  delivery: { mode: "closed" | "testers" | "everyone"; enabled: boolean; message: string };
+  ask: { enabled: boolean; message: string };
+  signup: { enabled: boolean; message: string };
+  maintenance: { enabled: boolean; message: string };
+  /** رسالة المستخدمين النشطة الآن، أو null إن لا رسالة. */
+  announcement: { text: string; startAt: number | null; endAt: number | null } | null;
+}
+
 export interface NetworkSession {
   authenticated: boolean;
+  /** غائبه = خادم أقدم أو تعذرّت قراءته؛ كل قسم يبقى يعمل كما هو. */
+  switches?: NetworkSwitches;
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
   /** M-06 (أمر 27/12/2026): المشروع الواحد — المشروع المشترك للحساب بدل

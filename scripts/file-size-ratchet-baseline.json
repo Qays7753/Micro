@@ -882,6 +882,10 @@
       "nbLoc": 409,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/application/controlCenter/registry.ts": {
+      "nbLoc": 608,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/application/delivery/adminCases.ts": {
       "nbLoc": 718,
       "band": "WATCH"
@@ -1005,6 +1009,10 @@
     "scripts/application-house-edges-census.json": {
       "nbLoc": 891,
       "band": "SPLIT_CANDIDATE"
+    },
+    "scripts/check-a11y-dialog-surfaces.mjs": {
+      "nbLoc": 412,
+      "band": "WATCH"
     },
     "scripts/check-acceptance-value-anchors.mjs": {
       "nbLoc": 363,

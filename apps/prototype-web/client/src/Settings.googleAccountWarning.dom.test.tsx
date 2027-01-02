@@ -181,13 +181,14 @@ describe("ش4 — صفحة الحساب: النص قرب «جلسات الأجه
 });
 
 describe("ش4 — Privacy: النص في قسم «الدخول بحساب Google» مع تحديث تاريخ الصفحة", () => {
-  it("النص داخل القسم، وتاريخ آخر تحديث 31 ديسمبر 2026", () => {
+  /* مركز التحكم (أمر 2/1/2027 — البند 8): تقدّم تاريخ آخر تحديث إلى 2 يناير 2027 مع جملة حذف الحساب الجديدة؛ نص تنبيه Google كما هو. */
+  it("النص داخل القسم، وتاريخ آخر تحديث 2 يناير 2027", () => {
     render(<Privacy />);
     const heading = screen.getByRole("heading", { level: 2, name: "الدخول بحساب Google" });
     const warning = screen.getByText(WARNING);
     const section = heading.closest("div")!.parentElement!;
     expect(section.contains(warning)).toBe(true);
-    expect(screen.getByText("آخر تحديث: 31 ديسمبر 2026.")).toBeTruthy();
-    expect(screen.queryByText("آخر تحديث: 30 ديسمبر 2026.")).toBeNull();
+    expect(screen.getByText("آخر تحديث: 2 يناير 2027.")).toBeTruthy();
+    expect(screen.queryByText("آخر تحديث: 31 ديسمبر 2026.")).toBeNull();
   });
 });

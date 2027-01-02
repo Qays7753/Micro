@@ -24,7 +24,9 @@ import { ApiError } from "@/application/network";
 import { formatLocalDate, formatLocalDateTime } from "@/presentation/formatters";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import {
+  ADMIN_DELETE_CONFIRM_WORDS,
   ADMIN_LISTING_STATUS_LABELS,
+  adminDeleteIdentity,
   fetchAdminPerson,
   liftAdminIdentitySuspension,
   suspendAdminIdentity,
@@ -35,7 +37,7 @@ import { reactivateDeliveryDriver } from "@/application/delivery";
 /** حد السبب الإداري الموحد (أ.14.4) — الخادم يتحقق منه. */
 const REASON_MIN = 3;
 
-type DecisionTarget = "identity" | "identity_lift" | "driver_reactivate" | null;
+type DecisionTarget = "identity" | "identity_lift" | "identity_delete" | "driver_reactivate" | null;
 
 function statusLabelOfDriver(status: string): string {
   if (status === "approved") return "نشط";
@@ -60,6 +62,9 @@ export default function AdminPersonPage() {
   const [phase, setPhase] = useState<"loading" | "ready" | "error" | "refused" | "missing">("loading");
   const [sheet, setSheet] = useState<DecisionTarget>(null);
   const [reason, setReason] = useState("");
+  /* مركز التحكم (أمر 2/1/2027 — البند 7): تأكيد البيانات المالية وكلمتا «حذف الحساب». */
+  const [financialConfirmed, setFinancialConfirmed] = useState(false);
+  const [deleteWords, setDeleteWords] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -175,6 +180,8 @@ export default function AdminPersonPage() {
   const closeSheet = () => {
     setSheet(null);
     setReason("");
+    setFinancialConfirmed(false);
+    setDeleteWords("");
     setError(null);
   };
 
@@ -191,11 +198,24 @@ export default function AdminPersonPage() {
       if (target === "identity") await suspendAdminIdentity(identity.identityId, reason.trim());
       if (target === "identity_lift") await liftAdminIdentitySuspension(identity.identityId, reason.trim());
       if (target === "driver_reactivate") await reactivateDeliveryDriver(driver!.profileId, reason.trim());
+      if (target === "identity_delete") {
+        await adminDeleteIdentity(identity.identityId, {
+          reason: reason.trim(),
+          confirm: deleteWords.trim(),
+          financialDataConfirmed: financialConfirmed,
+        });
+        /* الحساب حُذف بطلب من صاحبه — العودة إلى «بانتظارك». */
+        setDone("حُذف الحساب بطلب من صاحبه، وسُجّل القرار بسببه في السجل.");
+        setSheet(null);
+        setBusy(false);
+        navigate("/admin");
+        return;
+      }
       setDone("سُجل القرار بسببه في السجل.");
       closeSheet();
       load();
-    } catch {
-      setError("تعذر تسجيل القرار — أعد المحاولة.");
+    } catch (cause) {
+      setError(sheet === "identity_delete" ? deleteRefusalText(cause) : "تعذر تسجيل القرار — أعد المحاولة.");
     } finally {
       setBusy(false);
     }
@@ -204,6 +224,7 @@ export default function AdminPersonPage() {
   const sheetTitle: Record<Exclude<DecisionTarget, null>, string> = {
     identity: "أوقف الحساب",
     identity_lift: "أعد الحساب",
+    identity_delete: "حذف الحساب",
     driver_reactivate: "أعد السائق",
   };
 
@@ -262,13 +283,24 @@ export default function AdminPersonPage() {
             سجله
           </Button>
           {identity.suspended ? (
-            <Button
-              action="save"
-              data-testid="admin-person-lift-open"
-              onClick={() => setSheet("identity_lift")}
-            >
-              أعد الحساب
-            </Button>
+            <>
+              <Button
+                action="save"
+                data-testid="admin-person-lift-open"
+                onClick={() => setSheet("identity_lift")}
+              >
+                أعد الحساب
+              </Button>
+              {/* مركز التحكم (أمر 2/1/2027 — البند 7): حذف الحساب الموقوف بطلب
+                  من صاحبه — للحساب الموقوف وحده. */}
+              <Button
+                action="destructive"
+                data-testid="admin-person-delete-open"
+                onClick={() => setSheet("identity_delete")}
+              >
+                حذف الحساب
+              </Button>
+            </>
           ) : (
             <Button
               action="destructive"
@@ -399,12 +431,42 @@ export default function AdminPersonPage() {
             />
           </label>
           {reason.trim().length === 0 ? <p className="admin-person-hint">اكتب السبب.</p> : null}
+          {sheet === "identity_delete" ? (
+            <>
+              <p className="micro-admin-note" data-testid="admin-person-delete-note">
+                يُحذف هذا الحساب وكل بياناته. استعمل هذا الفعل فقط إذا طلب صاحب الحساب حذفه، وبعد أن تتحقق من
+                طلبه.
+              </p>
+              <label className="admin-control-confirm">
+                <input
+                  type="checkbox"
+                  data-testid="admin-person-delete-financial"
+                  checked={financialConfirmed}
+                  onChange={event => setFinancialConfirmed(event.target.checked)}
+                />
+                <span>أكّد صاحب الحساب أنه لا يريد نسخة من بياناته المالية، أو أنه استلمها.</span>
+              </label>
+              <label className="micro-field">
+                <span className="micro-field-label">اكتب «{ADMIN_DELETE_CONFIRM_WORDS}» للتأكيد</span>
+                <input
+                  type="text"
+                  data-testid="admin-person-delete-words"
+                  value={deleteWords}
+                  onChange={event => setDeleteWords(event.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
           {error !== null ? <Notice tone="error">{error}</Notice> : null}
           <div className="admin-person-actions">
             <Button
               action="destructive"
               loading={busy}
-              disabled={reason.trim().length < REASON_MIN}
+              disabled={
+                reason.trim().length < REASON_MIN ||
+                (sheet === "identity_delete" &&
+                  (!financialConfirmed || deleteWords.trim() !== ADMIN_DELETE_CONFIRM_WORDS))
+              }
               data-testid="admin-person-confirm"
               onClick={() => void runDecision(sheet)}
             >
@@ -419,4 +481,14 @@ export default function AdminPersonPage() {
       <p className="micro-admin-note">يُسجَّل كل قرار مع سببه ومن اتخذه.</p>
     </section>
   );
+}
+
+/** نص رفض حذف الإدارة (البند 7): سبب الخادم إن عُرف، وإلا رسالة عامة. */
+function deleteRefusalText(cause: unknown): string {
+  if (!(cause instanceof ApiError)) return "تعذر حذف الحساب — أعد المحاولة.";
+  const details = cause.details as { reason?: string; message?: string } | undefined;
+  const message = typeof details?.message === "string" && details.message.length > 0 ? details.message : null;
+  if (details?.reason === "identity_not_suspended") return "هذا الحساب غير موقوف، فلا يُحذف من هنا.";
+  if (message !== null) return message;
+  return "تعذر حذف الحساب — تحقق من السبب ومن كلمتي التأكيد ثم أعد المحاولة.";
 }
