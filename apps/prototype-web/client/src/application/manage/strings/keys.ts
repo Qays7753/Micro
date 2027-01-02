@@ -480,6 +480,7 @@ export const MANAGE_STRING_KEYS = [
   "fx.empty",
   "d.final",
   "d.back_dirty",
+  "d.back_unconfirmed",
   "a.stay",
   "a.leave",
   "a.show_less",

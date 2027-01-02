@@ -507,6 +507,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "fx.empty": "لن يتغير أي رقم",
   "d.final": "هذا الإجراء نهائي",
   "d.back_dirty": "ما كتبته لم يُحفظ بعد.",
+  "d.back_unconfirmed":
+    "لم نتأكد بعد إن كان ما كتبته قد حُفظ. إن خرجت الآن فتحقّق من سجل الحركات قبل أن تسجّله مرة أخرى.",
   "a.stay": "ابقَ هنا",
   "a.leave": "ارجع بلا حفظ",
   "a.show_less": "إظهار أقل",

@@ -14,7 +14,7 @@
  *    كان النموذج قد كُتب فيه).
  * لا نص حرفي هنا: كل شيء من الكتالوج.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { manageErrorText } from "@/application/manage/presentation";
@@ -81,14 +81,26 @@ export function ManageFormFrame({
 }: ManageFormFrameProps) {
   const moreId = useId();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [backPrompt, setBackPrompt] = useState(false);
+  const [backPrompt, setBackPrompt] = useState<false | "dirty" | "unconfirmed">(false);
   const unresolved = save.status === "saving" || save.status === "checking" || save.status === "unconfirmed";
   const busy = save.status === "saving" || save.status === "checking";
+  /* آخر حالة حفظ مرئية — يُقرأ بعد فحص «تحقّق الآن» لأن دالة الرجوع تُغلّق
+   * على حالة قديمة. */
+  const saveRef = useRef(save);
+  saveRef.current = save;
 
-  function handleBack(): void {
+  async function handleBack(): Promise<void> {
+    /* «لم نتأكد بعد»: الرجوع يبدأ بالفحص بالرقم نفسه — فإما حُفظ فأُعلن
+     * وحُسم، أو رُفض فظهر سببه، أو بقي مجهولاً فيُقال الصدق ولا يُقال
+     * «لم يُحفظ» (مراجعة الـDiff). */
+    if (saveRef.current.status === "unconfirmed") {
+      await onCheck();
+      if (saveRef.current.status === "unconfirmed") setBackPrompt("unconfirmed");
+      return;
+    }
     /* الرجوع بمكان واحد: تنبيه فقط إن كُتب شيء ولم يُحفظ. */
     if (dirty && !backPrompt) {
-      setBackPrompt(true);
+      setBackPrompt("dirty");
       return;
     }
     onBack();
@@ -140,7 +152,7 @@ export function ManageFormFrame({
         {backPrompt ? (
           <div className="micro-manage-form__back-prompt">
             <p className="micro-manage-card__line" role="alert">
-              {t("d.back_dirty")}
+              {backPrompt === "unconfirmed" ? t("d.back_unconfirmed") : t("d.back_dirty")}
             </p>
             <div className="micro-manage-card__actions">
               <Button action="secondary" onClick={() => setBackPrompt(false)} data-testid="manage-form-stay">
@@ -178,7 +190,13 @@ export function ManageFormFrame({
           </Button>
         ) : null}
         {backPrompt ? null : (
-          <Button action="quiet" block onClick={handleBack} data-testid="manage-form-back" disabled={busy}>
+          <Button
+            action="quiet"
+            block
+            onClick={() => void handleBack()}
+            data-testid="manage-form-back"
+            disabled={busy}
+          >
             {backLabel ?? t("a.back")}
           </Button>
         )}
