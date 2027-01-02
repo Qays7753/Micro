@@ -14,7 +14,7 @@ import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.ts";
 import { saleSaveUndo } from "../application/manage/saleSaveUndo.ts";
 import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.ts";
 import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.ts";
-import { SaleNotFound } from "../application/manage/saleEdits.ts";
+import { SaleNotFound, updateSaleFields } from "../application/manage/saleEdits.ts";
 import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
@@ -323,6 +323,28 @@ export const MANAGE_SAVES = {
           : { deliveryCost: context.body.deliveryCost as never }),
       }),
     { conflictAs409: true },
+  ),
+  /* أمر أساس القالب (البند 6 — نموذج البيع في وضع التعديل): تعديل حقول
+   * الطلب R-17 بالدالة نفسها التي يستعملها مسار sale-fields (بلا عملية ولا
+   * سجل) — مدخل للأثر فقط يحسب تغيّر السعر والباقي قبل الحفظ. */
+  "sale-update": composite(
+    async (sql, context) => {
+      const sale = await updateSaleFields(sql, {
+        projectId: context.projectId,
+        saleId: context.body.saleId,
+        ...(context.body.customerName === undefined ? {} : { customerName: context.body.customerName }),
+        ...(context.body.title === undefined ? {} : { title: context.body.title }),
+        ...(context.body.note === undefined ? {} : { note: context.body.note }),
+        ...(context.body.registeredOn === undefined ? {} : { registeredOn: context.body.registeredOn }),
+        ...(context.body.plannedDeliveryOn === undefined
+          ? {}
+          : { plannedDeliveryOn: context.body.plannedDeliveryOn }),
+        ...(context.body.finalPriceFils === undefined ? {} : { finalPriceFils: context.body.finalPriceFils }),
+        ...(context.body.lines === undefined ? {} : { lines: context.body.lines as never }),
+      });
+      return { outcome: "applied" as const, sale };
+    },
+    { notFoundSurface: "manage_v2_sale" },
   ),
   "sale-delivery-cost": planned(context =>
     planSaleDeliveryCost({

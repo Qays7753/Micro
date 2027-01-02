@@ -253,12 +253,22 @@ function DeliveryV2GateLazyWrapped(Page: React.ComponentType) {
   };
 }
 const AskMicro = lazy(() => import("@/pages/AskMicro"));
+/* مركز التحكم (أمر 2/1/2027 — البند 3): بوابات السوق واسأل مايكرو عند
+ * المسارات — ملفات صفحات السوق واسأل مايكرو نفسها كما هي. */
+import { withSwitchGate } from "@/components/controlCenter/SwitchGate";
+const AskMicroGated = withSwitchGate("ask", AskMicro);
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
 /* الموجة 3 (أمر docs/market/orders/wave-3.md الخطوة 3): صفحة التفاصيل
  * الجديدة M-09 في بيت السوق — القديمة حُذفت بملفها (سجل الحذف موثق). */
 const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
+const MarketHomeGated = withSwitchGate("market", MarketHome);
+const MarketCategoriesGated = withSwitchGate("market", MarketCategories);
+const MarketCategoryGated = withSwitchGate("market", MarketCategory);
+const MarketSearchResultsGated = withSwitchGate("market", MarketSearchResults);
+const MarketListingGated = withSwitchGate("market", MarketListing);
+
 /* الموجة 4 (أمر docs/market/orders/wave-4.md الخطوة 4): محرر النشر S-05
  * الجديد بثلاث خطوات ومعاينة — يأخذ /market/vendor/new (المسار نفسه الذي
  * كان للمحرر القديم) والمسار الجديد /market/vendor/listing/:id/edit
@@ -507,10 +517,10 @@ export function MicroRouter() {
                 M-01 (الرئيسية)، وM-02 (كل الأقسام)، وM-03 (القسم)، وM-04
                 (النتائج)، وM-16 (لوحة البحث — عمق يخفي الشريط). التفاصيل
                 القديمة تبقى حتى الموجة 3 ومساحة المورد ومحرره حتى موجتيهما. */}
-              <Route path="/market" component={MarketHome} />
-              <Route path="/market/categories" component={MarketCategories} />
-              <Route path="/market/category/:slug" component={MarketCategory} />
-              <Route path="/market/search" component={MarketSearchResults} />
+              <Route path="/market" component={MarketHomeGated} />
+              <Route path="/market/categories" component={MarketCategoriesGated} />
+              <Route path="/market/category/:slug" component={MarketCategoryGated} />
+              <Route path="/market/search" component={MarketSearchResultsGated} />
               <Route path="/market/search/panel" component={MarketSearchPanel} />
               <Route path="/market/vendor" component={MarketMyListings} />
               <Route path="/market/vendor/new" component={MarketEditor} />
@@ -521,7 +531,7 @@ export function MicroRouter() {
               <Route path="/market/vendor/:id">
                 <Redirect to="/market/vendor" />
               </Route>
-              <Route path="/market/listing/:id" component={MarketListing} />
+              <Route path="/market/listing/:id" component={MarketListingGated} />
               {/* الموجة 6 ثم ش5 (أمر مركز إشعارات واحد 29/12/2026): المحفوظة
                 M-11 بشريط سفلي، ومركز تنبيهات السوق القديم صار إحالة
                 بديلة إلى المركز الواحد /notifications. */}
@@ -636,7 +646,9 @@ export function MicroRouter() {
               <Route path="/v2/admin/delivery/cases/:caseId" component={LegacyAdminCaseDetailPageRoute} />
               <Route path="/v2/admin/delivery/projects/:projectId" component={LegacyAdminProjectPageRoute} />
 
-              <Route path="/ask" component={AskMicro} />
+              {/* مركز التحكم (أمر 2/1/2027 — البند 3ج): البوابة عند المسار —
+                القسم متوقف فتُعرض رسالة الإغلاق بدل الصفحة. */}
+              <Route path="/ask" component={AskMicroGated} />
               {/* S10 (UNIT-031/032): حاسبة التخطيط T01 بعمق كامل مع محفوظاتها داخلها؛
                 والرابط القديم /tools/estimate/:id صار إحالة إليها (لا صفحة مستقلة). */}
               <Route path="/tools/calculator" component={CostCalculator} />

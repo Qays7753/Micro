@@ -30,6 +30,8 @@
  * حارس نقاء المجال (ESLint) ويُثبته اختبار حدود الطبقات بعينات موجبة
  * وسالبة. عرض التنسيق (DD/MM/YYYY وغيره) يبقى في طبقة العرض وحدها.
  */
+import { localDateDayNumber } from "./numeric.js";
+
 const ammanDateFormatter = new Intl.DateTimeFormat("en", {
   timeZone: "Asia/Amman",
   year: "numeric",
@@ -79,4 +81,95 @@ export function ammanDateOrNull(instant: Date | string): string | null {
   const month = parts.find(item => item.type === "month")?.value ?? null;
   const day = parts.find(item => item.type === "day")?.value ?? null;
   return year && month && day ? `${year}-${month}-${day}` : null;
+}
+
+/* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): الوقت المكتوب بتوقيت عمّان
+ * بصيغة `YYYY-MM-DDTHH:mm` (قيمة حقل datetime-local) وليس التاريخ وحده —
+ * نافذة رسالة المستخدمين تُدخل بدايةً ونهاية بهذه الصيغة. المالك هنا كما
+ * هو: الصحة والحساب أعداد صحيحة من numeric (لا Date.UTC أبدًا بحذر R1)، وإزاحة
+ * عمّان تُقرأ من Intl عند اللحظة نفسها لا تُفترض ثابتة. */
+const ammanWallTimeFormatter = new Intl.DateTimeFormat("en", {
+  timeZone: "Asia/Amman",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
+const WALL_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/** أجزاء الوقت المكتوب بعمّان عند لحظة معينة (من Intl، لا افتراض إزاحة). */
+function ammanWallPartsOf(instant: number): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} {
+  const parts = ammanWallTimeFormatter.formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find(item => item.type === type)?.value);
+  return {
+    year: part("year"),
+    month: part("month"),
+    day: part("day"),
+    hour: part("hour"),
+    minute: part("minute"),
+  };
+}
+
+function pad(value: number, width: number): string {
+  return String(value).padStart(width, "0");
+}
+
+/** ملي ثانية منذ الحقبة كأن أجزاء الوقت بتوقيت UTC؛ null ليوم غير صالح تقويميًا أو ساعة مستحيلة. */
+function wallMsOf(year: number, month: number, day: number, hour: number, minute: number): number | null {
+  if (hour > 23 || minute > 59) return null;
+  const days = localDateDayNumber(`${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`);
+  return days === null ? null : days * DAY_MS + hour * HOUR_MS + minute * MINUTE_MS;
+}
+
+/**
+ * الوقت المكتوب بتوقيت عمّان `YYYY-MM-DDTHH:mm` إلى اللحظة (ملي ثانية منذ
+ * الحقبة)؛ `null` للصيغة غير الصالحة أو اليوم غير الموجود (30 فبراير) أو
+ * الساعة المستحيلة — إعلان غياب المعرفة لا قيمة مفترضة.
+ */
+export function ammanWallTimeToEpochMs(text: string): number | null {
+  const match = WALL_TIME_PATTERN.exec(text.trim());
+  if (match === null) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const wall = wallMsOf(year, month, day, hour, minute);
+  if (wall === null) return null;
+  /* الإزاحة عند اللحظة: وقت عمّان الفعلي (Intl) للّحظة المقدَّرة ناقص وقتها
+   * كأنه UTC؛ تُطرح مرة واحدة ثم يُتحقق بالعودة (الوقت المستحيل لا يعود). */
+  const amman = ammanWallPartsOf(wall);
+  const ammanWall = wallMsOf(amman.year, amman.month, amman.day, amman.hour, amman.minute);
+  if (ammanWall === null) return null;
+  const instant = wall - (ammanWall - wall);
+  const back = ammanWallPartsOf(instant);
+  return back.year === year &&
+    back.month === month &&
+    back.day === day &&
+    back.hour === hour &&
+    back.minute === minute
+    ? instant
+    : null;
+}
+
+/** اللحظة (ملي ثانية منذ الحقبة) إلى الوقت المكتوب بتوقيت عمّان `YYYY-MM-DDTHH:mm`؛ `null` للّحظة غير الصالحة. */
+export function ammanWallTimeOrNull(instant: number): string | null {
+  if (!Number.isSafeInteger(instant)) return null;
+  const parts = ammanWallPartsOf(instant);
+  return `${pad(parts.year, 4)}-${pad(parts.month, 2)}-${pad(parts.day, 2)}T${pad(parts.hour, 2)}:${pad(parts.minute, 2)}`;
 }

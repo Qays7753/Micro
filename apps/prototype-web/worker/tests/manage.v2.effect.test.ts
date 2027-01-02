@@ -860,6 +860,141 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
     const response = await apiPost(worker, cookie, "/api/manage-v2/effect/not-a-save", { requestId: rid() });
     expect(response.status).toBe(400);
   });
+  /* ── البند 6 (نموذج البيع على القالب): نوعان كانا ينقصان الأثر ── */
+
+  it("تعديل الطلب (السعر والباقي): أثر sale-update يساوي فرق الحفظ الحقيقي بsale-fields", async () => {
+    const created = await post("/api/manage-v2/sale-create", {
+      requestId: rid(),
+      lines: [{ productId, quantityMilli: 1000 }],
+      plannedDeliveryOn: TOMORROW,
+      finalPriceFils: 4000,
+      customerName: "ليان",
+    });
+    expect(created.status).toBe(200);
+    const saleId = String(
+      (created.body as { result?: { data?: { saleId?: unknown } } }).result?.data?.saleId ?? "",
+    );
+    expect(saleId.length).toBeGreaterThan(0);
+    const before = await rawState();
+    const salesBefore = await figuresSales();
+    const snapshotBefore = await tableSnapshot();
+
+    const effectResponse = await apiPost(worker, cookie, "/api/manage-v2/effect/sale-update", {
+      saleId,
+      finalPriceFils: 3500,
+      note: "سعر بعد خصم",
+    });
+    expect(effectResponse.status).toBe(200);
+    const announced = (await effectResponse.json()) as Announced;
+    expect(await tableSnapshot(), "sale-update effect must write nothing").toBe(snapshotBefore);
+
+    const saved = await post("/api/manage-v2/sale-fields", {
+      saleId,
+      finalPriceFils: 3500,
+      note: "سعر بعد خصم",
+    });
+    expect(saved.status).toBe(200);
+
+    const after = await rawState();
+    /* تعديل السعر قبل التسليم لا يحرك مالاً ولا ربحاً: لا صندوق ولا ربح يُعلنان. */
+    expect(before.cash).toBe(after.cash);
+    expect(before.account).toBe(after.account);
+    expect(announced.boxes).toEqual([]);
+    if (before.netProfit === after.netProfit) expect(announced.netProfit).toBeUndefined();
+    /* الباقي على الطلب: معلن كما يُقرأ بعد الحفظ الحقيقي. */
+    const afterSale = (await figuresSales()).get(saleId)!;
+    expect(afterSale.paid.paidFils).toBe(0);
+    expect(announced.sales).toMatchObject([
+      { saleId, remaining: { before: remainingOf(salesBefore.get(saleId)!), after: remainingOf(afterSale) } },
+    ]);
+    expect(remainingOf(afterSale)).toBe(3500);
+  });
+
+  it("سلسلة «حفظ فقط» (إنشاء ثم دفعة مقدمة ثم تكلفة توصيل): الأثر المركّب فرق السلسلة كلها بالفلس، ولا تُكتب خطوة", async () => {
+    const before = await rawState();
+    const salesBefore = await figuresSales();
+    const snapshotBefore = await tableSnapshot();
+    const requestIds = { sale: rid(), money: rid(), delivery: rid() };
+    const steps = [
+      {
+        kind: "sale-create",
+        body: {
+          requestId: requestIds.sale,
+          lines: [{ productId, quantityMilli: 1000 }],
+          plannedDeliveryOn: TOMORROW,
+          finalPriceFils: 3000,
+          customerName: "ليان",
+        },
+      },
+      {
+        kind: "prepayment",
+        body: { requestId: requestIds.money, saleId: "$created", amountFils: 1000, box: "cash" },
+      },
+      {
+        kind: "sale-delivery-cost",
+        body: { requestId: requestIds.delivery, saleId: "$created", amountFils: 150, source: "cash" },
+      },
+    ];
+
+    const effectResponse = await apiPost(worker, cookie, "/api/manage-v2/effect-chain", { steps });
+    const effectText = await effectResponse.text();
+    expect(effectResponse.status, effectText).toBe(200);
+    const announced = JSON.parse(effectText) as Announced;
+    /* ١. السلسلة كلها رُجعت: لا عملية ولا حجز ولا تدقيق. */
+    expect(await tableSnapshot(), "effect-chain must write nothing").toBe(snapshotBefore);
+
+    /* ٢. السلسلة الحقيقية بالأجسام والأرقام نفسها (بالمعرّف الحقيقي للطلب). */
+    const created = await post("/api/manage-v2/sale-create", steps[0]!.body);
+    expect(created.status).toBe(200);
+    const saleId = String(
+      (created.body as { result?: { data?: { saleId?: unknown } } }).result?.data?.saleId ?? "",
+    );
+    for (const step of steps.slice(1)) {
+      const saved = await post(`/api/manage-v2/${step!.kind}`, { ...step!.body, saleId });
+      expect(saved.status, step!.kind).toBe(200);
+      expect((saved.body as { outcome?: string }).outcome).toBe("applied");
+    }
+
+    const after = await rawState();
+    /* ٣. الصندوق: 1000 دفعة − 150 توصيل = 850 بالفلس، مرة واحدة في سطر واحد. */
+    expect(after.cash - before.cash).toBe(850);
+    expect(announced.boxes).toMatchObject([{ kind: "cash", before: before.cash, after: after.cash }]);
+    expect(announced.boxes.filter(box => box.kind === "cash")).toHaveLength(1);
+    if (before.account === after.account)
+      expect(announced.boxes.some(box => box.kind === "account")).toBe(false);
+    /* ٤. الربح: التوصيل مصروف فينقص الربح 150؛ الدفعة المقدمة لا ربح فيها. */
+    expect(after.netProfit - before.netProfit).toBe(-150);
+    expect(announced.netProfit).toMatchObject({ before: before.netProfit, after: after.netProfit });
+    /* ٥. الطلب الجديد: باقيه ومدفوعه كما تقرأه القراءة بعد الحفظ. */
+    const newIds = [...(await figuresSales()).keys()].filter(id => !salesBefore.has(id));
+    expect(newIds).toHaveLength(1);
+    const afterSale = (await figuresSales()).get(newIds[0]!)!;
+    expect(announced.sales).toHaveLength(1);
+    expect(announced.sales[0]).toMatchObject({
+      status: { before: "", after: afterSale.status },
+      remaining: { before: null, after: remainingOf(afterSale) },
+      paid: { before: null, after: afterSale.paid.paidFils },
+    });
+    expect(afterSale.paid.paidFils).toBe(1000);
+    expect(remainingOf(afterSale)).toBe(2000);
+  });
+
+  it("سلسلة أثر بخطوة منحرفة: 400 بلا كتابة (نوع مجهول، أو $created بلا إنشاء)", async () => {
+    const snapshotBefore = await tableSnapshot();
+    const badKind = await apiPost(worker, cookie, "/api/manage-v2/effect-chain", {
+      steps: [{ kind: "not-a-save", body: {} }],
+    });
+    expect(badKind.status).toBe(400);
+    const orphan = await apiPost(worker, cookie, "/api/manage-v2/effect-chain", {
+      steps: [
+        { kind: "prepayment", body: { requestId: rid(), saleId: "$created", amountFils: 100, box: "cash" } },
+      ],
+    });
+    expect(orphan.status).toBe(400);
+    const empty = await apiPost(worker, cookie, "/api/manage-v2/effect-chain", { steps: [] });
+    expect(empty.status).toBe(400);
+    expect(await tableSnapshot()).toBe(snapshotBefore);
+  });
 });
 
 describe("أمر أساس القالب — البند 8: الحفظ ثم التراجع يعيد كل رقم لما كان", () => {

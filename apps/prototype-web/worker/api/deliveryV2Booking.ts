@@ -28,6 +28,7 @@ import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import { rowString, type Db } from "../db/db.ts";
 import { authenticate } from "../api/auth.ts";
+import { deliveryClosedError } from "../application/controlCenter/closedErrors.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 /* 4ب (08/12/2026): حد قراءة الضيف نفسه الذي كان على مسارات v1 العامة
@@ -95,7 +96,7 @@ function guestGated(handler: (ctx: RouteContext, auth: AuthenticatedContext | nu
     // الجلسة اختيارية هنا: الزائر بلا إيميل فلا يدخل عبر قائمة المختبِرين.
     const auth = await authenticate(ctx.env.DB, ctx.request);
     if (!(await deliveryV2Access(ctx.env.DB, auth?.email ?? null, auth?.identityId)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     return handler(ctx, auth);
   };
@@ -105,7 +106,7 @@ function guestGated(handler: (ctx: RouteContext, auth: AuthenticatedContext | nu
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     return handler(ctx, auth);
   });

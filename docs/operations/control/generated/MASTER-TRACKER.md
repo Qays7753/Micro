@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · CLAIMED: 1 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 106 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · CLAIMED: 1 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 107 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -124,6 +124,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · CLAIMED: 1 · IN_REVIEW: 22 · MERGED_UNVERIFIED
 | DOC-080 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | project-restore-20270101 | أمر «استرجاع المشروع» 1/1/2027: معاينة نسخة الخادم واسترجاعها على feat/project-restore — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 2027-01-01) / ZAI Agent 1 (sole implementer of the project-restore order) | application, presentation, storage | — |
 | DOC-081 | VERIFIED | HARDENING | NOT_APPLICABLE | P1 | nightly-backup-20270101 | أمر النسخ الليلي المشفّر 1/1/2027: نسخة مشفّرة من قاعدة PostgreSQL والصور الجديدة كل ليلة في R2 منفصل لمدة 30 يوماً، مع استعادة بأمر واحد وقياس الكلفة — على feat/nightly-backup — PR واحد بلا دمج | Qays7753 (owner order 1/1/2027) / ZAI Agent 2 (sole implementer of the nightly-backup order) | worker, client, documentation, operations-control | — |
 | DOC-083 | VERIFIED | HARDENING | NOT_APPLICABLE | P1 | ask-hardening-20270101 | أمر المالك 1/1/2027 (ask-hardening): «تقوية «اسأل مايكرو» بعد الدمج» — البنود 1 إلى 7 على fix/ask-hardening — مئات الجمل الجديدة، والأخطاء المعروفة، والتراجع، والمصروف المتكرر، وتطابق الأرقام، والشاشة في متصفح حقيقي | Qays7753 (owner order 1/1/2027) / ZAI (Agent 3, sole implementer under the order) | domain, worker, client, documentation, operations-control | DOC-076, DOC-077, DOC-078, DOC-079 |
+| DOC-084 | VERIFIED | HARDENING | NOT_APPLICABLE | P1 | control-center-20270102 | أمر «مركز التحكم» 2/1/2027: صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها (السوق، التوصيل، اسأل مايكرو، الحسابات الجديدة)، ويضع وضع صيانة، ويكتب رسالة للمستخدمين، ويغيّر الحدود المهمة، ويسترجع أي تغيير بتاريخه — على feat/control-center — PR واحد بلا دمج | Qays7753 (owner order 2/1/2027) / ZAI Agent 2 (sole implementer of the control-center order) | worker, client, documentation, operations-control | — |
 | FIN-001 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | تسجيل اقتراض داخل المشروع | Product owner / Manus coordination | Layer 3, domain, application, presentation | CTRL-001 |
 | FIN-003 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | مقارنة الفترات وجسر الربح إلى الكاش | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-001 |
 | FIN-004 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | حد السحب الآمن للمالك | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-003, FIN-005 |
