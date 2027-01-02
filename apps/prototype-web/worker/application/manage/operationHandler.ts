@@ -623,10 +623,12 @@ export async function withinTransaction<T>(
   fn: (tx: postgres.TransactionSql<Record<string, unknown>>) => Promise<T>,
 ): Promise<T> {
   const savepoint = (sql as { savepoint?: unknown }).savepoint;
+  /* UnwrapPromiseArray<T> في أنواع postgres.js يساوي T هنا (الدالة تعيد
+   * Promise<T> لا مصفوفة)، والمحو آمن. */
   if (typeof savepoint === "function") {
-    return (sql as postgres.TransactionSql<Record<string, unknown>>).savepoint(fn);
+    return (sql as postgres.TransactionSql<Record<string, unknown>>).savepoint(fn) as Promise<T>;
   }
-  return (sql as postgres.Sql).begin(fn);
+  return (sql as postgres.Sql).begin(fn) as Promise<T>;
 }
 
 /**
