@@ -503,6 +503,7 @@ export const MANAGE_STRING_KEYS = [
   "q.schedule",
   "q.delivery_cost",
   "l.sep",
+  "l.withdraw_no_profit",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

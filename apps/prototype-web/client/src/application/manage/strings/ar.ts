@@ -530,4 +530,5 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "q.schedule": "ماذا ستدفع، وكم، ومتى؟",
   "q.delivery_cost": "كم دفعت لتوصيل هذا الطلب؟",
   "l.sep": "،",
+  "l.withdraw_no_profit": "السحب لا ينقص ربحك",
 };
