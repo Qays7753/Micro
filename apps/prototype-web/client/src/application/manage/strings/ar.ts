@@ -518,5 +518,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "q.sale_edit": "ماذا تغيّر في الطلب؟",
   "q.deliver": "هل استلمت {amount} الباقية؟",
   "q.deliver_paid": "هل سلّمت الطلب؟",
+  "q.collect": "من دفع، وبكم؟",
+  "q.pay": "لمن دفعت، وبكم؟",
+  "q.correct": "ماذا تغيّر في الحركة؟",
   "l.sep": "،",
 };

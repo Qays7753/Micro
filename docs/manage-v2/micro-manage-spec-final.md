@@ -1290,6 +1290,9 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | q.sale_edit | ماذا تغيّر في الطلب؟ |
 | q.deliver | هل استلمت {amount} الباقية؟ |
 | q.deliver_paid | هل سلّمت الطلب؟ |
+| q.collect | من دفع، وبكم؟ |
+| q.pay | لمن دفعت، وبكم؟ |
+| q.correct | ماذا تغيّر في الحركة؟ |
 | l.sep | ، |
 
 ## 11. Error messages (Arabic, use verbatim)
