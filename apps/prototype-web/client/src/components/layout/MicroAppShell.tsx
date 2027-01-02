@@ -118,9 +118,10 @@ function SaveNoticeBar({
   if (notice === null || hiddenOnForm) return null;
   const current: SaveNoticeState = notice;
 
+  /* بطاقة بعمليات عدة تقول ما أعاده «تراجع» («تم التراجع عن البيع والتحصيل»)؛ وغيرها النص العام. */
   const text =
     current.phase === "undone"
-      ? t("a.undone")
+      ? (current.undo?.undoneText ?? t("a.undone"))
       : current.phase === "failed"
         ? (current.error ?? "")
         : current.text === "delivered"
@@ -169,6 +170,7 @@ async function runSaveNoticeUndo(notice: SaveNoticeState, onUndone: () => void):
         requestId,
         saleId: notice.undo.saleId,
         requestIds: notice.undo.requestIds,
+        ...(notice.undo.operationIds === undefined ? {} : { operationIds: notice.undo.operationIds }),
       });
     }
     resolveSaveNoticeUndo(requestId, { ok: true });

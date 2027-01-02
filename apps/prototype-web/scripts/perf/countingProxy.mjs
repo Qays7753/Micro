@@ -79,16 +79,6 @@ export async function startCountingProxy(target) {
         const length = frontBuffer.readInt32BE(offset + 1);
         if (length < 4 || offset + 1 + length > frontBuffer.length) break;
         if (type === 0x51 /* Q */ || type === 0x42 /* B */) counters.queries += 1;
-        if (process.env.MICRO_PROXY_DEBUG === "1" && type === 0x42)
-          console.error(
-            "[proxy] Bind:",
-            JSON.stringify(
-              frontBuffer
-                .subarray(offset + 1, offset + 1 + length)
-                .toString("utf8")
-                .replace(/\0/g, "␀"),
-            ),
-          );
         offset += 1 + length;
       }
       if (offset > 0) frontBuffer = frontBuffer.subarray(offset);
@@ -96,29 +86,7 @@ export async function startCountingProxy(target) {
     }
 
     let backBuffer = Buffer.alloc(0);
-    let lastParse = "";
     function handleBackend(chunk) {
-      if (process.env.MICRO_PROXY_DEBUG === "1") {
-        for (let i = 0; i + 5 <= chunk.length;) {
-          const t = chunk.subarray(i, i + 1).toString("latin1");
-          if (t === "P")
-            lastParse =
-              chunk
-                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
-                .toString("utf8")
-                .split("\0")[1] ?? "";
-          if (t === "E")
-            console.error(
-              "[proxy] E frame:",
-              chunk
-                .subarray(i + 5, i + 1 + chunk.readInt32BE(i + 1))
-                .toString("utf8")
-                .replace(/\0/g, " | "),
-            );
-          if (i + 1 + chunk.readInt32BE(i + 1) > chunk.length) break;
-          i += 1 + chunk.readInt32BE(i + 1);
-        }
-      }
       counters.serverBytes += chunk.length;
       backBuffer = Buffer.concat([backBuffer, chunk]);
       let offset = 0;
@@ -130,14 +98,6 @@ export async function startCountingProxy(target) {
         /* رسالة خطأ الخادم (E): تُحفظ آخرها ليساعد التشخيص — الحقول «المعالج»
          * ثم «الرسالة» أول حقلين نصيين فيها. */
         if (type === 0x45 /* E */) {
-          if (process.env.MICRO_PROXY_DEBUG === "1")
-            console.error(
-              "[proxy] backend error frame",
-              backBuffer
-                .subarray(offset, offset + 1 + length)
-                .toString("utf8")
-                .replace(/\0/g, " | "),
-            );
           const body = backBuffer.subarray(offset + 5, offset + 1 + length);
           const fields = body.toString("utf8").split("\0");
           const field = code => {

@@ -24,6 +24,14 @@ export interface CountedWorker {
   proxy: CountingProxy;
   /** يشغّل نداءً ويعدّ استعلاماته وصفوفه (تصفير قبل، قراءة بعد استقرار المقبس). */
   count<T>(fn: () => Promise<T>): Promise<{ queries: number; rows: number; result: T }>;
+  /**
+   * العدد الثابت لنداء: أقل عدد استعلامات في ثلاث نداءات. حدّ المعدّل
+   * ينظّف نوافذه القديمة باحتمال 2% بعد النداء وبلا انتظار (ratelimit.ts
+   * «cleanupExpiredWindows») فيظهر استعلام إضافي في نداء عرضًا؛ الحارس
+   * يعدّ الاستعلامات الثابتة لا هذا الاستعجال، فلا يسقط عشوائيًا، وكل
+   * زيادة دائمة تظهر في النداءات الثلاثة كلها.
+   */
+  countSteady<T>(fn: () => Promise<T>): Promise<{ queries: number; rows: number; result: T }>;
   close(): Promise<void>;
 }
 
@@ -37,7 +45,7 @@ export async function startCountedWorker(): Promise<CountedWorker> {
     ...(url.password === "" ? {} : { password: decodeURIComponent(url.password) }),
   });
   const worker = await startWorker({ dbConnectionString: proxy.connectionString });
-  return {
+  const counted: CountedWorker = {
     worker,
     proxy,
     async count(fn) {
@@ -49,11 +57,17 @@ export async function startCountedWorker(): Promise<CountedWorker> {
       const totals = proxy.totals();
       return { queries: totals.queries, rows: totals.rows, result };
     },
+    async countSteady(fn) {
+      const runs = [await counted.count(fn), await counted.count(fn), await counted.count(fn)];
+      const lowest = runs.reduce((best, run) => (run.queries < best.queries ? run : best));
+      return { queries: lowest.queries, rows: lowest.rows, result: lowest.result };
+    },
     async close() {
       await worker.close();
       await proxy.close();
     },
   };
+  return counted;
 }
 
 /**

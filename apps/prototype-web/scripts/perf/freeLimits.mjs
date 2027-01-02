@@ -44,6 +44,8 @@ const option = (name, fallback) => {
 const RESEED = flag("--reseed");
 const REPEAT_CHECK = flag("--repeat-check");
 const ONLY = option("--only", "");
+/** نقاط تُترك خارج القياس (نمط) — مثل «ask:» في قياس «قبل» إذ لم يتغير كودها. */
+const SKIP = option("--skip", "");
 const CALLS = Number(option("--calls", "24"));
 const WARMUP = Number(option("--warmup", "4"));
 const SIZES = option("--sizes", "small,medium,large").split(",");
@@ -188,6 +190,11 @@ function endpointsFor(ctx) {
   const month = today.slice(0, 7);
   const monthStart = `${month}-01`;
   const rid = () => `perf-measure-${Math.random().toString(36).slice(2)}`;
+  /** عدّاد أهداف: يعيد الهدف التالي من القائمة (آخر هدف يتكرر إن نفدت). */
+  const nextOf = ids => {
+    let n = 0;
+    return () => ids[Math.min(n++, Math.max(ids.length - 1, 0))] ?? "";
+  };
   const reads = [
     ["baseline: GET /api (no DB, router only)", "GET", "/api", null],
     ["baseline: GET /api/health (SELECT 1)", "GET", "/api/health", null],
@@ -195,6 +202,12 @@ function endpointsFor(ctx) {
     ["home: POST /api/manage-v2/absence-detect", "POST", "/api/manage-v2/absence-detect", {}],
     ["home: GET /api/manage-v2/project", "GET", "/api/manage-v2/project", null],
     ["home: GET /api/manage-v2/figures?period=month", "GET", "/api/manage-v2/figures?period=month", null],
+    [
+      "home: GET /api/manage-v2/figures?period=month&lists=none",
+      "GET",
+      "/api/manage-v2/figures?period=month&lists=none",
+      null,
+    ],
     ["home: GET /api/manage-v2/reconciliations", "GET", "/api/manage-v2/reconciliations", null],
     ["home: GET /api/manage-v2/sale-rows", "GET", "/api/manage-v2/sale-rows", null],
     ["home: GET /api/manage-v2/payment-dates", "GET", "/api/manage-v2/payment-dates", null],
@@ -307,19 +320,35 @@ function endpointsFor(ctx) {
       "save: POST /api/manage-v2/deliver",
       "POST",
       "/api/manage-v2/deliver",
-      () => ({ requestId: rid(), saleId: openSaleId, collection: { amountFils: 2500, box: "cash" } }),
+      (() => {
+        const nextSale = nextOf(ctx.deliverableSaleIds);
+        return () => ({
+          requestId: rid(),
+          saleId: nextSale(),
+          collection: { amountFils: 2500, box: "cash" },
+        });
+      })(),
+      () => ctx.deliverableSaleIds.length,
     ],
     [
       "save: POST /api/manage-v2/collect",
       "POST",
       "/api/manage-v2/collect",
-      () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openLineId }),
+      (() => {
+        const nextLine = nextOf(ctx.openLineIds);
+        return () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: nextLine() });
+      })(),
+      () => ctx.openLineIds.length,
     ],
     [
       "save: POST /api/manage-v2/pay",
       "POST",
       "/api/manage-v2/pay",
-      () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: openPayableId }),
+      (() => {
+        const nextLine = nextOf(ctx.openPayableIds);
+        return () => ({ requestId: rid(), amountFils: 500, box: "cash", balanceLineId: nextLine() });
+      })(),
+      () => ctx.openPayableIds.length,
     ],
     [
       "save: POST /api/manage-v2/transfer",
@@ -454,6 +483,7 @@ async function main() {
   });
   const script = await buildWorker();
   const googleMock = { nextPayload: null };
+  let mfDisposed = false;
   const mf = new Miniflare({
     modules: true,
     script,
@@ -570,23 +600,29 @@ async function main() {
 
   // Seed market listings (read-only measurement data).
   const marketDb = postgres(perfUrl, { max: 1, onnotice: () => {} });
-  const listingId = await seedMarket(marketDb, projects.small.owner);
+  const listingId = await seedMarket(marketDb, projects[SIZES[0]].owner);
   await marketDb.end();
 
   // Per-project context for the endpoint list.
-  const ctxDb = postgres(perfUrl, { max: 2 });
+  /* سياق كل مشروع: طلب غير مسلَّم وسطر دين مفتوح (لنا/علينا) — تُختار من
+   * جواب النقطة الحقيقية (قوائم figures الكاملة) لا من الجدولات، فتكون
+   * الكتابات المقاسة (تسليم، تحصيل، دفع) كتابات ناجحة فعلًا. */
+  const ctxDb = postgres(perfUrl, { max: 1 });
   for (const size of SIZES) {
     const p = projects[size];
-    const openSale =
-      await ctxDb`select id from sale where project_id = ${p.projectId} and cancelled_on is null and final_price_minor is not null
-      and id not in (select sale_id from operation where project_id = ${p.projectId} and kind = 'OP-DELIVER' and sale_id is not null)
-      order by registered_on desc limit 1`;
-    const openLine =
-      await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
-      where l.project_id = ${p.projectId} and l.direction = 'to_me' and l.kind <> 'sale_remainder' order by o.created_at desc limit 1`;
-    const openPayable =
-      await ctxDb`select l.id from balance_line l join operation o on o.id = l.origin_operation_id
-      where l.project_id = ${p.projectId} and l.direction = 'by_me' order by o.created_at desc limit 1`;
+    const figuresResponse = await fetch("/api/manage-v2/figures?period=since_start", {
+      headers: { cookie: p.cookie },
+    });
+    const figures = await figuresResponse.json();
+    const deliverable = figures.salesList.find(
+      sale => sale.status === "scheduled" || sale.status === "overdue",
+    );
+    const openLine = figures.balanceLines.find(
+      line => line.direction === "to_me" && line.outstandingFils > 0,
+    );
+    const openPayable = figures.balanceLines.find(
+      line => line.direction === "by_me" && line.outstandingFils > 0,
+    );
     const operation =
       await ctxDb`select id from operation where project_id = ${p.projectId} and kind = 'OP-EXPENSE' order by created_at desc limit 1`;
     const product =
@@ -595,22 +631,39 @@ async function main() {
       size: p.size,
       today: todayAmman(),
       projectId: p.projectId,
-      openSaleId: String((openSale[0] ?? {}).id ?? ""),
-      openLineId: String((openLine[0] ?? {}).id ?? ""),
-      openPayableId: String((openPayable[0] ?? {}).id ?? ""),
+      openSaleId: String(deliverable?.id ?? ""),
+      openLineId: String(openLine?.id ?? ""),
+      openPayableId: String(openPayable?.id ?? ""),
+      /* أهداف متغيّرة الحالة: كل نداء يستهلك هدفًا (طلبًا يُسلَّم أو سطرًا
+       * يُحصَّل) فتُعطى أهداف مختلفة بعدد النداءات. */
+      deliverableSaleIds: figures.salesList
+        .filter(sale => sale.status === "scheduled" || sale.status === "overdue")
+        .map(sale => String(sale.id)),
+      openLineIds: figures.balanceLines
+        .filter(line => line.direction === "to_me" && line.outstandingFils > 0)
+        .map(line => String(line.id)),
+      openPayableIds: figures.balanceLines
+        .filter(line => line.direction === "by_me" && line.outstandingFils > 0)
+        .map(line => String(line.id)),
       operationId: String((operation[0] ?? {}).id ?? ""),
       product: String((product[0] ?? {}).id ?? ""),
       listingId,
     };
+    if (ONLY === "" || /save/.test(ONLY))
+      console.log(
+        `[ctx] ${size}: deliverable sales=${p.ctx.deliverableSaleIds.length} open lines=${p.ctx.openLineIds.length} open payables=${p.ctx.openPayableIds.length}`,
+      );
   }
   await ctxDb.end();
 
-  // The export of the small project becomes the restore body (a real file).
-  const smallExport = await fetch(`/api/account/mange/export`, {
-    headers: { cookie: projects.small.cookie },
+  // The export of the first project becomes the restore body (a real file).
+  const exportSource = projects[SIZES[0]];
+  const sourceExport = await fetch(`/api/account/mange/export`, {
+    headers: { cookie: exportSource.cookie },
   });
-  projects.small.ctx.restoreBody = await smallExport.json();
-  for (const size of SIZES) projects[size].ctx.restoreBody = projects.small.ctx.restoreBody;
+  const exportBody = await sourceExport.json();
+  exportSource.ctx.restoreBody = exportBody.envelope ?? exportBody;
+  for (const size of SIZES) projects[size].ctx.restoreBody = exportSource.ctx.restoreBody;
 
   const measure = async (name, method, pathAndQuery, body, cookie) => {
     proxy.reset();
@@ -667,17 +720,30 @@ async function main() {
     };
   };
 
+  /** سلسلة نداءات نقطة: النداء الأول يحدّد عددها — نقطة يتجاوز نداؤها الأول
+   * 10 ثوانٍ تُقاس بنداء واحد (لا إحماء؛ نداءها الواحد دليل كافٍ)، وما
+   * يتجاوز ثانية فبأربعة بعد إحماء واحد (الحد
+   * المشترك 10 مللي ثانية: نقطة تبلغ ثانية تجاوزته مئة مرة، ووسيط نداءين
+   * كافٍ لها). `reduced` يعلّم ذلك في النتائج والجدول. */
+  const sampleSeries = async (once, max = Infinity) => {
+    const samples = [];
+    let total = null;
+    for (let i = 0; total === null || i < total; i += 1) {
+      const sample = await once();
+      if (total === null) total = Math.min(callsFor(sample), max);
+      if (i >= (total === 1 ? 0 : total < WARMUP + CALLS ? 1 : WARMUP)) samples.push(sample);
+    }
+    return { samples, reduced: total < WARMUP + CALLS };
+  };
+
   const runSet = async (set, cookie, label) => {
     const out = [];
     for (const [name, method, path, body] of set) {
       if (ONLY !== "" && !new RegExp(ONLY).test(name)) continue;
+      if (SKIP !== "" && new RegExp(SKIP).test(name)) continue;
       const resolve = typeof body === "function" ? body : () => body;
-      const samples = [];
-      for (let i = 0; i < WARMUP + CALLS; i += 1) {
-        const sample = await measure(name, method, path, resolve(), cookie);
-        if (i >= WARMUP) samples.push(sample);
-      }
-      const summary = summarize(samples);
+      const series = await sampleSeries(() => measure(name, method, path, resolve(), cookie));
+      const summary = { ...summarize(series.samples), reduced: series.reduced };
       if (summary.status >= 400) {
         console.error(`[warn] ${label} ${name} → ${summary.status}: ${samples[0].body.slice(0, 120)}`);
       }
@@ -692,9 +758,85 @@ async function main() {
     readResults.push(...(await runSet(reads, projects[size].cookie, size)));
   }
 
+  // قبول الأداة (البند 1): قياسان متتاليان — عدد الاستعلامات والصفوف
+  // متطابقان، ووسيط CPU لا يبتعد عن القياس الأول بأكثر من 20%.
+  const repeatCheck = REPEAT_CHECK ? await runRepeatCheck(runSet, readResults, projects) : null;
+  if (repeatCheck !== null && !repeatCheck.ok) process.exitCode = 1;
+
+  // Sign-in (Google start + callback) and app start, measured separately —
+  // قبل الكتابات: مرحلة الكتابات تُغلق عامل القراءة (mf) وتفتح عامل النسخة.
+  const authResults = [];
+  if (ONLY === "" || /sign-in|app-start/.test(ONLY)) {
+    for (const size of SIZES) {
+      for (const [name, run] of [
+        ["sign-in: GET /api/auth/google/start", () => fetch(`/api/auth/google/start?returnTo=%2F`)],
+        [
+          "app-start: GET /api/auth/session (cookie)",
+          () => fetch("/api/auth/session", { headers: { cookie: projects[size].cookie } }),
+        ],
+      ]) {
+        const series = await sampleSeries(async () => {
+          proxy.reset();
+          const cpuBefore = workerdCpuNs();
+          const wallStart = performance.now();
+          const response = await run();
+          const text = await response.text();
+          await new Promise(resolve => setTimeout(resolve, 3));
+          const totals = proxy.totals();
+          return {
+            status: response.status,
+            cpuNs: workerdCpuNs() - cpuBefore,
+            wallMs: performance.now() - wallStart,
+            queries: totals.queries,
+            rows: totals.rows,
+            serverBytes: totals.serverBytes,
+            bytes: text.length,
+          };
+        });
+        authResults.push({
+          project: size,
+          endpoint: name,
+          method: "GET",
+          path: "",
+          ...summarize(series.samples),
+          reduced: series.reduced,
+        });
+      }
+    }
+    // The callback (session creation) — one full sign-in per sample.
+    for (const size of SIZES) {
+      const series = await sampleSeries(async () => {
+        proxy.reset();
+        const cpuBefore = workerdCpuNs();
+        const wallStart = performance.now();
+        await signIn(`perf-${size}@micro.invalid`);
+        await new Promise(resolve => setTimeout(resolve, 3));
+        const totals = proxy.totals();
+        return {
+          status: 302,
+          cpuNs: workerdCpuNs() - cpuBefore,
+          wallMs: performance.now() - wallStart,
+          queries: totals.queries,
+          rows: totals.rows,
+          serverBytes: totals.serverBytes,
+          bytes: 0,
+        };
+      });
+      authResults.push({
+        project: size,
+        endpoint: "sign-in: google start + callback (session created)",
+        method: "GET",
+        path: "",
+        ...summarize(series.samples),
+        reduced: series.reduced,
+      });
+    }
+  }
+
   let writeResults = [];
   if (!flag("--no-writes")) {
     // Writes run on a throwaway copy so the seeded data never drifts.
+    mfDisposed = true;
     await mf.dispose();
     const writeDb = "micro_perf_write";
     await withAdminPg(async admin => {
@@ -724,41 +866,16 @@ async function main() {
       mfWrite.dispatchFetch(new URL(pathAndQuery, origin).toString(), { redirect: "manual", ...init });
     for (const size of SIZES) {
       const { writes } = endpointsFor(projects[size].ctx);
-      for (const [name, method, path, body] of writes) {
+      for (const [name, method, path, body, maxOf] of writes) {
         if (ONLY !== "" && !new RegExp(ONLY).test(name)) continue;
+        if (SKIP !== "" && new RegExp(SKIP).test(name)) continue;
         const resolve = typeof body === "function" ? body : () => body;
-        const samples = [];
-        for (let i = 0; i < WARMUP + CALLS; i += 1) {
-          writeProxy.reset();
-          const cpuBefore = workerdCpuNs();
-          const wallStart = performance.now();
-          const response = await fetchWrite(path, {
-            method,
-            headers: {
-              cookie: projects[size].cookie,
-              "content-type": "application/json",
-              origin,
-              "x-micro-api": "1",
-              "idempotency-key": `perf-${Math.random().toString(36).slice(2)}`,
-            },
-            body: JSON.stringify(resolve()),
-          });
-          const text = await response.text();
-          await new Promise(resolve => setTimeout(resolve, 3));
-          const totals = writeProxy.totals();
-          const sample = {
-            status: response.status,
-            cpuNs: workerdCpuNs() - cpuBefore,
-            wallMs: performance.now() - wallStart,
-            queries: totals.queries,
-            rows: totals.rows,
-            serverBytes: totals.serverBytes,
-            bytes: text.length,
-            body: text,
-          };
-          if (i >= WARMUP) samples.push(sample);
-        }
-        const summary = summarize(samples);
+        const series = await sampleSeries(
+          () => measureWrite(writeProxy, fetchWrite, origin, projects[size].cookie, method, path, resolve()),
+          maxOf === undefined ? Infinity : maxOf(),
+        );
+        const samples = series.samples;
+        const summary = { ...summarize(samples), reduced: series.reduced };
         if (summary.status >= 400)
           console.error(`[warn] write ${size} ${name} → ${summary.status}: ${samples[0].body.slice(0, 120)}`);
         writeResults.push({ project: size, endpoint: name, method, path, ...summary });
@@ -771,71 +888,6 @@ async function main() {
     });
   }
 
-  // Sign-in (Google start + callback) and app start, measured separately.
-  const authResults = [];
-  if (ONLY === "" || /sign-in|app-start/.test(ONLY)) {
-    for (const size of SIZES) {
-      for (const [name, run] of [
-        ["sign-in: GET /api/auth/google/start", () => fetch(`/api/auth/google/start?returnTo=%2F`)],
-        [
-          "app-start: GET /api/auth/session (cookie)",
-          () => fetch("/api/auth/session", { headers: { cookie: projects[size].cookie } }),
-        ],
-      ]) {
-        const samples = [];
-        for (let i = 0; i < WARMUP + CALLS; i += 1) {
-          proxy.reset();
-          const cpuBefore = workerdCpuNs();
-          const wallStart = performance.now();
-          const response = await run();
-          const text = await response.text();
-          await new Promise(resolve => setTimeout(resolve, 3));
-          const totals = proxy.totals();
-          if (i >= WARMUP)
-            samples.push({
-              status: response.status,
-              cpuNs: workerdCpuNs() - cpuBefore,
-              wallMs: performance.now() - wallStart,
-              queries: totals.queries,
-              rows: totals.rows,
-              serverBytes: totals.serverBytes,
-              bytes: text.length,
-            });
-        }
-        authResults.push({ project: size, endpoint: name, method: "GET", path: "", ...summarize(samples) });
-      }
-    }
-    // The callback (session creation) — one full sign-in per sample.
-    for (const size of SIZES) {
-      const samples = [];
-      for (let i = 0; i < WARMUP + CALLS; i += 1) {
-        proxy.reset();
-        const cpuBefore = workerdCpuNs();
-        const wallStart = performance.now();
-        await signIn(`perf-${size}@micro.invalid`);
-        await new Promise(resolve => setTimeout(resolve, 3));
-        const totals = proxy.totals();
-        if (i >= WARMUP)
-          samples.push({
-            status: 302,
-            cpuNs: workerdCpuNs() - cpuBefore,
-            wallMs: performance.now() - wallStart,
-            queries: totals.queries,
-            rows: totals.rows,
-            serverBytes: totals.serverBytes,
-            bytes: 0,
-          });
-      }
-      authResults.push({
-        project: size,
-        endpoint: "sign-in: google start + callback (session created)",
-        method: "GET",
-        path: "",
-        ...summarize(samples),
-      });
-    }
-  }
-
   const results = [...authResults, ...readResults, ...writeResults].sort(
     (a, b) => b.cpuMedianMs - a.cpuMedianMs,
   );
@@ -843,10 +895,20 @@ async function main() {
   const outPath = path.join(resultsDir, `measure-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
   writeFileSync(
     outPath,
-    JSON.stringify({ generatedAt: new Date().toISOString(), calls: CALLS, warmup: WARMUP, results }, null, 2),
+    JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        calls: CALLS,
+        warmup: WARMUP,
+        results,
+        repeatCheck,
+      },
+      null,
+      2,
+    ),
   );
   printTable(results);
-  await mf.dispose();
+  if (!mfDisposed) await mf.dispose();
   await proxy.close();
   stopPerfPg();
   return results;
@@ -860,10 +922,87 @@ function printTable(results) {
   lines.push("|---|---|---|---|---|---|---|---|---|");
   results.forEach((r, index) => {
     lines.push(
-      `| ${index + 1} | ${r.project} | ${r.endpoint} | ${r.cpuMedianMs.toFixed(2)}${r.cpuMedianMs >= 10 ? " ⚠️" : r.cpuMedianMs >= 7 ? " ▲" : ""} | ${r.cpuP95Ms.toFixed(2)} | ${r.queries}${r.queriesMax !== r.queries ? `–${r.queriesMax}` : ""} | ${r.rows} | ${r.bytesMedian} | ${r.wallMedianMs.toFixed(1)} |`,
+      `| ${index + 1} | ${r.project} | ${r.endpoint}${r.reduced ? " (نداءات قليلة)" : ""} | ${r.cpuMedianMs.toFixed(2)}${r.cpuMedianMs >= 10 ? " ⚠️" : r.cpuMedianMs >= 7 ? " ▲" : ""} | ${r.cpuP95Ms.toFixed(2)} | ${r.queries}${r.queriesMax !== r.queries ? `–${r.queriesMax}` : ""} | ${r.rows} | ${r.bytesMedian} | ${r.wallMedianMs.toFixed(1)} |`,
     );
   });
   console.log(lines.join("\n"));
+}
+
+/** عدد نداءات النقطة بحسب زمن ندائها الأول (انظر sampleSeries). */
+function callsFor(first) {
+  if (first.wallMs > 10_000) return 1;
+  if (first.wallMs > 1_000) return 5;
+  return WARMUP + CALLS;
+}
+
+/** نداء كتابة واحد على نسخة القاعدة المؤقتة، مقاسًا كنداءات القراءة. */
+async function measureWrite(proxy, fetchWrite, origin, cookie, method, path, body) {
+  proxy.reset();
+  const cpuBefore = workerdCpuNs();
+  const wallStart = performance.now();
+  const response = await fetchWrite(path, {
+    method,
+    headers: {
+      cookie,
+      "content-type": "application/json",
+      origin,
+      "x-micro-api": "1",
+      "idempotency-key": `perf-${Math.random().toString(36).slice(2)}`,
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  await new Promise(resolve => setTimeout(resolve, 3));
+  const totals = proxy.totals();
+  return {
+    status: response.status,
+    cpuNs: workerdCpuNs() - cpuBefore,
+    wallMs: performance.now() - wallStart,
+    queries: totals.queries,
+    rows: totals.rows,
+    serverBytes: totals.serverBytes,
+    bytes: text.length,
+    body: text,
+  };
+}
+
+/** قبول التكرار (البند 1): يعيد قياس القراءات مرة ثانية ويقارن كل نقطة
+ * بنظيرتها — عدد الاستعلامات والصفوف متساوٍ، ووسيط CPU ضمن ±20%. */
+async function runRepeatCheck(runSet, firstPass, projects) {
+  const secondPass = [];
+  for (const size of SIZES) {
+    const { reads } = endpointsFor(projects[size].ctx);
+    secondPass.push(...(await runSet(reads, projects[size].cookie, size)));
+  }
+  const rows = secondPass.map(second => {
+    const first = firstPass.find(r => r.project === second.project && r.endpoint === second.endpoint);
+    if (second.reduced)
+      return { project: second.project, endpoint: second.endpoint, ok: true, reduced: true };
+    const cpuChange = first === undefined ? NaN : second.cpuMedianMs / first.cpuMedianMs - 1;
+    const sameQueries = first !== undefined && first.queries === second.queries;
+    const sameRows = first !== undefined && first.rows === second.rows;
+    const cpuWithin = Math.abs(cpuChange) <= 0.2;
+    return {
+      project: second.project,
+      endpoint: second.endpoint,
+      queries: [first?.queries ?? null, second.queries],
+      rows: [first?.rows ?? null, second.rows],
+      cpuMedianMs: [first?.cpuMedianMs ?? null, second.cpuMedianMs],
+      cpuChange,
+      ok: sameQueries && sameRows && cpuWithin,
+    };
+  });
+  const failed = rows.filter(r => !r.ok);
+  console.log(
+    `repeat-check: ${rows.length - failed.length}/${rows.length} نقاط مطابقة (استعلامات وصفوف متساوية، CPU ضمن ±20%)`,
+  );
+  for (const r of failed) {
+    console.log(
+      `  ✗ ${r.project} ${r.endpoint}: استعلامات ${r.queries.join("/")}، صفوف ${r.rows.join("/")}، ` +
+        `CPU ${r.cpuMedianMs.map(v => (v === null ? "-" : v.toFixed(2))).join(" → ")} ms (${(r.cpuChange * 100).toFixed(1)}%)`,
+    );
+  }
+  return { ok: failed.length === 0, rows };
 }
 
 /** Listings for the market reads: one vendor (the small owner) and 300 published

@@ -60,6 +60,17 @@ const UNDOABLE_KINDS: readonly string[] = [
   "OP-WRITE-OFF",
 ];
 
+/** أنواع العمليات المفردة التي تنعكس مع البيع (أنواع «تراجع» جواب المراجعة نفسها). */
+const STANDALONE_KINDS: readonly string[] = [
+  "OP-COLLECT",
+  "OP-PAY",
+  "OP-EXPENSE",
+  "OP-OWNER-DEPOSIT",
+  "OP-OWNER-WITHDRAWAL",
+  "OP-TRANSFER",
+  "OP-PREPAYMENT",
+];
+
 /** مهلة «تراجع» الحفظ — 60 ثانية بساعة السيرفر (نص الأمر). */
 const WINDOW_MS = 60_000;
 
@@ -77,6 +88,9 @@ export interface SaleSaveUndoInput {
   saleId: unknown;
   /** معرّفات طلبات الحفظ نفسها (1 لـ«حفظ وتم التسليم»، وحتى 3 لـ«حفظ فقط»). */
   requestIds: unknown;
+  /** عمليات مفردة من الحفظ نفسه خارج هذا البيع (بطاقة «اسأل» ببيع وتحصيل):
+   *  تنعكس مع البيع في المعاملة نفسها — الكل أو لا شيء (أمر 1/1/2027، البند 4). */
+  operationIds?: unknown;
   /** ساعة السيرفر (epoch ms) يمررها المسار — المجال بلا ساعة (س5 نفسها). */
   nowMs?: unknown;
 }
@@ -101,6 +115,19 @@ interface LoadedOperation {
   kind: string;
   balanceLineId: string | null;
   createdAtMs: number;
+}
+
+/** معرّفات العمليات المفردة إن أُرسلت: فريدة غير فارغة، أو لا شيء. */
+function validatedOperationIds(input: SaleSaveUndoInput): string[] {
+  if (input.operationIds === undefined) return [];
+  if (!Array.isArray(input.operationIds) || input.operationIds.length === 0) reject("E-UNDO-ANSWER-INVALID");
+  const seen = new Set<string>();
+  for (const id of input.operationIds) {
+    if (typeof id !== "string" || id.length === 0) reject("E-UNDO-ANSWER-INVALID");
+    if (seen.has(id)) reject("E-UNDO-ANSWER-INVALID");
+    seen.add(id);
+  }
+  return [...seen];
 }
 
 /** المدخلات المتحققة: معرّفات طلبات حفظ فريدة غير فارغة. */
@@ -128,6 +155,7 @@ export async function saleSaveUndo(
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-UNDO-ANSWER-INVALID");
   const saleId = input.saleId;
   const requestIds = validatedRequestIds(input);
+  const requestedOperationIds = validatedOperationIds(input);
   const nowMs = typeof input.nowMs === "number" && Number.isSafeInteger(input.nowMs) ? input.nowMs : 0;
 
   /* بصمة التكرار: نية الفعل — البيع ومعرّفات طلبات حفظه. */
@@ -136,7 +164,7 @@ export async function saleSaveUndo(
     createdByAccountId: ctx.createdByAccountId,
     kind: "OP-SALE-SAVE-UNDO",
     today: ctx.today,
-    intent: { saleId, requestIds },
+    intent: { saleId, requestIds, operationIds: requestedOperationIds },
   });
 
   return sql.begin(async tx => {
@@ -184,12 +212,48 @@ export async function saleSaveUndo(
     for (const op of loaded) {
       if (!UNDOABLE_KINDS.includes(String(op.kind))) reject("E-UNDO-ANSWER-INVALID");
     }
-    const setOperations: LoadedOperation[] = loaded.map(op => ({
+    const saleOperations: LoadedOperation[] = loaded.map(op => ({
       operationId: String(op.id),
       kind: String(op.kind),
       balanceLineId: op.balance_line_id === null ? null : String(op.balance_line_id),
       createdAtMs: epochMsOf(op.created_at),
     }));
+    /* ١ب. العمليات المفردة من الحفظ نفسها خارج البيع: كلها فعّالة غير معكوسة،
+     * من الأنواع المفردة، وليست على بيع آخر — وإلا رفض كله ولا يتغير شيء. */
+    const standalone =
+      requestedOperationIds.length === 0
+        ? []
+        : ((await tx`
+      SELECT id, kind, status, reversed_by_operation_id, sale_id, balance_line_id, created_at
+      FROM operation
+      WHERE project_id = ${ctx.projectId} AND id IN ${tx(requestedOperationIds)}`) as Array<{
+            id: string;
+            kind: string;
+            status: string;
+            reversed_by_operation_id: string | null;
+            sale_id: string | null;
+            balance_line_id: string | null;
+            created_at: string | number | Date;
+          }>);
+    if (
+      standalone.length !==
+      requestedOperationIds.filter(id => !saleOperations.some(op => op.operationId === id)).length
+    )
+      reject("E-UNDO-ANSWER-INVALID");
+    for (const op of standalone) {
+      if (op.status !== "active" || op.reversed_by_operation_id !== null) reject("E-UNDO-ANSWER-INVALID");
+      if (!STANDALONE_KINDS.includes(String(op.kind))) reject("E-UNDO-ANSWER-INVALID");
+      if (op.sale_id !== null && op.sale_id !== saleId) reject("E-UNDO-ANSWER-INVALID");
+    }
+    const standaloneOperations: LoadedOperation[] = standalone
+      .filter(op => !saleOperations.some(sale => sale.operationId === String(op.id)))
+      .map(op => ({
+        operationId: String(op.id),
+        kind: String(op.kind),
+        balanceLineId: op.balance_line_id === null ? null : String(op.balance_line_id),
+        createdAtMs: epochMsOf(op.created_at),
+      }));
+    const setOperations: LoadedOperation[] = [...standaloneOperations, ...saleOperations];
     const operationIds = setOperations.map(op => op.operationId);
 
     /* ٢. المهلة: عمر أول عملية 60 ثانية أو أقل بساعة السيرفر. */
@@ -237,7 +301,11 @@ export async function saleSaveUndo(
      * (فلا يبقى تحصيل فعّال فيترك undoDelivery ماله دفعة مقدمة)، ثم
      * التسليم، ثم الدفعة المقدمة، ثم إلغاء الإنشاء والمتبقي صفر. */
     const earlyCancels = setOperations.filter(
-      op => op.kind === "OP-COLLECT" || op.kind === "OP-WRITE-OFF" || op.kind === "OP-SALE-DELIVERY-COST",
+      op =>
+        standaloneOperations.some(single => single.operationId === op.operationId) ||
+        op.kind === "OP-COLLECT" ||
+        op.kind === "OP-WRITE-OFF" ||
+        op.kind === "OP-SALE-DELIVERY-COST",
     );
     const delivers = setOperations.filter(op => op.kind === "OP-DELIVER");
     const prepayments = setOperations.filter(op => op.kind === "OP-PREPAYMENT");

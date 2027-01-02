@@ -8,7 +8,10 @@
  * في اليوم) ويوقظ Neon. نقص العدد؟ يُنزل الرقم المسجَّل إلى العدد الجديد.
  *
  * الأرقام المسجَّلة لا تعتمد على حجم المشروع (عدد الاستعلامات لكل طلب لا
- * بعدد الصفوف)، فالبذرة صغيرة ومحدَّدة، والعدّ حتمي.
+ * بعدد الصفوف)، فالبذرة صغيرة ومحدَّدة. العدّ على العدد الثابت لكل نداء
+ * (countSteady: أقل عدد في ثلاث نداءات) لأن حدّ المعدّل ينظّف نوافذه
+ * القديمة باحتمال 2% بلا انتظار فيظهر استعلام إضافي عرضًا — لا يُعدّ
+ * ارتدادًا، وكل زيادة دائمة تُحسب.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -135,7 +138,7 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
     it(`${name} runs at most its recorded queries`, async () => {
       const baseline = JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline;
       await run(); // warm-up (the first call may compile plans)
-      const { queries, result } = await counted.count(run);
+      const { queries, result } = await counted.countSteady(run);
       const status = (result as Response).status;
       expect(status).toBeLessThan(400);
       if (process.env.FREE_LIMITS_PRINT === "1")
@@ -157,7 +160,7 @@ describe("free-limits: main endpoints never exceed their recorded query count", 
     ];
     for (const [name, pathAndQuery] of reads) {
       await apiGet(counted.worker, cookieHeader, pathAndQuery);
-      const { queries, result } = await counted.count(() =>
+      const { queries, result } = await counted.countSteady(() =>
         apiGet(counted.worker, cookieHeader, pathAndQuery),
       );
       expect((result as Response).status).toBe(200);
