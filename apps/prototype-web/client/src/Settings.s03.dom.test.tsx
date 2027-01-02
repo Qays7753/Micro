@@ -11,6 +11,7 @@ import { usePrototypeServices, getPrototypeLocalStore } from "@/app/PrototypeSer
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
+import { OwnerProfileService } from "@/application/owner/ownerProfileService";
 import Settings from "@/pages/Settings";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
@@ -42,6 +43,8 @@ function buildServices(store: MemoryLocalStore) {
     formDrafts: { clearAll: vi.fn(async () => ({ ok: true })) },
     preferences: new PreferenceService(store, () => NOW),
     profiles: new ProfileService(store, () => NOW),
+    /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
+    ownerProfile: new OwnerProfileService(store),
     transfers: undefined,
     dataVersion: 0,
     notifyDataChanged: vi.fn(),

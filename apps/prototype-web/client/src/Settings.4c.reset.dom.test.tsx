@@ -17,8 +17,10 @@ import { usePrototypeServices, getPrototypeLocalStore } from "@/app/PrototypeSer
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
+import { OwnerProfileService } from "@/application/owner/ownerProfileService";
 import Settings from "@/pages/Settings";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 
 vi.mock("@/app/PrototypeServicesContext", () => ({
   usePrototypeServices: vi.fn(),
@@ -116,6 +118,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       formDrafts: { clearAll },
       preferences: new PreferenceService(store, () => NOW),
       profiles: new ProfileService(store, () => NOW),
+    /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
+    ownerProfile: new OwnerProfileService(store),
       transfers: transfersMock,
       dataVersion: 0,
       notifyDataChanged: vi.fn(),
@@ -133,7 +137,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -166,7 +172,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -217,7 +225,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -235,7 +245,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -280,7 +292,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     transfersMock.resetAll.mockResolvedValueOnce({ ok: false, message: "تعذر مسح بيانات الجهاز." } as never);
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -328,7 +342,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     );
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -361,7 +377,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     );
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));
@@ -391,7 +409,9 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
     await new ProfileService(store, () => NOW).create("ورشة اختبار");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     fireEvent.click(await screen.findByTestId("settings-group-data"));

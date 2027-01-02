@@ -165,8 +165,8 @@ export function ProfileSections({ embedded = false }: { embedded?: boolean }) {
     );
   if (state.phase === "error")
     return (
-      <section className="micro-page micro-not-found">
-        <h1>تعذر فتح ملفك</h1>
+      <section className={embedded ? "micro-profile-section" : "micro-page micro-not-found"}>
+        {embedded ? null : <h1>تعذر فتح ملفك</h1>}
         <p role="alert">{state.message}</p>
         <Button
           action="save"

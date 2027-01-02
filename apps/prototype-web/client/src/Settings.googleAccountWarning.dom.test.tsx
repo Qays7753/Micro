@@ -18,10 +18,12 @@ import { usePrototypeServices, getPrototypeLocalStore } from "@/app/PrototypeSer
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
+import { OwnerProfileService } from "@/application/owner/ownerProfileService";
 import Settings from "@/pages/Settings";
 import Privacy from "@/pages/Privacy";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import { t } from "@/application/profile/strings";
 import {
   SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR,
@@ -76,6 +78,8 @@ function buildServices(store: MemoryLocalStore) {
     formDrafts: { clearAll: vi.fn(async () => ({ ok: true })) },
     preferences: new PreferenceService(store, () => NOW),
     profiles: new ProfileService(store, () => NOW),
+    /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
+    ownerProfile: new OwnerProfileService(store),
     transfers: undefined,
     dataVersion: 0,
     notifyDataChanged: vi.fn(),
@@ -85,7 +89,9 @@ function buildServices(store: MemoryLocalStore) {
 function renderSettings() {
   return render(
     <ThemeProvider defaultTheme="system" switchable>
-      <Settings />
+      <MoneyVisibilityProvider>
+        <Settings />
+      </MoneyVisibilityProvider>
     </ThemeProvider>,
   );
 }
@@ -145,15 +151,16 @@ describe("ش4 — Settings: النص قرب زر «نزّل نسخة من بيا
     expect(button.textContent).not.toMatch(/يُرجع|استعاد/);
   });
 
-  it("الرابط يصل إلى الزر: فتح الإعدادات بمرساة الزر يفتح مجموعة البيانات ويومض إلى المرساة", async () => {
+  it("الرابط يصل إلى الزر: فتح الإعدادات بمرساة الزر يصل إلى القسم ويومض إلى المرساة", async () => {
     serviceMocks.fetchManageProject.mockResolvedValue({ projectId: "p1", name: "مشروع النسخة" });
     window.location.hash = `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`;
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
     renderSettings();
     const button = await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" });
-    /* المجموعة فُتحت من المرساة بلا ضغط على الفهرس. */
-    expect(screen.queryByTestId("settings-group-data")).toBeNull();
+    /* ف36: الصفحة الواحدة — قسم البيانات ظاهر بلا فهرس يُفتح، والمرساة تعمل
+     * معه (كان الاختبار يتحقق من فتح المجموعة من الفهرس؛ الفهرس أُلغي). */
+    expect(screen.getByTestId("settings-group-data")).toBeTruthy();
     expect(button).toBeTruthy();
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
     expect(scrolled.mock.instances[0]).toBe(document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR));

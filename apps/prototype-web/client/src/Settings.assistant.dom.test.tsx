@@ -14,7 +14,9 @@ import { getPrototypeLocalStore, usePrototypeServices } from "@/app/PrototypeSer
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
+import { OwnerProfileService } from "@/application/owner/ownerProfileService";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 import Settings from "@/pages/Settings";
 import type { AskAssistantStatus, AskMemoryLine } from "@micro-domain/ask/index.js";
 import type { AskHistoryPort } from "@/application/ask/askHistoryService";
@@ -95,6 +97,8 @@ beforeEach(() => {
     transfers: undefined,
     preferences: new PreferenceService(store, () => NOW),
     profiles: new ProfileService(store, () => NOW),
+    /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
+    ownerProfile: new OwnerProfileService(store),
     dataVersion: 0,
     notifyDataChanged: vi.fn(),
     askHistory: history,
@@ -135,7 +139,9 @@ afterEach(() => {
 async function openDataSection() {
   render(
     <ThemeProvider defaultTheme="system" switchable>
-      <Settings />
+      <MoneyVisibilityProvider>
+        <Settings />
+      </MoneyVisibilityProvider>
     </ThemeProvider>,
   );
   fireEvent.click(await screen.findByTestId("settings-group-data"));

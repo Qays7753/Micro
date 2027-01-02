@@ -40,6 +40,8 @@ export type SettingsProjectDataSectionProps = {
   clearNameError: () => void;
   renameConflict: { message: string; currentName: string | null } | null;
   renameFailed: boolean;
+  /** نص سبب الفشل حين يأتي من الخارج (حفظ الاسم على الخادم) — وإلا نص الجهاز القائم. */
+  renameFailedMessage?: string | null;
   isRenaming: boolean;
   beginRename: () => void;
   saveRename: () => Promise<void>;
@@ -59,6 +61,7 @@ export function SettingsProjectDataSection({
   clearNameError,
   renameConflict,
   renameFailed,
+  renameFailedMessage = null,
   isRenaming,
   beginRename,
   saveRename,
@@ -189,7 +192,8 @@ export function SettingsProjectDataSection({
             ) : null}
             {renameFailed ? (
               <p className="micro-field-error" role="alert" data-testid="rename-failed-note">
-                لم يتم حفظ اسم المشروع على هذا الجهاز. تحقق من مساحة التخزين ثم أعد المحاولة.
+                {renameFailedMessage ??
+                  "لم يتم حفظ اسم المشروع على هذا الجهاز. تحقق من مساحة التخزين ثم أعد المحاولة."}
               </p>
             ) : null}
             <div className="micro-form-actions">

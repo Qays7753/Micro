@@ -34,6 +34,7 @@ import { useProjectRestore } from "@/components/settings/useProjectRestore";
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
 import { fetchManageProject, renameProject } from "@/application/manage/api";
+import { manageErrorText } from "@/application/manage/presentation";
 /* ش4 (أمر المالك 31/12/2026 — DOC-074): مرساة مكان زر «نزّل نسخة من
  * بيانات مشروعك» — رابط صفحة الحساب يفتح مجموعة البيانات ويصل إليها. */
 import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
@@ -161,11 +162,19 @@ export default function SettingsPage() {
    * تفتحه ليُرى أثرها (السلوك القائم محفوظ). القيمة المجهولة تُهمل. */
   const [dataSectionOpen, setDataSectionOpen] = useState(true);
   /* ش4: رابط «نزّل نسخة من مشروعك» (من جلسات الأجهزة) يحمل مرساةً تُومض
-   * التمرير إلى مكان الزر — والقسم ظاهر دائماً في الصفحة الواحدة (ف36). */
+   * التمرير إلى مكان الزر. ف36: القسم ظاهر دائماً في الصفحة الواحدة، لكن
+   * المرساة قد تتأخر (تحميل المزوّد أو قراءة المشروع) — فيُنتظر وجودها
+   * بدل الاعتماد على لحظة التركيب وحدها. */
+  const [anchorPending, setAnchorPending] = useState(
+    () => typeof window !== "undefined" && window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`,
+  );
   useEffect(() => {
-    if (window.location.hash !== `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`) return;
-    document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR)?.scrollIntoView?.({ block: "start" });
-  }, []);
+    if (!anchorPending) return;
+    const anchor = document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR);
+    if (!anchor) return;
+    anchor.scrollIntoView?.({ block: "start" });
+    setAnchorPending(false);
+  });
   const [persistence, setPersistence] = useState<BrowserPersistenceReading | null>(null);
   /* ٥.٧: حالة النسخة المُتحققة وبوابة «ابدأ من جديد». */
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -315,6 +324,9 @@ export default function SettingsPage() {
     currentName: string | null;
   } | null>(null);
   const [renameFailed, setRenameFailed] = useState(false);
+  /* ف36: نص فشل الحفظ — محلي (المساحة) افتراضياً، أو نص خطأ الخادم (رسالة
+   * مانج القائمة) حين يُحفظ الاسم على الخادم. */
+  const [renameFailedMessage, setRenameFailedMessage] = useState<string | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const projectNameInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -357,6 +369,7 @@ export default function SettingsPage() {
     setNameError(false);
     setRenameConflict(null);
     setRenameFailed(false);
+    setRenameFailedMessage(null);
     setIsEditingName(true);
   }
 
@@ -365,6 +378,7 @@ export default function SettingsPage() {
     setNameError(false);
     setRenameConflict(null);
     setRenameFailed(false);
+    setRenameFailedMessage(null);
   }
 
   async function saveRename() {
@@ -380,8 +394,11 @@ export default function SettingsPage() {
       setRenameFailed(false);
       try {
         await renameProject(editingName.trim());
-      } catch {
+      } catch (error) {
+        /* الخطأ بنص مانج القائم (انقطاع أو رسالة الخادم) — لا نص «على هذا
+         * الجهاز» لفشل خادمي. */
         setIsRenaming(false);
+        setRenameFailedMessage(manageErrorText(error));
         setRenameFailed(true);
         return;
       }
@@ -911,6 +928,7 @@ export default function SettingsPage() {
           clearNameError={() => setNameError(false)}
           renameConflict={renameConflict}
           renameFailed={renameFailed}
+          renameFailedMessage={renameFailedMessage}
           isRenaming={isRenaming}
           beginRename={beginRename}
           saveRename={saveRename}
@@ -985,21 +1003,23 @@ export default function SettingsPage() {
         <ProfileSections embedded />
         <SettingsAmountVisibilitySection />
         <SettingsAppearanceSection theme={theme} toggleTheme={toggleTheme} />
-        <button
-          type="button"
-          className="micro-settings-group-row"
-          data-testid="settings-technical-entry"
-          onClick={() => navigate("/settings/technical")}
-        >
-          <span className="micro-setting-icon">
-            <ShieldCheck aria-hidden="true" />
-          </span>
-          <span>
-            <b>التفاصيل التقنية</b>
-            <small>معرّف المالك، وجلسات الأجهزة، والسجل الأمني.</small>
-          </span>
-          <ChevronLeft aria-hidden="true" />
-        </button>
+        <div className="micro-settings-list">
+          <button
+            type="button"
+            className="micro-settings-group-row"
+            data-testid="settings-technical-entry"
+            onClick={() => navigate("/settings/technical")}
+          >
+            <span className="micro-setting-icon">
+              <ShieldCheck aria-hidden="true" />
+            </span>
+            <span>
+              <b>التفاصيل التقنية</b>
+              <small>معرّف المالك، وجلسات الأجهزة، والسجل الأمني.</small>
+            </span>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        </div>
       </section>
 
       <section className="micro-settings-group" aria-labelledby="settings-group-assistant-title" data-testid="settings-group-assistant">
@@ -1020,23 +1040,25 @@ export default function SettingsPage() {
 
       <section className="micro-settings-group" aria-labelledby="settings-group-help-title" data-testid="settings-group-problem">
         <h2 id="settings-group-help-title" className="micro-settings-group-title">المساعدة</h2>
-        <SettingsProblemReportEntry onOpen={() => setProblemOpen(true)} />
+        <div className="micro-settings-list">
+          <SettingsProblemReportEntry onOpen={() => setProblemOpen(true)} />
+          <button
+            type="button"
+            className="micro-settings-group-row"
+            data-testid="settings-tools-entry"
+            onClick={() => navigate(withReturnTo("/tools", "/settings"))}
+          >
+            <span className="micro-setting-icon">
+              <Wrench aria-hidden="true" />
+            </span>
+            <span>
+              <b>الأدوات</b>
+              <small>الحاسبة وقيمة ساعة العمل ومراجعة الأفكار.</small>
+            </span>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        </div>
         {problemOpen ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
-        <button
-          type="button"
-          className="micro-settings-group-row"
-          data-testid="settings-tools-entry"
-          onClick={() => navigate(withReturnTo("/tools", "/settings"))}
-        >
-          <span className="micro-setting-icon">
-            <Wrench aria-hidden="true" />
-          </span>
-          <span>
-            <b>الأدوات</b>
-            <small>الحاسبة وقيمة ساعة العمل ومراجعة الأفكار.</small>
-          </span>
-          <ChevronLeft aria-hidden="true" />
-        </button>
         <div className="micro-settings-links">
           <button
             type="button"
