@@ -107,7 +107,7 @@ export default function OpDeliverPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFigures("month", { lists: false });
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
       setBox(
@@ -500,7 +500,7 @@ export default function OpDeliverPage() {
           </Notice>
         ) : null}
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
+          {t("op.deliver")}
         </Button>
         <Button action="quiet" block onClick={() => navigate(backTo())}>
           {t("a.back")}

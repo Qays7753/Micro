@@ -106,7 +106,7 @@ export const ASK_QUESTIONS_PART_TWO: readonly AskQuestion[] = [
   {
     id: 59,
     group: "orders",
-    title: "كم عدد الطلبات الملغاة وقيمتها؟",
+    title: "كم عدد الطلبات التي أُلغيت وقيمتها؟",
     requests: [
       {
         type: "measure",
@@ -261,7 +261,7 @@ export const ASK_QUESTIONS_PART_TWO: readonly AskQuestion[] = [
   {
     id: 77,
     group: "owner",
-    title: "كم أودعت في المشروع من مالي الخاص؟",
+    title: "كم أودعت في المشروع من مالي الشخصي؟",
     requests: [{ type: "measure", measure: "owner_deposits", period: "since_start" }],
   },
   {

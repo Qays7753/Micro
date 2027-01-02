@@ -87,6 +87,13 @@ export const RULES_TWO: readonly QuestionRule[] = [
     ],
   },
 
+  /* «كم إجمالي ما لي؟» (العنوان المعتمد بكلمة المرجع «لك»): الإجمالي مع «ما لي»
+   * بلا كلمة ديون — يُفهم برقمه وحده. */
+  {
+    id: 38,
+    all: [Q.howMuch, cleanedGroup("اجمالي|جميع"), cleanedGroup("لي|مالي")],
+    none: [cleanedGroup("__i_owe__"), MONEY.balance, OPS.collected],
+  },
   /* المستحقات لِ */
   { id: 44, all: [TOPIC.writtenOff, DIENS] },
   // «المبالغ اللي شطبتها كم؟»: الشطب بلا كلمة «ديون».

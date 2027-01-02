@@ -156,7 +156,7 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الد�
     const rows = within(picker).getAllByRole("button");
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain("طلاء جدار");
-    expect(rows[0]!.textContent).toContain("بقي");
+    expect(rows[0]!.textContent).toContain("الباقي");
     expect(rows[0]!.textContent).toContain("8.000");
     expect(rows[1]!.textContent).toContain("توصيل كيك");
     expect(rows[1]!.textContent).toContain("5.000");

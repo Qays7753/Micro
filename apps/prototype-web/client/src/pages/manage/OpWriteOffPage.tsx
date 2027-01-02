@@ -10,6 +10,8 @@ import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { DateLine } from "@/components/manage/opFormParts";
 import {
   CorrectionRefusedView,
@@ -18,7 +20,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { announceSave } from "@/application/manage";
-import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { fill, jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -57,8 +59,6 @@ export default function OpWriteOffPage() {
    * بالتاريخ الأصلي؛ الشطب الجديد يبقى بلا حقل تاريخ (P-77: الخادم
    * يثبّته على اليوم لsale_remainder حسب §4). */
   const [dateText, setDateText] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `woff-${Math.random()}`);
@@ -66,7 +66,8 @@ export default function OpWriteOffPage() {
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(useFormDirty([lineId, amountText, dateText, formResetToken], formResetToken));
+  const dirty = useFormDirty([lineId, amountText, dateText, formResetToken], formResetToken);
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -122,6 +123,58 @@ export default function OpWriteOffPage() {
     void load();
   }, [load]);
 
+  const backTo = () =>
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : lineParam !== null
+        ? `/manage/balances/${lineParam}`
+        : saleParam !== null
+          ? `/manage/sale/${saleParam}`
+          : "/manage/activity";
+
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً، وnull قبل اكتمال المبلغ. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    if (amountFils === null || amountFils <= 0) return null;
+    if (correctId !== null) {
+      return {
+        requestId: requestId.current,
+        operationId: correctId,
+        inputs: { amountFils, ...(dateText.length > 0 ? { effectiveOn: dateText } : {}) },
+      };
+    }
+    if (lineId.length === 0) return null;
+    return { requestId: requestId.current, balanceLineId: lineId, amountFils };
+  }, [amountFils, correctId, dateText, lineId, requestId]);
+  const form = useManageForm({
+    kind: correctId !== null ? "correct" : "write-off",
+    input,
+    send: body => (correctId !== null ? correctOperation(body as never) : writeOffLine(body as never)),
+    onSaved: outcome => {
+      if (correctId !== null) {
+        const corrected = outcome as Awaited<ReturnType<typeof correctOperation>>;
+        announceSave({ text: "saved", target: `/manage/activity/${corrected.result.operationId}` });
+        navigate(`/manage/activity/${corrected.result.operationId}`, { replace: true });
+        return;
+      }
+      /* أمر أساس القالب (البند 8): الشطب يعكسه الخادم — «تم الحفظ» مع «تراجع». */
+      const saved = outcome as { result?: { operationId?: string } };
+      announceSave({
+        text: "saved",
+        ...(saved.result?.operationId !== undefined
+          ? { undo: { type: "operations" as const, operationIds: [saved.result.operationId] } }
+          : {}),
+        target: backTo(),
+      });
+      navigate(backTo());
+    },
+  });
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -148,61 +201,6 @@ export default function OpWriteOffPage() {
 
   const line = figures?.balanceLines.find(row => row.id === lineId) ?? null;
   const sentenceKey = sentenceKeyOf(line?.kind ?? "");
-  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
-  const backTo = () =>
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : lineParam !== null
-        ? `/manage/balances/${lineParam}`
-        : saleParam !== null
-          ? `/manage/sale/${saleParam}`
-          : "/manage/activity";
-
-  async function onConfirm(): Promise<void> {
-    if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
-      return;
-    }
-    if (lineId.length === 0 && correctId === null) {
-      setFormError(t("E-AMOUNT"));
-      return;
-    }
-    setBusy(true);
-    setFormError(null);
-    try {
-      if (correctId !== null) {
-        const outcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            amountFils,
-            /* #29 (المرحلة 2-ج): التاريخ يُرسل عند تغييره — وبلا تغيير
-             * يبقى تاريخ الأصل (يحقنه الخادم في حقل داخلي لا من الجسم). */
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-          },
-        });
-        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
-         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): الشطب «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({ text: "saved", target: `/manage/activity/${outcome.result.operationId}` });
-        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
-        return;
-      }
-      await writeOffLine({ requestId: requestId.current, balanceLineId: lineId, amountFils });
-      announceSave({ text: "saved", target: backTo() });
-      navigate(backTo());
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
-       * المشترك بقائمة الحركات المعتمِدة. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
-    }
-  }
-
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
   if (refused !== null) {
     return (
@@ -217,42 +215,34 @@ export default function OpWriteOffPage() {
   }
 
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("f.short_writeoff")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. الجملة حسب نوع الخط — {amount} يُعبَّى من الحقل ويتبعه
-         * (تدقيق ما بعد التنفيذ H3: كان يُعرض الحرفان حرفيًا للمستخدم). */}
-        <p className="micro-manage-card__line" data-testid="manage-woff-sentence">
-          {fill(sentenceKey, { amount: `${amountText} ${t("l.currency")}`.trim() })}
-        </p>
+    <ManageFormFrame
+      {...form.frame}
+      title={t("f.short_writeoff")}
+      mainLabel={t("f.short_writeoff")}
+      dirty={dirty}
+      onBack={() => navigate(backTo())}
+      testId="manage-woff"
+    >
+      {/* 1. الجملة حسب نوع الخط — {amount} يُعبَّى من الحقل ويتبعه
+       * (تدقيق ما بعد التنفيذ H3: كان يُعرض الحرفان حرفيًا للمستخدم). */}
+      <p className="micro-manage-card__line" data-testid="manage-woff-sentence">
+        {fill(sentenceKey, { amount: `${amountText} ${t("l.currency")}`.trim() })}
+      </p>
 
-        {/* 2. المبلغ — الافتراضي كامل المتبقي. */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          testId="manage-woff-amount"
-          onTextChange={setAmountText}
-        />
+      {/* 2. المبلغ — الافتراضي كامل المتبقي. */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        error={form.fieldError("amount")}
+        testId="manage-woff-amount"
+        onTextChange={setAmountText}
+      />
 
-        {/* 3. C-04 التاريخ — بالتعديل فقط (P-42: ظاهر دائماً بالتاريخ
-         * الأصلي؛ الشطب الجديد بلا حقل تاريخ كما في P-77). */}
-        {correctId !== null ? (
-          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-woff-date" />
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(backTo())}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+      {/* 3. C-04 التاريخ — بالتعديل فقط (P-42: ظاهر دائماً بالتاريخ
+       * الأصلي؛ الشطب الجديد بلا حقل تاريخ كما في P-77). */}
+      {correctId !== null ? (
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-woff-date" />
+      ) : null}
+    </ManageFormFrame>
   );
 }

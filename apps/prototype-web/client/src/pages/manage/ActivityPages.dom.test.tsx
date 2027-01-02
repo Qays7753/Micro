@@ -353,7 +353,7 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
       ],
     });
     render(<ActivityDetailPage />);
-    await waitFor(() => expect(screen.getByText(/تحصيل · معدَّلة/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/تحصيل · عُدّلت/)).toBeTruthy());
     expect(screen.getByText("المبلغ: 10.000 د")).toBeTruthy();
     expect(screen.getByText("الصندوق: نقد")).toBeTruthy();
     expect(screen.getByText("الاسم: سامي")).toBeTruthy();
@@ -388,7 +388,7 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     render(<ActivityVersionsPage />);
     await waitFor(() => expect(screen.getAllByTestId("manage-version-card").length).toBe(1));
     /* نفس محتوى P-42 (1–6): النوع + الملغاة + التاريخ الفعلي. */
-    expect(screen.getByText(/تحصيل · ملغاة · 26\//, { exact: false })).toBeTruthy();
+    expect(screen.getByText(/تحصيل · أُلغيت · 26\//, { exact: false })).toBeTruthy();
     /* وقت تسجيلها (نص الخادم بتوقيت عمّان). */
     expect(screen.getByText("تاريخ التسجيل: 25/11/2026 10:15")).toBeTruthy();
     expect(screen.getByText("المبلغ: 5.000 د")).toBeTruthy();
@@ -512,7 +512,7 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
         screen.getByText(MANAGE_STRINGS_AR["s.receivables"].replace("{amount}", "18.000 د")),
       ).toBeTruthy(),
     );
-    expect(screen.getByText(/أم خالد · متبقٍ على طلب/)).toBeTruthy();
+    expect(screen.getByText(/أم خالد · باقي طلب/)).toBeTruthy();
     expect(screen.getByText(/منذ أسبوعين|منذ \d+/)).toBeTruthy();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.by_me"]));
     expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=by_me");

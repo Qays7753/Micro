@@ -1,0 +1,112 @@
+/**
+ * أمر أساس القالب 2/1/2027 (البنود 6 و7 و8): ربط نموذج مالي واحد بالأجزاء
+ * المشتركة — خطاف واحد يجمع لكل نموذج:
+ *  - سطر الأثر (useManageEffect): يُطلب بجسم الحفظ نفسه بعد اكتمال الحقول
+ *    الإلزامية، وبعد وقفة، والجواب القديم يُسقط؛
+ *  - الحفظ (useManageSave): حقيقة الشبكة، وضغطة أثناء الإرسال لا ترسل؛
+ *  - الخطأ بجانب خانته: رمز §11 ← الخانة التي تخصه (المبلغ، الاسم،
+ *    التصنيف)، وما لا يخص خانة وحيدة يظهر أعلى الزر بنصه الذي يقول ما العمل؛
+ *  - «ماذا حدث» بعد النجاح يسلّمه النموذج (announceSave) قبل الانتقال.
+ * العميل لا يحسب مالاً: الجسم هو نية الحفظ، والأثر من الخادم.
+ */
+import { useCallback, useMemo, useState } from "react";
+import { manageErrorCode } from "@/application/manage/api";
+import { effectLines, manageErrorText } from "@/application/manage/presentation";
+import type { ManageEffect, ManageSaveKind } from "@/application/manage/api";
+import { useManageEffect } from "./useManageEffect";
+import { useManageSave, type ManageSave } from "./useManageSave";
+import type { EffectLineState } from "./EffectLine";
+
+export type ManageField = "amount" | "name" | "category" | "date" | "box";
+
+/** رمز §11 ← الخانة التي يقف بجانبها خطؤه. */
+const FIELD_OF_CODE: Readonly<Record<string, ManageField>> = {
+  "E-AMOUNT": "amount",
+  "E-QTY": "amount",
+  "E-NO-LINES": "amount",
+  "E-UNIT-PRICE-REQUIRED": "amount",
+  "E-PRICE-REQUIRED": "amount",
+  "E-OVERPAY": "amount",
+  "E-RETURN-AMOUNT": "amount",
+  "E-SPLIT-AMOUNT": "amount",
+  "E-NAME-REQUIRED": "name",
+  "E-NAME-REQUIRED-FOR-DEBT": "name",
+  "E-NO-OPEN-BALANCE": "name",
+  "E-CATEGORY": "category",
+  "E-DATE-REQUIRED": "date",
+  "E-DATE-ORDER": "date",
+  "E-BOX-STATE": "box",
+};
+
+export interface ManageFormOptions<T> {
+  kind: ManageSaveKind;
+  /** جسم الحفظ كما سيُرسل حرفياً، أو null ما دامت الحقول الإلزامية ناقصة. */
+  input: () => Record<string, unknown> | null;
+  send: (input: Record<string, unknown>) => Promise<T>;
+  /** بعد نجاح الحفظ: يعلن النموذج وينتقل (قبل أن تُحسم الحالة). */
+  onSaved: (result: T) => void;
+}
+
+export function useManageForm<T>({ kind, input, send, onSaved }: ManageFormOptions<T>) {
+  const saveState = useManageSave<T>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [errorBody, setErrorBody] = useState<unknown>(null);
+  const body = useMemo(() => input(), [input]);
+  const effectState = useManageEffect(kind, body);
+
+  const submit = useCallback(async (): Promise<void> => {
+    const current = input();
+    if (current === null) return;
+    setFormError(null);
+    setErrorBody(null);
+    const outcome = await saveState.run(() => send(current));
+    if (outcome.status === "saved") {
+      onSaved(outcome.result as T);
+      return;
+    }
+    if (outcome.status === "refused") {
+      setErrorBody(outcome.error);
+      const code = manageErrorCode(outcome.error);
+      /* خطأ يخص خانة وحيدة يقف بجانبها؛ وما عداه أعلى الزر. */
+      if (code === null || FIELD_OF_CODE[code] === undefined) setFormError(manageErrorText(outcome.error));
+    }
+    /* not-sent / unconfirmed: القالب يعرض نص الحالة من الكتالوج. */
+  }, [input, onSaved, saveState, send]);
+
+  const check = useCallback(async (): Promise<void> => {
+    const outcome = await saveState.check();
+    if (outcome.status === "saved") onSaved(outcome.result as T);
+  }, [onSaved, saveState.check]);
+
+  const fieldError = useCallback(
+    (field: ManageField): string | undefined => {
+      if (errorBody === null) return undefined;
+      const code = manageErrorCode(errorBody);
+      return code !== null && FIELD_OF_CODE[code] === field ? manageErrorText(errorBody) : undefined;
+    },
+    [errorBody],
+  );
+
+  const effect: EffectLineState = {
+    status: effectState.status,
+    lines: effectState.effect === null ? [] : effectLines(effectState.effect as ManageEffect),
+    errorText: effectState.error === null ? undefined : manageErrorText(effectState.error),
+  };
+
+  const frame = useMemo(
+    () => ({
+      effect,
+      save: saveState as ManageSave<unknown>,
+      onCheck: () => void check(),
+      onMain: () => void submit(),
+      formError,
+    }),
+    [effect, saveState, check, submit, formError],
+  );
+
+  /* اكتملت الحقول الإلزامية (الجسم جاهز): النموذج يعطّل الزر الرئيسي قبلها حيث
+   * يكون الإرسال بلا معنى (مثل قرار لم يُختر). */
+  return { frame, fieldError, effect, submit, check, saveState, complete: body !== null };
+}
+
+export type ManageForm = ReturnType<typeof useManageForm>;

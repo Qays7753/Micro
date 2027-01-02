@@ -23,3 +23,5 @@ export {
   shiftLocalDate,
 } from "./display.js";
 export { manageErrorText } from "./errorText.js";
+/* أمر أساس القالب 2/1/2027 (البند 4): سطر الأثر من أثر الخادم. */
+export { effectLines } from "./effectText.js";

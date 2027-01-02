@@ -7,7 +7,7 @@
   "classification": "HARDENING",
   "gate_classification": "NOT_APPLICABLE",
   "owner": "Qays7753 (owner order 1/1/2027) / ZAI (Agent 3, sole implementer under the order)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تقوية «اسأل مايكرو» بعد دمج شاشته (#512): 400 جملة جديدة بالعامية الأردنية تُفهم صحيحة أو تُرفض بصراحة (ثم 100 جملة غير مضبوطة)، وإصلاح أربعة أخطاء معروفة (اسمان متشابهان في بيع كامل الدفع، وكلمة مجهولة في جملة بيع، و«كهرباء» اسماً ونوع سداد لمصروف، وعناوين الأسئلة المعتمدة)، وتراجع بطاقة متعددة العمليات يعيدها كلها أو لا واحدة منها، واقتراح المصروف المتكرر في البطاقة، واختبار يطابق كل رقم من «اسأل» برقم صفحته بالفلس، والشاشة في متصفح حقيقي على عرض 360 بالوضعين.",
   "root_cause": "الفهم بالقواعد كُتب على 200 جملة من المواصفة وصيغ مشتقة منها؛ فالجمل التي لم يكتبها أحد قبل الآن تسقط فيها أسماء أو أنواع أو مبالغ بصمت، وقواعد المتابعة والتعديل تتسرب من جواب سابق إلى جملة جديدة. والبطاقة متعددة العمليات تتراجع عن البيع وحدها من رسالة «تم الحفظ»، واقتراح المصروف المتكرر مؤجَّل من أمر الشاشة.",
   "source": {
@@ -53,7 +53,8 @@
     "docs/ask/spec-2026-12-31/3-CALCULATIONS.md"
   ],
   "evidence": [
-    "docs/system/reports/ask-hardening-2027-01-01.md"
+    "https://github.com/Qays7753/Micro/commit/a006b13ce76794a622d16b6cd7e5fc3d3c910175/checks",
+    "https://github.com/Qays7753/Micro/pull/514"
   ],
   "dependencies": [
     "DOC-076",
@@ -82,6 +83,18 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-3",
       "reason": "PR #514 إلى main بلا دمج: البنود 1–7 من أمر 1/1/2027 منتهية في التقرير docs/system/reports/ask-hardening-2027-01-01.md؛ 500/500 جملة بلا نتيجة واثقة خاطئة، ومراجعة الفرق مقابل main أُصلحت أخطاؤها."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "PR #514 مدموج في main (a006b13c) والبند بقي IN_REVIEW على main، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر أساس القالب (WS-283)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "PR #514 مدموج في main (a006b13c) وفحوص GitHub check-runs على commit الدمج نفسه خضراء (static وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
   "tests_required": [
@@ -97,5 +110,7 @@
     "operations-control"
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة مستقلة للـPR #514 ثم الدمج؛ التفصيل في docs/system/reports/ask-hardening-2027-01-01.md."
+  "next_action": "منتهٍ على main (a006b13c). التفصيل في docs/system/reports/ask-hardening-2027-01-01.md.",
+  "merge_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
+  "verified_on_main_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175"
 }

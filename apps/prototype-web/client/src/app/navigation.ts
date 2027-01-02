@@ -76,7 +76,7 @@ export function getNavigationLabel(pathname: string) {
    * «اسأل مايكرو»، ومدخله زر بشعار مايكرو أعلى صفحات المالية (showsAskEntry). */
   if (pathname === "/ask" || pathname.startsWith("/ask/")) return ASK_NAME;
   /* EX-D18 (عقد 26 §8): تسميات سياقية لمسارات السوق فوق مقعد الشريط نفسه. */
-  if (pathname === "/market/vendor" || pathname.startsWith("/market/vendor/")) return "مساحة المورد";
+  if (pathname === "/market/vendor" || pathname.startsWith("/market/vendor/")) return "إعلاناتي";
   if (pathname.startsWith("/market/listing/")) return "تفاصيل الإعلان";
   /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3): تسمية سياقية لمساري
    * المحفوظة ومركز التنبيهات فوق مقعد السوق نفسه. */

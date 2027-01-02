@@ -472,7 +472,7 @@ describe("ت2 — الصف الأول: «تم الحفظ» مع «تراجع» (
     paramsValue = { saleId: "sale-x" };
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
     expectSingleOperationUndo("op-OP-DELIVER", "delivered");
   });
@@ -583,7 +583,7 @@ describe("تصحيح المالك — شاشة «زيادة محصَّلة» ت�
     );
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.deliver"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-overpaid")).toBeTruthy());
     expect(readSaveNotice()).toBeNull();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
@@ -616,24 +616,24 @@ describe("تصحيح المالك — شاشة «زيادة محصَّلة» ت�
 });
 
 describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا تراجع", () => {
-  it("مرتجع: «تم الحفظ» وحدها", async () => {
+  it("مرتجع: «تم الحفظ» مع «تراجع»", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpReturnPage />);
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(returnApi).toHaveBeenCalledTimes(1));
-    expectSavedOnly();
+    expectSingleOperationUndo("op-OP-RETURN");
   });
 
-  it("شطب: «تم الحفظ» وحدها", async () => {
+  it("شطب: «تم الحفظ» مع «تراجع»", async () => {
     searchValue = "?line=line-1";
     render(<OpWriteOffPage />);
     await waitFor(() => expect(screen.getByTestId("manage-woff-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-woff-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(writeOffApi).toHaveBeenCalledTimes(1));
-    expectSavedOnly();
+    expectSingleOperationUndo("op-OP-WRITE-OFF");
   });
 
   it("تصحيح سعر: «تم الحفظ» وحدها", async () => {
@@ -652,8 +652,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
       sale: { ...saleDetails().sale, prepaymentFils: 0, paidFils: 0, prepaymentsText: "0.000 د" },
     } as unknown as SaleDetailsResponse);
     render(<OpCancelSalePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(cancelSaleApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -661,8 +661,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("إلغاء عملية: «تم الحفظ» وحدها", async () => {
     paramsValue = { operationId: "op-1" };
     render(<OpCancelOperationPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-form-main")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(cancelOpApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -670,8 +670,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("تراجع عن تسليم: «تم الحفظ» وحدها", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpUndoDeliveryPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-form-main")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(undoDeliveryApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });
@@ -732,8 +732,8 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
   it("تعديل المتتبّع: «تم الحفظ» وحدها", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpTrackerHidePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0));
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).find(el => el.closest("button") !== null)!.closest("button")!);
     await waitFor(() => expect(hideApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });

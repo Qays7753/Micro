@@ -317,7 +317,7 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
         ),
       ).toBeTruthy(),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.transfer"]));
     await waitFor(() =>
       expect(transferApi).toHaveBeenCalledWith(
         expect.objectContaining({ fromBox: "cash", toBox: "account", amountFils: 10_000 }),

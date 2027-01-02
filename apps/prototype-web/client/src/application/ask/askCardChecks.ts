@@ -17,7 +17,7 @@ import {
   type CardRow,
 } from "./askCard";
 import type { AskQuestionContext } from "./askQuestion";
-import { BOX_NAMES, EXPENSE_CATEGORY_KEYS } from "./askTexts";
+import { BOX_NAMES, BOX_NAMES_IN_TEXT, EXPENSE_CATEGORY_KEYS } from "./askTexts";
 
 /** ملاحظة من فحص ما قبل الحفظ: نصّها المعتمد وأزرارها، وعملية البطاقة التي تخصّها. */
 export interface CardNotice {
@@ -61,8 +61,8 @@ export function checkNotices(card: AskCard, ctx: AskQuestionContext): CardNotice
         draft.box === null
           ? ""
           : draft.box === "personal"
-            ? "من مالي الخاص"
-            : (BOX_NAMES[draft.box] ?? draft.box);
+            ? "من مالي الشخصي"
+            : (BOX_NAMES_IN_TEXT[draft.box] ?? draft.box);
       add(
         "negative_box",
         composeRecording("الصندوق يصير سالباً", [box, { value: -check.boxAfterFils, unit: "fils" }]),
@@ -202,7 +202,7 @@ export function cardView(card: AskCard, ctx: AskQuestionContext): AskCardView {
         : (composeRecording("حُفظ جزء", [card.partial.saved, card.partial.remaining])?.text ?? null),
     editOptions: {
       categories: EXPENSE_CATEGORY_KEYS.flatMap(key => (ctx.labels[key] ? [ctx.labels[key]] : [])),
-      boxes: [BOX_NAMES.cash, BOX_NAMES.account, "من مالي الخاص"],
+      boxes: [BOX_NAMES.cash, BOX_NAMES.account, "من مالي الشخصي"],
       labels: {
         amount: ROW_LABELS.amount,
         paid: ROW_LABELS.paid,

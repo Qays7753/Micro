@@ -1227,7 +1227,7 @@ describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العم�
     await waitFor(() =>
       expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
   });
@@ -1252,7 +1252,16 @@ describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
     await waitFor(() => expect(screen.getByTestId("manage-transfer-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-transfer-amount"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* أمر أساس القالب (البند 2): المتصفح يقول «متصل» والطلب ضاع — لا يجوز
+     * القول «لم يُحفظ» بيقين. يظهر «لم نتأكد بعد»، والمحاولة الثانية بالطلب
+     * نفسه (نفس requestId) فلا يُحفظ مرتين، والمكتوب باقٍ. */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
+    expect(screen.getByTestId("manage-transfer-amount")).toHaveProperty("value", "5.000");
+    await waitFor(() => expect(transferApi).toHaveBeenCalledTimes(2));
+    const first = transferApi.mock.calls[0]?.[0] as { requestId?: string };
+    const second = transferApi.mock.calls[1]?.[0] as { requestId?: string };
+    expect(first.requestId).toBe(second.requestId);
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
   });
 });
@@ -1533,14 +1542,14 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
     fireEvent.change(screen.getByTestId("manage-return-date-input"), { target: { value: "2026-11-15" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
     await waitFor(() => expect(screen.queryByTestId("manage-return-before-delivery")).toBeNull());
-    expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.save"])).toBeTruthy();
     /* «نعم، احفظ» (بعد إعادة إطلاق السؤال) يرسل بالتاريخ نفسه. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
     await waitFor(() =>

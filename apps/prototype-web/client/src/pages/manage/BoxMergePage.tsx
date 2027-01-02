@@ -47,7 +47,7 @@ export default function BoxMergePage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month") });
+      setState({ phase: "ready", figures: await fetchManageFigures("month", { lists: false }) });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {
@@ -142,7 +142,7 @@ export default function BoxMergePage() {
          * حالة الحجب E-MERGE-UNKNOWN فقط. */}
         {!blocked ? (
           <Button action="commit" block loading={saving} onClick={() => void onConfirm()}>
-            {t("a.confirm")}
+            {t("a.merge")}
           </Button>
         ) : null}
         <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>

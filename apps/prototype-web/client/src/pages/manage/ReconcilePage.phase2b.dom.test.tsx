@@ -267,7 +267,7 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
         ),
       ).toBeTruthy(),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.transfer"]));
     await waitFor(() => expect(finishApi).toHaveBeenCalledTimes(1));
     /* رصيد البدء = لحظة أول «التالي» (300/50) — التحويل حرّك المسجَّل
      * (290/60) ولا يُعتمد. */

@@ -70,9 +70,17 @@ export type {
   DeliverContextResponse,
 } from "./shapes.js";
 
-/** M5.1 — موديول القراءة الواحد (§8/§8.2): كل رقم معروض مصدره هنا. */
-export function fetchManageFigures(period: ManagePeriod = "month"): Promise<ManageFiguresResponse> {
-  return apiFetch<ManageFiguresResponse>(`/api/manage-v2/figures?period=${period}`);
+/** M5.1 — موديول القراءة الواحد (§8/§8.2): كل رقم معروض مصدره هنا.
+ * أمر حدود الخطة المجانية (البند 3، «أرسل أقل»): `lists: false` للشاشات
+ * التي لا تعرض قوائم الطلبات والذمم — يعيد الخادم القوائم فارغة وبقية
+ * الأرقام كاملة (ميغابايتات أقل على مشروع كبير). الشاشة التي تقرأ
+ * `salesList` أو `balanceLines` أو `openSales` تطلب الجواب الكامل. */
+export function fetchManageFigures(
+  period: ManagePeriod = "month",
+  options: { lists?: boolean } = {},
+): Promise<ManageFiguresResponse> {
+  const lists = options.lists === false ? "&lists=none" : "";
+  return apiFetch<ManageFiguresResponse>(`/api/manage-v2/figures?period=${period}${lists}`);
 }
 
 /** M5.2 — حالة المشروع: الاسم + بطاقة العودة (§7.2). */

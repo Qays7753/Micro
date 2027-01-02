@@ -529,7 +529,7 @@ export default function ReconcilePage() {
             </p>
             <div className="micro-manage-card__actions">
               <Button action="commit" loading={busy} onClick={() => void onConfirmTransfer()}>
-                {t("a.confirm")}
+                {t("op.transfer")}
               </Button>
               <Button action="secondary" onClick={() => setStep("questions")}>
                 {t("f.no")}
