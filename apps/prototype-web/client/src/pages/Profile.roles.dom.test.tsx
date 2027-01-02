@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { UnsavedChangesProvider } from "@/components/forms/UnsavedChangesGuard";
-import Profile from "@/pages/Profile";
+import { ProfileSections } from "@/pages/Profile";
 import { ApiError } from "@/application/network";
 
 vi.mock("@/app/PrototypeServicesContext", () => ({
@@ -190,7 +190,7 @@ afterEach(() => {
 function renderProfile() {
   return render(
     <UnsavedChangesProvider navigate={() => undefined}>
-      <Profile />
+      <ProfileSections />
     </UnsavedChangesProvider>,
   );
 }
