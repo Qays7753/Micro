@@ -115,6 +115,7 @@ export function draftLine(no: number, draft: AskOperationDraft): string {
 export function advisorLine(advisor: AskAdvisorQuestion | null): string | null {
   if (advisor === null) return null;
   const question = advisor.question
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|www\.\S+|\{\{[^{}]*\}\}/gi, "")
     .replace(/[【】]/g, "")
     .replace(/[\n\r]+/g, " ")
     .trim()

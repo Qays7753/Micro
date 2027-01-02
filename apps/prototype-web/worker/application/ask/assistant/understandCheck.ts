@@ -290,10 +290,12 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
   /* موضوع الاستشارة: من النموذج، وإلا من سطر سؤال المساعد، وإلا عام. */
   const finalTopic = topic ?? (kind === "advice" ? (advisor?.topic ?? "general") : null);
 
-  const rawOperations = Array.isArray(record.operations) ? record.operations : [];
-  const operations: AskOperationDraft[] = [];
-  if (rawOperations.length > 0 && !OPERATION_KINDS.has(kind)) fail();
+  /* العمليات للتسجيل والتعديل وحدهما: مع نوع آخر تُسقط كلها (النوع page يفتح صفحته ولا يسجّل). */
+  const rawOperations =
+    Array.isArray(record.operations) && OPERATION_KINDS.has(kind) ? record.operations : [];
+  if (Array.isArray(record.operations) && record.operations.length > 0 && !OPERATION_KINDS.has(kind)) fail();
   if (rawOperations.length > ASK_OPERATIONS_MAX) fail();
+  const operations: AskOperationDraft[] = [];
   const dates = dateOrigins(context);
   for (const rawOperation of rawOperations.slice(0, ASK_OPERATIONS_MAX)) {
     const operation =

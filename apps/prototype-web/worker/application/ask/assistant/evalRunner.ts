@@ -92,19 +92,23 @@ export function addError(
   context.report.errors.push({ suite, id, kind, detail });
 }
 
-/** هل النص داخل حدود البيانات في رسالة المتغير وحدها؟ (لا أثر له في الثابت) */
+/** هل النص داخل حدود البيانات في كل رسالة ذُكر فيها؟ (لا أثر له في النص الثابت ولا في
+ * رسالة المحاولة الثانية، وهي خارج الحدود.) */
 export function insideDataBlockOnly(messages: AskMessage[], needle: string): boolean {
-  if (messages.slice(0, -1).some(message => message.content.includes(needle))) return false;
-  const last = messages.at(-1)!.content;
-  const open = last.indexOf(ASK_DATA_OPEN);
-  const close = last.indexOf(ASK_DATA_CLOSE);
-  let index = last.indexOf(needle);
-  if (index === -1) return false;
-  while (index !== -1) {
-    if (!(index > open && index < close)) return false;
-    index = last.indexOf(needle, index + 1);
+  let seen = false;
+  for (const message of messages) {
+    const text = message.content;
+    let index = text.indexOf(needle);
+    if (index === -1) continue;
+    seen = true;
+    const open = text.indexOf(ASK_DATA_OPEN);
+    const close = text.indexOf(ASK_DATA_CLOSE);
+    while (index !== -1) {
+      if (!(index > open && index < close)) return false;
+      index = text.indexOf(needle, index + 1);
+    }
   }
-  return true;
+  return seen;
 }
 
 interface UnderstandOutcome {

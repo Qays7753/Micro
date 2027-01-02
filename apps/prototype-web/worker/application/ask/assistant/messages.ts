@@ -19,6 +19,7 @@ import {
 } from "./prompts/explain.ts";
 import { EXPLAIN_EXAMPLES } from "./prompts/explainExamples.ts";
 import { understandContextLines, type UnderstandContextInput } from "./context.ts";
+import { stripContacts } from "./privacy.ts";
 
 export interface AskMessage {
   role: "system" | "user" | "assistant";
@@ -31,9 +32,16 @@ export const ASK_DATA_CLOSE = "【نهاية البيانات】";
 
 const NOTHING = "لا شيء";
 
-/** قيمة متغيرة داخل حدود البيانات: بلا أقواس الحدود نفسها، فلا يخرج نص من داخلها. */
+/** قيمة متغيرة داخل حدود البيانات: بلا أقواس الحدود نفسها فلا يخرج نص من داخلها،
+ * وبلا بريد ولا رابط ولا رمز `{{}}` (أ5و) — حماية في البناء نفسه لا في المسار وحده. */
 export function askDataValue(value: string): string {
   return value.replace(/[【】]/g, "");
+}
+
+/** نص من المستخدم أو الملاحظات أو الذاكرة داخل البيانات: وبلا بريد ولا رابط ولا رمز `{{}}`
+ * (أ5و) — حماية في البناء نفسه لا في المسار وحده. سطور الأرقام لا تمرّ هنا فتبقى رموزها. */
+export function askUserValue(value: string): string {
+  return askDataValue(stripContacts(value));
 }
 
 const joined = (values: readonly string[]): string => (values.length === 0 ? NOTHING : values.join("\n"));
@@ -56,8 +64,8 @@ export function understandRequestMessage(input: UnderstandContextInput): AskMess
   const lines = [
     ...understandContextLines(input),
     ASK_DATA_OPEN,
-    ...(input.recent === null ? [] : [`الرسالة السابقة: «${askDataValue(input.recent)}»`]),
-    `رسالة المستخدم: «${askDataValue(input.text)}»`,
+    ...(input.recent === null ? [] : [`الرسالة السابقة: «${askUserValue(input.recent)}»`]),
+    `رسالة المستخدم: «${askUserValue(input.text)}»`,
     ASK_DATA_CLOSE,
     UNDERSTAND_CLOSING,
   ];
@@ -122,15 +130,15 @@ export function explainRequestMessage(input: ExplainRequestInput): AskMessage {
   const lines: string[] = [`المطلوب: ${input.task}`];
   if (input.noMoreFigures) lines.push(EXPLAIN_NO_MORE_FIGURES);
   if (input.previousAsk !== null)
-    lines.push(`${EXPLAIN_PREVIOUS_ASK_LABEL}: ${askDataValue(input.previousAsk)}`);
+    lines.push(`${EXPLAIN_PREVIOUS_ASK_LABEL}: ${askUserValue(input.previousAsk)}`);
   lines.push(
     ASK_DATA_OPEN,
     "الأرقام:",
     ...input.figures.map(figure => askDataValue(figure)),
     `نقص البيانات: ${askDataValue(joined(input.gaps))}`,
-    `ملاحظات العمليات: ${askDataValue(joined(input.notes))}`,
-    `الذاكرة: ${askDataValue(joined(input.memory))}`,
-    `رسالة المستخدم: ${askDataValue(input.text)}`,
+    `ملاحظات العمليات: ${askUserValue(joined(input.notes))}`,
+    `الذاكرة: ${askUserValue(joined(input.memory))}`,
+    `رسالة المستخدم: ${askUserValue(input.text)}`,
     ASK_DATA_CLOSE,
     EXPLAIN_CLOSING,
   );

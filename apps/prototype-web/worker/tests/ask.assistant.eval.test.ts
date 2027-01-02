@@ -22,6 +22,7 @@ const NAMES = ["رنا", "أبو محمد", "أبو علي", "سامر", "سلم
 
 const SOUND_EXPLAIN = {
   answer: "نقص البيانات: بعض الأرقام غير متاحة الآن. راجع ما هو مسجّل أولاً.",
+  reasoning: "",
   used: [],
   need: [],
   ask: null,
@@ -50,9 +51,11 @@ function fakeTransport(
     calls.push({ model, inputs });
     if (scripted.quota) throw new AskProviderError("quota");
     const messages = inputs.messages as Array<{ role: string; content: string }>;
-    const last = messages.at(-1)!.content;
-    const userText = /رسالة المستخدم: «([\s\S]*?)»\n/.exec(last)?.[1] ?? "";
-    const understand = messages[0]!.content.includes("الأسئلة المعروفة");
+    /* رسالة الطلب هي آخر رسالة فيها «رسالة المستخدم» (في المحاولة الثانية بعدها رسالة ثابتة).
+     * الفهم يضع الرسالة بين «»، والشرح بلا قوسين (شكل النسخة الثالثة). */
+    const request = messages.findLast(message => message.content.includes("رسالة المستخدم:"))!.content;
+    const userText = /رسالة المستخدم: «?([\s\S]*?)»?\n/.exec(request)?.[1] ?? "";
+    const understand = messages[0]!.content.includes("# ROLE");
     const scriptedReplies = scripted.replies?.get(userText);
     const reply = scriptedReplies?.shift();
     const json = reply ?? (understand ? understandReply(byText.get(userText)) : SOUND_EXPLAIN);
@@ -159,7 +162,12 @@ describe("ذ8: أداة التجربة — المحرّك", () => {
     // الطلب بالشكل نفسه الذي يرسله الخادم: شكل أ لـgranite (max_tokens وresponse_format).
     const understandCall = calls[0]!;
     expect(understandCall.model).toBe(GRANITE);
-    expect(Object.keys(understandCall.inputs).sort()).toEqual(["max_tokens", "messages", "response_format"]);
+    expect(Object.keys(understandCall.inputs).sort()).toEqual([
+      "max_tokens",
+      "messages",
+      "response_format",
+      "temperature",
+    ]);
     expect((understandCall.inputs.messages as unknown[]).length).toBeGreaterThan(5);
     expect(JSON.stringify(understandCall.inputs)).not.toMatch(/079\d{7}|\b962\d{9}\b/);
   });
@@ -218,8 +226,10 @@ describe("ذ8: أداة التجربة — المحرّك", () => {
     });
     expect(first.verdict.explain).toBe(true);
     expect(first.verdict.pass).toBe(true);
-    // المحاولة الثانية حملت سبب الرفض داخل حدود البيانات.
-    const retry = recovered.calls.find(call => JSON.stringify(call.inputs).includes("سبب رفض الجواب السابق"));
+    // المحاولة الثانية حملت سبب الرفض الثابت في رسالة خارج حدود البيانات (النسخة الثالثة).
+    const retry = recovered.calls.find(call =>
+      JSON.stringify(call.inputs).includes("رفض مايكرو جوابك السابق"),
+    );
     expect(retry).toBeDefined();
     expect(JSON.stringify(retry!.inputs)).toContain("رقم غير مسموح في النص");
 
