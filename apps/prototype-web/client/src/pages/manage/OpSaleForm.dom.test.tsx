@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OpSalePage from "@/pages/manage/OpSalePage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
+import { ApiError } from "@/application/network";
 import type {
   LineSuggestionsResponse,
   ManageFiguresResponse,
@@ -543,8 +544,12 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(screen.getByText("منسف")).toBeTruthy();
   });
 
-  it("#46 (المرحلة 2-أ): فشل الدفعة المقدمة بعد الإنشاء — طلب واحد وصفحة الطلب", async () => {
-    prepayApi.mockRejectedValue(new TypeError("Failed to fetch"));
+  it("#46 (المرحلة 2-أ) + البند 2: ضاع رد الدفعة المقدمة بعد الإنشاء — «لم نتأكد بعد»، و«تحقّق الآن» يعيد السلسلة بالرقم نفسه فلا تُحفظ مرتين", async () => {
+    /* كان الاختبار يثبت الانتقال إلى صفحة الطلب بنص «انقطع الاتصال» — وهذا
+     * يقول إن الخطوة لم تُحفظ حيث لا يُعرف، ويعيدها بمفتاح جديد (مراجعة
+     * الـDiff). */
+    prepayApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    prepayApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -558,17 +563,37 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
     fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith(
-        `/manage/sale/sale-1?incomplete=prepayment&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
-      ),
-    );
-    expect(createApi).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy(), {
+      timeout: 4_000,
+    });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeNull();
+    /* كل إعادة تُرسل الطلبَين بالجسم نفسه (المفتاح نفسه) — لا مفتاح جديد. */
+    const firstCreate = JSON.stringify(createApi.mock.calls[0]?.[0]);
+    expect(createApi.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(createApi.mock.calls.every(call => JSON.stringify(call[0]) === firstCreate)).toBe(true);
+    const firstPrepay = JSON.stringify(prepayApi.mock.calls[0]?.[0]);
+    expect(prepayApi.mock.calls.every(call => JSON.stringify(call[0]) === firstPrepay)).toBe(true);
+    /* «تحقّق الآن» والخادم يجيب: السلسلة تُكمَل ولا يُقال «غير مكتمل». */
+    prepayApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op-3",
+        kind: "OP-PREPAYMENT",
+        effectiveOn: "2026-11-28",
+        amountFils: 5_000,
+        entryIds: [],
+      },
+    } as never);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.check_now"]));
+    await waitFor(() => expect(navigate).toHaveBeenCalled(), { timeout: 4_000 });
+    expect(JSON.stringify(navigate.mock.calls.at(-1))).not.toContain("incomplete");
   });
 
-  it("#46 (المرحلة 2-أ): فشل تكلفة التوصيل بعد الإنشاء — طلب واحد وصفحة الطلب", async () => {
-    deliveryCostApi.mockRejectedValue(new TypeError("Failed to fetch"));
+  it("#46 (المرحلة 2-أ): رفض مؤكد لتكلفة التوصيل بعد الإنشاء — صفحة الطلب بالخطوة الناقصة وسبب الرفض", async () => {
+    deliveryCostApi.mockRejectedValue(
+      new ApiError(400, { code: "bad_request", message: "مبلغ غير صالح", details: { code: "E-AMOUNT" } }),
+    );
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -581,7 +606,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
-        `/manage/sale/sale-1?incomplete=delivery-cost&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
+        `/manage/sale/sale-1?incomplete=delivery-cost&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-AMOUNT"])}`,
       ),
     );
     expect(createApi).toHaveBeenCalledTimes(1);

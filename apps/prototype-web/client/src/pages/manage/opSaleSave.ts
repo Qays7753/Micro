@@ -9,13 +9,12 @@
  * يعيد نتيجة واحدة يعلنها النموذج قبل الانتقال. لا حساب مالي هنا: كل مبلغ
  * كما كتبه المستخدم أو كنص الخادم.
  */
-import { t } from "@/application/manage/strings";
+import { isDefiniteRefusal } from "@/application/manage";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   CHAIN_CREATED_SALE,
   addSaleDeliveryCost,
   createSale,
-  isNetworkFailure,
   manageErrorCode,
   recordPrepayment,
   saveDeliveredSale,
@@ -253,8 +252,13 @@ export async function runSaleSave(
     /* س4: رفض الاسم قراره بعد كل الكتابات → الحقل والرسالة عنده (القالب). */
     if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") throw error;
     if (stepAfterCreation !== null) {
-      const reason = isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error);
-      hooks.onIncomplete(saleId, stepAfterCreation, reason);
+      /* مراجعة الـDiff (البند 2): نتيجة الخطوة مجهولة (ضاع الرد أو مهلة) فلا
+       * يُقال إنها لم تُحفظ ولا يُترك الطلب ليُعاد بمفتاح جديد — يُرمى الخطأ
+       * للقالب: «لم نتأكد بعد» و«تحقّق الآن» يعيد السلسلة بالرقم نفسه فلا
+       * تُحفظ الخطوة مرتين. أما الرفض المؤكد فلم يُحفظ به شيء، ويُكمَّل من
+       * صفحة الطلب بالنص المعتمد (#46). */
+      if (!isDefiniteRefusal(error)) throw error;
+      hooks.onIncomplete(saleId, stepAfterCreation, manageErrorText(error));
       return { kind: "incomplete" };
     }
     throw error;
