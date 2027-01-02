@@ -57,6 +57,7 @@ import {
   type ManageFiguresResponse,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
+import { manageErrorText } from "@/application/manage/presentation";
 import { withSavedOperations } from "@/application/manage/returnFlow";
 import { announceSave } from "@/application/manage";
 
@@ -222,7 +223,7 @@ export default function OpDeliverPage() {
       const body = input();
       if (body === null) throw new Error("E-PRICE-REQUIRED");
       const result = await deliverSale({
-        ...(body as never),
+        ...(body as Record<string, unknown>),
         ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
           ? {
               collection: {

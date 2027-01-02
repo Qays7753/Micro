@@ -16,3 +16,8 @@ export type { SaveNoticePhase, SaveNoticeState, SaveNoticeText, SaveNoticeUndo }
 /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072): دالتا بناء
  * نصي الرسالة تُصدَّران من الباب — الصفحات لا تستورد أعماق البيت (R6). */
 export { buildDebtReminder, buildSaleSummary } from "./whatsappMessage";
+/* أمر أساس القالب 2/1/2027 (DOC-085): حقيقة الشبكة ومسودة النموذج تُستوردان
+ * من الباب أيضاً — قالب النماذج وقشرة الجلسة لا تلمسان دواخل البيت (R6). */
+export { SaveRunner, isDefiniteRefusal } from "./saveRunner";
+export type { SaveRunOutcome } from "./saveRunner";
+export { markSessionExpired, rememberFormDraft, takeFormDraft } from "./formDraft";

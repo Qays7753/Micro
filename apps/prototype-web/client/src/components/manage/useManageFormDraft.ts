@@ -5,7 +5,7 @@
  * لا تخزين محلي هنا (R10): الذاكرة وحدها ما دام التبويب مفتوحاً.
  */
 import { useEffect, useRef } from "react";
-import { rememberFormDraft, takeFormDraft } from "@/application/manage/formDraft";
+import { rememberFormDraft, takeFormDraft } from "@/application/manage";
 
 export function useManageFormDraft<T extends readonly unknown[]>(
   route: string,

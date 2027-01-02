@@ -94,7 +94,10 @@ async function scheduleOf(
   projectId: string,
   scheduleId: string,
 ): Promise<PaymentScheduleRow> {
-  const rows = (await sql`
+  /* الاتحاد (Sql | TransactionSql) لا يُستدعى كوسم مباشرة في الأنواع،
+   * والمعاملة توارث Sql — فالمحو إلى Sql آمن للحالتين. */
+  const db = sql as postgres.Sql;
+  const rows = (await db`
     SELECT id, name, amount_minor, first_due_on::text AS first_due_on, repeat, category, stopped_on::text AS stopped_on
     FROM payment_schedule WHERE id = ${scheduleId} AND project_id = ${projectId}`) as ScheduleRecord[];
   const row = rows[0];

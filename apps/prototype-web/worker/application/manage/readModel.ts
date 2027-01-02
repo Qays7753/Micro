@@ -434,8 +434,12 @@ async function loadPostingAggregates(
 }
 
 /** مجاميع اللقطة: المحمّلة مسبقًا (مسار الأرقام) أو بمرور واحد على القيود. */
+/** مجاميع اللقطة: المحمّلة من SQL، أو — في مسار «اسأل مايكرو» الذي يحمل
+ * القيود كاملة — مبنية بمرور واحد ثم محفوظة على اللقطة نفسها؛ بلا حفظها
+ * أعاد كل سؤال رقم بناءها من جديد (عمل مكرر أبطأ المسار 38 مرة). */
 function aggregatesOf(s: Snapshot): PostingAggregates {
-  return s.aggregates ?? aggregatePostings(s.postings, s.firstDate);
+  if (s.aggregates === undefined) s.aggregates = aggregatePostings(s.postings, s.firstDate);
+  return s.aggregates;
 }
 
 function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]): SnapshotIndexes {

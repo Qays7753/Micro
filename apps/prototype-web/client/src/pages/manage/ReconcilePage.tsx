@@ -51,6 +51,14 @@ interface CountDraft {
 /** الرصيد المسجَّل لحظة أول «التالي» لكل نوع صندوق (#1 — null للمجهول). */
 type RecordedAtStart = { cash: number | null; account: number | null };
 
+/** قيمة الصندوق عند بداية التسجيل — نوع الصندوق يصل كسلسلة من القراءة،
+ * والمفتاحان المعروفان هما cash وaccount فقط. */
+function recordedAtStartOf(recorded: RecordedAtStart | null, kind: string): number | null {
+  if (kind === "cash") return recorded?.cash ?? null;
+  if (kind === "account") return recorded?.account ?? null;
+  return null;
+}
+
 type Step = "balances" | "transfer" | "questions" | "result";
 
 /** أسئلة النقص/الزيادة (P-52) — أزرارها إلى نماذجها القانونية (M5.8)
@@ -161,7 +169,7 @@ export default function ReconcilePage() {
         boxes.push({
           box: box.kind,
           countedFils: box.balanceFils ?? 0,
-          recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+          recordedAtStartFils: recordedAtStartOf(recordedAtStart, box.kind) ?? box.balanceFils,
         });
         continue;
       }
@@ -170,7 +178,7 @@ export default function ReconcilePage() {
       boxes.push({
         box: box.kind,
         countedFils: fils,
-        recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+        recordedAtStartFils: recordedAtStartOf(recordedAtStart, box.kind) ?? box.balanceFils,
       });
     }
     return boxes.length === 0 ? null : { requestId: finishId.current, context: reconcileContext, boxes };
