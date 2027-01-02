@@ -66,6 +66,8 @@ const BLOCK_FIELD: Partial<Record<DraftBlock, AskOperationDraft["missing"][numbe
 export class AskRecording {
   /** بعد نجاح الحفظ: أسماء المشروع قد تغيّرت (اسم جديد) — يحدّثها المتحكّم. */
   onSaved: (() => void) | null = null;
+  /** أُغلق مصير البطاقة (النسخة الثالثة، ج12): حفظاً ناجحاً أو إلغاءً — فيُجاب بعده عن سؤال رافقها. */
+  onSettled: ((turnId: string, saved: boolean) => void) | null = null;
 
   constructor(
     private readonly store: AskStore,
@@ -140,14 +142,14 @@ export class AskRecording {
     return null;
   }
 
-  /** يفتح بطاقة لفهم تسجيل ويضعها في الخيط بعد رسالته، ثم يبدأ أسئلتها. */
+  /** يفتح بطاقة لفهم تسجيل ويضعها في الخيط بعد رسالته، ثم يبدأ أسئلتها؛ ويعيد معرّف رسالتها. */
   openCard(
     operations: readonly AskOperationDraft[],
     unread: readonly string[],
     confident: boolean,
     afterTurnId: string | undefined,
     guessedOther: readonly string[],
-  ): void {
+  ): string {
     const card = newCard(newCardId(), operations, unread, confident, guessedOther);
     const turn: AskTurn = {
       id: nextTurnId(),
@@ -158,6 +160,7 @@ export class AskRecording {
     };
     this.store.set({ turns: insertTurns(this.state.turns, afterTurnId, [turn]) });
     void this.check(turn.id);
+    return turn.id;
   }
 
   /** تعديل بالكلام على العملية المفتوحة (من المحرّك): يبدّلها في بطاقتها. */
@@ -283,6 +286,7 @@ export class AskRecording {
     const card = this.cardOf(turnId);
     if (!card || card.phase === "saving" || card.phase === "saved") return;
     this.store.set({ turns: this.state.turns.filter(turn => turn.id !== turnId) });
+    this.onSettled?.(turnId, false);
   }
 
   /** يعتمد البطاقة بعد إجابتها: إن بقي سؤال فمرحلة السؤال، وإلا فحص الخادم ثم المراجعة. */
@@ -385,6 +389,7 @@ export class AskRecording {
       );
       if (undo) this.deps.announceSave?.({ text: "saved", undo });
       this.onSaved?.();
+      this.onSettled?.(turnId, true);
       return;
     }
     /* ما حُفظ باقٍ؛ والعملية التي توقفت عندها الكتابة تبقى مع التي بعدها. */

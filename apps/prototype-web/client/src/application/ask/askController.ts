@@ -102,6 +102,8 @@ export class AskController {
   constructor(private readonly deps: AskDependencies) {
     this.recording = new AskRecording(this.store, deps);
     this.recording.onSaved = () => void this.refreshNames();
+    /* النسخة الثالثة (ج12): سؤال رافق عملية يُجاب بعد تأكيد بطاقتها أو إلغائها. */
+    this.recording.onSettled = (turnId, saved) => void this.conversation.cardSettled(turnId, saved);
     this.assistant = new AskAssistant(this.store, deps);
     this.conversation = new AskConversation(this.store, deps, this.recording, this.assistant);
     this.voice = new AskVoice(this.store, deps, this.assistant);

@@ -231,6 +231,13 @@ beforeEach(() => {
       if (memoryFail) throw memoryFail;
       return jsonResponse({ ok: true, duplicate: false }, 201);
     }
+    /* ج12: حفظ البطاقة (قناة مانج) — يُقبل ويُعاد معرّف العملية. */
+    if (path === "/api/manage-v2/expense-occurrence-suggestion") return jsonResponse({ occurrence: null });
+    if (path.startsWith("/api/manage"))
+      return jsonResponse({
+        outcome: "applied",
+        result: { operationId: "op-1", data: { saleId: "sale-1" } },
+      });
     return jsonResponse({ error: { code: "not_found", message: "غير موجود" } }, 404);
   });
 });
@@ -724,5 +731,51 @@ describe("ج11: جواب سؤال المساعد مكتوباً ومختاراً
     await screen.findByText("القسط معقول مقارنة بمصاريفك.");
     const second = bodiesOf<AskExplainBody>("/api/ask/explain")[1]!;
     expect(second).toMatchObject({ text: "حوالي ستين", advisorQuestion: "كم القسط الشهري؟" });
+  });
+});
+
+/*
+ * ج12 (أمر النسخة الثالثة 2/1/2027): رسالة فيها عملية وسؤال — البطاقة أولاً، ثم الجواب بعد التأكيد أو الإلغاء.
+ */
+describe("ج12: عملية مع سؤال", () => {
+  const recordAndQuestion = () =>
+    understood({
+      kind: "record",
+      questionIds: [1],
+      period: null,
+      operations: [SALE],
+    });
+
+  it("البطاقة أولاً بلا جواب، وبعد «إلغاء» يُجاب السؤال تحت رسالة المستخدم", async () => {
+    granted();
+    understandReply = { status: "ok", understanding: recordAndQuestion() };
+    await ready();
+    figuresCalls = [];
+    await send("بعت كيكة ب 20 وقديش رصيدي؟");
+    const card = await screen.findByTestId("ask-card");
+    expect(figuresCalls).toEqual([]);
+    expect(screen.queryByTestId("ask-answer-text")).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "إلغاء" }));
+    await screen.findByTestId("ask-answer-text");
+    expect(screen.queryByTestId("ask-card")).toBeNull();
+    expect(figuresCalls.flat().map(request => request.type)).toEqual(["measure"]);
+    /* الجواب بعد رسالة المستخدم مباشرة. */
+    expect(screen.getAllByTestId("ask-turn-user")).toHaveLength(1);
+  });
+
+  it("وبعد «تأكيد» وحفظ البطاقة يُجاب السؤال تحتها", async () => {
+    granted();
+    understandReply = { status: "ok", understanding: recordAndQuestion() };
+    await ready();
+    figuresCalls = [];
+    await send("بعت كيكة ب 20 وقديش رصيدي؟");
+    const card = await screen.findByTestId("ask-card");
+    expect(figuresCalls).toEqual([]);
+    const confirm = within(card).getByRole("button", { name: "تأكيد" });
+    await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(confirm);
+    await screen.findByTestId("ask-answer-text");
+    expect(screen.getAllByTestId("ask-answer-text")).toHaveLength(1);
+    expect(callsTo("/api/manage-v2/sale-deliver").length + callsTo("/api/manage-v2/sale").length).toBe(1);
   });
 });

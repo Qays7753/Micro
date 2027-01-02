@@ -80,6 +80,12 @@ export class AskConversation {
   private failedText = "";
   /** سؤال المساعد الذي يجيب عنه الفهم الجاري (ج11): يُرسل مع الاستشارة ثم يُنسى. */
   private answerTo: string | null = null;
+  /** سؤال رافق عملية (ج12): تُعرض البطاقة أولاً، ثم يُجاب عنه بعد تأكيد البطاقة أو إلغائها. */
+  private questionAfterCard: {
+    turnId: string | null;
+    understanding: AskUnderstanding;
+    afterTurnId: string | undefined;
+  } | null = null;
 
   /** محادثات الهاتف (ح7) يسجل عليها جواب الأرقام؛ تضبطه المحادثة بعد إنشائها. */
   history: AskHistory | null = null;
@@ -242,6 +248,14 @@ export class AskConversation {
     }
   }
 
+  /** مصير البطاقة حُسم (ج12): السؤال الذي رافقها يُجاب بعدها، حفظت أو أُلغيت. */
+  async cardSettled(turnId: string, _saved: boolean): Promise<void> {
+    const waiting = this.questionAfterCard;
+    if (!waiting || waiting.turnId !== turnId) return;
+    this.questionAfterCard = null;
+    await this.run(waiting.understanding, waiting.afterTurnId);
+  }
+
   /** المسودات المفتوحة على الهاتف لسياق طلب الفهم (ج11). */
   private openDrafts(): AskOperationDraft[] {
     const draft = this.recorder.openDraft();
@@ -267,6 +281,15 @@ export class AskConversation {
   ): Promise<void> {
     const ctx = this.context();
     const outcome = await routeUnderstanding(understanding, spoken, ctx, this.deps.api);
+    /* عملية مع سؤال (ج12): البطاقة أولاً، والسؤال بعدها بعد التأكيد أو الإلغاء. */
+    this.questionAfterCard =
+      outcome.kind === "record" && understanding.questionIds.length > 0
+        ? {
+            turnId: null,
+            understanding: { ...understanding, kind: "question", operations: [] },
+            afterTurnId,
+          }
+        : null;
     if (outcome.kind === "advice") {
       /* سؤال رأي أو استشارة: الرقم إن وُجد يبقى ظاهراً، ثم جواب المساعد تحته أو نص تعذّره. */
       if (understanding.questionIds.length > 0)
@@ -348,16 +371,19 @@ export class AskConversation {
         this.store.set({ turns: insert([lineTurn(outcome.line)]) });
         return;
       /* التسجيل (ح4): بطاقة بعد رسالتها، أو تعديل على البطاقة المفتوحة. */
-      case "record":
+      case "record": {
         this.store.set({ turns: turns, trouble: null });
-        this.recorder.openCard(
+        const cardTurnId = this.recorder.openCard(
           outcome.operations,
           outcome.unread,
           outcome.confident,
           afterTurnId,
           outcome.guessedOther,
         );
+        /* ج12: السؤال الذي رافق العملية ينتظر مصير البطاقة. */
+        if (this.questionAfterCard) this.questionAfterCard.turnId = cardTurnId;
         return;
+      }
       case "edit":
         this.recorder.applyEdit(outcome.draft);
         return;
