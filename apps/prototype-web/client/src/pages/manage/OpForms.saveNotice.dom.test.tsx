@@ -621,7 +621,7 @@ describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا �
     render(<OpReturnPage />);
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(returnApi).toHaveBeenCalledTimes(1));
     expectSavedOnly();
   });

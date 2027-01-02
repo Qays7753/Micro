@@ -11,6 +11,8 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -60,8 +62,6 @@ export default function OpReturnPage() {
   const [refund, setRefund] = useState<RefundChoice>("now");
   const [box, setBox] = useState<BoxKind>("cash");
   const [dateText, setDateText] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   /* M-29 (المرحلة 2-ج — القرار 12 المعتمد): تنبيه لا منع — مرتجع بتاريخ
@@ -74,7 +74,8 @@ export default function OpReturnPage() {
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(useFormDirty([amountText, refund, box, dateText, formResetToken], formResetToken));
+  const dirty = useFormDirty([amountText, refund, box, dateText, formResetToken], formResetToken);
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -139,6 +140,38 @@ export default function OpReturnPage() {
     void load();
   }, [load]);
 
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً، وnull قبل اكتمال المبلغ. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    if (amountFils === null || amountFils <= 0) return null;
+    /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
+    const refundBody = refund === "now" ? { mode: "now", box } : { mode: "later" };
+    const fields = {
+      amountFils,
+      refund: refundBody,
+      ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+    };
+    return correctId !== null
+      ? { requestId: requestId.current, operationId: correctId, inputs: { saleId, ...fields } }
+      : { requestId: requestId.current, saleId, ...fields };
+  }, [amountFils, refund, box, dateText, correctId, saleId, requestId]);
+  const form = useManageForm({
+    kind: correctId !== null ? "correct" : "return",
+    input,
+    send: body => (correctId !== null ? correctOperation(body as never) : returnSale(body as never)),
+    /* أمر «تم الحفظ» مع «تراجع» (ت2): المرتجع «تم الحفظ» وحدها بلا تراجع. */
+    onSaved: () => {
+      announceSave({ text: "saved", target: backTo() });
+      navigate(backTo());
+    },
+  });
+  /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن المشترك. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -164,7 +197,6 @@ export default function OpReturnPage() {
   }
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
-  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
   /* المتبقي على العميل: مجموع متبقي كل سطور sale_remainder للطلب (#2 —
    * كان يجد أول سطر فقط فبعد التراجع وإعادة التسليم يظهر سطر قديم ميت
    * أو يخفي الباقي الحي؛ والمجموع صفر بلا سطور فسؤال الرد يظهر لأي
@@ -204,57 +236,14 @@ export default function OpReturnPage() {
     return false;
   }
 
-  async function onConfirm(): Promise<void> {
-    if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
-      return;
-    }
-    /* M-29: السؤال قبل الإرسال (وبعده مباشرة إن أُجيب «نعم»). */
+  /** M-29: السؤال قبل الإرسال (وبعده مباشرة إن أُجيب «نعم»). */
+  async function onSubmit(): Promise<void> {
     if (!askBeforeDelivery && beforeDeliveryDue()) {
       setAskBeforeDelivery(true);
       return;
     }
     setAskBeforeDelivery(false);
-    setBusy(true);
-    setFormError(null);
-    try {
-      /* وضع التصحيح (P-42 «تعديل» ← P-74): الحفظ = OP-CORRECT يستبدل
-       * الحركة الأصلية (R-11) — لا OP-RETURN جديدًا يكرّر الأثر. */
-      if (correctId !== null) {
-        await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            saleId,
-            amountFils,
-            /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
-            refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-          },
-        });
-      } else {
-        await returnSale({
-          requestId: requestId.current,
-          saleId,
-          amountFils,
-          /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
-          refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
-          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-        });
-      }
-      /* أمر «تم الحفظ» مع «تراجع» (ت2): المرتجع «تم الحفظ» وحدها بلا تراجع. */
-      announceSave({ text: "saved", target: backTo() });
-      navigate(backTo());
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
-       * المشترك بقائمة الحركات المعتمِدة. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
-    }
+    await form.submit();
   }
 
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
@@ -271,79 +260,68 @@ export default function OpReturnPage() {
   }
 
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.return")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 2. المبلغ. */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          autoFocus
-          testId="manage-return-amount"
-          onTextChange={setAmountText}
-        />
-
-        {/* 3. سؤال الرد إذا المبلغ أكبر من المتبقي على العميل. */}
-        {refundVisible ? (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.return")}
+      mainLabel={askBeforeDelivery ? t("a.save_anyway") : t("a.save")}
+      onMain={() => void onSubmit()}
+      notice={
+        askBeforeDelivery ? (
           <>
-            <div className="micro-manage-choice" role="group" data-testid="manage-return-refund">
-              <label className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="return-refund"
-                  checked={refund === "now"}
-                  onChange={() => setRefund("now")}
-                />
-                <span>{t("f.refund_now")}</span>
-              </label>
-              <label className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="return-refund"
-                  checked={refund === "later"}
-                  onChange={() => setRefund("later")}
-                />
-                <span>{t("f.refund_later")}</span>
-              </label>
-            </div>
-            {refund === "now" && twoBoxes ? (
-              <BoxPicker value={box} onChange={setBox} testId="manage-return-box" />
-            ) : null}
+            <p className="micro-manage-card__line" data-testid="manage-return-before-delivery">
+              {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
+            </p>
+            <Button action="secondary" block onClick={() => setAskBeforeDelivery(false)}>
+              {t("a.change_date")}
+            </Button>
           </>
-        ) : null}
+        ) : null
+      }
+      dirty={dirty}
+      onBack={() => navigate(backTo())}
+      testId="manage-return"
+    >
+      {/* 2. المبلغ. */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        autoFocus
+        error={form.fieldError("amount")}
+        testId="manage-return-amount"
+        onTextChange={setAmountText}
+      />
 
-        {/* 4. C-04 التاريخ. */}
-        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-return-date" />
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        {askBeforeDelivery ? (
-          <p className="micro-manage-card__line" data-testid="manage-return-before-delivery">
-            {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
-          </p>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {askBeforeDelivery ? t("a.save_anyway") : t("a.confirm")}
-        </Button>
-        {askBeforeDelivery ? (
-          <Button
-            action="secondary"
-            block
-            onClick={() => {
-              setAskBeforeDelivery(false);
-            }}
-          >
-            {t("a.change_date")}
-          </Button>
-        ) : null}
-        <Button action="quiet" block onClick={() => navigate(backTo())}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+      {/* 3. سؤال الرد إذا المبلغ أكبر من المتبقي على العميل. */}
+      {refundVisible ? (
+        <>
+          <div className="micro-manage-choice" role="group" data-testid="manage-return-refund">
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="return-refund"
+                checked={refund === "now"}
+                onChange={() => setRefund("now")}
+              />
+              <span>{t("f.refund_now")}</span>
+            </label>
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="return-refund"
+                checked={refund === "later"}
+                onChange={() => setRefund("later")}
+              />
+              <span>{t("f.refund_later")}</span>
+            </label>
+          </div>
+          {refund === "now" && twoBoxes ? (
+            <BoxPicker value={box} onChange={setBox} testId="manage-return-box" />
+          ) : null}
+        </>
+      ) : null}
+
+      {/* 4. C-04 التاريخ. */}
+      <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-return-date" />
+    </ManageFormFrame>
   );
 }

@@ -723,7 +723,7 @@ describe("M5.9 — P-74 المرتجع", () => {
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "35.000" } });
     await waitFor(() => expect(screen.getByTestId("manage-return-refund")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.refund_now"]));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() =>
       expect(returnApi).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -987,8 +987,8 @@ describe("M5.9 — T56 حارس الاتصال على النوافذ", () => {
     render(<OpReturnPage />);
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-form-main"));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalled();
   });
 });

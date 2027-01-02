@@ -31,6 +31,8 @@ export interface ManageFormFrameProps {
   more?: ReactNode;
   /** سطر الأثر (مكان ثابت فوق الزر). */
   effect?: EffectLineState;
+  /** جملة حالة قبل الأثر (مثل «التاريخ قبل يوم التسليم») وخياراتها — مكان ثابت. */
+  notice?: ReactNode;
   /** نص الزر الرئيسي: «حفظ» أو اسم الفعل. */
   mainLabel: string;
   onMain: () => void;
@@ -57,6 +59,7 @@ export function ManageFormFrame({
   children,
   more,
   effect,
+  notice,
   mainLabel,
   onMain,
   mainDisabled = false,
@@ -112,6 +115,7 @@ export function ManageFormFrame({
         </div>
       </fieldset>
       <div className="micro-manage-sheet__save">
+        {notice ?? null}
         {/* سطر الأثر: مكان ثابت فوق الزر، محجوز دائماً. */}
         {effect !== undefined ? <EffectLine state={effect} /> : null}
         {final && save.status !== "unconfirmed" ? (
