@@ -319,32 +319,38 @@ export default function OpExpensePage() {
     suggestion,
     requestId,
   ]);
-  const input = useCallback((): Record<string, unknown> | null => buildBody(), [buildBody]);
+  /* مراجعة الـDiff (وكيل مستقل): جسم التصحيح (operationId + inputs) يُبنى هنا
+   * أيضاً فيستعمله الإرسال وطلب الأثر معاً — كان الأثر يُطلب بجسمٍ مسطّح
+   * مع نوع «تصحيح» فيرفضه الخادم برسالة مبلغ زائفة. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    const body = buildBody();
+    if (body === null) return null;
+    if (correctId === null) return body;
+    return {
+      requestId: requestId.current,
+      operationId: correctId,
+      inputs: {
+        amountFils: body.amountFils,
+        category: body.category,
+        ...(body.deliveryCostFils === undefined ? {} : { deliveryCostFils: body.deliveryCostFils }),
+        payment: body.payment,
+        ...(body.supplierName === undefined ? {} : { supplierName: body.supplierName }),
+        ...(body.source === undefined ? {} : { source: body.source }),
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+      },
+    };
+  }, [buildBody, correctId, dateText, note, requestId]);
   const send = useCallback(
-    async (_body: Record<string, unknown>): Promise<ExpenseSaveResult> => {
-      const body = buildBody();
-      if (body === null) throw new Error("E-AMOUNT");
+    async (body: Record<string, unknown>): Promise<ExpenseSaveResult> => {
       if (correctId !== null) {
-        const outcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            amountFils: body.amountFils,
-            category: body.category,
-            ...(body.deliveryCostFils === undefined ? {} : { deliveryCostFils: body.deliveryCostFils }),
-            payment: body.payment,
-            ...(body.supplierName === undefined ? {} : { supplierName: body.supplierName }),
-            ...(body.source === undefined ? {} : { source: body.source }),
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-          },
-        });
+        const outcome = await correctOperation(body as never);
         return { kind: "correct", operationId: outcome.result.operationId };
       }
       const outcome = await recordExpense(body as never);
       return { kind: "saved", operationId: outcome.result.operationId };
     },
-    [buildBody, correctId, dateText, note, requestId],
+    [correctId],
   );
   const form = useManageForm<ExpenseSaveResult>({
     kind: correctId !== null ? "correct" : "expense",

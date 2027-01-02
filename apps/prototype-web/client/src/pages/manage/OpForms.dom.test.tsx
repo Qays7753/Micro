@@ -452,6 +452,42 @@ describe("M5.8 — P-64 مصروف أو شراء", () => {
     );
   });
 
+  it("أمر أساس القالب (مراجعة الـDiff): في وضع التعديل يُطلب الأثر بجسم التصحيح نفسه الذي يُرسل", async () => {
+    searchValue = "?correct=op-exp";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { amountText: "12.000 د", name: "أحمد", category: "gas" },
+        { amountFils: 10_000, category: "gas", payment: { type: "full" }, source: "cash" },
+      ),
+    );
+    const effectApi = vi
+      .spyOn(api, "fetchManageEffect")
+      .mockResolvedValue({ boxes: [], people: [], sales: [] } as never);
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "15.000" } });
+    await waitFor(
+      () =>
+        expect(effectApi).toHaveBeenCalledWith(
+          "correct",
+          expect.objectContaining({
+            operationId: "op-exp",
+            inputs: expect.objectContaining({ amountFils: 15_000 }),
+          }),
+        ),
+      { timeout: 4_000 },
+    );
+    expect(screen.queryByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    /* الجسم نفسه حرفياً: ما حُفظ هو ما عُرض أثره. */
+    expect(correctApi.mock.calls[0]?.[0]).toEqual(effectApi.mock.calls.at(-1)?.[1]);
+    effectApi.mockRestore();
+  });
+
   it("#9 (المرحلة 2-أ): تعديل مصروف كامل وآجل (كل نوع دفع) — نوع الدفع من inputs", async () => {
     for (const [payment, checked, supplier] of [
       ["full", "manage-expense-payment-full", null],
