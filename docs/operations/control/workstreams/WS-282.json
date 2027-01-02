@@ -6,7 +6,7 @@
     "DOC-084"
   ],
   "branch": "feat/control-center",
-  "base_sha": "2ce2757acd6acd8963893cf0cf39be800501c780",
+  "base_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
   "areas": [
     "apps/prototype-web/worker/application/controlCenter/",
     "apps/prototype-web/worker/api/adminAccountDelete.ts",
@@ -48,7 +48,8 @@
     "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
     "بلا ترحيل (كل قيمة جديدة في network_settings أو mk_settings القائمة) وبلا اعتماد جديد وبلا لمس الإنتاج.",
     "بلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
-    "قائمة العقود أُفرغت: القواعد المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة."
+    "قائمة العقود أُفرغت: القواعد المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة.",
+    "دُمج origin/main (PR #514، حتى a006b13c) في الفرع قبل فتح PR #515 بتعارضات في ملفات بيانات ووثائق فقط؛ فأُحدّث base_sha إلى رأس main المدموج."
   ],
   "status_history": [
     {
