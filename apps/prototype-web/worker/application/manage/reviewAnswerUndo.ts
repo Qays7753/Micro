@@ -45,6 +45,8 @@ import {
 import {
   applyManageOperationInTx,
   claimIdempotencyReservation,
+  withinTransaction,
+  type ManageSql,
   optionsOfPlan,
   requestHashOfBasis,
   storeReservedResponse,
@@ -121,7 +123,7 @@ function validatedOperationIds(input: ReviewAnswerUndoInput): string[] {
 /** الفعل الواحد: معاملة واحدة (قفل المشروع ← حجز المفتاح ← الفحوص ←
  *  العكس)، وكل رفض يرجعها كلها بما فيها الحجز. */
 export async function reviewAnswerUndo(
-  sql: postgres.Sql,
+  sql: ManageSql,
   input: ReviewAnswerUndoInput,
 ): Promise<ReviewAnswerUndoOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف. */
@@ -138,7 +140,7 @@ export async function reviewAnswerUndo(
     intent: { operationIds },
   });
 
-  return sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
     await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
     const claim = await claimIdempotencyReservation(

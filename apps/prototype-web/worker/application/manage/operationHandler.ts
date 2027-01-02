@@ -609,6 +609,27 @@ export async function applyManageOperationInTx(
 }
 
 /**
+ * أمر أساس القالب 2/1/2027 (البند 1 — الأثر قبل الحفظ): وحدة العمل الواحدة
+ * لكل حفظ — معاملة جديدة من العميل، أو نقطة حفظ (savepoint) حين يكون
+ * النداء داخل معاملة أصلاً. المسار الحقيقي يمر من هنا بمعاملة مستقلة كما
+ * كان؛ ومسار الأثر يفتح معاملة يُرجِعها كلها، ويشغّل الفعل الحقيقي نفسه
+ * داخلها عبر هذه الدالة، فلا يُكتب محرك ثانٍ ولا حساب ثانٍ: الأثر هو
+ * نتيجة الفعل نفسه قبل أن تُرجَع المعاملة.
+ */
+export type ManageSql = postgres.Sql | postgres.TransactionSql<Record<string, unknown>>;
+
+export async function withinTransaction<T>(
+  sql: ManageSql,
+  fn: (tx: postgres.TransactionSql<Record<string, unknown>>) => Promise<T>,
+): Promise<T> {
+  const savepoint = (sql as { savepoint?: unknown }).savepoint;
+  if (typeof savepoint === "function") {
+    return (sql as postgres.TransactionSql<Record<string, unknown>>).savepoint(fn);
+  }
+  return (sql as postgres.Sql).begin(fn);
+}
+
+/**
  * Apply one §5 operation atomically. The caller passes a REQUEST-SCOPED
  * postgres client (the production Db shape: one connection per request —
  * workerd forbids cross-request socket reuse); the whole handler runs inside
@@ -616,14 +637,14 @@ export async function applyManageOperationInTx(
  * entries + postings, commit or nothing (R-12).
  */
 export async function applyManageOperation(
-  sql: postgres.Sql,
+  sql: ManageSql,
   write: ManageOperationWrite,
   options: ManageOperationOptions = {},
 ): Promise<ManageOperationOutcome> {
   const requestHash = await requestHashOf(write);
   const now = Date.now();
 
-  return sql.begin(async tx => {
+  return withinTransaction(sql, async tx => {
     // ── M-28 (أمر المرحلة 2-أ): قفل المشروع قبل كل شيء — أول جملة داخل
     // المعاملة، قبل حجز مفتاح التكرار وقبل أي قراءة يُبنى عليها القرار.
     // كل عمليات المشروع تصطف على هذا الصف الواحد: عمليتان متزامنتان

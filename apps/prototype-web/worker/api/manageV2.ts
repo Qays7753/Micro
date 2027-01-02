@@ -36,22 +36,10 @@ import { authedRoute } from "../routes.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import type { ApiRouter } from "../router.ts";
 import { planOr400, projectWrite, readBody, requireProject, runPlan, toHttpError } from "./manageV2Shared.ts";
+import { MANAGE_SAVES } from "./manageV2Saves.ts";
 import { ensureAccountProject, validateProjectName } from "../application/delivery/projects.ts";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 import { planSetup } from "../../../../src/domain/manage/operations/setup.js";
-import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
-import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
-import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
-import {
-  planOwnerDeposit,
-  planOwnerWithdrawal,
-} from "../../../../src/domain/manage/operations/ownerMoney.js";
-import { planTransfer } from "../../../../src/domain/manage/operations/transfer.js";
-import { planCollect } from "../../../../src/domain/manage/operations/collect.js";
-import { planPay } from "../../../../src/domain/manage/operations/pay.js";
-import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
-import { planCorrect } from "../../../../src/domain/manage/operations/correct.js";
-import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 
 /* M3.1: the shared plumbing (readBody, requireProject, toHttpError,
@@ -154,239 +142,57 @@ export function registerManageV2Routes(router: ApiRouter): void {
     }),
   );
 
-  router.post(
-    "api/manage-v2/add-box",
+  /* أمر أساس القالب 2/1/2027 (البند 1): كل تركيب حفظ انتقل مكتوباً مرة
+   * واحدة إلى manageV2Saves.ts، ويستعمله مسار الحفظ ومسار الأثر معاً بجسم
+   * الطلب نفسه — فلا تركيب ثانٍ ولا حساب ثانٍ. */
+  const save = (
+    kind:
+      | "add-box"
+      | "add-prior-balance"
+      | "expense"
+      | "owner-deposit"
+      | "owner-withdrawal"
+      | "transfer"
+      | "collect"
+      | "pay"
+      | "write-off"
+      | "correct"
+      | "cancel-operation",
+  ) =>
     authedRoute(async (ctx, auth) => {
       const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planAddBox({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          kind: body.kind,
-          opening: body.opening,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
-  router.post(
-    "api/manage-v2/add-prior-balance",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planAddPriorBalance({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          direction: body.direction,
-          counterpartyName: body.counterpartyName,
-          amountFils: body.amountFils,
-          originOn: body.originOn,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+      return jsonResponse(await MANAGE_SAVES[kind](sql, { projectId, createdByAccountId, today, body }));
+    });
+  router.post("api/manage-v2/add-box", save("add-box"));
+  router.post("api/manage-v2/add-prior-balance", save("add-prior-balance"));
   // M2.6 — OP-EXPENSE (§5). The planner needs live state (the box the
   // payment leaves): it is resolved inside the handler's transaction; a box
   // that is not active answers E-BOX-STATE here like any §11 rejection.
-  router.post(
-    "api/manage-v2/expense",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planExpense({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-          deliveryCostFils: body.deliveryCostFils,
-          category: body.category,
-          payment: body.payment,
-          source: body.source,
-          supplierName: body.supplierName,
-          effectiveOn: body.effectiveOn,
-          note: body.note,
-          /* الجزء 3 (PS-3/PS-4): مرجع الدفعة من «دفعت» أو اختيار PS-11 —
-           * يُغلق داخل معاملة العملية نفسها. */
-          ...(body.paymentOccurrence === undefined
-            ? {}
-            : { paymentOccurrence: body.paymentOccurrence as never }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/expense", save("expense"));
   // M2.7 — OP-OWNER-DEPOSIT / OP-OWNER-WITHDRAWAL / OP-TRANSFER (§5).
   // The planners need live state (the box a movement touches): it is
   // resolved inside the handler's transaction; a box that is not active
   // answers E-BOX-STATE here like any §11 rejection.
-  router.post(
-    "api/manage-v2/owner-deposit",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planOwnerDeposit({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-          box: body.box,
-          source: body.source,
-          effectiveOn: body.effectiveOn,
-          ...(body.note === undefined ? {} : { note: body.note }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
-  router.post(
-    "api/manage-v2/owner-withdrawal",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planOwnerWithdrawal({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-          box: body.box,
-          type: body.type,
-          effectiveOn: body.effectiveOn,
-          ...(body.note === undefined ? {} : { note: body.note }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
-  router.post(
-    "api/manage-v2/transfer",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planTransfer({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          fromBox: body.fromBox,
-          toBox: body.toBox,
-          amountFils: body.amountFils,
-          effectiveOn: body.effectiveOn,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/owner-deposit", save("owner-deposit"));
+  router.post("api/manage-v2/owner-withdrawal", save("owner-withdrawal"));
+  router.post("api/manage-v2/transfer", save("transfer"));
   // M2.8 — OP-COLLECT / OP-PAY (§5): allocation by name (or an explicit
   // balance line) against live open lines, inside the handler's
   // transaction; the §11 rejections of the allocation are plain 400s with
   // no row behind them.
-  router.post(
-    "api/manage-v2/collect",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planCollect({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-          box: body.box,
-          ...(body.balanceLineId === undefined ? {} : { balanceLineId: body.balanceLineId }),
-          ...(body.counterpartyName === undefined ? {} : { counterpartyName: body.counterpartyName }),
-          effectiveOn: body.effectiveOn,
-          ...(body.shortfall === undefined ? {} : { shortfall: body.shortfall }),
-          ...(body.priorBalance === undefined ? {} : { priorBalance: body.priorBalance }),
-          ...(body.note === undefined ? {} : { note: body.note }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
-  router.post(
-    "api/manage-v2/pay",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planPay({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          amountFils: body.amountFils,
-          box: body.box,
-          ...(body.balanceLineId === undefined ? {} : { balanceLineId: body.balanceLineId }),
-          ...(body.counterpartyName === undefined ? {} : { counterpartyName: body.counterpartyName }),
-          effectiveOn: body.effectiveOn,
-          ...(body.priorBalance === undefined ? {} : { priorBalance: body.priorBalance }),
-          ...(body.note === undefined ? {} : { note: body.note }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/collect", save("collect"));
+  router.post("api/manage-v2/pay", save("pay"));
   // M2.9 — OP-WRITE-OFF (§5): the standalone write-off on an open to_me
   // line, full (default) or partial, with the loan_given → OWN_OUT
   // treatment. No box moves.
-  router.post(
-    "api/manage-v2/write-off",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planWriteOff({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          balanceLineId: body.balanceLineId,
-          ...(body.amountFils === undefined ? {} : { amountFils: body.amountFils }),
-          effectiveOn: body.effectiveOn,
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
-
+  router.post("api/manage-v2/write-off", save("write-off"));
   // M2.10 — OP-CORRECT / OP-CANCEL-OPERATION (§5): reversal-and-repost in
   // one atomic operation; the settled-figure validation (INV-2 on the
   // final state) rejects with E-CORRECTION-BREAKS-BALANCES and rolls
-  // everything back, the original included.
-  router.post(
-    "api/manage-v2/correct",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planCorrect({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          operationId: body.operationId,
-          inputs: body.inputs,
-          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع التصحيح — يُحفظ
-           * على بيع الحركة المصحَّحة في المعاملة نفسها. */
-          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
+  // everything back, the original included. س1: الاسم الاختياري مع التصحيح
+  // أو الإلغاء يُحفظ على بيع الحركة في المعاملة نفسها؛ وس5 «تراجع» سريع
+  // يعفي من الاسم بشروطه (undo: true).
+  router.post("api/manage-v2/correct", save("correct"));
 
   // M2.11 — the one read module (§8/§8.2): every displayed figure comes
   // from HERE, formatted and label-keyed — the client only renders (R-23).
@@ -406,28 +212,5 @@ export function registerManageV2Routes(router: ApiRouter): void {
     }),
   );
 
-  router.post(
-    "api/manage-v2/cancel-operation",
-    authedRoute(async (ctx, auth) => {
-      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
-      const plan = planOr400(() =>
-        planCancelOperation({
-          projectId,
-          createdByAccountId,
-          requestId: body.requestId,
-          today,
-          operationId: body.operationId,
-          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع الإلغاء — يُحفظ
-           * على بيع الحركة في المعاملة نفسها. */
-          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
-          /* س5 (الأمر نفسه): «تراجع» سريع — يعفي من الاسم بشروطه (تحصيل،
-           * آخر عملية على الدين، ≤60 ثانية بساعة السيرفر، والدين كان
-           * مفتوحاً بلا اسم قبلها)؛ وإلا إلغاء عادي بكل قواعده. الزر
-           * يأتي مع نقل الشاشات — الحل خادمي. */
-          ...(body.undo === true ? { undo: true as const, nowMs: Date.now() } : {}),
-        }),
-      );
-      return jsonResponse(await runPlan(sql, plan));
-    }),
-  );
+  router.post("api/manage-v2/cancel-operation", save("cancel-operation"));
 }

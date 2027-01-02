@@ -89,6 +89,7 @@ import { registerManageV2SaleRoutes } from "./api/manageV2Sales.ts";
 import { registerManageV2BoxRoutes } from "./api/manageV2Boxes.ts";
 import { registerManageV2ProjectRoutes } from "./api/manageV2Project.ts";
 import { registerManageV2FormRoutes } from "./api/manageV2Forms.ts";
+import { registerManageV2EffectRoute } from "./api/manageV2Effect.ts";
 import { registerManageV2PaymentRoutes } from "./api/manageV2Payments.ts";
 import {
   adminCancelBooking,
@@ -646,6 +647,8 @@ export function buildRouter(): ApiRouter {
   registerManageV2BoxRoutes(router);
   registerManageV2ProjectRoutes(router);
   registerManageV2FormRoutes(router);
+  /* أمر أساس القالب 2/1/2027 (البند 1): مسار الأثر — قراءة فقط. */
+  registerManageV2EffectRoute(router);
   registerManageV2PaymentRoutes(router);
   return router;
 }
