@@ -7,7 +7,7 @@
  "classification": "HARDENING",
  "gate_classification": "NOT_APPLICABLE",
  "owner": "Qays7753 (owner order 2/1/2027) / ZAI (Agent 3, sole implementer under the order)",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "summary": "الأساس المشترك لقالب رحلات مايكرو (المرجع 2/1/2027): مسار أثر للقراءة فقط يشغّل العملية الحقيقية بمحرك الحفظ نفسه داخل معاملة تُرجَع دائماً، وثلاث حالات صادقة لانقطاع الشبكة بلا حفظ مزدوج، وقائمة الكلمات المعتمدة، وقالب نموذج واحد (سؤال، أثر فوق الزر، زر واحد، رجوع بمكان واحد، خطأ بجانب خانته)، وأزرار بأسمائها، ورسالة واحدة بعد الحفظ مع «تراجع» لكل ما يُعكس و«نهائي» لما لا يُعكس.",
  "root_cause": "لا يظهر للمستخدم ما سيتغير قبل الحفظ؛ ويقال «لم يُحفظ شيء» عند كل انقطاع حتى لو وصل الطلب وخُزّن؛ وكل صفحة تحمل نسختها من الرسالة والخطأ والرجوع؛ وتظهر كلمتان للشيء الواحد بين مانج واسأل مايكرو والمالية.",
  "source": {
@@ -52,7 +52,22 @@
   "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
   "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
   "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/client/src/styles/manage-op.css",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
+  "apps/prototype-web/client/src/app/routeParamRegistry.exe016.test.ts",
   "apps/prototype-web/client/src/index.css",
+  "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/application-house-edges-census.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/check-application-readwrite.test.mjs",
+  "scripts/check-diagnostics-storage.test.mjs",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-082.json",
+  "docs/operations/control/workstreams/WS-280.json",
   "src/domain/ask/",
   "docs/ask/spec-2026-12-31/1-TEXTS.md",
   "docs/manage-v2/micro-manage-spec-final.md",
@@ -69,7 +84,8 @@
   "docs/contracts/05-financial-p0-policies.md"
  ],
  "evidence": [
-  "docs/system/reports/flow-base-2027-01-02.md"
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "https://github.com/Qays7753/Micro/pull/517"
  ],
  "dependencies": [
   "DOC-083"
@@ -89,6 +105,12 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "العمل جارٍ على feat/flow-base: البنود 1 إلى 8 منفّذة كلٌّ باختبار قبول والتزام، ودُمج origin/main (072691ab ثم 5c1de4fd) مع حفظ إضافة الطرفين عند التعارض؛ تبقّى الفحوص النهائية والجولة في المتصفح ومراجعة الـdiff ثم فتح PR."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
   }
  ],
  "tests_required": [
@@ -104,5 +126,5 @@
  "migration_baseline": false,
  "merge_sha": "",
  "verified_on_main_sha": "",
- "next_action": "الفحوص النهائية (الملفات المولّدة، سلسلة static، فحص الأسرار على النطاق)، ثم جولة متصفح واحدة على 360 بالوضعين، ثم مراجعة الـdiff وفتح PR واحد إلى main."
+ "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main."
 }
