@@ -56,6 +56,20 @@ export interface AskCard {
   failure: string | null;
   /** بعد حفظ جزء من العمليات: المحفوظ والباقي لنص «حُفظ جزء». */
   partial: { saved: number; remaining: number } | null;
+  /** موعد دفع مفتوح بنوع المصروف نفسه (أمر 1/1/2027، البند 5): يُعرض خياراً غير محدد، ولا يُربط إلا باختيار الصاحب. */
+  occurrence: ExpenseOccurrence | null;
+  /** اختار الصاحب ربط المصروف بالموعد المقترح. */
+  linkOccurrence: boolean;
+  /** أجاب عن خيار الموعد (ربط أو متابعة دون ربط) فلا يُسأل ثانية. */
+  occurrenceAnswered: boolean;
+}
+
+/** دفعة مفتوحة مقترحة لنموذج المصروف (القراءة نفسها في `fetchExpenseOccurrenceSuggestion`). */
+export interface ExpenseOccurrence {
+  scheduleId: string;
+  name: string;
+  dueOn: string;
+  amountText: string;
 }
 
 /** صف في عرض البطاقة: حقل بقيمته، و«تأكّد منه» إن كان مستنتجاً. */
@@ -129,6 +143,9 @@ export function newCard(
     accepted: { second: false, newName: false },
     failure: null,
     partial: null,
+    occurrence: null,
+    linkOccurrence: false,
+    occurrenceAnswered: false,
   };
 }
 

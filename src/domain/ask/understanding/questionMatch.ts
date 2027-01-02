@@ -50,6 +50,12 @@ export interface TextFacts {
   /** «من المشروع»: من داخل المشروع إلى الخارج. */
   fromProjectIndex: number | null;
   orderNumberIndex: number | null;
+  /** «باخد منه»: الأخذ ممن يُعطى بضمير المتكلم — سؤال المورد. */
+  fromSupplierIndex: number | null;
+  /** «سددت لابو علي»: اسم مسبوق بـ«ل» — دفع لشخص لا مستحق عليه. */
+  personToIndex: number | null;
+  /** اسم مذكور وهو أول كلمة من اسم أطول («رنا» و«رنا الحسن»): يُسأل أيهما. */
+  personOptions: string[];
   /** أنواع الفترات الواردة في النص: since_start، tomorrow، … */
   periodKinds: ReadonlySet<string>;
   /** عدد الفترات المذكورة: فترتان معاً تعني مقارنة. */
@@ -99,6 +105,8 @@ const MARKERS = [
   "__not_ordered__",
   "__not_recorded__",
   "__not_returned__",
+  "__from_supplier__",
+  "__person_to__",
 ];
 
 /** سؤالان يتعادلان على الكلمات نفسها: يسأل أيّهما يقصد. */
@@ -145,6 +153,8 @@ const INDEX_BY_MARKER: ReadonlyArray<[string, (facts: TextFacts) => number[]]> =
       facts.words.filter(word => inGroup(Q.moreLess, word.replace(/^و/u, ""))).length >= 2 ? [-1] : [],
   ],
   ["__order_number__", facts => one(facts.orderNumberIndex)],
+  ["__from_supplier__", facts => one(facts.fromSupplierIndex)],
+  ["__person_to__", facts => one(facts.personToIndex)],
 ];
 
 /** فهرساً واحداً إن كان موجوداً وغير سالب. */

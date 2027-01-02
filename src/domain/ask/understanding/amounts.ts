@@ -50,7 +50,7 @@ interface ReadMention {
 }
 
 /** «نصهم» و«نصها»: نصف مبلغ ذُكر قبلها. */
-const RELATIVE_FRACTION = /^نص(هم|هن|ها|ه|ك)$/;
+const RELATIVE_FRACTION = /^ن[ص](ف)?(هم|هن|ها|ه|ك)$/;
 /** «الساعة 5 ونص»: نصف ساعة تضاف إلى الوقت. */
 const HALF_HOUR_WORDS = new Set(["ونص", "ونصف", "والنص", "والنصف"]);
 

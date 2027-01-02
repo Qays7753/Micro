@@ -4,9 +4,11 @@
  * الترتيب مهم: الأفعال الخطرة قبل كل شيء، لأنها لا تنتج عملية أبداً.
  */
 import type { AskSpecialCase as SpecialCase } from "../conversation.js";
+import type { AskNamesResponse } from "../contract.js";
 import { anyIn, DANGER, EDIT, INTENT_WORDS, MONEY, Q, SMALLTALK, TOPIC } from "./lexicon.js";
 import { inGroup } from "./lexiconWords.js";
 import { cleanedGroup } from "./lexiconWords.js";
+import { findNames } from "./names.js";
 
 export type { SpecialCase };
 
@@ -25,9 +27,21 @@ function hasPhrase(words: readonly string[], first: string, second: ReadonlySet<
   );
 }
 
+/** من لهم عليّ: الردّ لهم سداد لا مرتجعاً. */
+function toSomeoneIOwe(words: readonly string[], names: AskNamesResponse): boolean {
+  const owed = names.people.filter(person => person.iOwe).map(person => person.name);
+  return owed.some(name => findNames(words, [name]).length > 0);
+}
+
 /** فعل خطير: يوجَّه إلى الصفحة ولا ينتج عملية. والخصم والمرتجع في صيغة سؤال («كم المرتجعات؟») سؤال أرقام. */
-export function dangerCase(words: readonly string[], question: boolean): SpecialCase | null {
-  if (isReturn(words)) return question || !actedReturn(words) ? null : "return";
+export function dangerCase(
+  words: readonly string[],
+  question: boolean,
+  names: AskNamesResponse,
+): SpecialCase | null {
+  if (isReturn(words) && !toSomeoneIOwe(words, names)) {
+    return question || !actedReturn(words) ? null : "return";
+  }
   // «كم طلب ألغيته؟»: سؤال أرقام عن الملغى لا أمر إلغاء.
   if (question && anyIn(Q.howMuch, words)) return null;
   const word = words.find(candidate => DANGER_GROUPS.some(group => inGroup(group, candidate)));
@@ -40,7 +54,20 @@ export function dangerCase(words: readonly string[], question: boolean): Special
 function isReturn(words: readonly string[]): boolean {
   // «قبضت 60 من طلب رنا» قبض لا إرجاع.
   const received = anyIn(MONEY.received, words) && !anyIn(RETURN_VERBS, words);
-  return anyIn(RETURN_WORDS, words) || (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب")));
+  if (anyIn(RETURN_WORDS, words)) return true;
+  return (!received && hasPhrase(words, "من", cleanedGroup("الطلب|طلب"))) || returnedToCustomer(words);
+}
+
+/** «رجعت لرنا 5»: ردّ المال لزبون بفعل إرجاع ماضٍ وحرف «ل»؛ لا «رجعت له دينه» (تُفحص الأسماء بعدها).
+ *  «لسا ما رجعت له» منفي، و«لما برجع لرنا» لم يقع: ليسا أمر إرجاع. */
+const RETURNED_VERBS = cleanedGroup("رجعت|رجعو|رجعوا|استرجعت");
+const NEGATION = cleanedGroup("ما|لسا|مو|مش|لم|لا");
+
+function returnedToCustomer(words: readonly string[]): boolean {
+  const returned = words.some(
+    (word, index) => inGroup(RETURNED_VERBS, word) && !inGroup(NEGATION, words[index - 1] ?? ""),
+  );
+  return returned && words.some(word => /^ل[\p{Script=Arabic}]{2,}$/u.test(word));
 }
 
 /** «رجعت لرنا 5»: أمر إرجاع بفعل أو مبلغ؛ و«الخصومات والمرتجعات» أسماء بلا فعل ولا مبلغ فسؤال عنها. */
@@ -91,9 +118,12 @@ export function isTerm(words: readonly string[], periodCount: number): boolean {
   return periodCount < 2 && !anyIn(Q.why, words);
 }
 
+/** مواد ومخزون بكلمتها الخاصة؛ «المتوفر» وحدها في «الرصيد المتوفر» ليست مخزوناً. */
+const STOCK = cleanedGroup("مخزون|الكميه|الكمية|كميات|طحين|سكر|زبدة|دقيق|حليب|بضاعه");
+
 /** حالة خاصة من قسم 4 من النصوص. */
 export function specialCase(words: readonly string[]): SpecialCase | null {
-  if (anyIn(INTENT_WORDS.inventory, words) && anyIn(MONEY.balance, words)) return "inventory";
+  if (anyIn(STOCK, words) && anyIn(MONEY.balance, words) && !anyIn(MONEY.money, words)) return "inventory";
   if (anyIn(INTENT_WORDS.competitors, words)) return "competitors";
   if (anyIn(INTENT_WORDS.taxLoan, words)) return "tax_or_loan";
   if (anyIn(INTENT_WORDS.marketDelivery, words) && !anyIn(TOPIC.delivery, words)) return "market_or_delivery";

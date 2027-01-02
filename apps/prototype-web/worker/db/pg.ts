@@ -112,11 +112,16 @@ export interface PendingStatement {
 }
 
 class PgStatement implements DbPreparedStatement {
-  constructor(
-    private readonly client: postgres.Sql,
-    private readonly text: string,
-    private readonly params: unknown[] = [],
-  ) {}
+  /* حقول صريحة لا خصائص معاملات — لأمر Node للنسخ (انظر PgDb). */
+  private readonly client: postgres.Sql;
+  private readonly text: string;
+  private readonly params: unknown[];
+
+  constructor(client: postgres.Sql, text: string, params: unknown[] = []) {
+    this.client = client;
+    this.text = text;
+    this.params = params;
+  }
 
   bind(...values: unknown[]): DbPreparedStatement {
     return new PgStatement(this.client, this.text, [...this.params, ...values]);
@@ -157,7 +162,13 @@ function metaOf(changes: number): DbMeta {
 
 /** PostgreSQL-backed `Db`: same seam the D1 path exposed, now on one PG target. */
 export class PgDb implements Db {
-  constructor(private readonly client: postgres.Sql) {}
+  /* حقل صريح لا خاصية معامل: أمر Node للنسخ (أمر النسخ الليلي، البند 2) يحمل هذا
+   * الملف بتجريد الأنواع في Node، وهو يرفض خصائص المعاملات. السلوك كما هو. */
+  private readonly client: postgres.Sql;
+
+  constructor(client: postgres.Sql) {
+    this.client = client;
+  }
 
   /** M2.5+: the raw client (Manage v2 operations own their transaction via
    * sql.begin). Same socket, same request scope — endDb closes it. */

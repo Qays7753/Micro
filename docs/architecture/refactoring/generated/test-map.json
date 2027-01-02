@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "d0a917fc2531c4f2934012ac1f42cd2cab19a6d6",
+  "head": "041e2b76491fa48c10664e75e3098ede90bfdd22",
   "pages": {
-    "total": 136,
+    "total": 137,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -128,6 +128,12 @@
         "kind": "direct",
         "evidence": [
           "pages/admin/AdminAwaiting.step4.dom.test.tsx"
+        ]
+      },
+      "pages/admin/AdminBackupCard.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminBackupCard.dom.test.tsx"
         ]
       },
       "pages/admin/AdminBookingViewPage.tsx": {
@@ -1161,6 +1167,9 @@
       "src/domain/ask/answers/compose.test.ts",
       "src/domain/ask/understanding/amounts.test.ts",
       "src/domain/ask/understanding/conversation.test.ts",
+      "src/domain/ask/understanding/hardening.known.test.ts",
+      "src/domain/ask/understanding/hardening.review.test.ts",
+      "src/domain/ask/understanding/hardening.test.ts",
       "src/domain/ask/understanding/independent.test.ts",
       "src/domain/ask/understanding/normalize.test.ts",
       "src/domain/ask/understanding/numberWords.test.ts",

@@ -22,7 +22,7 @@ import {
   type CardQuestion,
 } from "./askCard";
 import { typedAnswer } from "./askCardAnswers";
-import { canConfirm, cardView, checkNotices, noticeAction } from "./askCardChecks";
+import { canConfirm, cardView, checkNotices, noticeAction, OCCURRENCE_BUTTONS } from "./askCardChecks";
 import type { AskQuestionContext } from "./askQuestion";
 import { FIGURES_FAILED } from "./askTexts";
 import { insertTurns, nextTurnId, type AskTurn } from "./askTurns";
@@ -206,10 +206,45 @@ export class AskRecording {
     return true;
   }
 
+  /** موعد دفع مفتوح بنوع المصروف: اقتراح في البطاقة، غير محدد، ولا يحفظ شيئاً وحده (البند 5). */
+  private async suggestOccurrence(turnId: string): Promise<void> {
+    const card = this.cardOf(turnId);
+    const fetchOccurrence = this.deps.fetchOccurrence;
+    if (!card || !fetchOccurrence) return;
+    const draft = card.operations.find(
+      operation => operation.type === "expense" && operation.category !== null,
+    );
+    const category = draft?.category;
+    if (!draft || !category) return;
+    try {
+      const response = await fetchOccurrence(category);
+      this.update(turnId, current =>
+        sameOperations(current.operations, card.operations)
+          ? { ...current, occurrence: response.occurrence }
+          : current,
+      );
+    } catch {
+      /* تعذّر الاقتراح لا يمنع الحفظ: لا اقتراح. */
+    }
+  }
+
   /** «نعم» على «هل تسجّل هذه العملية؟» تُتم المراجعة؛ و«لا» تلغي البطاقة. */
   review(turnId: string, answer: string): void {
     const card = this.cardOf(turnId);
-    if (!card || card.reviewed || !(card.unread.length > 0 || card.notConfident)) return;
+    if (!card) return;
+    if (
+      card.occurrence !== null &&
+      !card.occurrenceAnswered &&
+      (OCCURRENCE_BUTTONS as readonly string[]).includes(answer)
+    ) {
+      this.update(turnId, current => ({
+        ...current,
+        occurrenceAnswered: true,
+        linkOccurrence: answer === OCCURRENCE_BUTTONS[0],
+      }));
+      return;
+    }
+    if (card.reviewed || !(card.unread.length > 0 || card.notConfident)) return;
     if (answer === "لا") {
       this.cancel(turnId);
       return;
@@ -272,6 +307,7 @@ export class AskRecording {
       this.update(turnId, current =>
         sameOperations(current.operations, card.operations) ? { ...current, checks } : current,
       );
+      await this.suggestOccurrence(turnId);
     } catch (error) {
       this.update(turnId, current => ({
         ...current,
@@ -312,6 +348,10 @@ export class AskRecording {
         `${card.id}-${index}`,
         catalog,
         card.checks[index]?.dueSchedule ?? null,
+        /* المصروف المربوط بالموعد المقترح باختيار الصاحب فقط. */
+        card.linkOccurrence && draft.type === "expense" && card.occurrence !== null
+          ? { scheduleId: card.occurrence.scheduleId, dueOn: card.occurrence.dueOn }
+          : null,
       );
       if ("writes" in plan) {
         planned.push({ operation: index, writes: plan.writes });
@@ -339,7 +379,10 @@ export class AskRecording {
     if (result.failed === null) {
       this.update(turnId, current => ({ ...current, phase: "saved", failure: null }));
       /* «تم الحفظ» مع «تراجع» بالآلية الموجودة؛ بلا تراجع ممكن لا وعد به. */
-      const undo = undoOf(result.done);
+      const undo = undoOf(
+        result.done,
+        card.operations.map(draft => draft.type),
+      );
       if (undo) this.deps.announceSave?.({ text: "saved", undo });
       this.onSaved?.();
       return;
@@ -364,14 +407,50 @@ function failureText(error: unknown, deps: AskDependencies): string {
   return deps.writeErrorText?.(error) ?? FIGURES_FAILED;
 }
 
-/** «تراجع»: البيع كله بمعرّفات حفظه إن كان في البطاقة بيع، وإلا العمليات المفردة. */
-function undoOf(done: readonly DoneWrite[]): AskSaveUndo | null {
+/** أسماء عمليات البطاقة في «تم التراجع عن …» — بالعربية الفصحى المختصرة. */
+const UNDO_LABELS: Readonly<Record<string, string>> = {
+  sale: "البيع",
+  order: "الطلب",
+  collect: "التحصيل",
+  pay_debt: "السداد",
+  expense: "المصروف",
+  deposit: "الإيداع",
+  withdrawal: "السحب",
+  transfer: "التحويل",
+  pay_schedule: "دفع الموعد",
+  credit_purchase: "الشراء",
+};
+
+/** «تم التراجع عن البيع والتحصيل»: عمليات البطاقة كلها بالترتيب، إن كانت أكثر من واحدة. */
+function undoneTextOf(types: readonly string[]): string | undefined {
+  const labels = types.map(type => UNDO_LABELS[type] ?? "العملية");
+  return labels.length > 1 ? `تم التراجع عن ${labels.join(" و")}` : undefined;
+}
+
+/** «تراجع»: البيع كله بمعرّفات حفظه إن كان في البطاقة بيع، وإلا العمليات المفردة.
+ *  بطاقة ببيع وتحصيل: التحصيل عملية مفردة من الحفظ نفسه، فينقل مع البيع ليُعكسا معاً
+ *  في معاملة واحدة — الكل أو لا شيء (أمر 1/1/2027، البند 4). */
+function undoOf(done: readonly DoneWrite[], types: readonly string[]): AskSaveUndo | null {
   const saleId = done.find(write => write.outcome.result.data?.saleId)?.outcome.result.data?.saleId;
   if (typeof saleId === "string") {
+    const saleRequestIds = new Set(
+      done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId),
+    );
+    const operationIds = done.flatMap(write =>
+      !SALE_KINDS.has(write.kind) && write.outcome.result.operationId
+        ? [write.outcome.result.operationId]
+        : [],
+    );
+    const undoneText = undoneTextOf(types);
     return {
       type: "sale",
       saleId,
-      requestIds: done.filter(write => SALE_KINDS.has(write.kind)).map(write => write.requestId),
+      requestIds: [
+        ...saleRequestIds,
+        ...done.filter(write => !SALE_KINDS.has(write.kind)).map(write => write.requestId),
+      ],
+      ...(operationIds.length === 0 ? {} : { operationIds }),
+      ...(undoneText === undefined ? {} : { undoneText }),
     };
   }
   const operationIds = done.flatMap(write =>

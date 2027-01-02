@@ -625,7 +625,13 @@ export function undoReviewAnswer(input: { requestId: string; operationIds: strin
  * مسار واحد يستقبل saleId ومعرّفات طلبات الحفظ نفسها (حتى 3 طلبات في
  * «حفظ فقط») فيعكس عمليات الحفظ كلها في معاملة واحدة خلال 60 ثانية بساعة
  * السيرفر؛ والبيع يبقى في السجل ملغياً ورقمه لا يُعاد استعماله. */
-export function undoSaleSave(input: { requestId: string; saleId: string; requestIds: string[] }): Promise<{
+export function undoSaleSave(input: {
+  requestId: string;
+  saleId: string;
+  requestIds: string[];
+  /** عمليات مفردة من الحفظ نفسه خارج البيع تنعكس معه (بطاقة «اسأل» ببيع وتحصيل). */
+  operationIds?: string[];
+}): Promise<{
   outcome: "applied" | "replay";
   result: {
     saleId: string;
@@ -635,7 +641,12 @@ export function undoSaleSave(input: { requestId: string; saleId: string; request
 }> {
   return manageWrite(
     "/api/manage-v2/sale-save-undo",
-    { requestId: input.requestId, saleId: input.saleId, requestIds: input.requestIds },
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      requestIds: input.requestIds,
+      ...(input.operationIds === undefined ? {} : { operationIds: input.operationIds }),
+    },
     input.requestId,
   );
 }

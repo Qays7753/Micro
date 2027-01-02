@@ -23,7 +23,8 @@ export type SaveNoticeText = "saved" | "delivered" | "payment";
 
 /** ما يعكسه «تراجع»: عمليات مفردة (ت1) أو بيع/طلب كامل بمعرّفات حفظه (ت3). */
 export type SaveNoticeUndo =
-  { type: "operations"; operationIds: string[] } | { type: "sale"; saleId: string; requestIds: string[] };
+  | { type: "operations"; operationIds: string[]; undoneText?: string }
+  | { type: "sale"; saleId: string; requestIds: string[]; operationIds?: string[]; undoneText?: string };
 
 export type SaveNoticePhase = "idle" | "undoing" | "undone" | "failed";
 
