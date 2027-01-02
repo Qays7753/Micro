@@ -74,6 +74,7 @@ function adminLegacyRoute(to: string, Screen: ComponentType): ComponentType {
  * (تُحمَّل كسولاً داخل SurfaceRootPage نفسها). */
 const SurfaceRootPage = lazy(() => import("@/pages/SurfaceRootPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
+const SettingsTechnicalPage = lazy(() => import("@/pages/SettingsTechnicalPage"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
 /* 6.3 (SYS-42/45): مركز إشعارات المالك الموحّد — مدخل الجرس الشخصي. */
@@ -685,6 +686,8 @@ export function MicroRouter() {
                * — خلف الجلسة؛ الزائر يعبر بوابة الدخول ويعود. */}
               <Route path="/notifications" component={GatedOwnerNotificationsPage} />
               <Route path="/settings" component={SettingsPage} />
+              {/* ف36 (أمر 2/1/2027): الصفحة التقنية الداخلية الواحدة. */}
+              <Route path="/settings/technical" component={SettingsTechnicalPage} />
               <Route path="/profile" component={Profile} />
               {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
                * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج.

@@ -9,12 +9,12 @@
  */
 import { ArrowRight, CircleUserRound, Landmark, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useLocation, useSearch } from "wouter";
+import { useLocation, useSearch, Redirect } from "wouter";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { formatLocalDate, localDateInAmman } from "@/presentation/formatters";
 import { resolveReturnPath, withReturnTo } from "@/app/navigationContract";
-import { useUnsavedChangesGuard } from "@/components/forms/UnsavedChangesGuard";
+import { useUnsavedChangesGuardIfAvailable } from "@/components/forms/UnsavedChangesGuard";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { ManageOnlineSection } from "@/components/profile/ManageOnlineSection";
 import { AccountPhotosSection } from "@/components/profile/AccountPhotosSection";
@@ -42,7 +42,18 @@ type ProfileState =
 
 const shortOwnerId = (ownerId: string) => (ownerId.length > 14 ? `${ownerId.slice(0, 14)}…` : ownerId);
 
+/** ف36 (أمر «أقسام خارج نماذج المال» 2/1/2027): /profile يقود إلى صفحة
+ * الإعدادات الواحدة — المجموعة «بياناتي» فيها هي هذا الملف نفسه
+ * (ProfileSections) بلا صفحة ثانية. */
 export default function Profile() {
+  return <Redirect to="/settings" replace />;
+}
+
+/** مجموعة «بياناتي» في صفحة الإعدادات الواحدة: بياناتك الشخصية وحسابك
+ * وصورك وأدوارك وإشعاراتك وحذف الحساب. embedded=true يخفي رأس الصفحة
+ * القديم والتفاصيل التقنية (انتقلت إلى /settings/technical) وملف المشروع
+ * (اسمه في مجموعة «مشروعي»). */
+export function ProfileSections({ embedded = false }: { embedded?: boolean }) {
   const [location, navigate] = useLocation();
   const search = useSearch();
   const returnPath = useReturnPath();
@@ -128,7 +139,10 @@ export default function Profile() {
     return true;
   }
 
-  const requestNavigation = useUnsavedChangesGuard({ isDirty, onSave: save });
+  /* ف36: المجموعة تعمل داخل صفحة الإعدادات بلا مزوّد الحارس — التسجيل اختياري
+   * (إن وُجد المزوّد سُجِّل الحارس كما كان)، والرجوع ينقل مباشرة. */
+  useUnsavedChangesGuardIfAvailable({ isDirty, onSave: save });
+  const requestNavigation = (to: string) => void navigate(to);
 
   function beginEdit() {
     if (state.phase !== "ready") return;
@@ -151,8 +165,8 @@ export default function Profile() {
     );
   if (state.phase === "error")
     return (
-      <section className="micro-page micro-not-found">
-        <h1>تعذر فتح ملفك</h1>
+      <section className={embedded ? "micro-profile-section" : "micro-page micro-not-found"}>
+        {embedded ? null : <h1>تعذر فتح ملفك</h1>}
         <p role="alert">{state.message}</p>
         <Button
           action="save"
@@ -166,19 +180,26 @@ export default function Profile() {
 
   const { owner, project } = state;
   return (
-    <section className="micro-page micro-profile-page">
-      <button
-        className="micro-back-button"
-        type="button"
-        onClick={() => requestNavigation(returnTarget || returnPath)}
-      >
-        <ArrowRight aria-hidden="true" /> رجوع
-      </button>
-      <div className="micro-page-heading">
-        <span className="micro-overline">الملف الشخصي</span>
-        <h1>ملفك ومشروعك</h1>
-        <p>بياناتك الشخصية ومعلومات مشروعك.</p>
-      </div>
+    <section
+      className={embedded ? "micro-profile-sections" : "micro-page micro-profile-page"}
+      data-testid="profile-sections"
+    >
+      {embedded ? null : (
+        <button
+          className="micro-back-button"
+          type="button"
+          onClick={() => requestNavigation(returnTarget || returnPath)}
+        >
+          <ArrowRight aria-hidden="true" /> رجوع
+        </button>
+      )}
+      {embedded ? null : (
+        <div className="micro-page-heading">
+          <span className="micro-overline">الملف الشخصي</span>
+          <h1>ملفك ومشروعك</h1>
+          <p>بياناتك الشخصية ومعلومات مشروعك.</p>
+        </div>
+      )}
       <section className="micro-profile-section" aria-labelledby="owner-identity-title">
         <div className="micro-section-title">
           <CircleUserRound aria-hidden="true" />
@@ -220,16 +241,20 @@ export default function Profile() {
               <dt>بريدك الإلكتروني</dt>
               <dd>{owner.email ? <bdi dir="ltr">{owner.email}</bdi> : "لم يُضف بعد (اختياري)"}</dd>
             </div>
-            <div>
-              <dt>معرّف المالك المحلي</dt>
-              <dd dir="ltr" title={owner.ownerId}>
-                {shortOwnerId(owner.ownerId)}
-              </dd>
-            </div>
-            <div>
-              <dt>مكان الحفظ</dt>
-              <dd>على هذا الجهاز</dd>
-            </div>
+            {embedded ? null : (
+              <>
+                <div>
+                  <dt>معرّف المالك المحلي</dt>
+                  <dd dir="ltr" title={owner.ownerId}>
+                    {shortOwnerId(owner.ownerId)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>مكان الحفظ</dt>
+                  <dd>على هذا الجهاز</dd>
+                </div>
+              </>
+            )}
           </dl>
         )}
         {/* EX-D22 — جسر الحساب المشترك (قراءة فقط): حالة حساب Micro المتصل
@@ -281,10 +306,14 @@ export default function Profile() {
                   رفع/استبدال/حذف، القراءة لصاحبها وحده الآن. */}
               <AccountPhotosSection />
               {/* W1 (EX-D24 — قرار أ-7/G06): جلسات الأجهزة وإبطالها الخادمي. */}
-              <DeviceSessionsSection onSignedOut={() => void refresh()} />
-              {/* أمر ما قبل الإطلاق 4.6 (SYS-23/82): السجل الأمني الشخصي —
-                  أحداث الدخول والخروج والجهاز الجديد بحقول آمنة فقط. */}
-              <SecurityLogSection />
+              {/* ف36: جلسات الأجهزة والسجل الأمني تفاصيل تقنية — في الصفحة
+                  الداخلية /settings/technical، لا هنا. */}
+              {embedded ? null : (
+                <>
+                  <DeviceSessionsSection onSignedOut={() => void refresh()} />
+                  <SecurityLogSection />
+                </>
+              )}
               {/* Wave 3 (قرار د-6/G09): تنبيهات Web Push أفضل جهد — تسجيل
                * الجهاز وشرح الآيفون وحالات الرفض، بلا ادعاء وصول أبدًا. */}
               <PushNotificationsSection />
@@ -361,64 +390,68 @@ export default function Profile() {
           )}
         </div>
       </section>
-      <section className="micro-profile-section" aria-labelledby="project-profile-title">
-        <div className="micro-section-title">
-          <Landmark aria-hidden="true" />
-          <div>
-            <h2 id="project-profile-title">ملف المشروع</h2>
+      {embedded ? null : (
+        <section className="micro-profile-section" aria-labelledby="project-profile-title">
+          <div className="micro-section-title">
+            <Landmark aria-hidden="true" />
+            <div>
+              <h2 id="project-profile-title">ملف المشروع</h2>
+            </div>
           </div>
-        </div>
-        {/* S03 (UNIT-039 — دمج 038/039): عرض قراءة فقط — تعديل الاسم من قسم
+          {/* S03 (UNIT-039 — دمج 038/039): عرض قراءة فقط — تعديل الاسم من قسم
             «بيانات المشروع» في الإعدادات (الحد المحروس الوحيد)؛ لا محرر
             ثانٍ هنا ولا كتابة من هذه الصفحة. أثناء تعديل بيانات المالك تُخفى
             الحقائق (سلوك الشاشة القائم) — القراءة تعود مع نهاية التعديل. */}
-        {isEditing ? null : (
-          <dl className="micro-profile-facts">
-            <div>
-              <dt>اسم المشروع</dt>
-              <dd>
-                {project.activityName || "غير مكتوب"}{" "}
-                {/* S03 (UNIT-039 — دمج 038/039): المحرر الوحيد للاسم في قسم «بيانات المشروع»
+          {isEditing ? null : (
+            <dl className="micro-profile-facts">
+              <div>
+                <dt>اسم المشروع</dt>
+                <dd>
+                  {project.activityName || "غير مكتوب"}{" "}
+                  {/* S03 (UNIT-039 — دمج 038/039): المحرر الوحيد للاسم في قسم «بيانات المشروع»
                   بالإعدادات (حد كتابة محروس CAS) — لا محرر ثانٍ ولا كتابة من هنا. */}
-                <button
-                  className="micro-text-action"
-                  type="button"
-                  onClick={() => navigate(withReturnTo("/settings", "/profile"))}
-                >
-                  عدّله من الإعدادات
-                </button>
-              </dd>
-            </div>
-            <div>
-              <dt>العملة واللغة</dt>
-              <dd>الدينار الأردني · العربية · من اليمين لليسار</dd>
-            </div>
-            <div>
-              <dt>آخر نسخة احتياطية</dt>
-              <dd>
-                {project.lastVerifiedExportAt
-                  ? /* المجموعة ٦ (البند ٥): رقمي DD/MM/YYYY بجدار ثنائي الاتجاه —
+                  <button
+                    className="micro-text-action"
+                    type="button"
+                    onClick={() => navigate(withReturnTo("/settings", "/profile"))}
+                  >
+                    عدّله من الإعدادات
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>العملة واللغة</dt>
+                <dd>الدينار الأردني · العربية · من اليمين لليسار</dd>
+              </div>
+              <div>
+                <dt>آخر نسخة احتياطية</dt>
+                <dd>
+                  {project.lastVerifiedExportAt
+                    ? /* المجموعة ٦ (البند ٥): رقمي DD/MM/YYYY بجدار ثنائي الاتجاه —
                      نسق ar-JO كان يعرض أرقامًا هندية. */
-                    (() => {
-                      const display = formatLocalDate(localDateInAmman(project.lastVerifiedExportAt));
-                      return display ? <bdi dir="ltr">{display}</bdi> : "—";
-                    })()
-                  : "لا توجد نسخة بعد"}
-              </dd>
-            </div>
-          </dl>
-        )}
-      </section>
-      <section className="micro-local-truth" aria-label="حقيقة التخزين">
-        <ShieldCheck aria-hidden="true" />
-        <p>
-          {/* 6.5 (SYS-58/49/92) + M-07 (أمر 27/12/2026): عبارة الحقيقة حسب
+                      (() => {
+                        const display = formatLocalDate(localDateInAmman(project.lastVerifiedExportAt));
+                        return display ? <bdi dir="ltr">{display}</bdi> : "—";
+                      })()
+                    : "لا توجد نسخة بعد"}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      )}
+      {embedded ? null : (
+        <section className="micro-local-truth" aria-label="حقيقة التخزين">
+          <ShieldCheck aria-hidden="true" />
+          <p>
+            {/* 6.5 (SYS-58/49/92) + M-07 (أمر 27/12/2026): عبارة الحقيقة حسب
               السياق — بيانات مانج المالية في حسابك على الخادم؛ والحساب
               والسوق والتوصيل سحابية، ومحفوظات الحاسبة على الجهاز. */}
-          <b>مكان حفظ بياناتك:</b> بيانات مشروعك وإعلاناتك وحجوزاتك محفوظة في حسابك على خادم Micro، وحسابات
-          الأدوات محفوظة على هذا الجهاز.
-        </p>
-      </section>
+            <b>مكان حفظ بياناتك:</b> بيانات مشروعك وإعلاناتك وحجوزاتك محفوظة في حسابك على خادم Micro، وحسابات
+            الأدوات محفوظة على هذا الجهاز.
+          </p>
+        </section>
+      )}
     </section>
   );
 }

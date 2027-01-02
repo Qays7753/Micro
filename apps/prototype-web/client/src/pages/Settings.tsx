@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  ChevronLeft,
-  CircleUserRound,
-  SlidersHorizontal,
-  WalletCards,
-  Wrench,
-} from "lucide-react";
+import { ArrowRight, ChevronLeft, ShieldCheck, Wrench } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
@@ -23,7 +16,6 @@ import type { BoundRestoreIntent, TransferSummary } from "@/application/transfer
 /* S17 (DOC-026 / UNIT-044 — SDF-048): بوابة حجم ملف الاستعادة قبل قراءته —
  * من باب النقل العام (نفس البيت المملوك للعقد). */
 import { IMPORT_FILE_BYTES_LIMIT_MESSAGE, isWithinImportFileBytes } from "@/application/transfers";
-import { DecisionPanel } from "@/components/presentation/DecisionPanel";
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { BrowserPersistenceReading } from "@/application/preferences";
@@ -36,7 +28,8 @@ import { useProjectRestore } from "@/components/settings/useProjectRestore";
 /* M-32 (أمر حماية البيانات والتوصيل 26/12/2026): زر مستقل «نزّل نسخة من
  * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
  * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
-import { fetchManageProject } from "@/application/manage/api";
+import { fetchManageProject, renameProject } from "@/application/manage/api";
+import { manageErrorText } from "@/application/manage/presentation";
 /* ش4 (أمر المالك 31/12/2026 — DOC-074): مرساة مكان زر «نزّل نسخة من
  * بيانات مشروعك» — رابط صفحة الحساب يفتح مجموعة البيانات ويصل إليها. */
 import { SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR } from "@/lib/settingsAnchors";
@@ -74,6 +67,7 @@ import { SettingsProblemReportSection } from "@/components/settings/SettingsProb
 /* أمر «شاشة اسأل مايكرو» ح7 (31/12/2026 — DOC-079/WS-277): قسم «المساعد الذكي»
  * في مجموعة البيانات — الحالة والأحداث من بيت التطبيق (askSettings). */
 import { SettingsAssistantSection } from "@/components/settings/SettingsAssistantSection";
+import { ProfileSections } from "@/pages/Profile";
 import { AskSettings, askApi } from "@/application/ask";
 import { useNetworkSession } from "@/app/useNetworkSession";
 
@@ -83,33 +77,6 @@ import { useNetworkSession } from "@/app/useNetworkSession";
  * UXR-06 (F-011): فهرس المجموعات — وصول لا فئات تخزين؛ ثلاث مجموعات
  * تغطي كل إعداد قائم (المشروع/الاستخدام/البيانات والنسخ الاحتياطي)
  * بلا فئة فارغة. */
-type SettingsGroupKey = "project" | "usage" | "data" | "problem";
-const SETTINGS_GROUPS: ReadonlyArray<{
-  key: SettingsGroupKey;
-  title: string;
-  description: string | null;
-  icon: typeof CircleUserRound;
-}> = [
-  {
-    key: "project",
-    title: "المشروع",
-    description: null,
-    icon: CircleUserRound,
-  },
-  {
-    key: "usage",
-    title: "الاستخدام",
-    description: null,
-    icon: SlidersHorizontal,
-  },
-  {
-    key: "data",
-    title: "البيانات والنسخ الاحتياطي",
-    description: null,
-    icon: WalletCards,
-  },
-];
-
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
   /* ح7: قسم «المساعد الذكي» — شبكته باب «اسأل»، ومحادثاته مخزن «اسأل» المحلي،
@@ -185,21 +152,25 @@ export default function SettingsPage() {
   /* ش4 (أمر المالك 31/12/2026 — DOC-074): فتح الإعدادات بمرساة زر «نزّل
    * نسخة من بيانات مشروعك» (من رابط جلسات الأجهزة) يفتح مجموعة البيانات
    * مباشرة بلا ضغط على الفهرس. */
-  const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(() =>
-    window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}` ? "data" : null,
-  );
   /* Wave 4.2 — P-4.2-3 (T2): القسم الموحد «البيانات والنسخ الاحتياطي» —
    * الطبقتان القديمتان دُمجتا في قسم واحد مفتوح افتراضيًا؛ إشعارات التخزين
    * تفتحه ليُرى أثرها (السلوك القائم محفوظ). القيمة المجهولة تُهمل. */
   const [dataSectionOpen, setDataSectionOpen] = useState(true);
-  /* ش4: المرساة نفسها — حين تكون مجموعة البيانات مفتوحة والرابط يحمل
-   * المرساة يُومض التمرير إلى مكان الزر (بلا قفزة إن لم يوجد العنصر بعد). */
+  /* ش4: رابط «نزّل نسخة من مشروعك» (من جلسات الأجهزة) يحمل مرساةً تُومض
+   * التمرير إلى مكان الزر. ف36: القسم ظاهر دائماً في الصفحة الواحدة، لكن
+   * المرساة قد تتأخر (تحميل المزوّد أو قراءة المشروع) — فيُنتظر وجودها
+   * بدل الاعتماد على لحظة التركيب وحدها. */
+  const [anchorPending, setAnchorPending] = useState(
+    () =>
+      typeof window !== "undefined" && window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`,
+  );
   useEffect(() => {
-    if (activeGroup !== "data" || window.location.hash !== `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`) {
-      return;
-    }
-    document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR)?.scrollIntoView?.({ block: "start" });
-  }, [activeGroup]);
+    if (!anchorPending) return;
+    const anchor = document.getElementById(SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR);
+    if (!anchor) return;
+    anchor.scrollIntoView?.({ block: "start" });
+    setAnchorPending(false);
+  });
   const [persistence, setPersistence] = useState<BrowserPersistenceReading | null>(null);
   /* ٥.٧: حالة النسخة المُتحققة وبوابة «ابدأ من جديد». */
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -349,6 +320,9 @@ export default function SettingsPage() {
     currentName: string | null;
   } | null>(null);
   const [renameFailed, setRenameFailed] = useState(false);
+  /* ف36: نص فشل الحفظ — محلي (المساحة) افتراضياً، أو نص خطأ الخادم (رسالة
+   * مانج القائمة) حين يُحفظ الاسم على الخادم. */
+  const [renameFailedMessage, setRenameFailedMessage] = useState<string | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const projectNameInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -373,13 +347,25 @@ export default function SettingsPage() {
      * حالة المحرر المفتوح لا تُطمس من تحديث خلفي (stale-while-revalidate). */
   }, [profiles, dataVersion]);
 
+  /* ف36: اسم مشروع واحد — للمسجَّل اسم مشروعه على الخادم (يُعدَّل هناك)،
+   * ولغير المسجَّل الاسم المحلي بالباب المحروس نفسه كما كان. */
+  const { refresh: refreshSession } = useNetworkSession();
+  const [renamedServerName, setRenamedServerName] = useState<string | null>(null);
+  const serverProjectName =
+    renamedServerName ?? (session.authenticated && session.project ? session.project.name : null);
+
   function beginRename() {
-    if (projectData.phase !== "ready") return;
-    setEditingName(projectData.profile.activityName);
-    setExpectedProfileUpdatedAt(projectData.profile.updatedAt);
+    if (serverProjectName !== null) {
+      setEditingName(serverProjectName);
+    } else {
+      if (projectData.phase !== "ready") return;
+      setEditingName(projectData.profile.activityName);
+      setExpectedProfileUpdatedAt(projectData.profile.updatedAt);
+    }
     setNameError(false);
     setRenameConflict(null);
     setRenameFailed(false);
+    setRenameFailedMessage(null);
     setIsEditingName(true);
   }
 
@@ -388,9 +374,37 @@ export default function SettingsPage() {
     setNameError(false);
     setRenameConflict(null);
     setRenameFailed(false);
+    setRenameFailedMessage(null);
   }
 
   async function saveRename() {
+    if (serverProjectName !== null) {
+      /* المسجَّل: الحفظ على الخادم — والاسم الجديد هو ما يراه في كل مكان. */
+      if (!editingName.trim()) {
+        setNameError(true);
+        projectNameInputRef.current?.focus();
+        return;
+      }
+      setIsRenaming(true);
+      setNameError(false);
+      setRenameFailed(false);
+      try {
+        await renameProject(editingName.trim());
+      } catch (error) {
+        /* الخطأ بنص مانج القائم (انقطاع أو رسالة الخادم) — لا نص «على هذا
+         * الجهاز» لفشل خادمي. */
+        setIsRenaming(false);
+        setRenameFailedMessage(manageErrorText(error));
+        setRenameFailed(true);
+        return;
+      }
+      setRenamedServerName(editingName.trim());
+      setIsRenaming(false);
+      setRenameConflict(null);
+      setIsEditingName(false);
+      void refreshSession();
+      return;
+    }
     if (projectData.phase !== "ready" || expectedProfileUpdatedAt === null) return;
     if (!editingName.trim()) {
       setRenameConflict(null);
@@ -884,47 +898,170 @@ export default function SettingsPage() {
 
   const selectedModeDescription = modeOptions.find(option => option.value === selectedMode)?.description;
 
-  /* مبدأ Micro: التفضيل اليومي ظاهر، أما البيانات الحساسة والاستعادة فتحتاج فتحًا مقصودًا. */
-  /* UXR-06 (F-011): عنوان واحد بلا تمهيد معماري؛ الفهرس قصير والاختيار يفتح
-   * مجموعته ويعود للفهرس — لا ست عشرة قسمًا مفتوحًا في الجذر. */
+  /* ف36 (أمر «أقسام خارج نماذج المال» 2/1/2027): صفحة واحدة بأربع مجموعات —
+   * مشروعي، وبياناتي، والمساعد، والمساعدة — كل قسم ظاهر في مكانه بلا فهرس
+   * يُفتح ويُغلق (كانت ثلاث صفحات وفهرساً). التفاصيل التقنية في صفحة داخلية
+   * واحدة: /settings/technical. أسماء المجموعات القديمة (project/usage/data)
+   * بقيت معرّفاتِ اختبار على أقسامها الجديدة فلا تنكسر الاختبارات القائمة. */
+  const [problemOpen, setProblemOpen] = useState(false);
   return (
-    <section className="micro-page">
+    <section className="micro-page micro-settings-page" data-testid="settings-page">
       <button className="micro-back-button" type="button" onClick={() => navigate(returnPath)}>
         <ArrowRight aria-hidden="true" /> {returnPath === "/" ? "الرئيسية" : "رجوع"}
       </button>
       <div className="micro-page-heading">
         <h1>الإعدادات</h1>
-        <p>خيارات الواجهة وحماية البيانات على هذا الجهاز.</p>
       </div>
-      <DecisionPanel
-        label="مكان حفظ البيانات"
-        truth="بيانات مشروعك المالية محفوظة في حسابك. وتبقى حسابات الأدوات وبعض الإعدادات على هذا الجهاز."
-        nextAction="تُفقد البيانات المحفوظة على الجهاز عند مسح بيانات المتصفح. احفظ نسخة منها قبل تغيير الهاتف."
-        tone="warning"
-      />
-      {activeGroup === null ? (
-        <section className="micro-settings-index" aria-label="فهرس الإعدادات">
-          {SETTINGS_GROUPS.map(group => (
-            <button
-              key={group.key}
-              type="button"
-              className="micro-settings-group-row"
-              data-testid={`settings-group-${group.key}`}
-              onClick={() => setActiveGroup(group.key)}
-            >
-              <span className="micro-setting-icon">
-                <group.icon aria-hidden="true" />
-              </span>
-              <span>
-                <b>{group.title}</b>
-                {group.description ? <small>{group.description}</small> : null}
-              </span>
-              <ChevronLeft aria-hidden="true" />
-            </button>
-          ))}
-          {/* أمر ما قبل الإطلاق 6.4 (SYS-90): مدخل الأدوات من الإعدادات —
-           * وصول من شاشة الحساب/الإعدادات بلا مقعد سادس في الشريط؛
-           * الرجوع يعود إلى الإعدادات. */}
+
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-project-title"
+        data-testid="settings-group-project"
+      >
+        <h2 id="settings-group-project-title" className="micro-settings-group-title">
+          مشروعي
+        </h2>
+        <SettingsProjectDataSection
+          projectData={projectData}
+          isEditingName={isEditingName}
+          editingName={editingName}
+          setEditingName={setEditingName}
+          nameError={nameError}
+          clearNameError={() => setNameError(false)}
+          renameConflict={renameConflict}
+          renameFailed={renameFailed}
+          renameFailedMessage={renameFailedMessage}
+          isRenaming={isRenaming}
+          beginRename={beginRename}
+          saveRename={saveRename}
+          cancelRename={cancelRename}
+          openSetup={openSetup}
+          nameInputRef={projectNameInputRef}
+          serverName={serverProjectName}
+        />
+        <SettingsUsagePreferencesSection
+          offeringState={offeringState}
+          selectedOffering={selectedOffering}
+          setSelectedOffering={setSelectedOffering}
+          isSavingOffering={isSavingOffering}
+          offeringNotice={offeringNotice}
+          saveOffering={saveOffering}
+        />
+        <SettingsOperatingModeSection
+          operatingMode={operatingMode}
+          selectedMode={selectedMode}
+          setSelectedMode={setSelectedMode}
+          trackingEnabled={trackingEnabled}
+          setTrackingEnabled={setTrackingEnabled}
+          isSavingOperatingMode={isSavingOperatingMode}
+          selectedModeDescription={selectedModeDescription}
+          notice={notice}
+          saveOperatingMode={saveOperatingMode}
+        />
+        {/* نسخة المشروع واسترجاعه ومسحه — بيانات المشروع في مجموعة «مشروعي». */}
+        <div data-testid="settings-group-data">
+          <SettingsDataProtectionSection
+            dataSectionOpen={dataSectionOpen}
+            onToggleDataSection={setDataSectionOpen}
+            persistence={persistence}
+            lastExport={lastExport}
+            backupReminder={backupReminder}
+            setBackupReminder={setBackupReminder}
+            currentSummary={currentSummary}
+            resetFlow={resetFlow}
+            retryPhoneCleanup={retryPhoneCleanup}
+            setResetFlow={setResetFlow}
+            resetNameConfirmation={resetNameConfirmation}
+            setResetNameConfirmation={setResetNameConfirmation}
+            diagnosticCopyResult={diagnosticCopyResult}
+            rollbackStatus={rollbackStatus}
+            downloadRestoreBackup={() => void downloadRestoreBackup()}
+            startRollbackRestore={startRollbackRestore}
+            preview={preview}
+            setPreview={setPreview}
+            isWorking={isWorking}
+            notice={notice}
+            copyDiagnosticReport={copyDiagnosticReport}
+            exportLocal={exportLocal}
+            hasServerManageProject={serverManageProject === "yes"}
+            phoneOnlyReset={mangeResetDigest === null && serverManageProject !== "yes"}
+            downloadManageServerCopy={() => void downloadManageServerCopy()}
+            startResetFlow={startResetFlow}
+            chooseImport={chooseImport}
+            confirmReset={confirmReset}
+            setStorageNotice={setStorageNotice}
+            notifyDataChanged={notifyDataChanged}
+            onToggleBackupReminder={toggleBackupReminder}
+            inputRef={inputRef}
+            confirmImport={confirmImport}
+            projectRestore={projectRestore}
+            restoreInputRef={restoreInputRef}
+          />
+        </div>
+      </section>
+
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-me-title"
+        data-testid="settings-group-usage"
+      >
+        <h2 id="settings-group-me-title" className="micro-settings-group-title">
+          بياناتي
+        </h2>
+        <ProfileSections embedded />
+        <SettingsAmountVisibilitySection />
+        <SettingsAppearanceSection theme={theme} toggleTheme={toggleTheme} />
+        <div className="micro-settings-list">
+          <button
+            type="button"
+            className="micro-settings-group-row"
+            data-testid="settings-technical-entry"
+            onClick={() => navigate("/settings/technical")}
+          >
+            <span className="micro-setting-icon">
+              <ShieldCheck aria-hidden="true" />
+            </span>
+            <span>
+              <b>التفاصيل التقنية</b>
+              <small>معرّف المالك، وجلسات الأجهزة، وسجل الأمان.</small>
+            </span>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-assistant-title"
+        data-testid="settings-group-assistant"
+      >
+        <h2 id="settings-group-assistant-title" className="micro-settings-group-title">
+          المساعد
+        </h2>
+        {/* قسم «اسأل مايكرو» نفسه دون تغيير — انتقل فقط إلى مجموعته. */}
+        <SettingsAssistantSection
+          state={assistantState}
+          on={{
+            assistantRevoke: () => void assistantSettings.revoke(),
+            assistantDeleteMemory: id => void assistantSettings.deleteMemory(id),
+            assistantUndoDelete: () => void assistantSettings.undoDelete(),
+            assistantDeleteConversations: () => void assistantSettings.askClearConversations(),
+            assistantConfirmDeleteConversations: () => void assistantSettings.confirmClearConversations(),
+            assistantCancelDeleteConversations: () => void assistantSettings.cancelClearConversations(),
+          }}
+        />
+      </section>
+
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-help-title"
+        data-testid="settings-group-problem"
+      >
+        <h2 id="settings-group-help-title" className="micro-settings-group-title">
+          المساعدة
+        </h2>
+        <div className="micro-settings-list">
+          <SettingsProblemReportEntry onOpen={() => setProblemOpen(true)} />
           <button
             type="button"
             className="micro-settings-group-row"
@@ -940,171 +1077,27 @@ export default function SettingsPage() {
             </span>
             <ChevronLeft aria-hidden="true" />
           </button>
-          {/* أمر «أبلغ عن مشكلة» (30/12/2026): سطر «أبلغ عن مشكلة» — للمسجل
-           * وحده (الزائر لا يرى السطر) ويفتح النموذج داخل الإعدادات. */}
-          <SettingsProblemReportEntry onOpen={() => setActiveGroup("problem")} />
-          {/* أمر ما قبل الإطلاق 6.4 (SYS-54/SYS-53): روابط الخصوصية والدعم —
-           * الدعم إلى صفحة الخصوصية الحالية (فيها قسم التواصل) كما قرر المالك. */}
-          <div className="micro-settings-links">
-            <button
-              type="button"
-              className="micro-text-action"
-              data-testid="settings-link-privacy"
-              onClick={() => navigate("/privacy")}
-            >
-              سياسة الخصوصية
-            </button>
-            <button
-              type="button"
-              className="micro-text-action"
-              data-testid="settings-link-support"
-              onClick={() => navigate("/privacy")}
-            >
-              الدعم
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
+        </div>
+        {problemOpen ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
+        <div className="micro-settings-links">
           <button
-            className="micro-text-action"
             type="button"
-            data-testid="settings-back-to-index"
-            onClick={() => setActiveGroup(null)}
+            className="micro-text-action"
+            data-testid="settings-link-privacy"
+            onClick={() => navigate("/privacy")}
           >
-            <ArrowRight aria-hidden="true" /> كل الإعدادات
+            سياسة الخصوصية
           </button>
-          {activeGroup === "project" ? (
-            /* المجموعة ١ (Scope G): مدخل ملف المالك من الإعدادات — سطر هادئ لا CTA
-          منافس. S03 (دمج 038/039): محرر اسم المشروع صار في قسم «بيانات المشروع»
-          أدناه؛ هذا المدخل لهوية المالك وحدها. */
-            <section className="micro-settings-profile-entry">
-              <CircleUserRound aria-hidden="true" />
-              <div>
-                <b>ملف المالك</b>
-                <small>اسمك وبريدك الإلكتروني.</small>
-              </div>
-              <button
-                className="micro-text-action"
-                type="button"
-                onClick={() => navigate(withReturnTo("/profile", "/settings"))}
-              >
-                افتح الملف
-                <ChevronLeft aria-hidden="true" />
-              </button>
-            </section>
-          ) : null}
-          {/* S03 (UNIT-039 — دمج المحرر داخل 038): بيانات المشروع — تعديل الاسم
-          المحروس بحد كتابة واحد مع تعارض معلن؛ الغياب حالة صادقة مستقلة. */}
-          {activeGroup === "project" ? (
-            <SettingsProjectDataSection
-              projectData={projectData}
-              isEditingName={isEditingName}
-              editingName={editingName}
-              setEditingName={setEditingName}
-              nameError={nameError}
-              clearNameError={() => setNameError(false)}
-              renameConflict={renameConflict}
-              renameFailed={renameFailed}
-              isRenaming={isRenaming}
-              beginRename={beginRename}
-              saveRename={saveRename}
-              cancelRename={cancelRename}
-              openSetup={openSetup}
-              nameInputRef={projectNameInputRef}
-            />
-          ) : null}
-          {/* S03 (UNIT-038 P3.2): تفضيل ما يقدّمه مشروعك — نفس سؤال البداية من
-          المصدر الواحد؛ حفظ الحقل المتغير وحده دون مساس ببقية التفضيلات. */}
-          {/* د6 (أمر المالك 27/12/2026 — إخفاء المبالغ): مفتاح واحد على
-          الجهاز يسري فوراً على كل شاشات المشروع — الحالة والتبديل من
-          المزوّد مباشرة. */}
-          {activeGroup === "usage" ? <SettingsAmountVisibilitySection /> : null}
-          {activeGroup === "usage" ? (
-            <SettingsUsagePreferencesSection
-              offeringState={offeringState}
-              selectedOffering={selectedOffering}
-              setSelectedOffering={setSelectedOffering}
-              isSavingOffering={isSavingOffering}
-              offeringNotice={offeringNotice}
-              saveOffering={saveOffering}
-            />
-          ) : null}
-          {activeGroup === "data" ? (
-            <SettingsDataProtectionSection
-              dataSectionOpen={dataSectionOpen}
-              onToggleDataSection={setDataSectionOpen}
-              persistence={persistence}
-              lastExport={lastExport}
-              backupReminder={backupReminder}
-              setBackupReminder={setBackupReminder}
-              currentSummary={currentSummary}
-              resetFlow={resetFlow}
-              retryPhoneCleanup={retryPhoneCleanup}
-              setResetFlow={setResetFlow}
-              resetNameConfirmation={resetNameConfirmation}
-              setResetNameConfirmation={setResetNameConfirmation}
-              diagnosticCopyResult={diagnosticCopyResult}
-              rollbackStatus={rollbackStatus}
-              downloadRestoreBackup={() => void downloadRestoreBackup()}
-              startRollbackRestore={startRollbackRestore}
-              preview={preview}
-              setPreview={setPreview}
-              isWorking={isWorking}
-              notice={notice}
-              copyDiagnosticReport={copyDiagnosticReport}
-              exportLocal={exportLocal}
-              hasServerManageProject={serverManageProject === "yes"}
-              phoneOnlyReset={mangeResetDigest === null && serverManageProject !== "yes"}
-              downloadManageServerCopy={() => void downloadManageServerCopy()}
-              startResetFlow={startResetFlow}
-              chooseImport={chooseImport}
-              confirmReset={confirmReset}
-              setStorageNotice={setStorageNotice}
-              notifyDataChanged={notifyDataChanged}
-              onToggleBackupReminder={toggleBackupReminder}
-              inputRef={inputRef}
-              confirmImport={confirmImport}
-              projectRestore={projectRestore}
-              restoreInputRef={restoreInputRef}
-            />
-          ) : null}
-
-          {activeGroup === "usage" ? (
-            <SettingsOperatingModeSection
-              operatingMode={operatingMode}
-              selectedMode={selectedMode}
-              setSelectedMode={setSelectedMode}
-              trackingEnabled={trackingEnabled}
-              setTrackingEnabled={setTrackingEnabled}
-              isSavingOperatingMode={isSavingOperatingMode}
-              selectedModeDescription={selectedModeDescription}
-              notice={notice}
-              saveOperatingMode={saveOperatingMode}
-            />
-          ) : null}
-
-          {activeGroup === "usage" ? (
-            <SettingsAppearanceSection theme={theme} toggleTheme={toggleTheme} />
-          ) : null}
-          {/* أمر «أبلغ عن مشكلة» (30/12/2026): النموذج داخل الإعدادات —
-           * الشاشة السابق إن عُرف وإلا الإعدادات، في الذاكرة وحدها. */}
-          {activeGroup === "data" ? (
-            <SettingsAssistantSection
-              state={assistantState}
-              on={{
-                assistantRevoke: () => void assistantSettings.revoke(),
-                assistantDeleteMemory: id => void assistantSettings.deleteMemory(id),
-                assistantUndoDelete: () => void assistantSettings.undoDelete(),
-                assistantDeleteConversations: () => assistantSettings.askClearConversations(),
-                assistantConfirmDeleteConversations: () => void assistantSettings.confirmClearConversations(),
-                assistantCancelDeleteConversations: () => assistantSettings.cancelClearConversations(),
-              }}
-            />
-          ) : null}
-          {activeGroup === "problem" ? <SettingsProblemReportSection previousScreen={returnPath} /> : null}
-        </>
-      )}
+          <button
+            type="button"
+            className="micro-text-action"
+            data-testid="settings-link-support"
+            onClick={() => navigate("/privacy")}
+          >
+            الدعم
+          </button>
+        </div>
+      </section>
     </section>
   );
 }

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { UnsavedChangesProvider } from "@/components/forms/UnsavedChangesGuard";
-import Profile from "@/pages/Profile";
+import { ProfileSections } from "@/pages/Profile";
 import type { ManageLinkStartResult, ManageOnlineState } from "@/application/network";
 import { ApiError } from "@/application/network";
 
@@ -185,7 +185,7 @@ afterEach(() => {
 function renderProfile() {
   return render(
     <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-      <Profile />
+      <ProfileSections />
     </UnsavedChangesProvider>,
   );
 }

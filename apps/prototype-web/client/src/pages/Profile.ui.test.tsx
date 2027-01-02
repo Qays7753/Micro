@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { UnsavedChangesProvider } from "@/components/forms/UnsavedChangesGuard";
-import Profile from "@/pages/Profile";
+import { ProfileSections } from "@/pages/Profile";
 
 vi.mock("@/app/PrototypeServicesContext", () => ({
   usePrototypeServices: vi.fn(),
@@ -96,7 +96,7 @@ describe("Profile — owner identity and project profile", () => {
     );
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     expect(await screen.findByText("بياناتك الشخصية")).toBeTruthy();
@@ -130,7 +130,7 @@ describe("Profile — owner identity and project profile", () => {
     mockedUsePrototypeServices.mockReturnValue(mockServices());
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     /* نصّا الحقلين الاختياريين صارا النص المعتمد نفسه «لم يُضف بعد (اختياري)». */
@@ -157,7 +157,7 @@ describe("Profile — owner identity and project profile", () => {
     );
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "عدّل ملفك" }));
@@ -198,7 +198,7 @@ describe("Profile — owner identity and project profile", () => {
     );
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "عدّل ملفك" }));
@@ -224,7 +224,7 @@ describe("Profile — owner identity and project profile", () => {
     );
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "عدّل ملفك" }));
@@ -239,7 +239,7 @@ describe("Profile — owner identity and project profile", () => {
     mockedUsePrototypeServices.mockReturnValue(mockServices());
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "رجوع" }));
@@ -250,7 +250,7 @@ describe("Profile — owner identity and project profile", () => {
     mockedUsePrototypeServices.mockReturnValue(mockServices());
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "رجوع" }));
@@ -271,7 +271,7 @@ describe("Profile — owner identity and project profile", () => {
     );
     render(
       <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
+        <ProfileSections />
       </UnsavedChangesProvider>,
     );
     expect(await screen.findByText("تعذر فتح ملفك")).toBeTruthy();

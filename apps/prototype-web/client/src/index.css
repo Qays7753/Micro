@@ -734,6 +734,18 @@ textarea:disabled,
   width: 20px;
   height: 20px;
 }
+/* ف36 (أمر «أقسام خارج نماذج المال» 2/1/2027): صفحة الإعدادات الواحدة —
+ * أربع مجموعات متتالية (مشروعي، بياناتي، المساعد، المساعدة)، كل مجموعة
+ * عمود بعنوانه وأنحائه تلتف فلا تمرير أفقي على عرض 360. */
+.micro-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.micro-settings-group-title {
+  padding-top: var(--space-2);
+}
 /* §3.9/§3.11 حوار التغييرات غير المحفوظة: بطاقة 420px فوق غطاء — زر أول
    بقاء (الأقل تدميرًا) وآخر تدميري مفصول، والتركيز محصور ويعود للمشغّل */
 .micro-dialog-overlay {

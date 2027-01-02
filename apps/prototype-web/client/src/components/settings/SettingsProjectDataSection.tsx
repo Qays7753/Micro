@@ -31,6 +31,8 @@ export type ProjectDataState =
 
 export type SettingsProjectDataSectionProps = {
   projectData: ProjectDataState;
+  /** اسم المشروع على الخادم للمسجَّل (ف36) — null لغير المسجَّل فيُقرأ الاسم المحلي. */
+  serverName?: string | null;
   isEditingName: boolean;
   editingName: string;
   setEditingName: Dispatch<SetStateAction<string>>;
@@ -38,6 +40,8 @@ export type SettingsProjectDataSectionProps = {
   clearNameError: () => void;
   renameConflict: { message: string; currentName: string | null } | null;
   renameFailed: boolean;
+  /** نص سبب الفشل حين يأتي من الخارج (حفظ الاسم على الخادم) — وإلا نص الجهاز القائم. */
+  renameFailedMessage?: string | null;
   isRenaming: boolean;
   beginRename: () => void;
   saveRename: () => Promise<void>;
@@ -57,13 +61,20 @@ export function SettingsProjectDataSection({
   clearNameError,
   renameConflict,
   renameFailed,
+  renameFailedMessage = null,
   isRenaming,
   beginRename,
   saveRename,
   cancelRename,
   openSetup,
   nameInputRef,
+  serverName = null,
 }: SettingsProjectDataSectionProps) {
+  /* ف36 (أمر «أقسام خارج نماذج المال» 2/1/2027): اسم مشروع واحد — للمسجَّل
+   * اسم مشروعه على الخادم؛ ومعه تُخفى التفاصيل المحلية (معرّف المشروع
+   * المحلي وثبات الهوية) لأنها في الصفحة التقنية الداخلية. */
+  const shownName = serverName ?? (projectData.phase === "ready" ? projectData.profile.activityName : "");
+  const canEdit = serverName !== null || projectData.phase === "ready";
   /* S03-R3-F04: زر «عدّل اسم المشروع» يُستبدل بأزرار المحرر عند الفتح فيُفقد
    * التركيز إلى body — عند الإغلاق (إلغاء/حفظ ناجح) يعود التركيز إلى زر
    * التعديل نفسه؛ الفتح يستقر في الحقل عبر autoFocus كسابقة المحررات
@@ -102,7 +113,7 @@ export function SettingsProjectDataSection({
             <p>{projectData.message}</p>
           </div>
         ) : null}
-        {projectData.phase === "absent" ? (
+        {serverName === null && projectData.phase === "absent" ? (
           /* S03-R3-F01 + قرار المالك (2026-12-01 — إزالة شاشة /setup): الغياب
            * حالة مستقلة صادقة لا فشل — الملف المحلي يُنشأ صامتًا بالخلفية عند
            * الإقلاع؛ مدخل واحد إلى البداية (بوابة الدخول ثم P-01) لا شاشة
@@ -120,24 +131,28 @@ export function SettingsProjectDataSection({
             }
           />
         ) : null}
-        {projectData.phase === "ready" ? (
+        {canEdit ? (
           <>
             {!isEditingName ? (
               <dl className="micro-profile-facts">
                 <div>
                   <dt>اسم المشروع</dt>
-                  <dd>{projectData.profile.activityName}</dd>
+                  <dd data-testid="project-name-value">{shownName}</dd>
                 </div>
-                <div>
-                  <dt>معرّف المشروع المحلي</dt>
-                  <dd dir="ltr" title={projectData.profile.id}>
-                    {shortProfileId(projectData.profile.id)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>ثبات الهوية</dt>
-                  <dd>لا يتغير المعرّف عند تعديل الاسم.</dd>
-                </div>
+                {serverName === null && projectData.phase === "ready" ? (
+                  <>
+                    <div>
+                      <dt>معرّف المشروع المحلي</dt>
+                      <dd dir="ltr" title={projectData.profile.id}>
+                        {shortProfileId(projectData.profile.id)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>ثبات الهوية</dt>
+                      <dd>لا يتغير المعرّف عند تعديل الاسم.</dd>
+                    </div>
+                  </>
+                ) : null}
               </dl>
             ) : (
               <>
@@ -177,7 +192,8 @@ export function SettingsProjectDataSection({
             ) : null}
             {renameFailed ? (
               <p className="micro-field-error" role="alert" data-testid="rename-failed-note">
-                لم يتم حفظ اسم المشروع على هذا الجهاز. تحقق من مساحة التخزين ثم أعد المحاولة.
+                {renameFailedMessage ??
+                  "لم يتم حفظ اسم المشروع على هذا الجهاز. تحقق من مساحة التخزين ثم أعد المحاولة."}
               </p>
             ) : null}
             <div className="micro-form-actions">
