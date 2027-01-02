@@ -3,6 +3,7 @@
  * أي تغيير هنا تغيير مقصود يُراجع سطراً سطراً.
  */
 import { expect, it } from "vitest";
+import type { AskOperationDraft } from "../conversation.js";
 import { NAMES, TODAY } from "./sentences.fixture.js";
 import { summary } from "./understandingSummary.js";
 import { understandMessage } from "./understand.js";
@@ -64,4 +65,36 @@ it("ب9: الطلبات المتأخرة سؤالها الخاص، وممن أط
 it("ب9: ما عليّ والتعادل والمتأخرون بالدفع والسحب لا تتغير", () => {
   const changed = check(V3_LATE_DEMAND_DEPOSIT_NEAR);
   expect(changed, changed.join("\n")).toEqual([]);
+});
+
+/* ف30 (مرجع الرحلات 2/1/2027): سؤال أثناء تسجيل مفتوح يُجاب، والتسجيل يبقى كما هو. */
+const OPEN_EXPENSE: AskOperationDraft = {
+  type: "expense",
+  amountFils: 10_000,
+  unitPriceFils: null,
+  quantityMilli: null,
+  paidFils: null,
+  category: null,
+  personName: null,
+  itemName: null,
+  box: null,
+  toBox: null,
+  effectiveOn: "2027-01-15",
+  timeMinutes: null,
+  missing: ["category", "box"],
+  guessed: [],
+};
+
+function withOpenDraft(text: string): string {
+  return summary(
+    understandMessage({ text, today: TODAY, names: NAMES, openDraft: OPEN_EXPENSE, lastAnswer: null }),
+  );
+}
+
+it("ف30: السؤال أثناء تسجيل مفتوح يُجاب ولا يُفهم تعديلاً على البطاقة؛ وكلام التسجيل الناقص يبقى تعديلاً", () => {
+  expect(withOpenDraft("قديش رصيدي؟")).toBe("واثق | question | 1");
+  expect(withOpenDraft("كم صافي ربحي")).toMatch(/^\S+ \| question \| /u);
+  // «كاش» جواب سؤال الصندوق، و«خليها 8» تعديل مبلغ: كما كانت.
+  expect(withOpenDraft("كاش")).toMatch(/^واثق \| edit \| /u);
+  expect(withOpenDraft("خليها 8")).toMatch(/^واثق \| edit \| /u);
 });

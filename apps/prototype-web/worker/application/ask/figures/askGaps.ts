@@ -10,8 +10,14 @@ import type { PeriodRange } from "../../../../../../src/domain/manage/figures/in
 import type { AskCall } from "./askCall.js";
 
 /** الثغرات المشتركة لكل جواب مقياس: الوضع بلا فترة، والفترة المنتهية تُقرأ
- * حتى آخرها فقط. */
-export function commonGaps(call: AskCall, range: PeriodRange | null, hasPeriod: boolean): AskGap[] {
+ * حتى آخرها فقط. `costMatters = false` للمقياس الذي لا يدخل فيه تكلفة المنتجات
+ * (الرصيد والمستحقات والتحصيل…) فلا تُذكر معه منتجات بلا تكلفة (مرجع الرحلات 2/1/2027، ف30). */
+export function commonGaps(
+  call: AskCall,
+  range: PeriodRange | null,
+  hasPeriod: boolean,
+  costMatters = true,
+): AskGap[] {
   const gaps: AskGap[] = [];
   if (call.figuresFor(null).flags.unknownBalance) gaps.push({ kind: "opening_balance_unknown" });
   if (range !== null && hasPeriod) {
@@ -31,6 +37,7 @@ export function commonGaps(call: AskCall, range: PeriodRange | null, hasPeriod: 
       gaps.push({ kind: "no_data_in_period", firstOn: call.d.s.firstDate });
     }
   }
+  if (!costMatters) return gaps;
   const withoutCost = call.d.products.filter(p => !p.archived && p.unitCostFils === null).length;
   if (withoutCost > 0) gaps.push({ kind: "products_without_cost", count: withoutCost });
   return gaps;

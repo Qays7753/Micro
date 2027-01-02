@@ -118,6 +118,16 @@ function withPrevious(
   }));
 }
 
+/** المقاييس التي تدخل فيها تكلفة المنتجات: ملاحظة «منتجات بلا تكلفة» تُذكر معها وحدها. */
+const COST_MEASURES: ReadonlySet<string> = new Set([
+  "net_profit",
+  "net_worth",
+  "product_profit",
+  "unit_profit",
+  "unit_cost",
+  "component_costs",
+]);
+
 /** جواب طلب مقياس واحد (طلب متحقق). */
 export function answerMeasure(call: AskCall, index: number, request: AskMeasureRequest): AskFigureAnswer {
   const measure = request.measure;
@@ -128,7 +138,7 @@ export function answerMeasure(call: AskCall, index: number, request: AskMeasureR
   const range = askRangeOf(request.period, call.today, index);
   const usedRange = range ?? (kind === "money" ? periodRangeOf("month", call.today) : null);
   const outcome = applyPersonFilter(measureOutcome(measure, call, usedRange, filter), filter, kind);
-  const gaps = commonGaps(call, usedRange, usedRange !== null);
+  const gaps = commonGaps(call, usedRange, usedRange !== null, COST_MEASURES.has(measure));
 
   /* مدخلات ناقصة أو هدف غير موجود: لا رقم. */
   if (outcome.status === "needs_input" || outcome.status === "not_found") {

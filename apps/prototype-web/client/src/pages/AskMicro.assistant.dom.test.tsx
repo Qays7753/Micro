@@ -779,3 +779,24 @@ describe("ج12: عملية مع سؤال", () => {
     expect(callsTo("/api/manage-v2/sale-deliver").length + callsTo("/api/manage-v2/sale").length).toBe(1);
   });
 });
+
+/*
+ * ف30 (مرجع الرحلات 2/1/2027): سؤال أثناء تسجيل مفتوح يُجاب، والتسجيل المفتوح يبقى كما هو.
+ */
+describe("ف30: سؤال أثناء تسجيل مفتوح", () => {
+  it("«مصروف 10 كهربا» يفتح بطاقة في المراجعة، ثم «قديش رصيدي؟» يُجاب تحتها والبطاقة باقية كما هي", async () => {
+    await ready();
+    await send("دفعت 10 كهربا");
+    const card = await screen.findByTestId("ask-card");
+    expect(within(card).getByText("راجعها قبل الحفظ:")).toBeTruthy();
+    figuresCalls = [];
+    await send("قديش رصيدي؟");
+    await screen.findByTestId("ask-answer-text");
+    /* البطاقة لم تُغلق ولم تُعدّل: ما زالت في المراجعة بمبلغها. */
+    expect(screen.getByTestId("ask-card")).toBe(card);
+    expect(within(card).getByText("راجعها قبل الحفظ:")).toBeTruthy();
+    expect(within(card).getByText("10.000")).toBeTruthy();
+    expect(figuresCalls.flat().map(request => request.type)).toEqual(["measure"]);
+    expect(screen.getAllByTestId("ask-turn-user")).toHaveLength(2);
+  });
+});

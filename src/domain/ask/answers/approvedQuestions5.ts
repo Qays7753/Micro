@@ -60,7 +60,7 @@ export const APPROVED_5: readonly ApprovedQuestion[] = [
   },
   {
     id: 77,
-    title: "كم أودعت في المشروع من مالي الخاص؟",
+    title: "كم أودعت في المشروع من مالي الشخصي؟",
     states: [
       {
         state: "عادي",

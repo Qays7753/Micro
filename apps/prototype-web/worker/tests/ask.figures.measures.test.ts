@@ -342,6 +342,10 @@ describe("أ2 — وضع اليوم والمواعيد والطلبات والم
       /* خالد 3.000 + س3 1.000 (2.500 − 500 − 1.000) + س5 3.000 = 7.000. */
       expect(amount(receivables)).toBe(7_000);
       expect(receivables?.itemsCount).toBe(3);
+      /* ف30 (مرجع الرحلات 2/1/2027): ملاحظة «منتجات بلا تكلفة» لا تظهر مع سؤال الديون؛
+         تكلفة المنتجات لا تدخل في المستحقات، وتدخل في صافي القيمة (أسفل). */
+      expect(receivables?.gaps.map(g => g.kind)).not.toContain("products_without_cost");
+      expect(payables?.gaps.map(g => g.kind)).not.toContain("products_without_cost");
       /* مخبز 2.500 (4.000 − 1.500) + عامل 700 + بكداش 1.500 + ردّ 500 + مقدمة 1.000 = 6.200. */
       expect(amount(payables)).toBe(6_200);
       expect(payables?.rows.find(r => r.key === "prepayments")?.value.amount).toBe(1_000);

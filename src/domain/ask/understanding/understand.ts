@@ -468,12 +468,8 @@ function standsAlone(message: Message, parts: Parts, hits: readonly QuestionHit[
 /** الخطوات التي تحتاج الأجزاء: تعديل البطاقة، اعتراض، مصطلح، متابعة. */
 function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]): AskUnderstanding | null {
   const { words, openDraft, lastAnswer } = message;
-  if (openDraft) {
-    const paidOnly = paidOnlyEdit(message, parts, openDraft);
-    if (isEdit(words, true, looksLikeRecord(words, productsOf(message)) && !paidOnly)) {
-      return editPath(words, openDraft, parts, message.names, paidOnly);
-    }
-  }
+  const edited = openDraft ? openDraftEdit(message, parts, openDraft) : null;
+  if (edited) return edited;
   if (isDispute(words)) return emptyUnderstanding("dispute");
   if (isTerm(words, parts.readings.length)) return emptyUnderstanding("term");
   if (!lastAnswer) return null;
@@ -484,6 +480,23 @@ function directed(message: Message, parts: Parts, hits: readonly QuestionHit[]):
     return followupPath(words, parts, lastAnswer);
   if (isRecord(message, parts) || advicePath(message, parts, hits) !== null) return null;
   return inheritsPeriod(message, parts, hits, lastAnswer);
+}
+
+/** تعديل البطاقة المفتوحة بكلام المستخدم، أو null. سؤال أثناء تسجيل مفتوح (مرجع الرحلات
+ *  2/1/2027، ف30) يُجاب ولا يُفهم تعديلاً؛ وكلام التسجيل الناقص («كاش»، «خليها 7») يُفهم
+ *  تعديلاً ولو كان فيه كلمة سؤال، لأن كلمات التعديل فيه صريحة. */
+function openDraftEdit(
+  message: Message,
+  parts: Parts,
+  openDraft: AskOperationDraft,
+): AskUnderstanding | null {
+  const { words } = message;
+  const editWords = anyIn(EDIT.setAmount, words) || anyIn(EDIT.notThis, words);
+  const asking = message.question && !editWords;
+  if (asking) return null;
+  const paidOnly = paidOnlyEdit(message, parts, openDraft);
+  if (!isEdit(words, true, looksLikeRecord(words, productsOf(message)) && !paidOnly)) return null;
+  return editPath(words, openDraft, parts, message.names, paidOnly);
 }
 
 /** الحالات التي توجّه إلى صفحة أو نص لا رقم لها فيها: تغلب أي سؤال أرقام يشاركها في كلمة. */
