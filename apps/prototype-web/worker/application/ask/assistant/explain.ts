@@ -222,17 +222,27 @@ export async function explainAsk(
 
   try {
     let last = await call(null);
-    // need: حتى طلبين إضافيين للأرقام، ثم يُكتب «لا توجد أرقام أخرى».
+    /* need: حتى طلبين إضافيين للأرقام؛ فإن بقي طلب بعدها كُتب «لا توجد أرقام أخرى»
+     * وطُلب جواب بالموجود، فلا يُعرض جواب فارغ أبداً (أ5د). */
+    let pendingNeed = false;
     for (let round = 0; round < ASK_NEED_ROUNDS_MAX; round += 1) {
       const probe = checkExplainAnswer(last.json, pack, checkOptions());
       if (!probe.ok || probe.need.length === 0) break;
       const requests = needRequestsOf(probe.need, body);
-      if (requests.length === 0) break;
+      if (requests.length === 0) {
+        pendingNeed = true;
+        break;
+      }
       const answers = await figures(requests);
       requests.forEach((request, index) => appendAnswerToPack(pack, request, answers[index]!, names));
       last = await call(null);
     }
-    noMoreFigures = true;
+    const beforeFinal = checkExplainAnswer(last.json, pack, checkOptions());
+    if (beforeFinal.ok && beforeFinal.need.length > 0) pendingNeed = true;
+    if (pendingNeed) {
+      noMoreFigures = true;
+      last = await call(null);
+    }
     let checked: ExplainCheckResult = checkExplainAnswer(last.json, pack, checkOptions());
     if (!checked.ok) {
       await logRejection(checked);

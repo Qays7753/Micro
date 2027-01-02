@@ -91,6 +91,7 @@ async function reapply0060(): Promise<void> {
  * أول جملة ولا يذكر رقماً. */
 const SOUND_ANSWER = {
   answer: "نقص البيانات: أرقام الوضع العام غير متاحة الآن.",
+  reasoning: "",
   used: [],
   need: [],
   ask: null,

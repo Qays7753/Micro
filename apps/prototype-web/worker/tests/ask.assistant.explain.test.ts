@@ -702,11 +702,27 @@ describe("ذ6: مسار الشرح", () => {
         return shapeB(sound("ربحك 987654 ديناراً وشخص 9 يدين لك.", { used: [] }));
       },
     };
-    const result = await explainAsk(db, { AI: binding }, identityId, { mode: "explain", text: "لماذا انخفض الربح عن 150؟", recent: [], topic: "number_change", requests: [{ type: "measure", measure: "net_profit" }] }, Date.now(), async () => []);
+    const result = await explainAsk(
+      db,
+      { AI: binding },
+      identityId,
+      {
+        mode: "explain",
+        text: "لماذا انخفض الربح عن 150؟",
+        recent: [],
+        topic: "number_change",
+        requests: [{ type: "measure", measure: "net_profit" }],
+      },
+      Date.now(),
+      async () => [],
+    );
     expect(result).toEqual({ status: "unavailable", reason: "failed" });
     expect(sent).toHaveLength(2);
-    expect(sent[1]).toBe("رفض مايكرو جوابك السابق. السبب: رقم غير مسموح في النص. أعد JSON كاملاً، وصحّح هذا السبب.");
-    for (const written of ["987654", "150", "شخص 9", "انخفض الربح عن"]) expect(sent[1]).not.toContain(written);
+    expect(sent[1]).toBe(
+      "رفض مايكرو جوابك السابق. السبب: رقم غير مسموح في النص. أعد JSON كاملاً، وصحّح هذا السبب.",
+    );
+    for (const written of ["987654", "150", "شخص 9", "انخفض الربح عن"])
+      expect(sent[1]).not.toContain(written);
   });
 
   it("البصمة نفسها تعيد same بلا طلب ولا خصم؛ وoutside لا يُحسب؛ وneed يجلب رقماً إضافياً", async () => {
