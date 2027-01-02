@@ -6,6 +6,7 @@
  * التبعيات نفسها — فتبقى الشاشة حالة واحدة يشترك فيها الصفحة (subscribe/getState).
  * بلا React ولا DOM.
  */
+import type { ExpenseOccurrenceSuggestion } from "@/application/manage/api";
 import type {
   AskAssistantStatus,
   AskFigureRequest,
@@ -41,6 +42,8 @@ export interface AskDependencies {
   ) => Promise<WriteOutcome>;
   /** إعلان «تم الحفظ» مع «تراجع» بالآلية الموجودة في مايكرو (`announceSave`). */
   announceSave?: (input: { text: "saved"; undo: AskSaveUndo }) => void;
+  /** موعد دفع مفتوح بنوع المصروف (اقتراح في البطاقة، لا يحفظ وحده) — `fetchExpenseOccurrenceSuggestion`. */
+  fetchOccurrence?: (category: string) => Promise<ExpenseOccurrenceSuggestion>;
   /** نص خطأ كتابة من خادم مانج بخريطة أخطائه (`manageErrorText`). */
   writeErrorText?: (error: unknown) => string;
   /** المبالغ مخفية الآن (الاستشارة تحتاجها ظاهرة). */
@@ -55,7 +58,14 @@ export interface AskDependencies {
 
 /** ما يعكسه «تراجع» في رسالة «تم الحفظ»: بيع كامل بمعرّفات حفظه، أو عمليات مفردة. */
 export type AskSaveUndo =
-  { type: "operations"; operationIds: string[] } | { type: "sale"; saleId: string; requestIds: string[] };
+  | { type: "operations"; operationIds: string[]; undoneText?: string }
+  | {
+      type: "sale";
+      saleId: string;
+      requestIds: string[];
+      operationIds?: string[];
+      undoneText?: string;
+    };
 
 export type AskPhase = "opening" | "ready" | "no-project" | "failed";
 

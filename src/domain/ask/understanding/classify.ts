@@ -69,20 +69,23 @@ function percentAfter(n: Neighbors): boolean {
   return n.next === "في" && n.next2 !== null && inSet(PERCENT_WORDS, n.next2);
 }
 
-/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». */
+/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». «دفع 5 من 12»: بعد مبلغٍ يكون «من» نصيباً منه لا تاريخاً. */
 function dateBefore(n: Neighbors, previous: NumberKind | null): boolean {
   if (n.prev === null) return false;
   if (inSet(WEEKDAY_WORDS, n.prev) || inSet(DURATION_WORDS, n.prev)) return true;
-  if (n.prev === "اخر" || n.prev === "من") return true;
+  // «من تاريخ 12»، «تاريخ 12»: تاريخ صريح.
+  if (n.prev === "اخر" || n.prev === "تاريخ") return true;
+  if (n.prev === "من") return previous !== "amount";
   return RANGE_WORDS.has(n.prev) && previous === "date";
 }
 
-/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد»: «يوم» ليست مدة. */
+/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد» و«كهربا 10 يوم 5/1»: «يوم» تقدم تاريخاً لا مدة. */
 function dateAfter(n: Neighbors): boolean {
   if (n.next === null) return false;
   if (inSet(MONTH_HEADS, n.next)) return true;
   const weekdayFollows = n.next2 !== null && inSet(WEEKDAY_WORDS, n.next2);
-  return inSet(DURATION_WORDS, n.next) && !weekdayFollows;
+  const dateFollows = n.next2 !== null && /^[\d]/u.test(n.next2);
+  return inSet(DURATION_WORDS, n.next) && !weekdayFollows && !dateFollows;
 }
 
 /** «الساعة 5» و«7:30 م» و«5 صباحا». */

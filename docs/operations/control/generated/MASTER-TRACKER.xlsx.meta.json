@@ -1,6 +1,6 @@
 {
   "schema": "micro-operations-control-excel-provenance-v1",
-  "source_digest": "57b042e9dd4e0ab098b058dadbb10233c39ae58a882de8ad506d13b23d9f5b8f",
+  "source_digest": "af1d3d9b63158c01fcd48cb1bc6061e3ec4de71f081b273fe4454d873ee173f9",
   "source_files": [
     "docs/operations/control/items/ADMIN-001.json",
     "docs/operations/control/items/ARCH-001.json",
@@ -106,6 +106,7 @@
     "docs/operations/control/items/DOC-079.json",
     "docs/operations/control/items/DOC-080.json",
     "docs/operations/control/items/DOC-081.json",
+    "docs/operations/control/items/DOC-083.json",
     "docs/operations/control/items/DOC-084.json",
     "docs/operations/control/items/FIN-001.json",
     "docs/operations/control/items/FIN-002.json",
@@ -272,6 +273,7 @@
     "docs/operations/control/workstreams/WS-277.json",
     "docs/operations/control/workstreams/WS-278.json",
     "docs/operations/control/workstreams/WS-279.json",
+    "docs/operations/control/workstreams/WS-281.json",
     "docs/operations/control/workstreams/WS-282.json",
     "docs/operations/control/workstreams/review/WS-001.json",
     "docs/operations/control/workstreams/review/WS-141.json",

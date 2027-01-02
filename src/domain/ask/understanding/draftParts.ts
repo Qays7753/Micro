@@ -14,7 +14,7 @@ export const CREDIT = cleanedGroup("بالدين|عالدفتر|لبعدين|ا�
 /** «دفعت 30»، «دفعلي»، «عربون»: رقم المدفوع داخل البيع. */
 export const PAID_VERB = cleanedGroup("دفعت|دفعلي|سددلي|دفعتلي|دفع|مدفوع|عربون|عرابين|مقدم");
 /** «كل المستحق»: المبلغ هو كل ما على الزبون. */
-export const ALL_OUTSTANDING = cleanedGroup("كل|كله|كلها");
+export const ALL_OUTSTANDING = cleanedGroup("كل|كله|كلها|كامل|كامله|كاملين");
 
 export function has(words: readonly string[], group: ReadonlySet<string>): boolean {
   return words.some(word => inGroup(group, word));
@@ -75,6 +75,16 @@ function afterBaOf(segment: string, words: readonly string[], roles: MentionRole
   return afterBa?.fils ?? null;
 }
 
+/** الرقم المذكور بعد «من» وليس أول رقم: «دفع 5 من 12» فـ12 المبلغ الكلي. */
+function afterMinOf(segment: string, words: readonly string[], roles: MentionRoles): number | null {
+  if (!has(words, PAID_VERB)) return null;
+  const afterMin = roles.money.find(
+    (mention, index) =>
+      index > 0 && words[segment.slice(0, mention.start).split(" ").filter(Boolean).length - 1] === "من",
+  );
+  return afterMin?.fils ?? null;
+}
+
 const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
 
 /** الوقت: رقمه، وهل خُمّن صباحاً أو مساءً لعدم ذكر «ص» أو «م». */
@@ -108,7 +118,11 @@ function figuresOf(
 export function readMoney(segment: string, words: readonly string[], products: readonly string[]): Money {
   const roles = rolesOf(segment, products);
   const computed = computedAmount(roles);
-  const amount = computed ?? afterBaOf(segment, words, roles) ?? orNull(roles.money[0]?.fils);
+  const amount =
+    computed ??
+    afterBaOf(segment, words, roles) ??
+    afterMinOf(segment, words, roles) ??
+    orNull(roles.money[0]?.fils);
   const several = (roles.quantity?.value ?? 0) > 1000;
   const unclear = computed !== null && several && !has(words, UNIT_WORDS);
   return {
@@ -145,24 +159,74 @@ export function readPaid(
   return null;
 }
 
-export function boxOf(words: readonly string[], allowPersonal: boolean): AskBox | "personal" | null {
+/** «الصندوق» في الإيداع والتحويل هو الصندوق عامة (كاش أم حساب؟)، لا الكاش وحده. */
+const GENERIC_BOX = cleanedGroup("الصندوق|صندوق");
+
+export function boxOf(
+  words: readonly string[],
+  allowPersonal: boolean,
+  genericBoxCounts = true,
+  afterFromCounts = true,
+): AskBox | "personal" | null {
   if (allowPersonal && has(words, PERSONAL)) return "personal";
   if (has(words, MONEY.account)) return "account";
-  if (has(words, RECORD_CASH)) return "cash";
+  // «الصندوق» كلمة عامة في الإيداع؛ و«من جيبي» مصدر لا صندوق هدف.
+  const cashWords = words.filter(
+    (word, index) =>
+      (genericBoxCounts || !inGroup(GENERIC_BOX, word)) && (afterFromCounts || words[index - 1] !== "من"),
+  );
+  if (has(cashWords, RECORD_CASH)) return "cash";
   return null;
 }
 
-/** التحويل: صندوقان مذكوران فالأول منه والثاني إليه؛ وواحد فإليه، والمنه الكاش تخميناً. */
+/** صندوق في الكلمات: هل هو المصدر (بعد «من») أم الهدف (بعد «ل» أو مسبوق بـ«لل» اللاصقة). */
+interface BoxMention {
+  box: AskBox;
+  from: boolean;
+  to: boolean;
+}
+
+const TO_WORD = cleanedGroup("ل|الي|لى|الى|لل|علي|على");
+
+function boxMentions(words: readonly string[]): BoxMention[] {
+  const boxOf = (word: string): AskBox | null =>
+    inGroup(MONEY.account, word) ? "account" : inGroup(RECORD_CASH, word) ? "cash" : null;
+  return words.flatMap((word, index) => {
+    const box = boxOf(word);
+    return box === null
+      ? []
+      : [
+          {
+            box,
+            from: words[index - 1] === "من",
+            // «للكاش» و«للحساب»: «لل» اللاصقة هدف مثل «ل الكاش».
+            to: inGroup(TO_WORD, words[index - 1] ?? "") || word.startsWith("لل"),
+          },
+        ];
+  });
+}
+
+/** مصدر وهدف من صندوقين أو أكثر: المصدر المكتوب بـ«من» وإلا الأول؛ والهدف المكتوب بـ«ل» إن خالف
+ *  المصدر («للكاش حولت 10 من الحساب»)، وإلا الصندوق الآخر، وإلا يُسأل عنه («من الحساب للحساب»). */
+function transferPair(mentions: readonly BoxMention[]): { box: AskBox | null; toBox: AskBox | null } {
+  const source = mentions.find(mention => mention.from)?.box ?? mentions[0]?.box ?? null;
+  const written = mentions.find(mention => mention.to && mention.box !== source)?.box ?? null;
+  const other = mentions.find(mention => mention.box !== source)?.box ?? null;
+  return { box: source, toBox: written ?? other };
+}
+
+/** التحويل: صندوق مسبوق بـ«من» فهو المصدر، ومسبوق بـ«ل» فهو الهدف؛ وصندوقان بلا حرفين فالأول منه والثاني إليه. */
 export function transferBoxes(words: readonly string[]): {
   box: AskBox | null;
   toBox: AskBox | null;
   guessed: boolean;
 } {
-  const boxes = words
-    .filter(word => inGroup(MONEY.account, word) || inGroup(RECORD_CASH, word))
-    .map(word => (inGroup(MONEY.account, word) ? "account" : "cash"));
-  if (boxes.length >= 2) return { box: boxes[0] ?? null, toBox: boxes[1] ?? null, guessed: false };
-  if (boxes.length === 1) return { box: "cash", toBox: boxes[0] ?? null, guessed: true };
+  const mentions = boxMentions(words);
+  if (mentions.length >= 2) return { ...transferPair(mentions), guessed: false };
+  const only = mentions[0];
+  // «حولت من الحساب 50»: المصدر معروف والهدف يُسأل؛ «نزلت عالحساب 80»: الهدف معروف والمصدر الكاش تخميناً.
+  if (only?.from) return { box: only.box, toBox: null, guessed: false };
+  if (only) return { box: "cash", toBox: only.box, guessed: true };
   return { box: null, toBox: null, guessed: false };
 }
 
@@ -199,7 +263,7 @@ export function missingFields(
 }
 
 function noAmount(type: AskOperationType, draft: AskOperationDraft, allOutstanding: boolean): boolean {
-  const wholeDue = (type === "collect" && allOutstanding) || type === "pay_schedule";
+  const wholeDue = (is(type, "collect", "pay_debt") && allOutstanding) || type === "pay_schedule";
   return draft.amountFils === null && !wholeDue;
 }
 

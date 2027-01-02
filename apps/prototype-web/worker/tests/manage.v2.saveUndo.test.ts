@@ -499,7 +499,13 @@ async function moneyOf(ctx: Ctx): Promise<{
 /** «تراجع» البيع (ت3) بمدخلاته. */
 async function undoSaleSaveCall(
   ctx: Ctx,
-  input: { requestId: string; saleId: string; requestIds: string[]; nowMs?: number },
+  input: {
+    requestId: string;
+    saleId: string;
+    requestIds: string[];
+    nowMs?: number;
+    operationIds?: string[];
+  },
 ) {
   return withSql(sql =>
     saleSaveUndo(sql, {
@@ -510,6 +516,7 @@ async function undoSaleSaveCall(
       saleId: input.saleId,
       requestIds: input.requestIds,
       ...(input.nowMs === undefined ? {} : { nowMs: input.nowMs }),
+      ...(input.operationIds === undefined ? {} : { operationIds: input.operationIds }),
     }),
   );
 }
@@ -919,5 +926,182 @@ describe("ت3 — «تراجع» عن بيع أو طلب كامل", () => {
     });
     expect(own.status).toBe(200);
     expect(((await own.json()) as { outcome: string }).outcome).toBe("applied");
+  });
+});
+
+describe("ت4 — بطاقة «اسأل» ببيع وتحصيل: «تراجع» يعيد الكل أو لا شيء (أمر 1/1/2027، البند 4)", () => {
+  /** سامر عليه دين قديم 20.000؛ ثم بطاقة: بيع نقداً 500.000 وتحصيل 20.000 من سامر. */
+  async function cardOfSaleAndCollection(
+    ctx: Ctx,
+    lineId: string,
+  ): Promise<{
+    saleRequestId: string;
+    collectRequestId: string;
+    saleId: string;
+    collectOperationId: string;
+    lineId: string;
+  }> {
+    const saleRequestId = `su4-sale-${crypto.randomUUID()}`;
+    const saved = await saveDelivered(ctx, {
+      requestId: saleRequestId,
+      collectFils: 500_000,
+      customerName: "خالد",
+    });
+    const collectRequestId = `su4-collect-${crypto.randomUUID()}`;
+    const collected = await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: collectRequestId,
+          today: TODAY,
+          amountFils: 20_000,
+          box: "cash",
+          balanceLineId: lineId,
+        }),
+      ),
+    );
+    return {
+      saleRequestId,
+      collectRequestId,
+      saleId: saleIdOfSaved(saved),
+      collectOperationId: resultOf(collected, "applied").operationId,
+      lineId,
+    };
+  }
+
+  /** سامر عليه دين قديم 25.000 قبل البطاقة (يبقى منه 5.000 بعد تحصيلها). */
+  async function samersDebt(ctx: Ctx): Promise<string> {
+    return addPriorLine(ctx, {
+      direction: "to_me",
+      counterpartyName: "سامر",
+      amountFils: 25_000,
+      originOn: "2026-11-01",
+    });
+  }
+
+  it("بيع وتحصيل في بطاقة واحدة: «تراجع» يعيد الصناديق والديون والمبيعات كما كانت بالضبط، ويسمّي ما أعاده", async () => {
+    const ctx = await newProject();
+    const lineId = await samersDebt(ctx);
+    const before = await moneyOf(ctx);
+    /* الديون المفتوحة فقط: البيع الملغى يترك سطراً بمتروك صفر كما في كل إلغاء بيع (ت3). */
+    const openLines = async () =>
+      (await withSql(sql => linesWithOutstanding(sql, ctx.projectId))).filter(line => line.outstanding > 0);
+    const beforeLines = await openLines();
+    const card = await cardOfSaleAndCollection(ctx, lineId);
+    expect(await moneyOf(ctx)).not.toEqual(before);
+    const undo = await undoSaleSaveCall(ctx, {
+      requestId: `su4-u1-${crypto.randomUUID()}`,
+      saleId: card.saleId,
+      requestIds: [card.saleRequestId, card.collectRequestId],
+      operationIds: [card.collectOperationId],
+    });
+    expect(undo.outcome).toBe("applied");
+    if (undo.outcome !== "applied") return;
+    /* «ويقول أيّها»: العمليات التي انعكست مذكورة كلها — بيعُ البطاقة وتحصيلُها. */
+    const kinds = undo.result.undone.map(entry => entry.kind).sort();
+    expect(kinds).toContain("OP-COLLECT");
+    expect(kinds).toContain("OP-SALE-CREATE");
+    expect(undo.result.undone.map(entry => entry.operationId)).toContain(card.collectOperationId);
+    expect(await moneyOf(ctx)).toEqual(before);
+    expect(await openLines()).toEqual(beforeLines);
+    expect(await saleStatusOf(ctx, card.saleId)).toBe("cancelled");
+    const invariants = await withSql(sql => ledgerStateOf(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("ضغطتان على «تراجع»: الثانية تعيد الرد المخزون ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    const lineId = await samersDebt(ctx);
+    const before = await moneyOf(ctx);
+    const card = await cardOfSaleAndCollection(ctx, lineId);
+    const input = {
+      requestId: `su4-u2-${crypto.randomUUID()}`,
+      saleId: card.saleId,
+      requestIds: [card.saleRequestId, card.collectRequestId],
+      operationIds: [card.collectOperationId],
+    };
+    const first = await undoSaleSaveCall(ctx, input);
+    const afterFirst = await moneyOf(ctx);
+    const second = await undoSaleSaveCall(ctx, input);
+    expect(first.outcome).toBe("applied");
+    expect(second.outcome).toBe("replay");
+    expect(await moneyOf(ctx)).toEqual(afterFirst);
+    expect(await moneyOf(ctx)).toEqual(before);
+  });
+
+  it("حركة أحدث لمست تحصيل البطاقة: رفض الكل ولا يتغير شيء (لا بيع بلا تحصيل ولا عكسه)", async () => {
+    const ctx = await newProject();
+    const lineId = await samersDebt(ctx);
+    const card = await cardOfSaleAndCollection(ctx, lineId);
+    const before = await moneyOf(ctx);
+    /* حركة أحدث على الدين نفسه: تحصيل آخر من سامر بعد الحفظ (1.000). */
+    await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `su4-later-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 1_000,
+          box: "cash",
+          balanceLineId: card.lineId,
+        }),
+      ),
+    );
+    const undo = undoSaleSaveCall(ctx, {
+      requestId: `su4-u3-${crypto.randomUUID()}`,
+      saleId: card.saleId,
+      requestIds: [card.saleRequestId, card.collectRequestId],
+      operationIds: [card.collectOperationId],
+    });
+    /* الرفض: نتيجة تعارض أو رمز مرفوض — وكلاهما بلا تغيير. */
+    const outcome = await undo.then(
+      value => value.outcome,
+      (error: unknown) => String(error),
+    );
+    expect(String(outcome)).not.toBe("applied");
+    expect(await saleStatusOf(ctx, card.saleId)).not.toBe("cancelled");
+    const stillActive = (await withSql(sql => operationRows(sql, ctx.projectId))).find(
+      row => row.id === card.collectOperationId,
+    );
+    expect(stillActive?.status).toBe("active");
+    expect(await moneyOf(ctx)).not.toEqual(before);
+  });
+
+  it("عملية مفردة ليست من الحفظ نفسه: رفض ولا يتغير شيء", async () => {
+    const ctx = await newProject();
+    /* تحصيل آخر سابق للحفظ: ليس من الحفظ نفسه، فلا ينعكس معه. */
+    const otherLine = await addPriorLine(ctx, {
+      direction: "to_me",
+      counterpartyName: "سلمى",
+      amountFils: 30_000,
+      originOn: "2026-11-01",
+    });
+    const other = await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `su4-other-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 10_000,
+          box: "cash",
+          balanceLineId: otherLine,
+        }),
+      ),
+    );
+    const card = await cardOfSaleAndCollection(ctx, await samersDebt(ctx));
+    const before = await moneyOf(ctx);
+    const undo = undoSaleSaveCall(ctx, {
+      requestId: `su4-u4-${crypto.randomUUID()}`,
+      saleId: card.saleId,
+      /* طلبا الحفظ لا يلمان معرّف طلب التحصيل الآخر. */
+      requestIds: [card.saleRequestId, card.collectRequestId],
+      operationIds: [resultOf(other, "applied").operationId],
+    });
+    await expect(undo).rejects.toThrow(/E-UNDO-ANSWER-INVALID/u);
+    expect(await saleStatusOf(ctx, card.saleId)).not.toBe("cancelled");
+    expect(await moneyOf(ctx)).toEqual(before);
   });
 });

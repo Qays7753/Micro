@@ -78,14 +78,14 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "PR #513 مدموج في main (2ce2757a) وبقي IN_REVIEW؛ نقل وسيط إلى MERGED_UNVERIFIED قبل التحقق، وفق سجل الحالات (أمر «مركز التحكم»، الوكيل 2، 2/1/2027)."
+      "actor": "zai-agent-3",
+      "reason": "PR #513 مدموج في main (2ce2757a) والبند بقي IN_REVIEW على main، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر تقوية «اسأل مايكرو» (WS-281)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "PR #513 مدموج في main (2ce2757a) وCI أخضر على commit الدمج نفسه، فنُقل إلى VERIFIED بمعرّف الدمج بأمر «مركز التحكم» (الوكيل 2، 2/1/2027)."
+      "actor": "zai-agent-3",
+      "reason": "PR #513 مدموج في main (2ce2757a) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
   "tests_required": [
