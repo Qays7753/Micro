@@ -21,6 +21,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useFormDirty } from "@/components/forms/useFormDirty";
+import { useManageForm } from "@/components/manage/useManageForm";
+import { useManageSave } from "@/components/manage/useManageSave";
 import { NameField } from "@/components/manage/NameField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import {
@@ -140,13 +144,58 @@ function ScheduleSheet({
   const [nameError, setNameError] = useState<string | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   /* المعرّف واحد لكل فتح للورقة — إعادة المحاولة بعد الفشل تعيد النداء
    * بالمعرّف نفسه فلا يُنشأ موعدان (الخادم: المفتاح هو المعرّف). */
   const scheduleIdRef = useRef<string>(globalThis.crypto?.randomUUID() ?? `schedule-${Math.random()}`);
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً — الإرسال
+   * والأثر بالبنّاء نفسه (الأثر من الخادم: الموعد بلا قيد مالي). */
+  const body = useCallback((): Record<string, unknown> | null => {
+    const parsedFils = parseJodInputToFils(amountText);
+    if (nameText.trim().length === 0 || parsedFils === null || parsedFils <= 0 || dateText.length === 0) {
+      return null;
+    }
+    if (mode === "add") {
+      return {
+        scheduleId: scheduleIdRef.current,
+        name: nameText.trim(),
+        amountFils: parsedFils,
+        firstDueOn: dateText,
+        repeat: repeat ? "monthly" : "none",
+        category: category ?? "other",
+      };
+    }
+    const dueOnChanged = dateText !== initial.dueOn;
+    const repeatChanged = repeat !== initial.repeat;
+    return {
+      scheduleId: initial.scheduleId,
+      name: nameText.trim(),
+      amountFils: parsedFils,
+      ...(dueOnChanged || repeatChanged ? { firstDueOn: dateText } : {}),
+      ...(repeatChanged ? { repeat: repeat ? "monthly" : "none" } : {}),
+      category: category ?? "other",
+    };
+  }, [
+    amountText,
+    nameText,
+    dateText,
+    repeat,
+    category,
+    mode,
+    initial.dueOn,
+    initial.repeat,
+    initial.scheduleId,
+    scheduleIdRef,
+  ]);
+  const form = useManageForm({
+    kind: mode === "add" ? "payment-schedule-create" : "payment-schedule-update",
+    input: body,
+    send: async (next: Record<string, unknown>) =>
+      mode === "add" ? createPaymentSchedule(next as never) : updatePaymentSchedule(next as never),
+    onSaved: () => onDone(),
+  });
+  const dirty = useFormDirty([nameText, amountText, dateText, repeat, category]);
 
-  async function onSave() {
+  function onSave() {
     /* الفحص عند الحفظ برسالة عند الحقل الناقص (ن2) — والقيم كما كُتبت. */
     let blocked = false;
     if (nameText.trim().length === 0) {
@@ -163,134 +212,93 @@ function ScheduleSheet({
       blocked = true;
     } else setDateError(null);
     if (blocked || parsedFils === null) return;
-    const amountFils: number = parsedFils;
-    setBusy(true);
-    try {
-      if (mode === "add") {
-        await createPaymentSchedule({
-          scheduleId: scheduleIdRef.current,
-          name: nameText.trim(),
-          amountFils,
-          firstDueOn: dateText,
-          repeat: repeat ? "monthly" : "none",
-          category: category ?? "other",
-        });
-      } else {
-        /* ص3 (تصحيحات 30/12/2026): في وضع التعديل يُرسل firstDueOn فقط إن غيّره
-         * المستخدم وrepeat فقط إن تغيّر — تاريخ الورقة للشهري هو أقرب دفعة لم
-         * يفت موعدها لا مرسى الموعد، فإرساله دائماً كان يعيد إرساء الشهري عند
-         * تعديل الاسم أو المبلغ وحدهما (موعد يوم 31 وأقرب دفعة 28/2 يصير يوم
-         * 28 دائماً). وإن تغيّر التكرار أُرسل التاريخ المعروض معه: تحويل الشهري
-         * إلى مرة واحدة يجعل التاريخ الذي رآه المستخدم تاريخ الدفعة الواحدة،
-         * لا مرسى الشهري القديم الذي لم تعرضه الورقة. */
-        const dueOnChanged = dateText !== initial.dueOn;
-        const repeatChanged = repeat !== initial.repeat;
-        await updatePaymentSchedule({
-          scheduleId: initial.scheduleId,
-          name: nameText.trim(),
-          amountFils,
-          ...(dueOnChanged || repeatChanged ? { firstDueOn: dateText } : {}),
-          ...(repeatChanged ? { repeat: repeat ? "monthly" : "none" } : {}),
-          category: category ?? "other",
-        });
-      }
-      onDone();
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      setBusy(false);
-    }
+    void form.submit();
   }
 
+  /* أمر أساس القالب (البند 6): الورقة على القالب المشترك — سؤال واحد
+   * (ف26) وسطر الأثر من الخادم وحقيقة الشبكة. */
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">
-        {mode === "add" ? t("a.add_schedule") : t("a.edit_schedule")}
-      </h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. الاسم. */}
-        <NameField
-          label={t("f.name")}
-          value={nameText}
-          autoFocus={mode === "add"}
-          testId="payment-dates-sheet-name"
-          error={nameError}
-          onTextChange={text => {
-            setNameText(text);
-            if (nameError !== null) setNameError(null);
+    <ManageFormFrame
+      {...form.frame}
+      title={mode === "add" ? t("a.add_schedule") : t("a.edit_schedule")}
+      question={t("q.schedule")}
+      mainLabel={t("a.save")}
+      onMain={onSave}
+      dirty={dirty}
+      onBack={onDone}
+      testId="payment-dates-sheet"
+    >
+      {/* 1. الاسم. */}
+      <NameField
+        label={t("f.name")}
+        value={nameText}
+        autoFocus={mode === "add"}
+        testId="payment-dates-sheet-name"
+        error={nameError ?? form.fieldError("name")}
+        onTextChange={text => {
+          setNameText(text);
+          if (nameError !== null) setNameError(null);
+        }}
+      />
+      {/* 2. المبلغ — AmountField (الأرقام الإنجليزية R-20 واللاحقة «د»). */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        testId="payment-dates-sheet-amount"
+        error={amountError ?? form.fieldError("amount")}
+        onTextChange={text => {
+          setAmountText(text);
+          if (amountError !== null) setAmountError(null);
+        }}
+      />
+      {/* 3. تاريخ الدفع — المستقبل مسموح (§3.2). */}
+      <div className="micro-manage-field">
+        <span className="micro-manage-field__label">{t("f.due_date")}</span>
+        <input
+          type="date"
+          value={dateText}
+          onChange={event => {
+            setDateText(event.target.value);
+            if (dateError !== null) setDateError(null);
           }}
+          className="micro-manage-field__input"
+          data-testid="payment-dates-sheet-date"
         />
-        {/* 2. المبلغ — AmountField (الأرقام الإنجليزية R-20 واللاحقة «د»). */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          testId="payment-dates-sheet-amount"
-          error={amountError ?? undefined}
-          onTextChange={text => {
-            setAmountText(text);
-            if (amountError !== null) setAmountError(null);
-          }}
-        />
-        {/* 3. تاريخ الدفع — المستقبل مسموح (§3.2). */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">{t("f.due_date")}</span>
-          <input
-            type="date"
-            value={dateText}
-            onChange={event => {
-              setDateText(event.target.value);
-              if (dateError !== null) setDateError(null);
-            }}
-            className="micro-manage-field__input"
-            data-testid="payment-dates-sheet-date"
-          />
-          {dateError !== null ? (
-            <p
-              className="micro-manage-field__error"
-              role="alert"
-              data-testid="payment-dates-sheet-date-error"
-            >
-              {dateError}
-            </p>
-          ) : null}
-        </div>
-        {/* 4. «يتكرر كل شهر» — مغلق افتراضاً (§3.2). */}
-        <label className="micro-manage-check" data-testid="payment-dates-sheet-repeat">
-          <input type="checkbox" checked={repeat} onChange={event => setRepeat(event.target.checked)} />
-          <span>{t("f.repeats_monthly")}</span>
-        </label>
-        {/* 5. التصنيف — افتراضه «أخرى». */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">{t("f.category")}</span>
-          <div className="micro-manage-choice" role="radiogroup" data-testid="payment-dates-sheet-category">
-            {CATEGORIES.map(key => (
-              <label key={key} className="micro-manage-choice__option">
-                <input
-                  type="radio"
-                  name="schedule-category"
-                  checked={category === key}
-                  onChange={() => setCategory(key)}
-                  data-testid={`payment-dates-sheet-category-${key}`}
-                />
-                <span>{t(key)}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError !== null ? (
-          <Notice tone="error" role="alert" data-testid="payment-dates-sheet-error">
-            {formError}
-          </Notice>
+        {dateError !== null || form.fieldError("date") !== undefined ? (
+          <p className="micro-manage-field__error" role="alert" data-testid="payment-dates-sheet-date-error">
+            {dateError ?? form.fieldError("date")}
+          </p>
         ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
-          {t("a.save")}
-        </Button>
-        <Button action="quiet" block onClick={onDone}>
-          {t("a.back")}
-        </Button>
       </div>
-    </div>
+      {/* 4. «يتكرر كل شهر» — مغلق افتراضاً (§3.2). */}
+      <label className="micro-manage-check" data-testid="payment-dates-sheet-repeat">
+        <input type="checkbox" checked={repeat} onChange={event => setRepeat(event.target.checked)} />
+        <span>{t("f.repeats_monthly")}</span>
+      </label>
+      {/* 5. التصنيف — افتراضه «أخرى». */}
+      <div className="micro-manage-field">
+        <span className="micro-manage-field__label">{t("f.category")}</span>
+        {form.fieldError("category") !== undefined ? (
+          <p className="micro-manage-field__error" role="alert">
+            {form.fieldError("category")}
+          </p>
+        ) : null}
+        <div className="micro-manage-choice" role="radiogroup" data-testid="payment-dates-sheet-category">
+          {CATEGORIES.map(key => (
+            <label key={key} className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="schedule-category"
+                checked={category === key}
+                onChange={() => setCategory(key)}
+                data-testid={`payment-dates-sheet-category-${key}`}
+              />
+              <span>{t(key)}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </ManageFormFrame>
   );
 }
 
@@ -311,17 +319,14 @@ function ScheduleDetailsSheet({
   onClose: () => void;
 }) {
   const [confirmStop, setConfirmStop] = useState(false);
-  const [busy, setBusy] = useState(false);
+  /* أمر أساس القالب (البند 2): حقيقة الشبكة لأفعال الورقة (تخطٍّ وإيقاف). */
+  const saveState = useManageSave<void>();
   const [formError, setFormError] = useState<string | null>(null);
+  const busy = saveState.status === "saving" || saveState.status === "checking";
 
   async function run(action: () => Promise<void>) {
-    setBusy(true);
-    try {
-      await action();
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      setBusy(false);
-    }
+    const outcome = await saveState.run(action);
+    if (outcome.status === "refused") setFormError(manageErrorText(outcome.error));
   }
 
   return (
@@ -394,6 +399,13 @@ function ScheduleDetailsSheet({
           <Notice tone="error" role="alert" data-testid="payment-dates-details-error">
             {formError}
           </Notice>
+        ) : null}
+        {saveState.status === "not-sent" ? <Notice tone="error">{t("s.not_sent")}</Notice> : null}
+        {saveState.status === "unconfirmed" ? <Notice tone="error">{t("s.unconfirmed")}</Notice> : null}
+        {saveState.status === "checking" ? (
+          <p className="micro-manage-form__status" role="status">
+            {t("s.checking")}
+          </p>
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">

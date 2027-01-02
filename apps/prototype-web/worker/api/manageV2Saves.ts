@@ -17,6 +17,11 @@ import { payScheduleOccurrences } from "../application/manage/payScheduleOccurre
 import { SaleNotFound, updateSaleFields } from "../application/manage/saleEdits.ts";
 import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
+import {
+  PaymentScheduleNotFound,
+  createPaymentSchedule,
+  updatePaymentSchedule,
+} from "../application/manage/paymentSchedules.ts";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import {
   planOwnerDeposit,
@@ -352,6 +357,52 @@ export const MANAGE_SAVES = {
     },
     { notFoundSurface: "manage_v2_sale" },
   ),
+  /* أمر أساس القالب (البند 6 — مواعيد الدفع): إنشاء الموعد وتعديله بالدالة
+   * نفسها التي يستعملها مساراهما — للأثر فقط: الموعد بلا قيد مالي، فالأثر
+   * الصادق «لن يتغير أي رقم» يأتي من الخادم لا من افتراض الشاشة. */
+  "payment-schedule-create": composite(async (sql, context) => {
+    try {
+      return {
+        outcome: "applied" as const,
+        schedule: await createPaymentSchedule(sql, {
+          projectId: context.projectId,
+          scheduleId: context.body.scheduleId,
+          name: context.body.name,
+          amountFils: context.body.amountFils,
+          firstDueOn: context.body.firstDueOn,
+          ...(context.body.repeat === undefined ? {} : { repeat: context.body.repeat }),
+          ...(context.body.category === undefined ? {} : { category: context.body.category }),
+        }),
+      };
+    } catch (error) {
+      if (error instanceof PaymentScheduleNotFound) {
+        throw new HttpError(404, "not_found", { surface: "manage_v2_payment_schedule" });
+      }
+      throw error;
+    }
+  }),
+  "payment-schedule-update": composite(async (sql, context) => {
+    try {
+      return {
+        outcome: "applied" as const,
+        schedule: await updatePaymentSchedule(sql, {
+          projectId: context.projectId,
+          scheduleId: context.body.scheduleId,
+          today: context.today,
+          ...(context.body.name === undefined ? {} : { name: context.body.name }),
+          ...(context.body.amountFils === undefined ? {} : { amountFils: context.body.amountFils }),
+          ...(context.body.firstDueOn === undefined ? {} : { firstDueOn: context.body.firstDueOn }),
+          ...(context.body.repeat === undefined ? {} : { repeat: context.body.repeat }),
+          ...(context.body.category === undefined ? {} : { category: context.body.category }),
+        }),
+      };
+    } catch (error) {
+      if (error instanceof PaymentScheduleNotFound) {
+        throw new HttpError(404, "not_found", { surface: "manage_v2_payment_schedule" });
+      }
+      throw error;
+    }
+  }),
   "sale-delivery-cost": planned(context =>
     planSaleDeliveryCost({
       projectId: context.projectId,

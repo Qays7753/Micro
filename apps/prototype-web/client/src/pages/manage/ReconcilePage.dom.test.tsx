@@ -45,8 +45,10 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchReconcileDiff: vi.fn(),
     finishReconcile: vi.fn(),
     transferBetweenBoxes: vi.fn(),
+    fetchManageEffect: vi.fn(),
   };
 });
+const effectApi = vi.mocked(api.fetchManageEffect);
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
 /* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
@@ -163,6 +165,7 @@ function diffResponse(
 }
 
 beforeEach(() => {
+  effectApi.mockResolvedValue({ boxes: [], people: [], sales: [] });
   vi.clearAllMocks();
   searchRef.value = "";
   figuresApi.mockResolvedValue(baseFigures());
@@ -557,7 +560,7 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     );
   });
 
-  it("فشل الإنهاء (انقطاع): E-OFFLINE ولا نتيجة زائفة (T56)", async () => {
+  it("فشل الإنهاء (انقطاع): «لم نتأكد بعد» ولا نتيجة زائفة (T56)", async () => {
     diffApi.mockResolvedValue(
       diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 }]),
     );
@@ -569,7 +572,9 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* أمر أساس القالب (البند 2): ضاع الرد فالفحص بالطلب نفسه ثم «لم نتأكد
+     * بعد» — لا «لم يُحفظ» حيث لا يُعرف، ولا نتيجة زائفة. */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeNull();
   });
   /* ر5 (أمر «راجع فلوسك» 29/12/2026): المراجعة تفتح العدّ بوجهة رجوع إليها
@@ -605,5 +610,45 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.ok"] }));
     expect(navigate).toHaveBeenCalledWith("/");
+  });
+});
+
+describe("أمر أساس القالب 2/1/2027 (البند 6 و8): المطابقة — سطر الأثر و«هذا الإجراء نهائي»", () => {
+  it("سطر الأثر يُطلب بجسم الإنهاء نفسه (الموجود المكتوب) و«نهائي» قبل زر «إنهاء»", async () => {
+    effectApi.mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 300_000, after: 295_000, beforeText: "300.000 د", afterText: "295.000 د" },
+      ],
+      people: [],
+      sales: [],
+    });
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 }]),
+    );
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    fireEvent.change(screen.getByTestId("manage-recon-count-cash"), { target: { value: "295.000" } });
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+    await waitFor(() => expect(effectApi).toHaveBeenCalledWith("reconcile", expect.anything()), {
+      timeout: 4_000,
+    });
+    const [, body] = effectApi.mock.calls.at(-1)!;
+    expect(body).toMatchObject({
+      context: "routine",
+      boxes: [
+        { box: "cash", countedFils: 295_000, recordedAtStartFils: 300_000 },
+        { box: "account", countedFils: 50_000, recordedAtStartFils: 50_000 },
+      ],
+    });
+    /* «هذا الإجراء نهائي» في شريط الحفظ قبل الزر. */
+    const finalText = await screen.findByText(MANAGE_STRINGS_AR["d.final"]);
+    const next = screen.getByText(MANAGE_STRINGS_AR["a.next"]);
+    expect(
+      (finalText as HTMLElement).compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(next);
+    await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["d.final"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["r.finish"])).toBeTruthy();
   });
 });

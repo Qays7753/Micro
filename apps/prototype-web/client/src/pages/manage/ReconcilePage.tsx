@@ -21,6 +21,10 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { EffectLine } from "@/components/manage/EffectLine";
+import { useManageEffect } from "@/components/manage/useManageEffect";
+import { useManageSave } from "@/components/manage/useManageSave";
+import { effectLines } from "@/application/manage/presentation";
 import { t } from "@/application/manage/strings";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
@@ -34,6 +38,7 @@ import {
   type ManageFiguresResponse,
   type ManageWriteOutcome,
   type ReconcileBoxDiff,
+  type ManageEffect,
   type ReconcileDiffResponse,
 } from "@/application/manage/api";
 
@@ -136,6 +141,56 @@ export default function ReconcilePage() {
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
   useBeforeUnloadGuard(useFormDirty([drafts], formResetToken));
+  /* أمر أساس القالب (البند 2 و6 و8): حقيقة الشبكة لكتابتَي المطابقة
+   * (الإنهاء والتحويل)، وسطر «ماذا سيتغير» فوق الزر بجسم الإنهاء نفسه —
+   * رصيد كل صندوق يصبح الموجود المكتوب — و«هذا الإجراء نهائي» قبله. */
+  const finishSave = useManageSave<ManageWriteOutcome>();
+  const transferSave = useManageSave<ManageWriteOutcome>();
+  const reconcileContext: "routine" | "first_unknown_opening" | "return_after_absence" =
+    contextParam === "return_after_absence"
+      ? "return_after_absence"
+      : (figures?.flags.unknownBalance ?? false)
+        ? "first_unknown_opening"
+        : "routine";
+  const finishBody = useCallback((): Record<string, unknown> | null => {
+    if (figures === null) return null;
+    const boxes: Array<Record<string, unknown>> = [];
+    for (const box of figures.boxes.filter(b => b.status === "active")) {
+      const draft = drafts[box.id] ?? { amountText: "", matched: false };
+      if (draft.matched) {
+        boxes.push({
+          box: box.kind,
+          countedFils: box.balanceFils ?? 0,
+          recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+        });
+        continue;
+      }
+      const fils = draft.amountText.length === 0 ? null : parseJodInputToFils(draft.amountText);
+      if (fils === null) return null;
+      boxes.push({
+        box: box.kind,
+        countedFils: fils,
+        recordedAtStartFils: recordedAtStart?.[box.kind] ?? box.balanceFils,
+      });
+    }
+    return boxes.length === 0 ? null : { requestId: finishId.current, context: reconcileContext, boxes };
+  }, [figures, drafts, recordedAtStart, reconcileContext, finishId]);
+  const finishEffect = useManageEffect(
+    finishBody() === null ? null : { kind: "reconcile", body: finishBody()! },
+  );
+  const transferBody = useCallback((): Record<string, unknown> | null => {
+    const proposal = diff?.transferProposal;
+    if (proposal == null) return null;
+    return {
+      requestId: transferId.current,
+      fromBox: proposal.fromBox,
+      toBox: proposal.toBox,
+      amountFils: proposal.amountFils,
+    };
+  }, [diff, transferId]);
+  const transferEffect = useManageEffect(
+    step === "transfer" && transferBody() !== null ? { kind: "transfer", body: transferBody()! } : null,
+  );
 
   const load = useCallback(async () => {
     /* #26/#27: تحميل جديد يمسح رسالة الفشل السابقة (إعادة المحاولة نظيفة). */
@@ -284,14 +339,8 @@ export default function ReconcilePage() {
     recordedSource: RecordedAtStart | null,
   ): Promise<void> {
     if (diffForResult === null) return;
-    setBusy(true);
     setFormError(null);
-    try {
-      await doFinish(diffForResult, recordedSource);
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-    }
-    setBusy(false);
+    await doFinish(diffForResult, recordedSource);
   }
 
   /** «التالي»: فروق الخادم تقرر الوجهة (الكل صفر ← إنهاء ← P-53؛ فرقان
@@ -350,21 +399,44 @@ export default function ReconcilePage() {
         : unknownPresent
           ? "first_unknown_opening"
           : "routine";
-    const result: ManageWriteOutcome = await finishReconcile({
-      requestId: finishId.current,
-      context,
-      boxes: diffForResult.boxes.map(box => ({
-        box: box.kind,
-        countedFils: box.countedFils,
-        recordedAtStartFils:
-          box.recordedFils === null ? null : (recordedSource?.[box.kind] ?? box.recordedFils),
-      })),
-    });
-    void result;
+    const outcome = await finishSave.run(() =>
+      finishReconcile({
+        requestId: finishId.current,
+        context,
+        boxes: diffForResult.boxes.map(box => ({
+          box: box.kind,
+          countedFils: box.countedFils,
+          recordedAtStartFils:
+            box.recordedFils === null ? null : (recordedSource?.[box.kind] ?? box.recordedFils),
+        })),
+      }),
+    );
+    if (outcome.status !== "saved") {
+      /* رفض موصوف: نصّه فوق الزر؛ ولم يُرسل/لم نتأكد: نصوص القالب من الحالة. */
+      if (outcome.status === "refused") setFormError(manageErrorText(outcome.error));
+      return;
+    }
     /* تدقيق M11 (P-53): جملتا النتيجة الحرفيتان — «يوجد نقص {amount} غير
      * مفسَّر» / «توجد زيادة {amount} غير مفسَّرة» (|Δ| نص الخادم بلا إشارة). */
     setUnexplained(
       (diffForResult.boxes as ReconcileBoxDiff[])
+        .filter((box: ReconcileBoxDiff) => box.deltaFils !== 0)
+        .map((box: ReconcileBoxDiff) => ({
+          kind: box.kind,
+          text: fill(box.deltaFils < 0 ? "r.unexplained_less" : "r.unexplained_more", {
+            amount: box.deltaText.replace("-", ""),
+          }),
+        })),
+    );
+    setStep("result");
+  }
+
+  /** «تحقّق الآن» حين ضاع رد الإنهاء: الطلب نفسه، ثم النتيجة كما كانت. */
+  async function onCheckFinish(): Promise<void> {
+    const outcome = await finishSave.check();
+    if (outcome.status !== "saved" || diff === null) return;
+    setUnexplained(
+      (diff.boxes as ReconcileBoxDiff[])
         .filter((box: ReconcileBoxDiff) => box.deltaFils !== 0)
         .map((box: ReconcileBoxDiff) => ({
           kind: box.kind,
@@ -383,12 +455,19 @@ export default function ReconcilePage() {
     setBusy(true);
     setFormError(null);
     try {
-      await transferBetweenBoxes({
-        requestId: transferId.current,
-        fromBox: proposal.fromBox as "cash" | "account",
-        toBox: proposal.toBox as "cash" | "account",
-        amountFils: proposal.amountFils,
-      });
+      const transferred = await transferSave.run(() =>
+        transferBetweenBoxes({
+          requestId: transferId.current,
+          fromBox: proposal.fromBox as "cash" | "account",
+          toBox: proposal.toBox as "cash" | "account",
+          amountFils: proposal.amountFils,
+        }),
+      );
+      if (transferred.status !== "saved") {
+        if (transferred.status === "refused") setFormError(manageErrorText(transferred.error));
+        setBusy(false);
+        return;
+      }
       const counted = countedOf();
       const response = await fetchReconcileDiff(counted.boxes);
       setDiff(response);
@@ -624,18 +703,59 @@ export default function ReconcilePage() {
             {formError}
           </Notice>
         ) : null}
+        {/* أمر أساس القالب (البند 6 و8): سطر الأثر في مكان ثابت فوق الزر —
+           رصيد كل صندوق يصبح الموجود المكتوب (الإنهاء) أو بعد التحويل
+           المقترح — و«هذا الإجراء نهائي» قبل الزر حيث يُنهي (الخادم لا
+           يعكس المطابقة)، ونصوص حقيقة الشبكة من الكتالوج. */}
+        {step === "balances" || step === "questions" ? (
+          <EffectLine
+            state={{
+              status: finishEffect.status,
+              lines: finishEffect.effect === null ? [] : effectLines(finishEffect.effect as ManageEffect),
+              errorText: finishEffect.error === null ? undefined : manageErrorText(finishEffect.error),
+            }}
+          />
+        ) : null}
+        {step === "transfer" ? (
+          <EffectLine
+            state={{
+              status: transferEffect.status,
+              lines: transferEffect.effect === null ? [] : effectLines(transferEffect.effect as ManageEffect),
+              errorText: transferEffect.error === null ? undefined : manageErrorText(transferEffect.error),
+            }}
+          />
+        ) : null}
+        {(step === "balances" || step === "questions") && finishSave.status !== "unconfirmed" ? (
+          <p className="micro-manage-form__final">{t("d.final")}</p>
+        ) : null}
+        {finishSave.status === "not-sent" || transferSave.status === "not-sent" ? (
+          <Notice tone="error">{t("s.not_sent")}</Notice>
+        ) : null}
+        {finishSave.status === "unconfirmed" || transferSave.status === "unconfirmed" ? (
+          <Notice tone="error">{t("s.unconfirmed")}</Notice>
+        ) : null}
+        {finishSave.status === "checking" || transferSave.status === "checking" ? (
+          <p className="micro-manage-form__status" role="status">
+            {t("s.checking")}
+          </p>
+        ) : null}
+        {finishSave.status === "unconfirmed" ? (
+          <Button action="commit" block loading={busy} onClick={() => void onCheckFinish()}>
+            {t("a.check_now")}
+          </Button>
+        ) : null}
         {step === "balances" ? (
           <Button
             action="commit"
             block
-            disabled={!allBoxesAnswered}
+            disabled={!allBoxesAnswered || finishSave.status === "unconfirmed"}
             loading={busy}
             onClick={() => void onNext()}
           >
             {t("a.next")}
           </Button>
         ) : null}
-        {step === "questions" ? (
+        {step === "questions" && finishSave.status !== "unconfirmed" ? (
           <Button
             action="commit"
             block
