@@ -13,7 +13,12 @@ import { Button, Notice } from "@/components/primitives";
 import { activityKindText } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, formatDateR21 } from "@/application/manage/presentation";
-import { fetchManageFigures, fetchOperationDetails, type OperationVersion } from "@/application/manage/api";
+import {
+  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
+  fetchOperationDetails,
+  type OperationVersion,
+} from "@/application/manage/api";
 
 export default function ActivityVersionsPage() {
   const [, navigate] = useLocation();
@@ -25,7 +30,7 @@ export default function ActivityVersionsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchManageFigures(), fetchOperationDetails(operationId)])
+    Promise.all([fetchManageFiguresWithoutLists(), fetchOperationDetails(operationId)])
       .then(([figures, details]) => {
         if (!active) return;
         setTwoBoxes(figures.boxes.filter(box => box.status === "active").length > 1);

@@ -14,7 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { figureText, fill, manageErrorText } from "@/application/manage/presentation";
 import {
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
   isNetworkFailure,
   mergeManageBoxes,
@@ -47,7 +47,7 @@ export default function BoxMergePage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month") });
+      setState({ phase: "ready", figures: await fetchManageFiguresWithoutLists() });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

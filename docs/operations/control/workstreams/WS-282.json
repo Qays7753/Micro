@@ -1,75 +1,93 @@
 {
-  "id": "WS-282",
-  "title": "أمر «مركز التحكم» 2/1/2027 — صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها ويكتب رسالة للمستخدمين ويغيّر الحدود المهمة ويسترجع أي تغيير، على feat/control-center",
-  "status": "IN_REVIEW",
-  "items": [
-    "DOC-084"
-  ],
-  "branch": "feat/control-center",
-  "base_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
-  "areas": [
-    "apps/prototype-web/worker/application/controlCenter/",
-    "apps/prototype-web/worker/api/adminAccountDelete.ts",
-    "apps/prototype-web/worker/api/system.ts",
-    "apps/prototype-web/worker/api/accountDelete.ts",
-    "apps/prototype-web/worker/api/auth.ts",
-    "apps/prototype-web/worker/api/deliveryV2*.ts",
-    "apps/prototype-web/worker/application/delivery/settings.ts",
-    "apps/prototype-web/worker/routes.ts",
-    "apps/prototype-web/worker/router.ts",
-    "apps/prototype-web/worker/http.ts",
-    "apps/prototype-web/worker/tests/controlCenter.*.test.ts",
-    "apps/prototype-web/worker/tests/adminAccountDelete.test.ts",
-    "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
-    "apps/prototype-web/client/src/application/admin/",
-    "apps/prototype-web/client/src/application/controlCenter/",
-    "apps/prototype-web/client/src/components/controlCenter/",
-    "apps/prototype-web/client/src/application/network/",
-    "apps/prototype-web/client/src/application/formatting/formatters.ts",
-    "apps/prototype-web/client/src/styles/control-center.css",
-    "apps/prototype-web/client/src/app/",
-    "apps/prototype-web/client/src/components/layout/",
-    "apps/prototype-web/client/src/pages/Privacy.tsx",
-    "apps/prototype-web/client/src/pages/delivery/DeliveryV2Gate.tsx",
-    "src/domain/shared/businessTime.ts",
-    "src/domain/shared/index.ts",
-    "docs/system/reports/control-center-2027-01-02.md"
-  ],
-  "contracts": [],
-  "agent": "ZAI Agent 2 — control-center (senior full-stack engineer: admin tools safe on a live system)",
-  "pr": 515,
-  "started_at": "2027-01-02",
-  "updated_at": "2027-01-02",
-  "next_action": "مراجعة المنسق على PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main. قراران ينتظران المالك في سجل الأمر (البند 3أ والبند 5).",
-  "notes": [
-    "الملكية حسب أمر الوكيل 2: القائمة الواحدة للإعدادات في ملفات جديدة (application/controlCenter/)، وفي الملفات المشتركة (system.ts وroutes.ts وrouter.ts وhttp.ts وauth.ts وadminPanel.ts وaccountDelete.ts وإعدادات التوصيل) أسطر الاستدعاء وحدها.",
-    "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
-    "بلا ترحيل (كل قيمة جديدة في network_settings أو mk_settings القائمة) وبلا اعتماد جديد وبلا لمس الإنتاج.",
-    "بلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
-    "قائمة العقود أُفرغت: القواعد المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة.",
-    "دُمج origin/main (PR #514، حتى a006b13c) في الفرع قبل فتح PR #515 بتعارضات في ملفات بيانات ووثائق فقط؛ فأُحدّث base_sha إلى رأس main المدموج."
-  ],
-  "status_history": [
-    {
-      "status": "CLAIMED",
-      "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "أمر «مركز التحكم» 2/1/2027: مطالبة WS-282 وبند DOC-084 قبل أول سطر كود، كما في AGENTS.md §14."
-    },
-    {
-      "status": "IN_PROGRESS",
-      "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "البنود 1–8 من أمر «مركز التحكم» منتهية واحدًا واحدًا باختباراتها (الالتزامات a59caa15 … ad10aa14) ثم إغلاق §7 (8f475e55 و4374654b) ودمج main (d013859a)."
-    },
-    {
-      "status": "IN_REVIEW",
-      "changed_at": "2027-01-02",
-      "actor": "zai-agent-2",
-      "reason": "فتح PR #515 واحدًا إلى main؛ السلسلة المحلية كاملة واختبارات التطبيق في ثلاثة أجزاء ناجحة على الشجرة المدمجة (531 ملفًا / 4226 اختبارًا)."
-    }
-  ],
-  "migration_baseline": false
+ "id": "WS-282",
+ "title": "أمر «مركز التحكم» 2/1/2027 — صفحة واحدة يفتح منها المالك أقسام مايكرو ويغلقها ويكتب رسالة للمستخدمين ويغيّر الحدود المهمة ويسترجع أي تغيير، على feat/control-center",
+ "status": "VERIFIED",
+ "items": [
+  "DOC-084"
+ ],
+ "branch": "feat/control-center",
+ "base_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
+ "areas": [
+  "apps/prototype-web/worker/application/controlCenter/",
+  "apps/prototype-web/worker/api/adminAccountDelete.ts",
+  "apps/prototype-web/worker/api/system.ts",
+  "apps/prototype-web/worker/api/accountDelete.ts",
+  "apps/prototype-web/worker/api/auth.ts",
+  "apps/prototype-web/worker/api/deliveryV2*.ts",
+  "apps/prototype-web/worker/application/delivery/settings.ts",
+  "apps/prototype-web/worker/routes.ts",
+  "apps/prototype-web/worker/router.ts",
+  "apps/prototype-web/worker/http.ts",
+  "apps/prototype-web/worker/tests/controlCenter.*.test.ts",
+  "apps/prototype-web/worker/tests/adminAccountDelete.test.ts",
+  "apps/prototype-web/client/src/pages/admin/AdminControlCenterPage.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
+  "apps/prototype-web/client/src/application/admin/",
+  "apps/prototype-web/client/src/application/controlCenter/",
+  "apps/prototype-web/client/src/components/controlCenter/",
+  "apps/prototype-web/client/src/application/network/",
+  "apps/prototype-web/client/src/application/formatting/formatters.ts",
+  "apps/prototype-web/client/src/styles/control-center.css",
+  "apps/prototype-web/client/src/app/",
+  "apps/prototype-web/client/src/components/layout/",
+  "apps/prototype-web/client/src/pages/Privacy.tsx",
+  "apps/prototype-web/client/src/pages/delivery/DeliveryV2Gate.tsx",
+  "src/domain/shared/businessTime.ts",
+  "src/domain/shared/index.ts",
+  "docs/system/reports/control-center-2027-01-02.md"
+ ],
+ "contracts": [],
+ "agent": "ZAI Agent 2 — control-center (senior full-stack engineer: admin tools safe on a live system)",
+ "pr": 515,
+ "started_at": "2027-01-02",
+ "updated_at": "2027-01-02",
+ "next_action": "مراجعة المنسق على PR #515 وCI أخضر على آخر commit؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main. قراران ينتظران المالك في سجل الأمر (البند 3أ والبند 5).",
+ "notes": [
+  "الملكية حسب أمر الوكيل 2: القائمة الواحدة للإعدادات في ملفات جديدة (application/controlCenter/)، وفي الملفات المشتركة (system.ts وroutes.ts وrouter.ts وhttp.ts وauth.ts وadminPanel.ts وaccountDelete.ts وإعدادات التوصيل) أسطر الاستدعاء وحدها.",
+  "الوكيل 1 (سرعة الخادم) والوكيل 3 (ملفات ask) يعملان في الوقت نفسه؛ عند التعارض تُحفظ إضافات الطرفين. البند 3ج يضيف البوابة عند المسار والزر فقط.",
+  "بلا ترحيل (كل قيمة جديدة في network_settings أو mk_settings القائمة) وبلا اعتماد جديد وبلا لمس الإنتاج.",
+  "بلا git add -A ولا force-push ولا rebase ولا حذف ملفات ولا دمج في main.",
+  "قائمة العقود أُفرغت: القواعد المشتركة (ask-round) ليست عقداً لهذا البند وتتداخل مع مطالبة أخرى نشطة.",
+  "دُمج origin/main (PR #514، حتى a006b13c) في الفرع قبل فتح PR #515 بتعارضات في ملفات بيانات ووثائق فقط؛ فأُحدّث base_sha إلى رأس main المدموج."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "أمر «مركز التحكم» 2/1/2027: مطالبة WS-282 وبند DOC-084 قبل أول سطر كود، كما في AGENTS.md §14."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "البنود 1–8 من أمر «مركز التحكم» منتهية واحدًا واحدًا باختباراتها (الالتزامات a59caa15 … ad10aa14) ثم إغلاق §7 (8f475e55 و4374654b) ودمج main (d013859a)."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "فتح PR #515 واحدًا إلى main؛ السلسلة المحلية كاملة واختبارات التطبيق في ثلاثة أجزاء ناجحة على الشجرة المدمجة (531 ملفًا / 4226 اختبارًا)."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "PR #515 مدموج في main (072691ab) وبقي IN_REVIEW، فأوقف فحص بيانات Operations Control في CI (تداخل مساحات مع WS-280 على client/src/application/network/)؛ نُقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر حدود الخطة المجانية (WS-280)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "PR #515 مدموج في main (072691ab) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة."
+  }
+ ],
+ "migration_baseline": false,
+ "merge_sha": "072691abb8a36968ec59dec0fa004c73611c32cf",
+ "verified_on_main_sha": "072691abb8a36968ec59dec0fa004c73611c32cf",
+ "evidence": [
+  "https://github.com/Qays7753/Micro/commit/072691abb8a36968ec59dec0fa004c73611c32cf/checks",
+  "https://github.com/Qays7753/Micro/pull/515"
+ ]
 }

@@ -26,7 +26,7 @@ import { todayInAmman } from "@/application/time";
 import {
   addSaleDeliveryCost,
   correctOperation,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchOperationDetails,
   isNetworkFailure,
   type ManageFiguresResponse,
@@ -66,7 +66,7 @@ export default function OpSaleDeliveryPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFiguresWithoutLists();
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
       if (correctId === null) {

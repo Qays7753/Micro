@@ -37,7 +37,7 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { paidTarget } from "@/pages/manage/PaymentDatesPage";
 import {
   detectAbsence,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchManageProject,
   fetchManageSaleRows,
   fetchPaymentDates,
@@ -93,7 +93,7 @@ export default function NowPage() {
        * وإن أُجريت القراءة، فالانقطاع لا يُعرف إلا من قراءة المشروع. */
       const [project, figures, log, rowsResponse, needsYouRead] = await Promise.all([
         fetchManageProject(),
-        fetchManageFigures(),
+        fetchManageFiguresWithoutLists(),
         fetchReconciliationLog(),
         fetchManageSaleRows(),
         fetchPaymentDates().then(

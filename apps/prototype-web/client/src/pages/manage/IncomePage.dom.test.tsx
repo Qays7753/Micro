@@ -301,7 +301,7 @@ describe("ش2 — null: لا قسم ولا عنوان ولا مكان فارغ",
       }) as never,
     );
     render(<IncomePage />);
-    await waitFor(() => expect(figuresApi).toHaveBeenCalledWith("since_start"));
+    await waitFor(() => expect(figuresApi).toHaveBeenCalledWith("since_start", { lists: false }));
     await waitFor(() => expect(screen.getByText("صافي الربح: 38.000 د")).toBeTruthy());
     expect(sectionTitle()).toBeNull();
   });
@@ -390,7 +390,7 @@ describe("ش2 — تبديل الفترة لا يُبقي شرح الفترة ا
     /* قبل أن تصل الأسبوع يُبدَّل إلى السنة: استجابة الأسبوع تصل متأخرة فلا تُعرض. */
     currentSearch = "?period=year";
     view.rerender(<IncomePage />);
-    await waitFor(() => expect(figuresApi).toHaveBeenCalledWith("year"));
+    await waitFor(() => expect(figuresApi).toHaveBeenCalledWith("year", { lists: false }));
     resolveWeek(
       oldFigures({
         period: {

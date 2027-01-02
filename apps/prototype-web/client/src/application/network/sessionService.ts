@@ -54,8 +54,20 @@ export interface NetworkSession {
   } | null;
 }
 
-export async function fetchSession(signal?: AbortSignal): Promise<NetworkSession> {
-  return apiFetch<NetworkSession>("/api/auth/session", { signal });
+/* أمر حدود الخطة المجانية (البند 5): طلبا الجلسة المتزامنان يندمجان في
+ * واحد. عند الإقلاع يسأل الجلسةَ اثنان في اللحظة نفسها (مزوّد الجلسة
+ * وحارس وضع القطع) فكانا يوقظان القاعدة مرتين بلا جديد. الدمج هنا ليس
+ * تخزينًا مؤقتًا: يعيش فقط ما دام الطلب الأول في الطريق، وحين يجيب
+ * الخادم يُنسى تمامًا — كل سؤال لاحق يسأل الخادم من جديد. الطلب بإشارة
+ * إلغاء يبقى مستقلًا كما هو. */
+let sessionInFlight: Promise<NetworkSession> | undefined;
+
+export function fetchSession(signal?: AbortSignal): Promise<NetworkSession> {
+  return signal
+    ? apiFetch<NetworkSession>("/api/auth/session", { signal })
+    : (sessionInFlight ??= apiFetch<NetworkSession>("/api/auth/session").finally(() => {
+        sessionInFlight = undefined;
+      }));
 }
 
 /** جلسة جهاز واحدة كما يحسبها الخادم — بيانات وصفية فقط، لا رمز أبدًا.
