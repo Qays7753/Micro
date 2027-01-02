@@ -20,6 +20,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { boxBalance, fileSqlUrl, linesWithOutstanding, scopedClient } from "./manage.v2.helpers.ts";
+import { moneyFigure } from "../application/manage/readModel.ts";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -123,9 +124,16 @@ async function rawState(): Promise<RawState> {
   });
 }
 
+interface AnnouncedChange {
+  before: number | null;
+  after: number | null;
+  beforeText: string | null;
+  afterText: string | null;
+}
+
 interface Announced {
-  boxes: Array<{ kind: string; before: number | null; after: number | null }>;
-  netProfit?: { before: number | null; after: number | null };
+  boxes: Array<{ kind: string } & AnnouncedChange>;
+  netProfit?: AnnouncedChange;
   people: Array<{
     name: string | null;
     toMe?: { before: number; after: number };
@@ -203,10 +211,17 @@ async function assertEffect(
   /* ٢. الأرقام المتوقعة المحسوبة يدوياً. */
   for (const [boxKind, from, to] of expected.boxes ?? []) {
     const change = announced.boxes.find(box => box.kind === boxKind);
-    expect(change, `${kind}: box ${boxKind} announced`).toEqual({ kind: boxKind, before: from, after: to });
+    expect(change, `${kind}: box ${boxKind} announced`).toMatchObject({
+      kind: boxKind,
+      before: from,
+      after: to,
+    });
+    /* النص الجاهز من مهيّأ أرقام مانج نفسه (العميل يعرضه ولا يحسبه). */
+    expect(change?.afterText).toBe(moneyFigure(to).text);
+    expect(change?.beforeText).toBe(moneyFigure(from).text);
   }
   if (expected.netProfit !== undefined) {
-    expect(announced.netProfit, `${kind}: net profit announced`).toEqual({
+    expect(announced.netProfit, `${kind}: net profit announced`).toMatchObject({
       before: expected.netProfit[0],
       after: expected.netProfit[1],
     });
@@ -230,7 +245,7 @@ async function assertEffect(
     if (raw.before === raw.after) {
       expect(change, `${kind}: ${boxKind} must not be announced`).toBeUndefined();
     } else {
-      expect(change, `${kind}: ${boxKind} announced`).toEqual({
+      expect(change, `${kind}: ${boxKind} announced`).toMatchObject({
         kind: boxKind,
         before: raw.before,
         after: raw.after,
@@ -239,7 +254,7 @@ async function assertEffect(
   }
   const netProfitChanged = before.netProfit !== after.netProfit;
   if (netProfitChanged) {
-    expect(announced.netProfit, `${kind}: net profit`).toEqual({
+    expect(announced.netProfit, `${kind}: net profit`).toMatchObject({
       before: before.netProfit,
       after: after.netProfit,
     });
@@ -260,10 +275,10 @@ async function assertEffect(
     const byMeBefore = before.byMe.get(name) ?? 0;
     const byMeAfter = after.byMe.get(name) ?? 0;
     if (toMeBefore !== toMeAfter)
-      expect(person?.toMe, `${kind}: ${name} to me`).toEqual({ before: toMeBefore, after: toMeAfter });
+      expect(person?.toMe, `${kind}: ${name} to me`).toMatchObject({ before: toMeBefore, after: toMeAfter });
     else expect(person?.toMe, `${kind}: ${name} to me must not be announced`).toBeUndefined();
     if (byMeBefore !== byMeAfter)
-      expect(person?.byMe, `${kind}: ${name} by me`).toEqual({ before: byMeBefore, after: byMeAfter });
+      expect(person?.byMe, `${kind}: ${name} by me`).toMatchObject({ before: byMeBefore, after: byMeAfter });
     else expect(person?.byMe, `${kind}: ${name} by me must not be announced`).toBeUndefined();
   }
   /* الطلبات: الحالة والباقي والمدفوع المعلنة تساوي ما تعرضه القراءة بعد الحفظ. */
@@ -444,7 +459,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       },
       { netProfit: [-2_500, -3_000] },
     );
-    expect(announced.people).toEqual([{ name: "محطّة", byMe: { before: 1500, after: 2000 } }]);
+    expect(announced.people).toMatchObject([{ name: "محطّة", byMe: { before: 1500, after: 2000 } }]);
     expect(announced.boxes).toEqual([]);
   });
 
@@ -457,7 +472,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
         boxes: [["cash", 96_800, 97_300]],
       },
     );
-    expect(announced.people).toEqual([{ name: "رنا", toMe: { before: 500, after: 0 } }]);
+    expect(announced.people).toMatchObject([{ name: "رنا", toMe: { before: 500, after: 0 } }]);
     expect(announced.netProfit).toBeUndefined();
   });
 
@@ -470,7 +485,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
         boxes: [["cash", 97_300, 96_600]],
       },
     );
-    expect(announced.people).toEqual([{ name: "سامي", byMe: { before: 700, after: 0 } }]);
+    expect(announced.people).toMatchObject([{ name: "سامي", byMe: { before: 700, after: 0 } }]);
   });
 
   it("لن يُحصَّل من سلفة هاني: ينقص ما لك ولا يتحرك مال ولا ربح (السلفة سحب شخصي لا بيع)", async () => {
@@ -482,7 +497,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       { requestId: rid(), balanceLineId: hani.id, amountFils: 500 },
       {},
     );
-    expect(announced.people).toEqual([{ name: "هاني", toMe: { before: 2000, after: 1500 } }]);
+    expect(announced.people).toMatchObject([{ name: "هاني", toMe: { before: 2000, after: 1500 } }]);
     expect(announced.boxes).toEqual([]);
     expect(announced.netProfit).toBeUndefined();
   });
@@ -530,7 +545,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       { requestId: rid(), amountFils: 250, box: "cash", type: { type: "loan_given", name: "ليان" } },
       { boxes: [["cash", 96_100, 95_850]] },
     );
-    expect(announced.people).toEqual([{ name: "ليان", toMe: { before: 0, after: 250 } }]);
+    expect(announced.people).toMatchObject([{ name: "ليان", toMe: { before: 0, after: 250 } }]);
   });
 
   it("مستحق سابق: ما لك يزيد ولا يتحرك مال ولا ربح", async () => {
@@ -539,7 +554,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       { requestId: rid(), direction: "to_me", counterpartyName: "عمر", amountFils: 900 },
       {},
     );
-    expect(announced.people).toEqual([{ name: "عمر", toMe: { before: 0, after: 900 } }]);
+    expect(announced.people).toMatchObject([{ name: "عمر", toMe: { before: 0, after: 900 } }]);
     expect(announced.boxes).toEqual([]);
     expect(announced.netProfit).toBeUndefined();
   });
@@ -590,7 +605,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
     );
     /* معرّف الطلب الجديد في الأثر معرّض المعاملة المرجَعة؛ الحقيقي يُقرأ بعد الحفظ. */
     saleC = [...(await figuresSales()).keys()].find(id => !knownBefore.has(id))!;
-    expect(announced.sales.map(({ saleId: _id, ...rest }) => rest)).toEqual([
+    expect(announced.sales.map(({ saleId: _id, ...rest }) => rest)).toMatchObject([
       {
         orderNo: expect.anything(),
         status: { before: "", after: "scheduled" },
@@ -620,7 +635,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
     saleD = (saved as { result: { saleId: string } }).result.saleId;
     /* معرّف الطلب الجديد في الأثر معرّض المعاملة المرجَعة (لا يعرف الحفظ
        معرّفه قبل أن يحدث) — تُقارن الحالة والأرقام وحدها. */
-    expect(announced.sales.map(({ saleId: _id, ...rest }) => rest)).toEqual([
+    expect(announced.sales.map(({ saleId: _id, ...rest }) => rest)).toMatchObject([
       {
         orderNo: expect.anything(),
         status: { before: "", after: "completed" },
@@ -651,7 +666,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       { requestId: rid(), saleId: saleA, newPriceFils: 2500 },
       { netProfit: [-1_400, -900] },
     );
-    expect(announced.people).toEqual([{ name: "رنا", toMe: { before: 0, after: 500 } }]);
+    expect(announced.people).toMatchObject([{ name: "رنا", toMe: { before: 0, after: 500 } }]);
     expect(announced.boxes).toEqual([]);
   });
 
@@ -699,7 +714,7 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
       saleId: saleA,
       status: { before: "delivered_unpaid", after: "scheduled" },
     });
-    expect(announced.people).toEqual([{ name: "رنا", toMe: { before: 500, after: 0 } }]);
+    expect(announced.people).toMatchObject([{ name: "رنا", toMe: { before: 500, after: 0 } }]);
   });
 
   it("تعديل حركة ماضية (مصروف من 2000 إلى 2500): الفرق وحده على الصندوق والربح", async () => {

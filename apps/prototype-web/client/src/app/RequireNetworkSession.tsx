@@ -16,16 +16,31 @@
  * (كل مسارات مانج-في₂ خلف authedRoute — 401 للضيف)؛ البوابة عرض قارئ صادق
  * لا حدود أمن: منع الوصول الحقيقي عند الخادم.
  */
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { markSessionExpired } from "@/application/manage/formDraft";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 /** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */
 export function NetworkSessionGate({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();
   const { loading, failed, session, refresh, signIn } = useNetworkSession();
+  /* أمر أساس القالب 2/1/2027 (الحالة الخاصة «انتهاء الجلسة»): حين ينتهي
+   * الدخول بعد أن كان، تُعلَم العلامة فتستعيد نماذج مانج ما كُتب فيها بعد
+   * الدخول مجدداً (الذاكرة وحدها — انظر application/manage/formDraft.ts). */
+  const wasAuthenticated = useRef(false);
+  useEffect(() => {
+    if (session.authenticated) {
+      wasAuthenticated.current = true;
+      return;
+    }
+    if (wasAuthenticated.current) {
+      wasAuthenticated.current = false;
+      markSessionExpired();
+    }
+  }, [session.authenticated]);
 
   if (loading) {
     return (

@@ -459,6 +459,26 @@ export const MANAGE_STRING_KEYS = [
   "s.checking",
   "s.unconfirmed",
   "a.check_now",
+  /* أمر أساس القالب 2/1/2027 (flow-base): قالب النموذج وسطر الأثر (البند 4). */
+  "fx.loading",
+  "fx.failed",
+  "fx.box",
+  "fx.profit",
+  "fx.to_me",
+  "fx.to_me_zero",
+  "fx.by_me",
+  "fx.by_me_zero",
+  "fx.remaining",
+  "fx.remaining_none",
+  "fx.sale_status",
+  "fx.new_order",
+  "fx.empty",
+  "d.final",
+  "d.back_dirty",
+  "a.stay",
+  "a.leave",
+  "a.show_less",
+  "l.sep",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

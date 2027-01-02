@@ -1257,6 +1257,30 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | s.unconfirmed | لم نتأكد بعد. لا تُعد التسجيل. |
 | a.check_now | تحقّق الآن |
 
+> توسيع مؤرخ (2/1/2027 — الأمر نفسه، DOC-085): قالب النموذج وسطر الأثر (البند 4) — نصوص الأمر كما هي.
+
+| Key | Arabic |
+| --- | --- |
+| fx.loading | نتأكد مما سيتغير… |
+| fx.failed | تعذّر عرض التغيير |
+| fx.box | رصيد {box} يصبح {amount} |
+| fx.profit | صافي ربحك يصبح {amount} |
+| fx.to_me | يبقى لك عند {name} {amount} |
+| fx.to_me_zero | لا يبقى لك شيء عند {name} |
+| fx.by_me | يبقى عليك لـ{name} {amount} |
+| fx.by_me_zero | لا يبقى عليك شيء لـ{name} |
+| fx.remaining | الباقي على الطلب {amount} |
+| fx.remaining_none | لا باقي على الطلب |
+| fx.sale_status | الطلب يصبح {status} |
+| fx.new_order | طلب جديد |
+| fx.empty | لن يتغير أي رقم |
+| d.final | هذا الإجراء نهائي |
+| d.back_dirty | ما كتبته لم يُحفظ بعد. |
+| a.stay | ابقَ هنا |
+| a.leave | ارجع بلا حفظ |
+| a.show_less | إظهار أقل |
+| l.sep | ، |
+
 ## 11. Error messages (Arabic, use verbatim)
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.

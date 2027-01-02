@@ -868,9 +868,14 @@ textarea:disabled,
   font-size: var(--vf-text-label-size);
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* أمر أساس القالب 2/1/2027: كل اسم تبويب مقروء كاملاً على 360 —
+     الاسم يلتف سطرين بلا قصّ («مشروعي الآن» كان يُقص بنقاط). */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding-inline: 2px;
   transition:
     color 160ms var(--motion-out),
     background 160ms var(--motion-out),

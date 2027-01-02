@@ -15,15 +15,27 @@
  */
 import type postgres from "postgres";
 import type { ManageSql } from "./operationHandler.ts";
-import { loadSnapshot, figuresOfSnapshot, type ManageFiguresResponse } from "./readModel.ts";
+import { loadSnapshot, figuresOfSnapshot, moneyFigure, type ManageFiguresResponse } from "./readModel.ts";
 import type { FigurePeriodKind } from "../../../../../src/domain/manage/figures/index.js";
 import { periodRangeOf } from "../../../../../src/domain/manage/figures/index.js";
 import { saleRemainingFils } from "./saleRemaining.ts";
 
-/** مبلغ قبل وبعد (فلس؛ null = غير معروف، كصندوق افتُتح بمبلغ مجهول). */
+/** مبلغ قبل وبعد (فلس؛ null = غير معروف، كصندوق افتُتح بمبلغ مجهول)، ومعه
+ * النص الجاهز بنفس مهيّأ أرقام مانج (العميل يعرض ولا يهيّئ). */
 export interface EffectChange {
   before: number | null;
   after: number | null;
+  beforeText: string | null;
+  afterText: string | null;
+}
+
+function changeOf(before: number | null, after: number | null): EffectChange {
+  return {
+    before,
+    after,
+    beforeText: before === null ? null : moneyFigure(before).text,
+    afterText: after === null ? null : moneyFigure(after).text,
+  };
 }
 
 /** صندوق تغيّر رصيده. */
@@ -79,8 +91,8 @@ function changed(before: number | null, after: number | null): boolean {
   return before !== after;
 }
 
-function changeOf(before: number | null, after: number | null): EffectChange | undefined {
-  return changed(before, after) ? { before, after } : undefined;
+function changeIfChanged(before: number | null, after: number | null): EffectChange | undefined {
+  return changed(before, after) ? changeOf(before, after) : undefined;
 }
 
 function sameNumber(before: number | null, after: number | null): boolean {
@@ -97,13 +109,13 @@ export function diffEffect(
     const beforeBox = before.boxes.find(box => box.id === afterBox.id);
     const beforeFils = beforeBox === undefined ? null : beforeBox.balanceFils;
     if (changed(beforeFils, afterBox.balanceFils)) {
-      boxes.push({ kind: afterBox.kind, before: beforeFils, after: afterBox.balanceFils });
+      boxes.push({ kind: afterBox.kind, ...changeOf(beforeFils, afterBox.balanceFils) });
     }
   }
   for (const beforeBox of before.boxes) {
     if (after.boxes.some(box => box.id === beforeBox.id)) continue;
     if (beforeBox.balanceFils !== null)
-      boxes.push({ kind: beforeBox.kind, before: beforeBox.balanceFils, after: null });
+      boxes.push({ kind: beforeBox.kind, ...changeOf(beforeBox.balanceFils, null) });
   }
 
   const people = new Map<string, EffectPersonChange & { key: string }>();
@@ -132,12 +144,12 @@ export function diffEffect(
   for (const key of new Set([...toMeBefore.keys(), ...toMeAfter.keys()])) {
     const b = toMeBefore.get(key) ?? 0;
     const a = toMeAfter.get(key) ?? 0;
-    if (!sameNumber(b, a)) personOf(key === "\u0000" ? null : key).toMe = { before: b, after: a };
+    if (!sameNumber(b, a)) personOf(key === "\u0000" ? null : key).toMe = changeOf(b, a);
   }
   for (const key of new Set([...byMeBefore.keys(), ...byMeAfter.keys()])) {
     const b = byMeBefore.get(key) ?? 0;
     const a = byMeAfter.get(key) ?? 0;
-    if (!sameNumber(b, a)) personOf(key === "\u0000" ? null : key).byMe = { before: b, after: a };
+    if (!sameNumber(b, a)) personOf(key === "\u0000" ? null : key).byMe = changeOf(b, a);
   }
 
   const sales: EffectSaleChange[] = [];
@@ -155,10 +167,10 @@ export function diffEffect(
         ? { status: { before: statusBefore, after: afterSale.status } }
         : {}),
       ...(changed(remainingBefore, remainingAfter)
-        ? { remaining: { before: remainingBefore, after: remainingAfter } }
+        ? { remaining: changeOf(remainingBefore, remainingAfter) }
         : {}),
       ...(changed(paidBefore, afterSale.paid.paidFils)
-        ? { paid: { before: paidBefore, after: afterSale.paid.paidFils } }
+        ? { paid: changeOf(paidBefore, afterSale.paid.paidFils) }
         : {}),
     };
     const touched =
@@ -169,20 +181,20 @@ export function diffEffect(
     if (touched) {
       if (beforeSale === undefined) {
         saleChange.status = { before: "", after: afterSale.status };
-        saleChange.remaining = { before: null, after: remainingAfter };
-        saleChange.paid = { before: null, after: afterSale.paid.paidFils };
+        saleChange.remaining = changeOf(null, remainingAfter);
+        saleChange.paid = changeOf(null, afterSale.paid.paidFils);
       }
       sales.push(saleChange);
     }
   }
 
-  const netProfit = changeOf(
+  const netProfit = changeIfChanged(
     before.netWorthSources.netProfitSinceStartFils,
     after.netWorthSources.netProfitSinceStartFils,
   );
-  const netProfitMonth = changeOf(before.netProfit.fils, after.netProfit.fils);
-  const receivables = changeOf(before.receivables.fils, after.receivables.fils);
-  const payables = changeOf(before.payables.fils, after.payables.fils);
+  const netProfitMonth = changeIfChanged(before.netProfit.fils, after.netProfit.fils);
+  const receivables = changeIfChanged(before.receivables.fils, after.receivables.fils);
+  const payables = changeIfChanged(before.payables.fils, after.payables.fils);
   return {
     boxes,
     ...(netProfit === undefined ? {} : { netProfit }),
