@@ -337,9 +337,16 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
   it("المتتبّع: «حذف من المتتبّع» للمتتبَّع و«إضافة إلى متتبّع الطلبات» لغيره (بلا أثر مالي)", async () => {
     detailsApi.mockResolvedValue(details());
     render(<SaleDetailPage />);
-    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).length).toBeGreaterThan(0),
+    );
     /* M5.9 (P-78): الحذف عبر نافذة التأكيد لا فعلاً مباشرًا. */
-    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).find(el => el.closest("button") !== null)!.closest("button")!);
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     /* #42 (المرحلة 2-ج): نافذة الحذف تحمل from = صفحة الطلب فزر
      * «رجوع» فيها يعود إليها. */
     expect(navigate).toHaveBeenCalledWith("/manage/op/tracker-hide/s1?from=%2Fmanage%2Fsale%2Fs1");

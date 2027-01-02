@@ -48,11 +48,15 @@ vi.mock("@/application/manage/api", async importOriginal => {
   return {
     ...actual,
     fetchManageFigures: vi.fn(),
+    fetchManageFiguresWithoutLists: vi.fn(),
     fetchRecentActivity: vi.fn(),
   };
 });
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
+ * الجواب نفسه للمحاكاة نفسها. */
+vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
 const activityApi = vi.mocked(api.fetchRecentActivity);
 
 function figure(fils: number): { fils: number; text: string; textDashboard: string } {

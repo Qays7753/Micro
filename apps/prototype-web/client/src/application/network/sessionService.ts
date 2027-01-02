@@ -60,16 +60,14 @@ export interface NetworkSession {
  * تخزينًا مؤقتًا: يعيش فقط ما دام الطلب الأول في الطريق، وحين يجيب
  * الخادم يُنسى تمامًا — كل سؤال لاحق يسأل الخادم من جديد. الطلب بإشارة
  * إلغاء يبقى مستقلًا كما هو. */
-let sessionInFlight: Promise<NetworkSession> | null = null;
+let sessionInFlight: Promise<NetworkSession> | undefined;
 
 export function fetchSession(signal?: AbortSignal): Promise<NetworkSession> {
-  if (signal !== undefined) return apiFetch<NetworkSession>("/api/auth/session", { signal });
-  if (sessionInFlight !== null) return sessionInFlight;
-  const request = apiFetch<NetworkSession>("/api/auth/session", { signal: undefined }).finally(() => {
-    sessionInFlight = null;
-  });
-  sessionInFlight = request;
-  return request;
+  return signal
+    ? apiFetch<NetworkSession>("/api/auth/session", { signal })
+    : (sessionInFlight ??= apiFetch<NetworkSession>("/api/auth/session").finally(() => {
+        sessionInFlight = undefined;
+      }));
 }
 
 /** جلسة جهاز واحدة كما يحسبها الخادم — بيانات وصفية فقط، لا رمز أبدًا.

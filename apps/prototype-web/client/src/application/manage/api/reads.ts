@@ -83,6 +83,13 @@ export function fetchManageFigures(
   return apiFetch<ManageFiguresResponse>(`/api/manage-v2/figures?period=${period}${lists}`);
 }
 
+/** أرقام الشهر بلا قوائم الطلبات والذمم — للشاشات التي لا تعرضها (أمر
+ * حدود الخطة المجانية، «أرسل أقل»): الجواب مطابق للجواب الكامل في كل رقم
+ * والقوائم الثلاث فارغة. */
+export function fetchManageFiguresWithoutLists(): Promise<ManageFiguresResponse> {
+  return fetchManageFigures("month", { lists: false });
+}
+
 /** M5.2 — حالة المشروع: الاسم + بطاقة العودة (§7.2). */
 export function fetchManageProject(): Promise<ProjectStateResponse> {
   return apiFetch<ProjectStateResponse>("/api/manage-v2/project");

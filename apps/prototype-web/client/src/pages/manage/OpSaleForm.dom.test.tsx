@@ -35,6 +35,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
   return {
     ...actual,
     fetchManageFigures: vi.fn(),
+    fetchManageFiguresWithoutLists: vi.fn(),
     fetchNameSuggestions: vi.fn(),
     fetchSaleDraft: vi.fn(),
     fetchLineSuggestions: vi.fn(),
@@ -52,6 +53,9 @@ vi.mock("@/application/manage/api", async importOriginal => {
 });
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
+ * الجواب نفسه للمحاكاة نفسها. */
+vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
 const draftApi = vi.mocked(api.fetchSaleDraft);
 const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const suggestionsApi = vi.mocked(api.fetchLineSuggestions);
@@ -658,7 +662,9 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     /* الحقول مقفلة ما دام الحفظ لم يُحسم — والزر الرئيسي صار «تحقّق الآن». */
     expect(screen.getByText(MANAGE_STRINGS_AR["a.check_now"])).toBeTruthy();
     expect(screen.queryByText(MANAGE_STRINGS_AR["a.save_only"])).toBeNull();
-    expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).matches(":disabled")).toBe(true);
+    expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).matches(":disabled")).toBe(
+      true,
+    );
     /* المسودة باقية: البند لم يُمسح. */
     expect(screen.getByText("منسف")).toBeTruthy();
   });
@@ -899,11 +905,16 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): نموذج �
     /* نص الخادم كما هو (بإخفاء المبالغ عند الحاجة) — فوق الزر الرئيسي.
      * وقفة الأثر 400 مللي بعد آخر تغيّر في الجسم (تعبئة السعر). */
     await waitFor(
-      () => expect(screen.getByTestId("manage-effect").textContent).toContain(MANAGE_STRINGS_AR["fx.new_order"]),
+      () =>
+        expect(screen.getByTestId("manage-effect").textContent).toContain(MANAGE_STRINGS_AR["fx.new_order"]),
       { timeout: 4_000 },
     );
     const effectText = screen.getByTestId("manage-effect").textContent ?? "";
-    expect(effectText).toContain(MANAGE_STRINGS_AR["fx.box"].replace("{box}", MANAGE_STRINGS_AR["f.cash"]).replace("{amount}", "325.000 د"));
+    expect(effectText).toContain(
+      MANAGE_STRINGS_AR["fx.box"]
+        .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+        .replace("{amount}", "325.000 د"),
+    );
     const [kind, body] = effectApi.mock.calls.at(-1)!;
     expect(kind).toBe("sale-deliver");
     expect(body).toMatchObject({

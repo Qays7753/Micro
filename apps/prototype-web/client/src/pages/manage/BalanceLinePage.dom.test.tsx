@@ -30,6 +30,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     ...actual,
     fetchBalanceLine: vi.fn(),
     fetchManageFigures: vi.fn(),
+    fetchManageFiguresWithoutLists: vi.fn(),
     setBalanceLineDueOn: vi.fn(),
     /* و2 (أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026): الصفحة تقرأ
      * اسم المشروع (توقيع الرسالة) وعنوان الطلب (titleText) لنص التذكير. */
@@ -40,6 +41,9 @@ vi.mock("@/application/manage/api", async importOriginal => {
 
 const lineApi = vi.mocked(api.fetchBalanceLine);
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
+ * الجواب نفسه للمحاكاة نفسها. */
+vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
 const dueApi = vi.mocked(api.setBalanceLineDueOn);
 const projectApi = vi.mocked(api.fetchManageProject);
 const saleApi = vi.mocked(api.fetchSaleDetails);

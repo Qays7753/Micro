@@ -73,6 +73,7 @@ export {
 export { saveManageRecord, type ManageRecordKind, type ManageRecordOutcome } from "./recordRunner.js";
 export {
   fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchManageProject,
   fetchReconciliationLog,
   fetchManageSaleRows,

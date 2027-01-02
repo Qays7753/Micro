@@ -23,7 +23,7 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { saleStatusText } from "@/components/manage/OrderRow";
 import {
   fetchActivityLog,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
   type ActivityLogRow,
   type ManageFiguresResponse,
@@ -110,7 +110,7 @@ export default function ActivityPage() {
           type: filters.type === "t.all" ? "all" : (filters.type as never),
           period: filters.period,
         }),
-        fetchManageFigures("month", { lists: false }),
+        fetchManageFiguresWithoutLists(),
       ]);
       /* رد قديم وصل متأخراً — لا يغيّر النتائج. */
       if (seq !== requestSeqRef.current) return;

@@ -25,7 +25,7 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   fetchBalanceLine,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchManageProject,
   fetchSaleDetails,
   isNetworkFailure,
@@ -93,10 +93,7 @@ export default function BalanceLinePage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      const [details, figures] = await Promise.all([
-        fetchBalanceLine(id),
-        fetchManageFigures("month", { lists: false }),
-      ]);
+      const [details, figures] = await Promise.all([fetchBalanceLine(id), fetchManageFiguresWithoutLists()]);
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       /* و2: اسم المشروع وعنوان الطلب لنص التذكير — قراءتان ثانويتان لا
        * تُطلبان إلا حين يظهر الزر، وفشلهما يسقط «من طلب» أو التوقيع لا

@@ -15,7 +15,7 @@ import { formatDateR21, fill } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchActivityLog,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchOperationDetails,
   isNetworkFailure,
   type ActivityCompoundRow,
@@ -89,7 +89,7 @@ export default function ActivityDetailPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      const figures = await fetchManageFigures("month", { lists: false });
+      const figures = await fetchManageFiguresWithoutLists();
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       if (id.startsWith("group-")) {
         const groupId = decodeURIComponent(id.slice("group-".length));

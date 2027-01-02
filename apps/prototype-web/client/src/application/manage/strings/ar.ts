@@ -516,5 +516,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "s.profit_now": "ربح هذا البيع {amount}",
   "q.sale": "ماذا بيع، وبكم؟",
   "q.sale_edit": "ماذا تغيّر في الطلب؟",
+  "q.deliver": "هل استلمت {amount} الباقية؟",
+  "q.deliver_paid": "هل سلّمت الطلب؟",
   "l.sep": "،",
 };

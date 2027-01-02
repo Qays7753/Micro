@@ -32,8 +32,7 @@ export interface ManageEffectState {
 
 /** ما يُطلب أثره: طلب واحد، أو سلسلة طلبات بالترتيب الذي ستُرسل به. */
 export type ManageEffectRequest =
-  | { kind: ManageSaveKind; body: Record<string, unknown> }
-  | { steps: ManageEffectStep[] };
+  { kind: ManageSaveKind; body: Record<string, unknown> } | { steps: ManageEffectStep[] };
 
 export const EFFECT_PAUSE_MS = 400;
 
