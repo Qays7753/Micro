@@ -487,7 +487,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
         "- مقلوبة: 2.000 صينية",
         "السعر: 36.000 د",
         "المدفوع: 10.000 د",
-        "المتبقي: 26.000 د",
+        "الباقي: 26.000 د",
         "موعد التسليم: 29/11/2026، 14:30",
       ].join("\n"),
     );
@@ -520,7 +520,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
     });
     expect(text).toContain("تم التسليم: 28/11/2026");
     expect(text).not.toContain("موعد التسليم");
-    expect(text).toContain("المتبقي: 16.000 د");
+    expect(text).toContain("الباقي: 16.000 د");
     expect(text).toContain("المدفوع: 20.000 د");
   });
 
@@ -532,7 +532,7 @@ describe("و3 — «شارك الملخص» في قائمة ⋯", () => {
       paidOfFils: null,
     });
     expect(text).not.toContain("السعر:");
-    expect(text).not.toContain("المتبقي:");
+    expect(text).not.toContain("الباقي:");
     expect(text).not.toContain("المدفوع:");
     expect(text).not.toContain("0.000");
   });

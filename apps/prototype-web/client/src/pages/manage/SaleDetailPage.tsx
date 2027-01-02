@@ -332,12 +332,15 @@ export default function SaleDetailPage() {
       {/* الدفع + خط الرد المفتوح + الربح المتوقع. */}
       <section className="micro-manage-card">
         <p className="micro-manage-card__line">
-          {sale.paidOfFils === null
-            ? fill("l.paid_only", { X: `${jodInputText(sale.paidFils)} ${t("l.currency")}` })
-            : fill("l.paid_of", {
-                X: `${jodInputText(sale.paidFils)} ${t("l.currency")}`,
-                Y: `${jodInputText(sale.paidOfFils)} ${t("l.currency")}`,
-              })}
+          {/* المدفوع كله: «مدفوع بالكامل» (كلمة واحدة لكل شيء، مرجع 2/1/2027). */}
+          {sale.paidOfFils !== null && sale.paidOfFils === sale.paidFils
+            ? t("f.pay_full")
+            : sale.paidOfFils === null
+              ? fill("l.paid_only", { X: `${jodInputText(sale.paidFils)} ${t("l.currency")}` })
+              : fill("l.paid_of", {
+                  X: `${jodInputText(sale.paidFils)} ${t("l.currency")}`,
+                  Y: `${jodInputText(sale.paidOfFils)} ${t("l.currency")}`,
+                })}
         </p>
         {hasOpenRefund ? (
           <p className="micro-manage-card__line">

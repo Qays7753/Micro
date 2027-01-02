@@ -230,7 +230,7 @@ describe("ح4 — بطاقة التسجيل", () => {
     /* الصفوف بأسماء الأمر: النوع والمبلغ والصندوق والتاريخ. */
     expect(cardText()).toContain("بيع");
     expect(cardText()).toContain("10.000");
-    expect(cardText()).toContain("الكاش");
+    expect(cardText()).toContain("نقد");
     await reviewable();
     expect(checkCalls).toHaveLength(1);
     expect(checkCalls[0]!.operations).toHaveLength(1);
@@ -263,8 +263,8 @@ describe("ح4 — بطاقة التسجيل", () => {
       within(screen.getByTestId("ask-card-buttons"))
         .getAllByRole("button")
         .map(button => button.textContent),
-    ).toEqual(["الكاش", "الحساب", "من مالي الخاص", "لم أدفع بعد"]);
-    fireEvent.click(within(card()).getByRole("button", { name: "من مالي الخاص" }));
+    ).toEqual(["نقد", "الحساب", "من مالي الشخصي", "لم أدفع بعد"]);
+    fireEvent.click(within(card()).getByRole("button", { name: "من مالي الشخصي" }));
     const confirm = await reviewable();
     expect(writes).toHaveLength(0);
     fireEvent.click(confirm);
@@ -327,7 +327,7 @@ describe("ح4 — بطاقة التسجيل", () => {
     await send("بعت 2 كيك شوكولاتة بـ10");
     fireEvent.click(await screen.findByRole("button", { name: "للمجموع" }));
     await screen.findByTestId("ask-card");
-    fireEvent.click(within(card()).getByRole("button", { name: "الكاش" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "نقد" }));
     expect(within(card()).queryByRole("button", { name: "لكل وحدة" })).toBeNull();
     fireEvent.click(await confirmEnabled());
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -354,7 +354,7 @@ describe("ح4 — بطاقة التسجيل", () => {
     /* الأولى (البيع) ناقصها المبلغ ثم الصندوق؛ الثانية (التحصيل) الصندوق. */
     await within(card()).findByText("كم المبلغ؟");
     await send("10");
-    fireEvent.click(await within(card()).findByRole("button", { name: "الكاش" }));
+    fireEvent.click(await within(card()).findByRole("button", { name: "نقد" }));
     fireEvent.click(await within(card()).findByRole("button", { name: "الحساب" }));
     const confirm = await confirmEnabled();
     fireEvent.click(confirm);
@@ -387,7 +387,7 @@ describe("ح4 — بطاقة التسجيل", () => {
     await awaitCard();
     await within(card()).findByText("كم المبلغ؟");
     await send("10");
-    fireEvent.click(await within(card()).findByRole("button", { name: "الكاش" }));
+    fireEvent.click(await within(card()).findByRole("button", { name: "نقد" }));
     fireEvent.click(await within(card()).findByRole("button", { name: "الحساب" }));
     const confirm = await confirmEnabled();
     /* أول كتابة تنجح والثانية تنقطع. */

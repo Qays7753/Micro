@@ -18,7 +18,7 @@ export const APPROVED_RECORDING: readonly ApprovedLine[] = [
   {
     key: "أين المال",
     text: "أين وضعت المبلغ؟",
-    buttons: ["الكاش", "الحساب", "لم يُدفع بعد"],
+    buttons: ["نقد", "الحساب", "لم يُدفع بعد"],
   },
   {
     key: "نوع المصروف",
@@ -28,7 +28,7 @@ export const APPROVED_RECORDING: readonly ApprovedLine[] = [
   {
     key: "مصدر الدفع",
     text: "من أين دفعت؟",
-    buttons: ["الكاش", "الحساب", "من مالي الخاص", "لم أدفع بعد"],
+    buttons: ["نقد", "الحساب", "من مالي الشخصي", "لم أدفع بعد"],
   },
   {
     key: "تحصيل",
@@ -58,7 +58,7 @@ export const APPROVED_RECORDING: readonly ApprovedLine[] = [
   {
     key: "تحويل",
     text: "من أي صندوق إلى أي صندوق؟",
-    buttons: ["من الكاش إلى الحساب", "من الحساب إلى الكاش"],
+    buttons: ["من النقد إلى الحساب", "من الحساب إلى النقد"],
   },
   {
     key: "عنوان البطاقة",
@@ -92,8 +92,8 @@ export const APPROVED_RECORDING: readonly ApprovedLine[] = [
   },
   {
     key: "«على الحساب»",
-    text: "هل دُفع في الحساب البنكي، أم بالدين؟",
-    buttons: ["الحساب البنكي", "بالدين"],
+    text: "هل دُفع في الحساب، أم بالدين؟",
+    buttons: ["الحساب", "بالدين"],
   },
   {
     key: "رقمان غير واضحين",
@@ -107,7 +107,7 @@ export const APPROVED_RECORDING: readonly ApprovedLine[] = [
   },
   {
     key: "أكبر من المستحق",
-    text: "المستحق {مبلغ} فقط. هل تسجّل {مبلغ}؟",
+    text: "الباقي عليه {مبلغ} فقط. هل تسجّل {مبلغ}؟",
     buttons: [],
   },
   {

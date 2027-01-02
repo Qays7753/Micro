@@ -20,26 +20,26 @@ afterEach(() => setAmountsHidden(false));
 describe("و2 — نص تذكير الدين (buildDebtReminder)", () => {
   it("بالاسم وبالطلب: نص الأمر حرفياً — التحية والتذكير سطراً واسم المشروع سطراً", () => {
     expect(buildDebtReminder(base)).toBe(
-      "مرحباً أبو أحمد، تذكير بالمبلغ المتبقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث",
+      "مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث",
     );
   });
 
   it("بلا اسم: «مرحباً، …» ولا يُكتب «بدون اسم»", () => {
     const text = buildDebtReminder({ ...base, counterpartyName: null });
-    expect(text).toBe("مرحباً، تذكير بالمبلغ المتبقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث");
+    expect(text).toBe("مرحباً، تذكير بالمبلغ الباقي: 30.000 د من طلب «2 × مقلوبة». شكراً لك.\nمطبخ أم ليث");
     expect(text).not.toContain("بدون اسم");
     expect(buildDebtReminder({ ...base, counterpartyName: "" })).not.toContain("بدون اسم");
   });
 
   it("دين بلا طلب: يُحذف «من طلب …»", () => {
     const text = buildDebtReminder({ ...base, saleTitle: null });
-    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ المتبقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
+    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
     expect(text).not.toContain("من طلب");
   });
 
   it("عنوان الطلب فارغ: يُحذف مع «من طلب»", () => {
     const text = buildDebtReminder({ ...base, saleTitle: "" });
-    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ المتبقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
+    expect(text).toBe("مرحباً أبو أحمد، تذكير بالمبلغ الباقي: 30.000 د. شكراً لك.\nمطبخ أم ليث");
     expect(text).not.toContain("من طلب");
   });
 
@@ -77,7 +77,7 @@ describe("و3 — نص ملخص الطلب (buildSaleSummary)", () => {
         "- كيكة: 1.500",
         "السعر: 36.000 د",
         "المدفوع: 10.000 د",
-        "المتبقي: 26.000 د",
+        "الباقي: 26.000 د",
         "موعد التسليم: 29/11/2026، 14:30",
       ].join("\n"),
     );
@@ -107,7 +107,7 @@ describe("و3 — نص ملخص الطلب (buildSaleSummary)", () => {
     });
     expect(text).toContain("تم التسليم: 28/11/2026");
     expect(text).not.toContain("موعد التسليم");
-    expect(text).toContain("المتبقي: 16.000 د");
+    expect(text).toContain("الباقي: 16.000 د");
   });
 
   it("سطر بلا قيمة يُحذف كاملاً: بلا رقم طلب، وبلا وقت، وبلا باقي", () => {

@@ -298,7 +298,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
     render(<OpDeliverPage />);
     await waitFor(() =>
-      expect(screen.getByTestId("manage-deliver-remaining").textContent).toBe("المتبقي 200.000 د"),
+      expect(screen.getByTestId("manage-deliver-remaining").textContent).toBe("الباقي 200.000 د"),
     );
     /* السؤال تحته كما كان (المبلغ كاملاً بجزء وبلا). */
     expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy();
