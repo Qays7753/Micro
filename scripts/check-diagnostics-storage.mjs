@@ -171,6 +171,17 @@ export const REGISTERED_ENTRIES = [
     reason:
       "إجابات بطاقات العودة بعد الانقطاع في الجلسة — #31 من أمر المرحلة 2-ج (أمر المالك 26/12/2026، DOC-051)",
   },
+  /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282، البند 4، نفس-الـPR): المدخل
+   * المسجل — علامة إغلاق رسالة المستخدمين على هذا الجهاز (قيمتها نص الرسالة
+   * المُغلقة، فلا تعود الرسالة على الجهاز نفسه إلا إذا تغيّر نصها). مفتاح
+   * واحد في localStorage بلا أي بيانات شخصية أو مالية، عبر خدمة Application
+   * وحدها (الصفحات لا تلمس التخزين)؛ مسجل في persistent-entity-touchpoints
+   * (localOnlyRecords: micro.announcement.dismissed) مع اختبار المهايئ. فشل
+   * التخزين مفتوح: تظهر الرسالة ولا يُفقد شيء. */
+  {
+    file: path.join(CLIENT_SRC, "application", "controlCenter", "announcementDismissal.ts"),
+    reason: "علامة إغلاق رسالة المستخدمين على الجهاز — مركز التحكم البند 4 (أمر 2/1/2027، DOC-084)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {

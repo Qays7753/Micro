@@ -10,6 +10,21 @@
  */
 
 export { fetchAdminSetting, updateAdminSetting } from "./adminPanelService";
+/* مركز التحكم (أمر 2/1/2027 — الوكيل 2): القائمة الواحدة من الخادم والحفظ
+ * الذي يحمل القيمة التي رآها المدير. */
+export {
+  changedValueOf,
+  confirmationRequiredOf,
+  controlValueText,
+  fetchControlCenter,
+  saveControlSetting,
+} from "./controlCenterService";
+export type {
+  ControlCenterResponse,
+  ControlHistoryEntry,
+  ControlSaveInput,
+  ControlSettingView,
+} from "./controlCenterService";
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): قائمة أعطال الشاشات لصفحة
  * «الأعطال» — قراءة واحدة من النقطة الخادمية الواحدة. */
 export { fetchAdminCrashes } from "./adminErrorsService";
@@ -66,6 +81,8 @@ export {
   ADMIN_LISTING_STATUS_LABELS,
   adminSearchKindOf,
   adminSearchReady,
+  adminDeleteIdentity,
+  ADMIN_DELETE_CONFIRM_WORDS,
   cancelAdminBooking,
   fetchAdminBookingView,
   fetchAdminPerson,

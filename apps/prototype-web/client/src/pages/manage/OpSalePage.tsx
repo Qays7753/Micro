@@ -53,7 +53,7 @@ import {
   createSale,
   deliverSale,
   fetchLineSuggestions,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchManageProducts,
   fetchSaleDetails,
   fetchSaleDraft,
@@ -258,7 +258,7 @@ export default function OpSalePage() {
   /* ── التحميل: الأعلام + تفاصيل التعديل. ── */
   const load = useCallback(async () => {
     try {
-      const figures: ManageFiguresResponse = await fetchManageFigures("month", { lists: false });
+      const figures: ManageFiguresResponse = await fetchManageFiguresWithoutLists();
       /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
       fetchNameSuggestions()
         .then(response => setNameSuggestions(response.names))

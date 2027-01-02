@@ -14,7 +14,7 @@ import { t } from "@/application/manage/strings";
 import { figureText, fill, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
   type Figure,
   type ManageFiguresResponse,
@@ -40,7 +40,7 @@ export default function BoxesPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month", { lists: false }) });
+      setState({ phase: "ready", figures: await fetchManageFiguresWithoutLists() });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

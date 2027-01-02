@@ -5,7 +5,11 @@
  */
 
 import { randomToken } from "./crypto.ts";
+import { nowMs } from "./clock.ts";
 import { HttpError, errorResponse, type ApiResult } from "./http.ts";
+/* مركز التحكم (أمر 2/1/2027 — البندان 3ج و5): بوابات الصيانة واسأل مايكرو
+ * عند مدخل المسارات — قبل مطابقة أي مسار، فتغطي كل مسار يُضاف لاحقاً. */
+import { enforceRouteGates, routePathOf } from "./application/controlCenter/gates.ts";
 
 /** Route context: the `DB` binding already resolved into a `Db` (EX-D20). */
 export interface RouteContext {
@@ -48,6 +52,11 @@ export class ApiRouter {
     return this.add("PUT", path, handler);
   }
 
+  /** جدول المسارات كما سُجّل (للاختبار الذي يمرّ عليه كله) — للقراءة فقط. */
+  list(): ReadonlyArray<{ method: string; path: string }> {
+    return this.routes.map(route => ({ method: route.method, path: route.segments.join("/") }));
+  }
+
   /** Match a request; returns the handler + captured params, or 404/405. */
   private match(
     method: string,
@@ -85,6 +94,7 @@ export class ApiRouter {
     // Routes are registered WITH the leading "api" segment (e.g. "api/health").
     const pathSegments = ctx.url.pathname.split("/").filter(segment => segment.length > 0);
     try {
+      await enforceRouteGates(ctx.env.DB, ctx.request.method, routePathOf(pathSegments), nowMs());
       const found = this.match(ctx.request.method, pathSegments);
       if (!found) return errorResponse("not_found", 404);
       return await found.route.handler({ ...ctx, params: found.params });

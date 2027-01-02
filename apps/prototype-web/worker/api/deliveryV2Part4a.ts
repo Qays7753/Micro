@@ -21,6 +21,7 @@ import type { RouteContext } from "../router.ts";
 import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
+import { deliveryClosedError } from "../application/controlCenter/closedErrors.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin } from "../auth/admin.ts";
 import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
@@ -53,7 +54,7 @@ function pathId(ctx: RouteContext, key: string): string {
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     return handler(ctx, auth);
   });
@@ -73,7 +74,7 @@ function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
 function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     await requireDriverProfileId(ctx.env.DB, auth.identityId);
     return handler(ctx, auth);

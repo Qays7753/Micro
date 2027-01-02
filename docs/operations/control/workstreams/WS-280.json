@@ -1,41 +1,35 @@
 {
  "id": "WS-280",
  "title": "أمر «حدود الخطة المجانية» 1/1/2027 — قياس الشاشات والحفظ على الخطط المجانية وإصلاح الثقيل وصياغة سعة الخطة المجانية على perf/free-limits",
- "status": "CLAIMED",
+ "status": "IN_REVIEW",
  "items": [
   "DOC-082"
  ],
  "branch": "perf/free-limits",
- "base_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
+ "base_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
  "areas": [
   "apps/prototype-web/scripts/perf/",
   "apps/prototype-web/worker/db/db.ts",
   "apps/prototype-web/worker/application/manage/readModel.ts",
-  "apps/prototype-web/worker/application/manage/",
-  "apps/prototype-web/worker/api/manageV2*.ts",
-  "apps/prototype-web/worker/api/askFigures.ts",
-  "apps/prototype-web/worker/routes.manage.ts",
-  "apps/prototype-web/worker/tests/freeLimits.*.test.ts",
-  "apps/prototype-web/worker/db/migrations-pg/0062*",
-  "apps/prototype-web/client/src/application/network/",
-  "apps/prototype-web/client/src/components/layout/OwnerNotificationsBell.tsx",
+  "apps/prototype-web/worker/api/manageV2.ts",
+  "apps/prototype-web/worker/tests/harness.ts",
+  "apps/prototype-web/worker/tests/freeLimits.*",
+  "apps/prototype-web/client/src/application/network/sessionService.ts",
+  "apps/prototype-web/client/src/application/network/sessionService.freeLimits.test.ts",
+  "apps/prototype-web/client/src/application/manage/api/reads.ts",
   "apps/prototype-web/client/src/pages/manage/",
-  "apps/prototype-web/client/src/pages/SurfaceRootPage.tsx",
-  "apps/prototype-web/client/src/app/",
   "docs/operations/free-plan-capacity.md",
   "docs/system/reports/free-limits-2027-01-01.md",
   "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
   "docs/operations/control/items/DOC-082.json",
   "docs/operations/control/workstreams/WS-280.json",
   "docs/manage-v2/TRACKER.md",
-  "docs/system/TRACKER.md",
-  "package.json"
+  "docs/system/TRACKER.md"
  ],
- "contracts": [
-  "docs/system/orders/ask-round-2026-12-31.md"
- ],
+ "contracts": [],
  "agent": "ZAI Agent 1 — free-limits (senior performance engineer; sole implementer of the free-plan-limits order under the round rules 31/12/2026)",
- "pr": null,
+ "pr": 516,
  "started_at": "2027-01-02",
  "updated_at": "2027-01-02",
  "next_action": "البند 1 (البذرة والأداة) ثم البنود 2 إلى 7 واحداً بعد واحد على perf/free-limits؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند.",
@@ -53,6 +47,12 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-1",
    "reason": "أمر حدود الخطة المجانية 1/1/2027: مطالبة WS-280 وبند المتابعة DOC-082 قبل أول سطر كود."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "فتح PR #516 واحدًا إلى main بعد دمج main (072691ab)؛ البنود السبعة منفّذة (البند 3 جزئيًا: ما بقي فوق حد 10 مللي ثانية لا يكفيه الطرق المسموحة قصيرة المدى وخياراته في سجل العمل)؛ حالة CI على آخر commit في الرد."
   }
  ],
  "migration_baseline": false

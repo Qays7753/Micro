@@ -146,6 +146,14 @@
       ],
       "notExportedReason": "طابور مؤقت لإرسال مؤجل فقط (G-07: الخطوة تُحفظ بوقت الضغط وتُرسل وحدها عند عودة الاتصال بوقتها الأصلي) — يُفرغ بالإرسال أو يُزال عند رفض الخادم؛ ليس جزءًا من نسخة بيانات المستخدم ولا يدخل أي ملف نقل؛ عزل مقصود لا نقص.",
       "docs": "docs/delivery/micro-delivery-ux-spec.md §6/G-07 (الاستثناء المعتمد)"
+    },
+    {
+      "record": "micro.announcement.dismissed",
+      "storage": "localStorage",
+      "boundary": "application/controlCenter/announcementDismissal.ts (مركز التحكم — أمر 2/1/2027، البند 4: علامة إغلاق رسالة المستخدمين على هذا الجهاز؛ مدخل مسجل في حارس check-diagnostics-storage.mjs)",
+      "adapterTests": ["apps/prototype-web/client/src/components/controlCenter/AnnouncementBar.dom.test.tsx"],
+      "notExportedReason": "علامة جهاز واحدة (نص الرسالة المُغلقة) بلا أي بيانات شخصية أو مالية: تمنع تكرار إظهار رسالة أُغلقت حتى يتغيّر نصها — ليست جزءًا من نسخة بيانات المستخدم ولا تدخل أي ملف نقل؛ عزل مقصود لا نقص.",
+      "docs": "docs/system/reports/control-center-2027-01-02.md (البند 4)"
     }
   ],
   "m6_1_note": "M6.1 (المرحلة ٦): 34 مخزن مانج مالي لم تعد عائلات اللقطة موجودة — snapshotField=null موثق أعلاه؛ حذف المخازن الفيزيائية (deleteObjectStore بإصدار 43) مهمة M6.3 فتبقى المداخل مسجلة حتى حينها.",

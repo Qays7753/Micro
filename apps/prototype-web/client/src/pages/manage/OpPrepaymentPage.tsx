@@ -27,7 +27,7 @@ import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchOperationDetails,
   fetchSaleDetails,
   isNetworkFailure,
@@ -72,7 +72,7 @@ export default function OpPrepaymentPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month", { lists: false });
+      const data = await fetchManageFiguresWithoutLists();
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
       if (correctId === null) {

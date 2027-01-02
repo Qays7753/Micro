@@ -178,6 +178,8 @@ export function formatBreakEvenDisplay(
  * الموثق لمستهلكي الواجهة القائمين؛ توسيع سطح مقصود بنفس الموجة (PC-3). */
 import {
   ammanDateOrNull,
+  ammanWallTimeOrNull,
+  ammanWallTimeToEpochMs,
   isValidLocalDate as isValidLocalDateDomain,
   isValidTimestamp,
   localDateInAmman,
@@ -190,6 +192,9 @@ import {
 export const isValidLocalDate = isValidLocalDateDomain;
 export {
   localDateInAmman,
+  /* مركز التحكم (2/1/2027): وقت عمّان المكتوب — إعادة تصدير بالنمط نفسه لمستهلكي الواجهة. */
+  ammanWallTimeOrNull,
+  ammanWallTimeToEpochMs,
   localDateMonthEnd,
   localDatePlusDays,
   localDatePlusMonthsClamped,

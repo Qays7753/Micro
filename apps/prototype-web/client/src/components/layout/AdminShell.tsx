@@ -101,6 +101,8 @@ const SIDEBAR_SECTIONS: readonly {
        * والصوت وحدوده واستهلاكه؛ مطفأ افتراضياً. */
       { href: "/admin/ask", label: "المساعد الذكي", testid: "admin-nav-ask" },
       { href: "/admin/settings", label: "الإعدادات", testid: "admin-nav-settings" },
+      /* مركز التحكم (أمر 2/1/2027): فتح الأقسام وإغلاقها والحدود والرسائل. */
+      { href: "/admin/control", label: "مركز التحكم", testid: "admin-nav-control" },
     ],
   },
 ];
