@@ -17,7 +17,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText } from "@/application/manage/presentation";
+import { manageErrorText } from "@/application/manage/presentation";
 import type { ManageSave } from "./useManageSave";
 import { EffectLine, type EffectLineState } from "./EffectLine";
 
@@ -138,10 +138,12 @@ export function ManageFormFrame({
           ) : null}
         </div>
       </fieldset>
-      <div className="micro-manage-sheet__save">
+      {/* نموذج له زرا حفظ (البيع): الأثران مختصرين في سطر لكل زر، فلا يأخذ
+       * اللوح أكثر من ثلث الشاشة (أمر البيع والطلبات — البند 2). */}
+      <div className={`micro-manage-sheet__save${secondaryEffect !== undefined ? " micro-manage-sheet__save--two" : ""}`}>
         {notice ?? null}
         {/* سطر الأثر: مكان ثابت فوق الزر، محجوز دائماً. */}
-        {effect !== undefined ? <EffectLine state={effect} /> : null}
+        {effect !== undefined ? <EffectLine state={effect} compact={secondaryEffect !== undefined} /> : null}
         {final && save.status !== "unconfirmed" ? (
           <p className="micro-manage-form__final">{t("d.final")}</p>
         ) : null}
@@ -186,7 +188,9 @@ export function ManageFormFrame({
             {secondaryEffect !== undefined ? (
               <EffectLine
                 state={secondaryEffect}
-                caption={fill("s.effect_if", { action: secondary.label })}
+                caption={secondary.label}
+                inline
+                compact
                 testId="manage-effect-secondary"
               />
             ) : null}

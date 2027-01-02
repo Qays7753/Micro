@@ -24,4 +24,4 @@ export {
 } from "./display.js";
 export { manageErrorText } from "./errorText.js";
 /* أمر أساس القالب 2/1/2027 (البند 4): سطر الأثر من أثر الخادم. */
-export { boxesAfterDetail, effectLines, saleRemainingDetail } from "./effectText.js";
+export { boxesAfterDetail, compactEffectLine, effectLines, saleRemainingDetail } from "./effectText.js";

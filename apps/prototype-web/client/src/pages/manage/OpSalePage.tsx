@@ -937,7 +937,8 @@ export default function OpSalePage() {
         mode === "edit" ? t("a.save") : mode === "recon" || !isFuture ? t("a.deliver_now") : t("a.save")
       }
       onMain={() => startSave({ deliver: mode !== "edit" && (mode === "recon" || !isFuture) })}
-      secondaryEffect={showSaveOnly ? effectLineStateOf(saveOnlyEffectState) : undefined}
+      effect={showSaveOnly ? effectLineStateOf(form.effectState, { compact: true }) : form.frame.effect}
+      secondaryEffect={showSaveOnly ? effectLineStateOf(saveOnlyEffectState, { compact: true }) : undefined}
       secondary={
         showSaveOnly
           ? {

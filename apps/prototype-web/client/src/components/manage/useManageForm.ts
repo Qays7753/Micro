@@ -11,7 +11,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { manageErrorCode } from "@/application/manage/api";
-import { effectLines, manageErrorText } from "@/application/manage/presentation";
+import { compactEffectLine, effectLines, manageErrorText } from "@/application/manage/presentation";
 import type { ManageEffect, ManageEffectStep, ManageSaveKind } from "@/application/manage/api";
 import { useManageEffect, type ManageEffectRequest } from "./useManageEffect";
 import { restoreWith, useManageFormDraft, type ManageFormDraftSpec } from "./useManageFormDraft";
@@ -61,11 +61,17 @@ export interface ManageFormOptions<T> {
 
 function ignoreDraft(): void {}
 
-/** حالة طلب الأثر ← ما يعرضه سطر الأثر (النمط الواحد لكل النماذج). */
-export function effectLineStateOf(state: ReturnType<typeof useManageEffect>): EffectLineState {
+/** حالة طلب الأثر ← ما يعرضه سطر الأثر (النمط الواحد لكل النماذج).
+ *  compact (أمر البيع والطلبات — البند 2): الأثر المختصر في سطر واحد للنموذج
+ *  ذي الزرين؛ الحقائق والمبالغ نفسها. */
+export function effectLineStateOf(
+  state: ReturnType<typeof useManageEffect>,
+  options: { compact?: boolean } = {},
+): EffectLineState {
+  const effect = state.effect === null ? null : (state.effect as ManageEffect);
   return {
     status: state.status,
-    lines: state.effect === null ? [] : effectLines(state.effect as ManageEffect),
+    lines: effect === null ? [] : [options.compact === true ? compactEffectLine(effect) : effectLines(effect)],
     errorText: state.error === null ? undefined : manageErrorText(state.error),
   };
 }
@@ -153,7 +159,7 @@ export function useManageForm<T>({
   /* الأثر الخام من الخادم: للنماذج التي تعلن بعد الحفظ رقماً منه (الباقي،
    * الرصيد الجديد) — هو نفسه ما حُفظ بالفلس. */
   const rawEffect: ManageEffect | null = effectState.effect;
-  return { frame, fieldError, effect, rawEffect, submit, check, saveState, complete: body !== null };
+  return { frame, fieldError, effect, effectState, rawEffect, submit, check, saveState, complete: body !== null };
 }
 
 export type ManageForm = ReturnType<typeof useManageForm>;

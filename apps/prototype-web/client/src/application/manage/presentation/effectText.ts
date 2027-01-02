@@ -114,3 +114,40 @@ export function effectLines(effect: ManageEffect): string[] {
   ];
   return lines.length > 0 ? lines : [t("fx.empty")];
 }
+
+/** أمر البيع والطلبات 2/1/2027 — البند 2: الأثر المختصر لنموذج له زرا حفظ
+ *  (البيع): الحقائق نفسها والمبالغ نفسها (نصوص الخادم تمرّ بإخفاء المبالغ)
+ *  بصيغة أقصر في سطر واحد، فلا يأخذ لوح الأزرار نصف الشاشة. ترتيب الأجزاء
+ *  كترتيب effectLines؛ والباقي الصفري لا يُذكر لأن الحالة (مكتمل) تقوله. */
+export function compactEffectLine(effect: ManageEffect): string {
+  const parts: string[] = effect.boxes.map(change =>
+    fill("fx.c_box", { box: boxName(change.kind), amount: amount(change.afterText) }),
+  );
+  if (effect.netProfit !== undefined) {
+    parts.push(fill("fx.c_profit", { amount: amount(effect.netProfit.afterText) }));
+  }
+  for (const person of effect.people) {
+    const name = personName(person.name);
+    if (person.toMe !== undefined) {
+      parts.push(
+        person.toMe.after === 0
+          ? fill("fx.c_to_me_zero", { name })
+          : fill("fx.c_to_me", { name, amount: amount(person.toMe.afterText) }),
+      );
+    }
+    if (person.byMe !== undefined) {
+      parts.push(
+        person.byMe.after === 0
+          ? fill("fx.c_by_me_zero", { name })
+          : fill("fx.c_by_me", { name, amount: amount(person.byMe.afterText) }),
+      );
+    }
+  }
+  for (const sale of effect.sales) {
+    if (sale.status !== undefined) parts.push(fill("fx.c_sale", { status: statusName(sale.status.after) }));
+    if (sale.remaining !== undefined && sale.remaining.after !== null && sale.remaining.after !== 0) {
+      parts.push(fill("fx.c_remaining", { amount: amount(sale.remaining.afterText) }));
+    }
+  }
+  return parts.length > 0 ? join(parts) : t("fx.empty");
+}

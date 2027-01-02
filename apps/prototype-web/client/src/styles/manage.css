@@ -489,3 +489,23 @@
   border-radius: var(--vf-radius-control);
   background: var(--vf-surface-page);
 }
+/* أمر البيع والطلبات 2/1/2027 — البند 2: نموذج له زرا حفظ (البيع). الأثران
+ * مختصران بلا إطار، واللوح أضيق، فلا يأخذ أكثر من ثلث شاشة 360×740. */
+.micro-manage-sheet__save--two {
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+}
+.micro-manage-effect--compact {
+  min-height: calc(var(--vf-text-body-size) * 1.5);
+  margin: 0 0 var(--space-1);
+  padding: 2px 0;
+  background: transparent;
+}
+/* سطر الفعل الثانوي («حفظ فقط»: …): سطر واحد بحجم التسمية وحبر ثانوي. */
+.micro-manage-effect--inline {
+  min-height: calc(var(--vf-text-label-size) * 1.5);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+}
+.micro-manage-effect--inline.micro-manage-effect--refused {
+  color: var(--vf-error);
+}

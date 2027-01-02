@@ -490,6 +490,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "s.checking": "نتأكد من الحفظ…",
   "s.unconfirmed": "لم نتأكد بعد. لا تُعد التسجيل.",
   "s.effect_if": "إن اخترت «{action}»:",
+  "s.effect_if_short": "«{action}»: {effect}",
   "a.check_now": "تحقّق الآن",
   /* أمر أساس القالب 2/1/2027 (flow-base، البند 4): سطر الأثر فوق الزر،
    * و«نهائي» قبل الزر، وتنبيه الرجوع حين كُتب شيء. */
@@ -506,6 +507,16 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "fx.sale_status": "الطلب يصبح {status}",
   "fx.new_order": "طلب جديد",
   "fx.empty": "لن يتغير أي رقم",
+  /* أمر البيع والطلبات 2/1/2027 — البند 2: الأثر المختصر لنموذج له زرا حفظ
+   * (البيع): الحقائق نفسها والمبالغ نفسها بصيغة أقصر في سطر واحد. */
+  "fx.c_box": "رصيد {box} {amount}",
+  "fx.c_profit": "صافي ربحك {amount}",
+  "fx.c_sale": "الطلب {status}",
+  "fx.c_remaining": "الباقي {amount}",
+  "fx.c_to_me": "لك عند {name} {amount}",
+  "fx.c_to_me_zero": "لا شيء لك عند {name}",
+  "fx.c_by_me": "عليك لـ{name} {amount}",
+  "fx.c_by_me_zero": "لا شيء عليك لـ{name}",
   "d.final": "هذا الإجراء نهائي",
   "d.back_dirty": "ما كتبته لم يُحفظ بعد.",
   "d.back_unconfirmed":
