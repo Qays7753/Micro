@@ -1,0 +1,79 @@
+/* مركز التحكم (أمر 2/1/2027 — الوكيل 2): صفحة /admin/control وشريط رسالة
+   المستخدمين. إعداد واحد داخل مجموعته — الاسم والشرح والقيمة الحالية وحقل
+   القيمة الجديدة، ثم آخر التغييرات وزرا الاسترجاع؛ مكوّنات موجودة فقط
+   (micro-field وButton وNotice). يُحمَّل للجميع لأن شريط الرسالة يظهر في
+   التطبيق كله، لا في لوحة الإدارة وحدها. */
+
+.admin-control-setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.admin-control-setting h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-control-current {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.admin-control-current b {
+  color: var(--color-text-primary);
+}
+
+.admin-control-number,
+.admin-control-window {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-control-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: var(--space-2);
+}
+
+.admin-control-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-control-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
+/* رسالة المستخدمين أعلى التطبيق (مركز التحكم — البند 4): النص وزر الإغلاق. */
+.announcement-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-3) 0;
+  overflow-wrap: anywhere;
+}

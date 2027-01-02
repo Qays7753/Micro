@@ -22,6 +22,7 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
+import { deliveryClosedError } from "../application/controlCenter/closedErrors.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readDeliveryV2Settings } from "../application/delivery/settings.ts";
@@ -62,7 +63,7 @@ import { getDriverState } from "../application/delivery/driverStateViews.ts";
 function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     return handler(ctx, auth);
   });

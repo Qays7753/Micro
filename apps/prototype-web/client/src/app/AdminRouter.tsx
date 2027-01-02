@@ -28,6 +28,9 @@ import { requireSession } from "@/app/RequireNetworkSession";
 
 const AdminAwaitingPage = lazy(() => import("@/pages/admin/AdminAwaitingPage"));
 const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
+/* مركز التحكم (أمر 2/1/2027 — الوكيل 2): الصفحة الواحدة لفتح الأقسام
+ * وإغلاقها والحدود والرسائل والاسترجاع، داخل الإطار الإداري. */
+const AdminControlCenterPage = lazy(() => import("@/pages/admin/AdminControlCenterPage"));
 const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): صفحة «الأعطال» /admin/errors —
  * قارئ إداري بلا أي فعل (بوابة الجلسة الإدارية داخلها كنمط «بانتظارك»). */
@@ -100,6 +103,7 @@ export function AdminRouter() {
         <Switch>
           {/* الخطوة 4 (أ.4): «بانتظارك» — قائمة الطوابير الموحدة. */}
           <Route path="/admin" component={AdminAwaitingPage} />
+          <Route path="/admin/control" component={AdminControlCenterPage} />
           <Route path="/admin/settings" component={AdminSettingsPage} />
           <Route path="/admin/audit" component={AdminAuditPage} />
           <Route path="/admin/errors" component={AdminErrorsPage} />
