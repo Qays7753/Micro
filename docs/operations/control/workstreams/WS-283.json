@@ -1,7 +1,7 @@
 {
  "id": "WS-283",
  "title": "أمر المالك 2/1/2027 — «أساس قالب النماذج المشترك وكل نماذج مانج عليه» (البنود 1 إلى 8) على feat/flow-base",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "items": [
   "DOC-085"
  ],
@@ -65,7 +65,7 @@
  "pr": 517,
  "started_at": "2027-01-02",
  "updated_at": "2027-01-02",
- "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main.",
+ "next_action": "منتهٍ: PR #517 مدموج ومتحقَّق منه على main عند 882db63a.",
  "notes": [
   "الفرع feat/flow-base من main عند a006b13c وفيه مرجع الرحلات (docs/flows-reference) مدموجاً.",
   "الملكية: operationHandler.ts وملفات أفعال الحفظ (saveDeliveredSale.ts وsaleSaveUndo.ts وreviewAnswerUndo.ts وpayScheduleOccurrences.ts) في سطر فتح المعاملة وحده؛ وملفات مسارات manageV2*.ts في استخراج بناء المخطط وحده؛ والتطبيق application/manage وcomponents/manage وصفحات Op*.tsx.",
@@ -91,11 +91,26 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "PR #517 مدموج في main (882db63a) وبقي IN_REVIEW، فنُقل إلى MERGED_UNVERIFIED وفق جدول الإغلاق §7 (بنود WS وDOC لوكيل آخر) في أمر البيع والطلبات (WS-286)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "الفحوص على commit الدمج نفسه 882db63a خضراء (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages؛ وفي التشغيل الأول فشل app-tests-1 في اختبار «تصحيح السعر (P-76)» الذي نجح على رأس PR #517 eb2c9ac2، فأُعيد تشغيل الفحص الفاشل مرة واحدة ونجح بالشجرة نفسها)؛ VERIFIED بـSHA ثابت."
   }
  ],
  "migration_baseline": false,
  "evidence": [
   "docs/system/reports/flow-base-2027-01-02.md",
-  "https://github.com/Qays7753/Micro/pull/517"
- ]
+  "https://github.com/Qays7753/Micro/pull/517",
+  "https://github.com/Qays7753/Micro/commit/882db63aabea7a27387ed35dd13c24cfcdf75fbe"
+ ],
+ "merge_sha": "882db63aabea7a27387ed35dd13c24cfcdf75fbe",
+ "verified_on_main_sha": "882db63aabea7a27387ed35dd13c24cfcdf75fbe"
 }

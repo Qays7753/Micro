@@ -13,6 +13,9 @@
  *    «تحقّق الآن»، والجسم محفوظ كما أُرسل فلا يتغير ولا يُعاد بناؤه.
  *
  * ما ليس شكاكاً: رفض موصوف من الخادم (4xx برمز) رفض مؤكد لم يُحفظ به شيء.
+ * وفيه أيضاً وضع الصيانة (أمر البيع والطلبات 2/1/2027 — البند 1): الخادم
+ * يرفض الحفظ بـ503 والرمز maintenance_mode قبل أن يلمس شيئاً، فهو رفض
+ * مؤكد يُعرض بنصه الذي أرسله. وكل 5xx آخر مجهول.
  * لا يوجد هنا نص عربي ولا قرار عرض: النماذج تختار النص من الكتالوج حسب
  * الحالة، وهذا الصنف يقول الحقيقة فقط.
  */
@@ -27,6 +30,16 @@ export type SaveRunOutcome<T> =
 /** مهلة الانتظار قبل أن يصبح الجواب مجهولاً (الطلب قد يكون وصل). */
 export const SAVE_TIMEOUT_MS = 20_000;
 
+/** رمز وضع الصيانة من مركز التحكم (worker/application/controlCenter/gates.ts). */
+const MAINTENANCE_MODE_CODE = "maintenance_mode";
+
+function refusalCodeOf(error: ApiError): string | undefined {
+  const details = error.details as { code?: unknown } | null | undefined;
+  return details !== null && typeof details === "object" && typeof details.code === "string"
+    ? details.code
+    : undefined;
+}
+
 function isOfflineNow(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
@@ -37,11 +50,12 @@ export function isDefiniteRefusal(error: unknown): boolean {
     if (error.status >= 400 && error.status < 500) {
       /* «مفتاح التكرار قيد التنفيذ»: طلب آخر بالرقم نفسه ما زال يعمل في
        * الخادم — النتيجة غير معروفة بعد، وليست رفضاً. */
-      const details = error.details as { code?: unknown } | null | undefined;
-      const code = details !== null && typeof details === "object" ? details.code : undefined;
+      const code = refusalCodeOf(error);
       return code !== "idempotency_key_in_progress" && code !== "idempotency_reservation_race";
     }
-    return false;
+    /* وضع الصيانة (503 برمز maintenance_mode): الرفض جاء قبل أي معالجة، فلا
+     * شيء وُصل ولا حُفظ — رفض مؤكد يُعرض بنصه. وكل 5xx آخر مجهول. */
+    return error.status === 503 && error.code === MAINTENANCE_MODE_CODE;
   }
   /* خطأ شبكي (fetch يرمي TypeError عند الانقطاع) أو جواب غير قابل للقراءة
    * بعد حفظ محتمل: مجهول. */

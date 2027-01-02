@@ -1,0 +1,103 @@
+{
+ "id": "WS-286",
+ "title": "أمر المالك 2/1/2027 — «البيع والطلبات والمنتجات والأدوات على أساس القالب» (البنود 1 إلى 16، ف4 إلى ف17) على feat/flows-sales",
+ "status": "IN_PROGRESS",
+ "items": [
+  "DOC-088"
+ ],
+ "branch": "feat/flows-sales",
+ "base_sha": "882db63aabea7a27387ed35dd13c24cfcdf75fbe",
+ "areas": [
+  "apps/prototype-web/client/src/application/manage/saveRunner.ts",
+  "apps/prototype-web/client/src/application/manage/ordersCalendarState.ts",
+  "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+  "apps/prototype-web/client/src/application/manage/presentation/",
+  "apps/prototype-web/client/src/application/manage/api/",
+  "apps/prototype-web/client/src/components/manage/OrderRow.tsx",
+  "apps/prototype-web/client/src/components/manage/ManageFormFrame.tsx",
+  "apps/prototype-web/client/src/components/manage/opFormParts.tsx",
+  "apps/prototype-web/client/src/pages/manage/TrackerPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/opSaleSave.ts",
+  "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpPriceCorrectionPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpCancelSalePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpUndoDeliveryPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/OpTrackerHidePage.tsx",
+  "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/ProductsPage.tsx",
+  "apps/prototype-web/client/src/pages/manage/SavedComponentsPage.tsx",
+  "apps/prototype-web/client/src/pages/Tools.tsx",
+  "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+  "apps/prototype-web/client/src/pages/HourValue.tsx",
+  "apps/prototype-web/client/src/pages/SalesQuantity.tsx",
+  "apps/prototype-web/client/src/pages/InvoiceShare.tsx",
+  "apps/prototype-web/client/src/pages/IdeaReview.tsx",
+  "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/client/src/styles/manage-op.css",
+  "apps/prototype-web/worker/api/manageV2.ts",
+  "apps/prototype-web/worker/api/manageV2Sales.ts",
+  "apps/prototype-web/worker/api/manageV2Products.ts",
+  "apps/prototype-web/worker/api/manageV2SavedComponents.ts",
+  "apps/prototype-web/worker/api/manageV2Saves.ts",
+  "apps/prototype-web/worker/api/manageV2Effect.ts",
+  "apps/prototype-web/worker/application/manage/ordersCalendar.ts",
+  "apps/prototype-web/worker/application/manage/saleEdits.ts",
+  "apps/prototype-web/worker/application/manage/saleDetails.ts",
+  "apps/prototype-web/worker/application/manage/saleRows.ts",
+  "apps/prototype-web/worker/application/manage/saleSaveUndo.ts",
+  "apps/prototype-web/worker/application/manage/products.ts",
+  "apps/prototype-web/worker/application/manage/savedComponents.ts",
+  "apps/prototype-web/worker/application/manage/effect.ts",
+  "apps/prototype-web/worker/tests/",
+  "apps/prototype-web/scripts/perf/freeLimits.mjs",
+  "docs/operations/free-plan-capacity.md",
+  "docs/system/reports/flows-sales-2027-01-02.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/operations/control/items/DOC-085.json",
+  "docs/operations/control/workstreams/WS-283.json",
+  "docs/operations/control/items/DOC-088.json",
+  "docs/operations/control/workstreams/WS-286.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md",
+  "docs/system/orders/flows-reference-2027-01-02.md",
+  "docs/contracts/05-financial-p0-policies.md"
+ ],
+ "agent": "ZAI Agent 2 — flows-sales (sole implementer under the owner's order 2/1/2027)",
+ "pr": null,
+ "started_at": "2027-01-02",
+ "updated_at": "2027-01-02",
+ "next_action": "البنود 1 إلى 16 واحداً بعد واحد على feat/flows-sales: اختبار قبول يفشل ثم أصغر حل، ثم commit وpush لكل بند.",
+ "notes": [
+  "الفرع feat/flows-sales من main عند 882db63a (وفيه أساس القالب من PR #517).",
+  "يبني على الأجزاء المشتركة (ManageFormFrame وEffectLine وuseManageForm وsaveRunner) ولا يصنع نسخة ثانية من أي منها.",
+  "كل حساب بالفلس على الخادم بمحرك الحفظ نفسه؛ لا حساب ثانٍ في الواجهة.",
+  "لا دمج في main، ولا git add -A، ولا force-push، ولا rebase، ولا ترحيل ولا تبعية جديدة، ولا لمس الرئيسية والمالية والنشاط والديون والمصروفات ومال المالك والصناديق والمطابقة ومواعيد الدفع والتوصيل والسوق والإشعارات والإعدادات واسأل مايكرو."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "أمر المالك 2/1/2027 (البيع والطلبات والمنتجات والأدوات): مطالبة WS-286 وبند المتابعة DOC-088 كما نص الأمر، قبل أول سطر كود."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "العمل جارٍ على feat/flows-sales من main عند 882db63a: البنود 1 إلى 16 واحداً بعد واحد."
+  }
+ ],
+ "migration_baseline": false,
+ "evidence": [
+  "docs/system/reports/flows-sales-2027-01-02.md"
+ ]
+}

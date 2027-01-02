@@ -7,7 +7,7 @@
  "classification": "HARDENING",
  "gate_classification": "NOT_APPLICABLE",
  "owner": "Qays7753 (owner order 2/1/2027) / ZAI (Agent 3, sole implementer under the order)",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "summary": "الأساس المشترك لقالب رحلات مايكرو (المرجع 2/1/2027): مسار أثر للقراءة فقط يشغّل العملية الحقيقية بمحرك الحفظ نفسه داخل معاملة تُرجَع دائماً، وثلاث حالات صادقة لانقطاع الشبكة بلا حفظ مزدوج، وقائمة الكلمات المعتمدة، وقالب نموذج واحد (سؤال، أثر فوق الزر، زر واحد، رجوع بمكان واحد، خطأ بجانب خانته)، وأزرار بأسمائها، ورسالة واحدة بعد الحفظ مع «تراجع» لكل ما يُعكس و«نهائي» لما لا يُعكس.",
  "root_cause": "لا يظهر للمستخدم ما سيتغير قبل الحفظ؛ ويقال «لم يُحفظ شيء» عند كل انقطاع حتى لو وصل الطلب وخُزّن؛ وكل صفحة تحمل نسختها من الرسالة والخطأ والرجوع؛ وتظهر كلمتان للشيء الواحد بين مانج واسأل مايكرو والمالية.",
  "source": {
@@ -85,7 +85,8 @@
  ],
  "evidence": [
   "docs/system/reports/flow-base-2027-01-02.md",
-  "https://github.com/Qays7753/Micro/pull/517"
+  "https://github.com/Qays7753/Micro/pull/517",
+  "https://github.com/Qays7753/Micro/commit/882db63aabea7a27387ed35dd13c24cfcdf75fbe"
  ],
  "dependencies": [
   "DOC-083"
@@ -111,6 +112,18 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "PR #517 مدموج في main (882db63a) وبقي IN_REVIEW، فنُقل إلى MERGED_UNVERIFIED وفق جدول الإغلاق §7 (بنود WS وDOC لوكيل آخر) في أمر البيع والطلبات (WS-286)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-2",
+   "reason": "الفحوص على commit الدمج نفسه 882db63a خضراء (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages؛ وفي التشغيل الأول فشل app-tests-1 في اختبار «تصحيح السعر (P-76)» الذي نجح على رأس PR #517 eb2c9ac2، فأُعيد تشغيل الفحص الفاشل مرة واحدة ونجح بالشجرة نفسها)؛ VERIFIED بـSHA ثابت."
   }
  ],
  "tests_required": [
@@ -124,7 +137,7 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "merge_sha": "",
- "verified_on_main_sha": "",
- "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main."
+ "merge_sha": "882db63aabea7a27387ed35dd13c24cfcdf75fbe",
+ "verified_on_main_sha": "882db63aabea7a27387ed35dd13c24cfcdf75fbe",
+ "next_action": "منتهٍ: PR #517 مدموج ومتحقَّق منه على main عند 882db63a."
 }
