@@ -12,30 +12,38 @@ export interface FormDraft {
   readonly values: readonly unknown[];
 }
 
-const drafts = new Map<string, FormDraft>();
-let sessionExpired = false;
+/* المسودة تُودع وقت الفك؛ ولا تُستعاد إلا إن كان الفك نفسه بسبب انتهاء
+ * الجلسة: أي وقع في لحظة العلامة أو قبله بأقل من ثانيتين. مسودة قديمة
+ * (حُفظت قيمها أو تُركت بمغادرة عادية) لا تُستعاد بعد انتهاء جلسة لاحق. */
+const EXPIRY_WINDOW_MS = 2_000;
+
+const drafts = new Map<string, { values: readonly unknown[]; at: number }>();
+let sessionExpiredAt: number | null = null;
 
 /** تضعها بوابة الجلسة حين يصبح المستخدم غير مسجَّل بعد أن كان مسجلاً. */
 export function markSessionExpired(): void {
-  sessionExpired = true;
+  sessionExpiredAt = Date.now();
 }
 
 /** يودع النموذج مسودته عند الفك (الذاكرة وحدها). */
 export function rememberFormDraft(route: string, values: readonly unknown[]): void {
-  drafts.set(route, { values });
+  drafts.set(route, { values, at: Date.now() });
 }
 
 /** يستعيد مسودة المسار مرة واحدة بعد انتهاء الجلسة فقط؛ وما عدا ذلك يُرمى. */
 export function takeFormDraft(route: string): FormDraft | null {
   const draft = drafts.get(route) ?? null;
   drafts.delete(route);
-  if (!sessionExpired || draft === null) return null;
-  sessionExpired = false;
-  return draft;
+  if (sessionExpiredAt === null || draft === null) return null;
+  if (draft.at < sessionExpiredAt - EXPIRY_WINDOW_MS || draft.at > sessionExpiredAt + EXPIRY_WINDOW_MS) {
+    return null;
+  }
+  sessionExpiredAt = null;
+  return { values: draft.values };
 }
 
 /** اختبارات فقط: مسح كل شيء. */
 export function clearFormDrafts(): void {
   drafts.clear();
-  sessionExpired = false;
+  sessionExpiredAt = null;
 }

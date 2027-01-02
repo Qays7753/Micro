@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /* أمر أساس القالب 2/1/2027 (البند 4): «انتهاء الجلسة: الدخول ثم العودة إلى
  * المكان نفسه، والمدخلات باقية ما دام التبويب مفتوحاً». */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearFormDrafts, markSessionExpired, rememberFormDraft, takeFormDraft } from "./formDraft";
 
 afterEach(() => clearFormDrafts());
@@ -25,5 +25,21 @@ describe("أمر أساس القالب — البند 4: مسودة النموذ
     markSessionExpired();
     expect(takeFormDraft("/manage/op/transfer")).toBeNull();
     expect(takeFormDraft("/manage/op/expense")?.values).toEqual(["a"]);
+  });
+
+  it("مسودة قديمة (حُفظت قيمها أو تُركت بمغادرة عادية) لا تعود بعد انتهاء جلسة لاحق", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2027-01-02T10:00:00Z"));
+      rememberFormDraft("/manage/op/expense", ["قيم قديمة"]);
+      /* خمس ثوانٍ позже تنتهي الجلسة والنموذج لم يكن مفتوحاً. */
+      vi.setSystemTime(new Date("2027-01-02T10:00:05Z"));
+      markSessionExpired();
+      expect(takeFormDraft("/manage/op/expense")).toBeNull();
+      /* والمسودة أُرميت: فتح لاحق لا يجدها. */
+      expect(takeFormDraft("/manage/op/expense")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
