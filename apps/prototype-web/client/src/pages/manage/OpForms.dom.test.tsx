@@ -1068,13 +1068,15 @@ describe("#28 (المرحلة 2-أ) — المصروف: توصيل غير صال
 
 describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص ورسالة الفشل فوق زر الحفظ", () => {
   it("#51: فشل حفظ المصروف — الرسالة داخل شريط الحفظ فوق الزر الأساسي (role=alert) والقيم باقية", async () => {
+    /* عُدّل بأمر أساس القالب (البند 2): ضاع الرد فالفحص بالطلب نفسه ثم
+     * «لم نتأكد بعد» — لا E-OFFLINE حيث لا يُعرف. */
     expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
     fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     /* بنية #51: الإشارة داخل شريط الحفظ الثابت نفسه (فلا تختفي تحت الشريط
      * عند 390×844 و320×640) وتسبق زر الحفظ الأساسي. */
     const alert = screen.getByRole("alert");
@@ -1087,10 +1089,11 @@ describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص �
     ).toBeTruthy();
     /* القيم المكتوبة باقية والمسودة لم تُمسح. */
     expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
-    /* إعادة المحاولة تمسح الرسالة. */
+    /* «تحقّق الآن» يعيد الطلب نفسه فينجح، فتختفي الرسالة ويُنتقل. */
     expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeNull());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.check_now"]));
+    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeNull());
+    expect(expenseApi).toHaveBeenCalledTimes(3);
   });
 
   it("ن2: «مستحق سابق» بلا اسم ولا مبلغ — رسالة عند الحقل الأول الناقص وتركيز عليه ولا يُرسل طلب", async () => {
@@ -1238,14 +1241,15 @@ describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العم�
 });
 
 describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
-  it("انقطاع الشبكة عند حفظ المصروف: E-OFFLINE ولا يُكتب شيء والمسودة باقية", async () => {
+  it("انقطاع الشبكة عند حفظ المصروف: «لم نتأكد بعد» بلا انتقال والمسودة باقية", async () => {
+    /* عُدّل بأمر أساس القالب (البند 2): نص الحقيقة الجديد بدل E-OFFLINE. */
     expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "9.000" } });
     fireEvent.click(screen.getByTestId("manage-expense-category-other"));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["s.unconfirmed"])).toBeTruthy());
     expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("9.000");
     expect(navigate).not.toHaveBeenCalled();
   });

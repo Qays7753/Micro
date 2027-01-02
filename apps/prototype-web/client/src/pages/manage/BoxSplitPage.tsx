@@ -6,6 +6,10 @@
  *
  * ورقة عمق كاملة. التحليل للإرسال وحده؛ E-SPLIT-AMOUNT يرد من الخادم
  * (المبلغ أكبر من رصيد النقد) ويُعرض برسالة §11 — لا مقارنة في العميل.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): على القالب المشترك — سطر «ماذا
+ * سيتغير» فوق الزر بجسم الفصل نفسه، و«هذا الإجراء نهائي» قبله (الخادم
+ * لا يعكس الفصل)، وحقيقة الشبكة من useManageSave.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -14,16 +18,16 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
-  isNetworkFailure,
   splitManageBoxes,
   type ManageFiguresResponse,
-  type ManageWriteOutcome,
 } from "@/application/manage/api";
 
 type SplitState =
@@ -40,14 +44,13 @@ export default function BoxSplitPage() {
   const [state, setState] = useState<SplitState>({ phase: "loading" });
   const [amountText, setAmountText] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   /* R-25/T55: مفتاح الطلب لكل محاولة — إعادة المحاولة لا تكرر الفصل. */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `split-${Math.random()}`);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(useFormDirty([amountText]));
+  const dirty = useFormDirty([amountText]);
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     setState({ phase: "loading" });
@@ -84,31 +87,23 @@ export default function BoxSplitPage() {
 
   const amountState = amountFils();
 
-  async function onConfirm(): Promise<void> {
+  /* أمر أساس القالب (البند 6): جسم الفصل كما يُرسل حرفياً؛ null ما دام
+   * المبلغ فارغاً أو غير صالح (لا أثر قبله). */
+  const form = useManageForm({
+    kind: "split-boxes",
+    input: () =>
+      amountState.fils === null ? null : { requestId: requestId.current, amountFils: amountState.fils },
+    send: async body => splitManageBoxes(body as never),
+    onSaved: () => navigate("/manage/boxes"),
+  });
+
+  function onConfirm(): void {
     if (amountState.error !== null) {
       setFieldError(amountState.error);
       return;
     }
-    if (amountState.fils === null) return;
-    setSaving(true);
-    setFormError(null);
-    try {
-      const outcome: ManageWriteOutcome = await splitManageBoxes({
-        requestId: requestId.current,
-        amountFils: amountState.fils,
-      });
-      if (outcome.outcome === "applied" || outcome.outcome === "replay") {
-        navigate("/manage/boxes");
-        return;
-      }
-    } catch (error) {
-      if (isNetworkFailure(error)) {
-        setFormError(t("E-OFFLINE"));
-      } else {
-        setFormError(manageErrorText(error));
-      }
-    }
-    setSaving(false);
+    setFieldError(null);
+    void form.submit();
   }
 
   if (state.phase === "loading") {
@@ -136,66 +131,70 @@ export default function BoxSplitPage() {
   /* نقد مجهول الافتتاح يمنع الفصل (E-MERGE-UNKNOWN — سابقة الدمج). */
   const blocked = figures.flags.unknownBalance;
 
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.split")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. «نقد» برصيده الحالي — نص الخادم (§8). */}
-        <p className="micro-manage-card__line">
-          {t("f.cash")}:{" "}
-          {cashBox === undefined || cashBox.balanceFils === null
-            ? t("l.unknown_balance")
-            : visibleMoneyText(cashBox.textDashboard ?? "")}
-        </p>
-        {blocked ? (
-          <>
-            <p className="micro-manage-card__line">{t("E-MERGE-UNKNOWN")}</p>
-            <div className="micro-manage-card__actions">
-              <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
-                {t("a.start_recon")}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* 2. «مبلغ الحساب» C-01 — صفر مقبول. */}
-            <AmountField
-              label={t("t.split_amount")}
-              value={amountText}
-              error={fieldError ?? undefined}
-              testId="manage-box-split-amount"
-              onTextChange={text => {
-                setAmountText(text);
-                setFieldError(null);
-              }}
-            />
-          </>
-        )}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        {/* تدقيق ما بعد التنفيذ M6 (P-40 + §1.2): «رجوع» دائمًا — كان في
-         * حالة الحجب فقط. الفارغ وحده يعطّل؛ غير الصالح يفعّل ويعرض
-         * E-AMOUNT (C-08). */}
-        {!blocked ? (
-          <Button
-            action="commit"
-            block
-            disabled={amountText.length === 0 || saving}
-            loading={saving}
-            onClick={() => void onConfirm()}
-          >
-            {t("a.split")}
+  /* نقد مجهول الافتتاح يمنع الفصل: لا زر التأكيد أصلاً — الرسالة في
+   * مكانها و«ابدأ المطابقة» و«رجوع»، كما كان (E-MERGE-UNKNOWN). */
+  if (blocked) {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("a.split")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line">
+            {t("f.cash")}:{" "}
+            {cashBox === undefined || cashBox.balanceFils === null
+              ? t("l.unknown_balance")
+              : visibleMoneyText(cashBox.textDashboard ?? "")}
+          </p>
+          <p className="micro-manage-card__line">{t("E-MERGE-UNKNOWN")}</p>
+          <div className="micro-manage-card__actions">
+            <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
+              {t("a.start_recon")}
+            </Button>
+          </div>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
+            {t("a.back")}
           </Button>
-        ) : null}
-        <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
-          {t("a.back")}
-        </Button>
+        </div>
       </div>
-    </div>
+    );
+  }
+  /* أمر أساس القالب (البند 6 و8): على القالب المشترك — السؤال، وسطر الأثر
+   * (رصيد كل صندوق بعد الفصل من الخادم)، و«هذا الإجراء نهائي» قبل الزر.
+   * الفارغ وحده يعطّل الزر؛ وغير الصالح يفعّل ويعرض E-AMOUNT (C-08).
+   * رفض الخادم الذي لا يخص خانة يظهر فوق الزر بنص الكتالوج. */
+  return (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.split")}
+      question={t("q.split")}
+      mainLabel={t("a.split")}
+      onMain={onConfirm}
+      mainDisabled={amountText.length === 0}
+      formError={form.frame.formError ?? form.fieldError("box")}
+      final
+      dirty={dirty}
+      onBack={() => navigate("/manage/boxes")}
+      testId="manage-box-split"
+    >
+      {/* 1. «نقد» برصيده الحالي — نص الخادم (§8). */}
+      <p className="micro-manage-card__line">
+        {t("f.cash")}:{" "}
+        {cashBox === undefined || cashBox.balanceFils === null
+          ? t("l.unknown_balance")
+          : visibleMoneyText(cashBox.textDashboard ?? "")}
+      </p>
+      {/* 2. «مبلغ الحساب» C-01 — صفر مقبول. */}
+      <AmountField
+        label={t("t.split_amount")}
+        value={amountText}
+        error={fieldError ?? form.fieldError("amount")}
+        testId="manage-box-split-amount"
+        onTextChange={text => {
+          setAmountText(text);
+          setFieldError(null);
+        }}
+      />
+    </ManageFormFrame>
   );
 }

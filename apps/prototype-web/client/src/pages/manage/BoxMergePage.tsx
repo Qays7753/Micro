@@ -6,21 +6,25 @@
  *
  * ورقة عمق كاملة (النموذج يخفي الشريط). لا مدخلات مالية إطلاقًا — عملية
  * بلا مدخلات.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): على القالب المشترك — سطر «ماذا
+ * سيتغير» فوق الزر، و«هذا الإجراء نهائي» قبله (الخادم لا يعكس الدمج)،
+ * وحقيقة الشبكة من useManageSave.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { t } from "@/application/manage/strings";
 import { figureText, fill, manageErrorText } from "@/application/manage/presentation";
 import {
   fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
-  isNetworkFailure,
   mergeManageBoxes,
   type Figure,
   type ManageFiguresResponse,
-  type ManageWriteOutcome,
   type UnknownFigure,
 } from "@/application/manage/api";
 
@@ -39,15 +43,16 @@ export default function BoxMergePage() {
    * الخطاف مزوّد الجلسة نفسه. */
   const { refresh: refreshSession } = useNetworkSession();
   const [state, setState] = useState<MergeState>({ phase: "loading" });
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState<ManageFiguresResponse | null>(null);
   /* R-25/T55: مفتاح الطلب لكل محاولة — إعادة المحاولة لا تكرر الدمج. */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `merge-${Math.random()}`);
 
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFiguresWithoutLists() });
+      const figures = await fetchManageFiguresWithoutLists();
+      setReady(figures);
+      setState({ phase: "ready", figures });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {
@@ -69,24 +74,15 @@ export default function BoxMergePage() {
     void load();
   }, [load]);
 
-  async function onConfirm(): Promise<void> {
-    setSaving(true);
-    setFormError(null);
-    try {
-      const outcome: ManageWriteOutcome = await mergeManageBoxes(requestId.current);
-      if (outcome.outcome === "applied" || outcome.outcome === "replay") {
-        navigate("/manage/boxes");
-        return;
-      }
-    } catch (error) {
-      if (isNetworkFailure(error)) {
-        setFormError(t("E-OFFLINE"));
-      } else {
-        setFormError(manageErrorText(error));
-      }
-    }
-    setSaving(false);
-  }
+  /* أمر أساس القالب (البند 6): جسم الدمج كما يُرسل (مفتاح التكرار وحده) —
+   * لا أثر حين الرصيد مجهول (لا زر أصلاً). */
+  const blocked = ready?.flags.unknownBalance ?? true;
+  const form = useManageForm({
+    kind: "merge-boxes",
+    input: () => (blocked ? null : { requestId: requestId.current }),
+    send: async body => mergeManageBoxes(body.requestId as string),
+    onSaved: () => navigate("/manage/boxes"),
+  });
 
   if (state.phase === "loading") {
     return (
@@ -109,46 +105,48 @@ export default function BoxMergePage() {
   }
 
   const { figures } = state;
-  /* أي صندوق فعّال مجهول الافتتاح يمنع الدمج (E-MERGE-UNKNOWN — T47/T53). */
-  const blocked = figures.flags.unknownBalance;
-
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.merge")}</h1>
-      <div className="micro-manage-sheet__body">
-        {blocked ? (
-          <>
-            <p className="micro-manage-card__line">{t("E-MERGE-UNKNOWN")}</p>
-            <div className="micro-manage-card__actions">
-              <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
-                {t("a.start_recon")}
-              </Button>
-            </div>
-          </>
-        ) : (
-          /* الجملة الحرفية: {amount} = الرصيد الإجمالي §8 (نص الخادم). */
-          <p className="micro-manage-card__line">
-            {fill("d.merge", { amount: figureText(figures.totalBalance) })}
-          </p>
-        )}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        {/* تدقيق ما بعد التنفيذ M5 (P-39 + §1.2): «رجوع» دائمًا — كان في
-         * حالة الحجب E-MERGE-UNKNOWN فقط. */}
-        {!blocked ? (
-          <Button action="commit" block loading={saving} onClick={() => void onConfirm()}>
-            {t("a.merge")}
+  /* رصيد مجهول: لا زر التأكيد أصلاً — الرسالة في مكانها و«ابدأ المطابقة»
+   * و«رجوع»، كما كان (E-MERGE-UNKNOWN — T47/T53). */
+  if (blocked) {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("a.merge")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line">{t("E-MERGE-UNKNOWN")}</p>
+          <div className="micro-manage-card__actions">
+            <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
+              {t("a.start_recon")}
+            </Button>
+          </div>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
+            {t("a.back")}
           </Button>
-        ) : null}
-        <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
-          {t("a.back")}
-        </Button>
+        </div>
       </div>
-    </div>
+    );
+  }
+  /* أمر أساس القالب (البند 6 و8): على القالب المشترك — السؤال، وسطر الأثر
+   * (رصيد كل صندوق بعد الدمج من الخادم)، و«هذا الإجراء نهائي» قبل الزر.
+   * رفض الخادم الذي لا يخص خانة (لا خانات هنا) يظهر فوق الزر بنص الكتالوج. */
+  return (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.merge")}
+      question={t("q.merge")}
+      mainLabel={t("a.merge")}
+      onMain={() => void form.submit()}
+      formError={form.frame.formError ?? form.fieldError("box")}
+      final
+      dirty={false}
+      onBack={() => navigate("/manage/boxes")}
+      testId="manage-box-merge"
+    >
+      {/* الجملة الحرفية: {amount} = الرصيد الإجمالي §8 (نص الخادم). */}
+      <p className="micro-manage-card__line">
+        {fill("d.merge", { amount: figureText(figures.totalBalance) })}
+      </p>
+    </ManageFormFrame>
   );
 }

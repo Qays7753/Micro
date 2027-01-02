@@ -10,7 +10,11 @@
  *    على اليوم والمبلغ |Δ| (G-21).
  *  - تصحيح (?correct=): الحقول معبّأة من الحركة الأصلية (OP-CORRECT).
  * حقل «ملاحظة» غير موجود عمدًا: عقد §5 لعمليات المالك مغلق بلا ملاحظة.
- * T56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): النموذج على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم الحفظ نفسه، وحقيقة الشبكة من
+ * useManageSave، وسؤال واحد «ماذا حدث؟» أعلى الصفحة (ف23)، وبعد الحفظ
+ * «الرصيد الجديد».
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -20,13 +24,15 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { boxesAfterDetail, jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
 import { announceSave } from "@/application/manage";
 import { todayInAmman } from "@/application/time";
 import {
@@ -37,6 +43,7 @@ import {
   isNetworkFailure,
   ownerDeposit,
   ownerWithdrawal,
+  type ManageEffect,
   type ManageFiguresResponse,
   type OperationVersion,
 } from "@/application/manage/api";
@@ -44,6 +51,9 @@ import {
 type Side = "deposit" | "withdraw";
 /** مصدر الإيداع/نوع السحب: شخصي أو باسم (مستدان/سلفة). */
 type KindChoice = "personal" | "named";
+
+/** نتيجة الحفظ كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type OwnerSaveResult = { kind: "correct"; operationId: string } | { kind: "saved"; operationId: string };
 
 export default function OpOwnerPage() {
   const [, navigate] = useLocation();
@@ -93,20 +103,21 @@ export default function OpOwnerPage() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
   /* P-65 بند 6 (تدقيق M3): «إظهار المزيد» ← «ملاحظة». */
-  const [showMore, setShowMore] = useState(false);
   const [note, setNote] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `owner-${Math.random()}`);
+  const rawEffectRef = useRef<ManageEffect | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(
-    useFormDirty([side, kind, amountText, box, name, dateText, note, formResetToken], formResetToken),
+  const dirty = useFormDirty(
+    [side, kind, amountText, box, name, dateText, note, formResetToken],
+    formResetToken,
   );
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -182,6 +193,92 @@ export default function OpOwnerPage() {
     void load();
   }, [load]);
 
+  const earlyAmountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const earlyBackTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : "/manage/activity";
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  /* أمر أساس القالب (البند 6): جسم الحفظ كما يُرسل حرفياً — بنّاء واحد
+   * يستعمله الإرسال وطلب الأثر (إيداع/سحب/تصحيح). null ما دام المبلغ أو
+   * الاسم الإلزامي (للمستدان والسلفة) ناقصاً — ف23: الاسم قبل الحفظ. */
+  const buildBody = useCallback((): Record<string, unknown> | null => {
+    if (earlyAmountFils === null || earlyAmountFils <= 0) return null;
+    if (kind === "named" && name.trim().length === 0) return null;
+    const sourceOrType =
+      side === "deposit"
+        ? { source: kind === "named" ? { type: "borrowed", name: name.trim() } : { type: "personal" } }
+        : { type: kind === "named" ? { type: "loan_given", name: name.trim() } : { type: "personal" } };
+    if (correctId !== null && correctOriginal !== null) {
+      return {
+        requestId: requestId.current,
+        operationId: correctId,
+        inputs: {
+          amountFils: earlyAmountFils,
+          box,
+          ...sourceOrType,
+          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          /* #29 (المرحلة 2-ج): الملاحظة تُرسل في جسم التصحيح كما في الإنشاء. */
+          ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+        },
+      };
+    }
+    return {
+      requestId: requestId.current,
+      amountFils: earlyAmountFils,
+      box,
+      ...sourceOrType,
+      ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+      ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+    };
+  }, [earlyAmountFils, kind, name, side, correctId, correctOriginal, box, dateText, note, requestId]);
+  const input = useCallback((): Record<string, unknown> | null => buildBody(), [buildBody]);
+  const send = useCallback(
+    async (body: Record<string, unknown>): Promise<OwnerSaveResult> => {
+      if (correctId !== null && correctOriginal !== null) {
+        const outcome = await correctOperation(body as never);
+        return { kind: "correct", operationId: outcome.result.operationId };
+      }
+      const api = side === "deposit" ? ownerDeposit : ownerWithdrawal;
+      const outcome = await api(body as never);
+      return { kind: "saved", operationId: outcome.result.operationId };
+    },
+    [correctId, correctOriginal, side],
+  );
+  const form = useManageForm<OwnerSaveResult>({
+    kind: correctId !== null ? "correct" : side === "deposit" ? "owner-deposit" : "owner-withdrawal",
+    input,
+    send,
+    onSaved: result => {
+      if (result.kind === "correct") {
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة،
+         * والرجوع لا يعيد نموذج التعديل (replace). وت2: بلا تراجع. */
+        announceSave({ text: "saved", target: `/manage/activity/${result.operationId}` });
+        navigate(`/manage/activity/${result.operationId}`, { replace: true });
+        return;
+      }
+      const target = reconMode ? reconBackTo : earlyBackTo;
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع»؛ وف23: معها
+       * «الرصيد الجديد». */
+      announceSave({
+        text: "saved",
+        undo: { type: "operations", operationIds: [result.operationId] },
+        target,
+        silent: reconMode,
+        detail: boxesAfterDetail(rawEffectRef.current) ?? undefined,
+      });
+      navigate(target);
+    },
+  });
+  rawEffectRef.current = form.rawEffect;
+  /* #30 (المرحلة 2-ج): رفض تعديل مكسور للتوازن — P-80 بقائمة الحركات. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    const blocked = blockingOperationsOf(form.saveState.error);
+    if (blocked !== null) setRefused(blocked);
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -207,98 +304,23 @@ export default function OpOwnerPage() {
   }
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
-  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
-  const backTo =
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : "/manage/activity";
-  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
-   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
-  const reconBackTo =
-    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+  const amountFils = earlyAmountFils;
+  const backTo = earlyBackTo;
 
-  async function onSave(): Promise<void> {
+  /** الحفظ: فحص الحقول الإلزامية بجانب خانتها، ثم إرسال واحد بالقالب. */
+  function onSave(): void {
     if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
+      setAmountError(t("E-AMOUNT"));
       return;
     }
+    /* ف23: الاسم يُطلب قبل الحفظ لا بعده. */
     if (kind === "named" && name.trim().length === 0) {
       setNameError(t("E-NAME-REQUIRED"));
       return;
     }
-    setBusy(true);
-    setFormError(null);
-    try {
-      if (correctId !== null && correctOriginal !== null) {
-        const outcome = await correctOperation({
-          requestId: requestId.current,
-          operationId: correctId,
-          inputs: {
-            amountFils,
-            box,
-            ...(side === "deposit"
-              ? { source: kind === "named" ? { type: "borrowed", name: name.trim() } : { type: "personal" } }
-              : {
-                  type: kind === "named" ? { type: "loan_given", name: name.trim() } : { type: "personal" },
-                }),
-            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-            /* #29 (المرحلة 2-ج): الملاحظة تُرسل في جسم التصحيح كما في
-             * الإنشاء — كانت تُعبّى ولا تُحفظ. */
-            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-          },
-        });
-        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
-         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
-        announceSave({
-          text: "saved",
-          target: `/manage/activity/${outcome.result.operationId}`,
-        });
-        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
-        return;
-      } else if (side === "deposit") {
-        const outcome = await ownerDeposit({
-          requestId: requestId.current,
-          amountFils,
-          box,
-          source: kind === "named" ? { type: "borrowed", name: name.trim() } : { type: "personal" },
-          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-          ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-        });
-        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع» (ت1). */
-        announceSave({
-          text: "saved",
-          undo: { type: "operations", operationIds: [outcome.result.operationId] },
-          target: reconMode ? reconBackTo : backTo,
-          silent: reconMode,
-        });
-      } else {
-        const outcome = await ownerWithdrawal({
-          requestId: requestId.current,
-          amountFils,
-          box,
-          type: kind === "named" ? { type: "loan_given", name: name.trim() } : { type: "personal" },
-          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-          ...(note.trim().length > 0 ? { note: note.trim() } : {}),
-        });
-        announceSave({
-          text: "saved",
-          undo: { type: "operations", operationIds: [outcome.result.operationId] },
-          target: reconMode ? reconBackTo : backTo,
-          silent: reconMode,
-        });
-      }
-      navigate(reconMode ? reconBackTo : backTo);
-    } catch (error) {
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
-       * المشترك بقائمة الحركات المعتمِدة. */
-      if (!isNetworkFailure(error)) {
-        const blocked = blockingOperationsOf(error);
-        if (blocked !== null) setRefused(blocked);
-      }
-      setBusy(false);
-    }
+    setAmountError(null);
+    setNameError(null);
+    void form.submit();
   }
 
   /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
@@ -314,141 +336,136 @@ export default function OpOwnerPage() {
     );
   }
 
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("op.owner")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 1. المفتاح إيداع/سحب — مقفول حسب سؤال المطابقة. */}
-        {lockedSide === null && correctId === null ? (
-          <div className="micro-manage-choice" role="group" data-testid="manage-owner-side">
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="owner-side"
-                checked={side === "deposit"}
-                onChange={() => {
-                  setSide("deposit");
-                  setKind("personal");
-                }}
-              />
-              <span>{t("op.deposit")}</span>
-            </label>
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="owner-side"
-                checked={side === "withdraw"}
-                onChange={() => {
-                  setSide("withdraw");
-                  setKind("personal");
-                }}
-              />
-              <span>{t("op.withdraw")}</span>
-            </label>
-          </div>
-        ) : null}
-
-        {/* 2. المبلغ (C-01). */}
-        <AmountField
-          label={t("f.amount")}
-          value={amountText}
-          autoFocus
-          testId="manage-owner-amount"
-          onTextChange={setAmountText}
-        />
-
-        {/* 3. C-02 الصندوق — مقفول على صندوق الفرق ومخفي في وضع المطابقة (G-21). */}
-        {twoBoxes && !reconMode ? (
-          <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" />
-        ) : null}
-
-        {/* 4. المصدر/النوع — مقفول حسب سؤال المطابقة. */}
-        {lockedKind === null && correctId === null ? (
-          <div className="micro-manage-choice" role="group" data-testid="manage-owner-kind">
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="owner-kind"
-                checked={kind === "personal"}
-                onChange={() => setKind("personal")}
-              />
-              <span>{t(side === "deposit" ? "f.source_personal" : "f.withdraw_personal")}</span>
-            </label>
-            <label className="micro-manage-choice__option">
-              <input
-                type="radio"
-                name="owner-kind"
-                checked={kind === "named"}
-                onChange={() => setKind("named")}
-              />
-              <span>{t(side === "deposit" ? "f.source_borrowed" : "f.withdraw_loan")}</span>
-            </label>
-          </div>
-        ) : (
-          <p className="micro-manage-card__line">
-            {t(
-              side === "deposit"
-                ? kind === "personal"
-                  ? "f.source_personal"
-                  : "f.source_borrowed"
-                : kind === "personal"
-                  ? "f.withdraw_personal"
-                  : "f.withdraw_loan",
-            )}
-          </p>
-        )}
-        {kind === "named" ? (
-          <NameField
-            label={t("f.name")}
-            value={name}
-            error={nameError}
-            testId="manage-owner-name"
-            onTextChange={text => {
-              setName(text);
-              setNameError(null);
-            }}
-            suggestions={nameSuggestions}
-          />
-        ) : null}
-
-        {/* 5. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي. */}
-        {!reconMode ? (
-          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-owner-date" />
-        ) : null}
-
-        {/* 6. «إظهار المزيد» ← «ملاحظة» (تدقيق M3 — §1.2/جدول حقول P-65). */}
-        <Button action="quiet" onClick={() => setShowMore(!showMore)} data-testid="manage-owner-more">
-          {t("a.show_more")}
-        </Button>
-        {showMore ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-owner-note">
-              {t("f.note")}
-            </label>
-            <input
-              id="manage-owner-note"
-              data-testid="manage-owner-note"
-              type="text"
-              value={note}
-              onChange={event => setNote(event.target.value)}
-              className="micro-manage-field__input"
-            />
-          </div>
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
-          {t("a.save")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
+  /* أمر أساس القالب (البند 6): النموذج على القالب المشترك — سؤال «ماذا
+   * حدث؟» (ف23) والخيارات الأربعة تحته، و«الملاحظة» حقل نادر تحت «إظهار المزيد». */
+  const serverNameError = form.fieldError("name");
+  const noteField = (
+    <div className="micro-manage-field">
+      <label className="micro-manage-field__label" htmlFor="manage-owner-note">
+        {t("f.note")}
+      </label>
+      <input
+        id="manage-owner-note"
+        data-testid="manage-owner-note"
+        type="text"
+        value={note}
+        onChange={event => setNote(event.target.value)}
+        className="micro-manage-field__input"
+      />
     </div>
+  );
+  return (
+    <ManageFormFrame
+      {...form.frame}
+      title={t("op.owner")}
+      question={t(correctId !== null ? "q.correct" : "q.owner")}
+      mainLabel={t("a.save")}
+      onMain={onSave}
+      more={noteField}
+      moreTestId="manage-owner-more"
+      dirty={dirty}
+      onBack={() => navigate(reconMode ? reconBackTo : backTo)}
+      testId="manage-owner-form"
+    >
+      {/* 1. المفتاح إيداع/سحب — مقفول حسب سؤال المطابقة. */}
+      {lockedSide === null && correctId === null ? (
+        <div className="micro-manage-choice" role="group" data-testid="manage-owner-side">
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="owner-side"
+              checked={side === "deposit"}
+              onChange={() => {
+                setSide("deposit");
+                setKind("personal");
+              }}
+            />
+            <span>{t("op.deposit")}</span>
+          </label>
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="owner-side"
+              checked={side === "withdraw"}
+              onChange={() => {
+                setSide("withdraw");
+                setKind("personal");
+              }}
+            />
+            <span>{t("op.withdraw")}</span>
+          </label>
+        </div>
+      ) : null}
+
+      {/* 2. المبلغ (C-01). */}
+      <AmountField
+        label={t("f.amount")}
+        value={amountText}
+        autoFocus
+        error={amountError ?? form.fieldError("amount")}
+        testId="manage-owner-amount"
+        onTextChange={text => {
+          setAmountText(text);
+          setAmountError(null);
+        }}
+      />
+
+      {/* 3. C-02 الصندوق — مقفول على صندوق الفرق ومخفي في وضع المطابقة (G-21). */}
+      {twoBoxes && !reconMode ? <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" /> : null}
+
+      {/* 4. المصدر/النوع — مقفول حسب سؤال المطابقة. */}
+      {lockedKind === null && correctId === null ? (
+        <div className="micro-manage-choice" role="group" data-testid="manage-owner-kind">
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="owner-kind"
+              checked={kind === "personal"}
+              onChange={() => setKind("personal")}
+            />
+            <span>{t(side === "deposit" ? "f.source_personal" : "f.withdraw_personal")}</span>
+          </label>
+          <label className="micro-manage-choice__option">
+            <input
+              type="radio"
+              name="owner-kind"
+              checked={kind === "named"}
+              onChange={() => setKind("named")}
+            />
+            <span>{t(side === "deposit" ? "f.source_borrowed" : "f.withdraw_loan")}</span>
+          </label>
+        </div>
+      ) : (
+        <p className="micro-manage-card__line">
+          {t(
+            side === "deposit"
+              ? kind === "personal"
+                ? "f.source_personal"
+                : "f.source_borrowed"
+              : kind === "personal"
+                ? "f.withdraw_personal"
+                : "f.withdraw_loan",
+          )}
+        </p>
+      )}
+      {kind === "named" ? (
+        <NameField
+          label={t("f.name")}
+          value={name}
+          error={nameError ?? serverNameError}
+          testId="manage-owner-name"
+          onTextChange={text => {
+            setName(text);
+            setNameError(null);
+          }}
+          suggestions={nameSuggestions}
+        />
+      ) : null}
+
+      {/* 5. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي. */}
+      {!reconMode ? (
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-owner-date" />
+      ) : null}
+    </ManageFormFrame>
   );
 }
