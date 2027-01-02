@@ -939,7 +939,12 @@ describe("M5.9 — P-78 حذف من المتتبّع", () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpTrackerHidePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.hide_tracker"])).toBeTruthy());
-    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).find(el => el.closest("button") !== null)!.closest("button")!);
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     await waitFor(() => expect(hideApi).toHaveBeenCalledWith("sale-x"));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x");
   });
@@ -1055,5 +1060,51 @@ describe("#42 (المرحلة 2-ج) — وجهة ما بعد الحفظ من ا�
     await waitFor(() => expect(priceApi).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x"));
     view.unmount();
+  });
+});
+
+describe("أمر أساس القالب 2/1/2027 (البند 6 و8): «تم التسليم» على القالب المشترك", () => {
+  it("سؤال واحد برقم الخادم أعلى الصفحة، وسطر الأثر بجسم التسليم نفسه فوق الزر", async () => {
+    paramsValue = { saleId: "sale-x" };
+    effectApi.mockResolvedValue({
+      boxes: [{ kind: "cash", before: 0, after: 40_000, beforeText: "0.000 د", afterText: "40.000 د" }],
+      people: [],
+      sales: [
+        {
+          saleId: "sale-x",
+          orderNo: 7,
+          status: { before: "scheduled", after: "completed" },
+          remaining: { before: null, after: 0, beforeText: null, afterText: "0.000 د" },
+        },
+      ],
+    });
+    render(<OpDeliverPage />);
+    /* ف9: «هل استلمت {amount} الباقية؟» بمبلغ الخادم. */
+    await waitFor(() =>
+      expect(screen.getByText(MANAGE_STRINGS_AR["q.deliver"].replace("{amount}", "40.000 د"))).toBeTruthy(),
+    );
+    await waitFor(() => expect(effectApi).toHaveBeenCalledWith("deliver", expect.anything()), {
+      timeout: 4_000,
+    });
+    await waitFor(
+      () =>
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.new_order"].length > 0
+            ? MANAGE_STRINGS_AR["fx.sale_status"].replace("{status}", MANAGE_STRINGS_AR["st.completed"])
+            : "",
+        ),
+      { timeout: 4_000 },
+    );
+    const [, body] = effectApi.mock.calls.at(-1)!;
+    expect(body).toMatchObject({
+      requestId: expect.any(String),
+      saleId: "sale-x",
+      actualDeliveryOn: "2026-11-20",
+      collection: { amountFils: 40_000, box: "cash" },
+    });
+    expect(screen.getByTestId("manage-form-main").textContent).toBe(MANAGE_STRINGS_AR["op.deliver"]);
+    fireEvent.click(screen.getByTestId("manage-form-main"));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
+    expect(deliverApi.mock.calls[0]![0]).toEqual(body);
   });
 });

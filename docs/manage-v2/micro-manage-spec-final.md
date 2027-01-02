@@ -1288,6 +1288,8 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | s.profit_now | ربح هذا البيع {amount} |
 | q.sale | ماذا بيع، وبكم؟ |
 | q.sale_edit | ماذا تغيّر في الطلب؟ |
+| q.deliver | هل استلمت {amount} الباقية؟ |
+| q.deliver_paid | هل سلّمت الطلب؟ |
 | l.sep | ، |
 
 ## 11. Error messages (Arabic, use verbatim)

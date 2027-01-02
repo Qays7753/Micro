@@ -19,6 +19,11 @@
  * ما كُتب باقٍ؛ والطلب واحد: الاسم والسعر (لبيع بلا سعر) يمران مع
  * التسليم نفسه (س3) — لا طلبَي تعديل ثم تسليم يترك الأول إن رُفض
  * الثاني.
+ *
+ * أمر أساس القالب 2/1/2027 (البند 6 و8): النموذج على القالب المشترك —
+ * سطر «ماذا سيتغير» فوق الزر بجسم التسليم نفسه، وحقيقة الشبكة من
+ * useManageSave، وسؤال واحد أعلى الصفحة، وبعد الحفظ «تم التسليم» ومعها
+ * الباقي أو الربح (ف9).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -26,9 +31,18 @@ import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
+import { useManageForm } from "@/components/manage/useManageForm";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  jodInputText,
+  jodSignedAmountText,
+  parseJodInputToFils,
+  saleRemainingDetail,
+} from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   deliverSale,
@@ -39,6 +53,7 @@ import {
   manageErrorCode,
   type DeliverContextResponse,
   type ManageCompanionData,
+  type ManageEffect,
   type ManageFiguresResponse,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
@@ -47,6 +62,16 @@ import { announceSave } from "@/application/manage";
 
 type MoneyChoice = "full" | "part" | "none";
 type Step = "form" | "shortfall" | "overpaid";
+
+/** نية الضغطة: التسليم، وقرار الباقي من شاشة النقص إن أُخِذ. */
+interface DeliverIntent {
+  shortfall?: "write_off";
+}
+
+/** نتيجة التسليم كما يسلّمها الإرسال للنموذج (قبل أي انتقال). */
+type DeliverSaveResult =
+  | { kind: "delivered"; operationIds: string[] }
+  | { kind: "overpaid"; overpayKeptText: string; operationIds: string[] };
 
 export default function OpDeliverPage() {
   const [, navigate] = useLocation();
@@ -66,6 +91,9 @@ export default function OpDeliverPage() {
   const [dateText, setDateText] = useState("");
   const [priceText, setPriceText] = useState("");
   const [priceError, setPriceError] = useState<string | null>(null);
+  const [partError, setPartError] = useState<string | null>(null);
+  /* خطأ قراءة سياق التسليم قبل الإرسال (شاشة النقص) — نص يقول ما العمل. */
+  const [formErrorText, setFormErrorText] = useState<string | null>(null);
   /* DOC-064 (WS-262 — sale-money-choice-race): اختيار المستخدم للتحصيل
    * وحده يُحفظ في الحالة (null حتى يختار). القيمة المعروضة تُحسب أثناء
    * الرسم (أسفل): اختياره إن وُجد وإلا الافتراضي — «المبلغ كاملاً» إذا
@@ -78,7 +106,6 @@ export default function OpDeliverPage() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [forceNameField, setForceNameField] = useState(false);
   const [box, setBox] = useState<BoxKind>("cash");
-  const [formError, setFormError] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   /* تصحيح المالك (أمر «تم الحفظ»): رسالة «تم التسليم» المؤجَّلة لشاشة
    * «زيادة محصَّلة» — تُعلَن عند زر الإغلاق فيها كالمسار العادي. */
@@ -87,8 +114,9 @@ export default function OpDeliverPage() {
     undo: { type: "operations"; operationIds: string[] };
     target: string;
   } | null>(null);
-  const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `deliver-${Math.random()}`);
+  const intent = useRef<DeliverIntent>({});
+  const rawEffectRef = useRef<ManageEffect | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* DOC-064: القيمة المعروضة تُشتق أثناء الرسم — الافتراضي «كاملاً» إذا
    * توفر الكامل الخادمي وإلا «لا»؛ اختيار المستخدم إن وُجد يعلو عليه
@@ -98,12 +126,11 @@ export default function OpDeliverPage() {
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
-  useBeforeUnloadGuard(
-    useFormDirty(
-      [dateText, priceText, moneyChoice, partText, customerName, box, formResetToken],
-      formResetToken,
-    ),
+  const dirty = useFormDirty(
+    [dateText, priceText, moneyChoice, partText, customerName, box, formResetToken],
+    formResetToken,
   );
+  useBeforeUnloadGuard(dirty);
 
   const load = useCallback(async () => {
     try {
@@ -134,6 +161,136 @@ export default function OpDeliverPage() {
     void load();
   }, [load]);
 
+  const backTo = () =>
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : `/manage/sale/${saleId}`;
+  /* اشتقاقات ما بعد الإرجاعات الشرطية نفسها، هنا قبلها لأن جسم الحفظ (خطاف)
+   * يُبنى قبل أي إرجاع. */
+  const earlyStoredPrice = details?.sale.finalPriceFils ?? null;
+  const earlyTypedPrice = priceText.length === 0 ? null : parseJodInputToFils(priceText);
+  const earlyNeedsPrice = earlyStoredPrice === null;
+  const earlyPartFils = partText.length === 0 ? null : parseJodInputToFils(partText);
+  const earlyFullFils = moneyChoice === "full" ? (context?.collectFullFils ?? null) : earlyPartFils;
+  /* أمر أساس القالب (البند 6): جسم التسليم كما يُرسل حرفياً — الإرسال
+   * والأثر بالبنّاء نفسه. null ما دام السعر الإلزامي ناقصاً أو «جزء» بلا
+   * مبلغ صالح. */
+  const input = useCallback((): Record<string, unknown> | null => {
+    if (earlyNeedsPrice && earlyTypedPrice === null) return null;
+    if (moneyChoice === "part" && (partText.length === 0 || parseJodInputToFils(partText) === null)) {
+      return null;
+    }
+    return {
+      requestId: requestId.current,
+      saleId,
+      ...(dateText.length > 0 ? { actualDeliveryOn: dateText } : {}),
+      ...(customerName.trim().length > 0 ? { customerName: customerName.trim() } : {}),
+      ...(earlyNeedsPrice && earlyTypedPrice !== null ? { finalPriceFils: earlyTypedPrice } : {}),
+      ...(moneyChoice !== "none" && earlyFullFils !== null && earlyFullFils > 0
+        ? {
+            collection: {
+              amountFils: earlyFullFils,
+              box,
+              ...(intent.current.shortfall === undefined ? {} : { shortfall: intent.current.shortfall }),
+            },
+          }
+        : {}),
+    };
+  }, [
+    earlyNeedsPrice,
+    earlyTypedPrice,
+    moneyChoice,
+    partText,
+    saleId,
+    dateText,
+    customerName,
+    earlyFullFils,
+    box,
+    requestId,
+  ]);
+  /* الإرسال: طلب واحد (س3) — الاسم والسعر مع التسليم في معاملة الخادم. */
+  const send = useCallback(
+    async (_body: Record<string, unknown>): Promise<DeliverSaveResult> => {
+      /* #7 (المرحلة 2-ج): طلب بلا سعر محفوظ — «الكامل» يُقرأ من رد التأكيد
+       * الحديث بالسعر المكتوب، لا من حالة الفتح الفارغة. */
+      let fullFilsNow = earlyFullFils;
+      if (earlyNeedsPrice && earlyTypedPrice !== null && moneyChoice === "full") {
+        const ctx = await fetchDeliverContext({ saleId, finalPriceFils: earlyTypedPrice });
+        setContext(ctx);
+        fullFilsNow = ctx.collectFullFils;
+      }
+      const body = input();
+      if (body === null) throw new Error("E-PRICE-REQUIRED");
+      const result = await deliverSale({
+        ...(body as never),
+        ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
+          ? {
+              collection: {
+                amountFils: fullFilsNow,
+                box,
+                ...(intent.current.shortfall === undefined ? {} : { shortfall: intent.current.shortfall }),
+              },
+            }
+          : {}),
+      } as never);
+      /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق. */
+      const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)?.companion;
+      const operationIds = [result.result.operationId, companion?.operationId].filter(
+        (id): id is string => typeof id === "string",
+      );
+      if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
+        return { kind: "overpaid", overpayKeptText: companion.overpayKeptText ?? "", operationIds };
+      }
+      return { kind: "delivered", operationIds };
+    },
+    [earlyFullFils, earlyNeedsPrice, earlyTypedPrice, moneyChoice, saleId, input, box],
+  );
+  const form = useManageForm<DeliverSaveResult>({
+    kind: "deliver",
+    input,
+    send,
+    onSaved: result => {
+      if (result.kind === "overpaid") {
+        setOverpayText(result.overpayKeptText);
+        setOverpayNotice({
+          text: "delivered",
+          undo: { type: "operations", operationIds: result.operationIds },
+          target: backTo(),
+        });
+        setStep("overpaid");
+        return;
+      }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم التسليم» مع «تراجع» عن التسليم
+       * ورفيقه؛ وف9: معها الباقي، فإن لم يبق شيء فربح هذا الطلب. */
+      const remainingDetail = saleRemainingDetail(rawEffectRef.current);
+      const profitFils = details?.sale.expectedProfitFils ?? null;
+      announceSave({
+        text: "delivered",
+        undo: { type: "operations", operationIds: result.operationIds },
+        target: backTo(),
+        ...(remainingDetail !== null && remainingDetail !== t("fx.remaining_none")
+          ? { detail: remainingDetail }
+          : profitFils !== null
+            ? { detail: fill("s.profit_now", { amount: visibleMoneyText(jodSignedAmountText(profitFils)) }) }
+            : {}),
+      });
+      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
+       * معرَّفي التسليم ورفيقه (إن وُجد) فتعرض رسالة «تراجع» (ر3). */
+      navigate(withSavedOperations(backTo(), result.operationIds, "deliver"));
+    },
+  });
+  rawEffectRef.current = form.rawEffect;
+  const busy = form.saveState.status === "saving" || form.saveState.status === "checking";
+  /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات) — الحقل
+   * يظهر والرسالة عنده ويبقى كل ما كُتب؛ والتأكيد الثاني يرسل الاسم. */
+  useEffect(() => {
+    if (form.saveState.status !== "refused") return;
+    if (manageErrorCode(form.saveState.error) === "E-NAME-REQUIRED-FOR-DEBT") {
+      setForceNameField(true);
+      setStep("form");
+    }
+  }, [form.saveState.status, form.saveState.error]);
+
   if (phase === "loading") {
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
@@ -159,17 +316,13 @@ export default function OpDeliverPage() {
   }
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
-  const storedPrice = details?.sale.finalPriceFils ?? null;
-  const typedPrice = priceText.length === 0 ? null : parseJodInputToFils(priceText);
+  const storedPrice = earlyStoredPrice;
+  const typedPrice = earlyTypedPrice;
   const effectivePrice = typedPrice ?? storedPrice;
-  const needsPrice = storedPrice === null;
-  const backTo = () =>
-    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
-      ? fromPath
-      : `/manage/sale/${saleId}`;
+  const needsPrice = earlyNeedsPrice;
   /* السؤال مخفي إذا الدفعات المقدمة ≥ السعر (لا متبقي لتحصيله). */
   const questionVisible = !(effectivePrice !== null && (context?.prepaymentsFils ?? 0) >= effectivePrice);
-  const partFils = partText.length === 0 ? null : parseJodInputToFils(partText);
+  const partFils = earlyPartFils;
   /* P-71: التحصيل الفوري على خط واحد (خط البقية الجديد) والمبلغ أقل من
    * متبقيه — السؤال قبل التسجيل. المتبقي = السعر − الدفعات (خادمي
    * deliver-context للسعر المرشَّح)؛ المقارنة قرار عرض لا حساب معروض. */
@@ -186,114 +339,26 @@ export default function OpDeliverPage() {
           ((context?.collectFullFils ?? null) !== null && partFils < context!.collectFullFils!))) ||
         (moneyChoice === "none" && (context?.collectFullFils ?? null) !== null)));
 
-  async function doDeliver(shortfall?: "write_off"): Promise<void> {
-    /* س4: بقي مبلغ بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال، وكل ما
-     * كُتب باقٍ. («لن يُحصَّل» للباقي لا يترك ديناً فلا اسم مطلوباً.) من
-     * خطوة السؤال يعود المستخدم للنموذج والحقل حاضر بمكانه. */
-    if (nameFieldVisible && shortfall !== "write_off" && customerName.trim().length === 0) {
-      setNameError(t("E-NAME-REQUIRED"));
-      setFormError(null);
-      setStep("form");
-      setBusy(false);
+  /** التسليم: فحص، ثم توجيه شاشة النقص إن لزم، ثم إرسال واحد بالقالب. */
+  async function startDeliver(next: DeliverIntent & { fromShortfall?: boolean }): Promise<void> {
+    if (needsPrice && (typedPrice === null || typedPrice <= 0)) {
+      setPriceError(t("E-PRICE-REQUIRED"));
       return;
     }
-    setBusy(true);
-    setFormError(null);
-    setNameError(null);
-    try {
-      /* #7 (المرحلة 2-ج): طلب بلا سعر محفوظ — «الكامل» يُقرأ من رد التأكيد
-       * الحديث بالسعر المكتوب (قراءة deliver-context بfinalPriceFils عند
-       * التأكيد)، لا من حالة الفتح الفارغة بلا سعر. */
-      let fullFilsNow = fullFils;
-      if (needsPrice && typedPrice !== null && moneyChoice === "full") {
-        const ctx = await fetchDeliverContext({ saleId, finalPriceFils: typedPrice });
-        setContext(ctx);
-        fullFilsNow = ctx.collectFullFils;
-      }
-      /* س3 (أمر المالك 29/12/2026): طلب واحد — الاسم والسعر (لبيع بلا
-       * سعر فقط) يمران مع التسليم نفسه في معاملة الخادم الواحدة، فلا
-       * يبقى حفظ الاسم/السعر إذا رُفض التسليم (كما كان طلباً سابقاً
-       * منفصلاً). */
-      const result = await deliverSale({
-        requestId: requestId.current,
-        saleId,
-        ...(dateText.length > 0 ? { actualDeliveryOn: dateText } : {}),
-        ...(customerName.trim().length > 0 ? { customerName: customerName.trim() } : {}),
-        ...(needsPrice && typedPrice !== null ? { finalPriceFils: typedPrice } : {}),
-        ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
-          ? {
-              collection: {
-                amountFils: fullFilsNow,
-                box,
-                ...(shortfall === undefined ? {} : { shortfall }),
-              },
-            }
-          : {}),
-      });
-      /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (شكل الخادم
-       * المسطّح: الرسائل داخل companion نفسه). */
-      const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)?.companion;
-      if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
-        setOverpayText(companion.overpayKeptText ?? "");
-        setOverpayNotice({
-          text: "delivered",
-          undo: {
-            type: "operations",
-            operationIds: [result.result.operationId, companion.operationId].filter(
-              (id): id is string => typeof id === "string",
-            ),
-          },
-          target: backTo(),
-        });
-        setStep("overpaid");
-        setBusy(false);
-        return;
-      }
-      const deliverOperationIds = [result.result.operationId, companion?.operationId].filter(
-        (id): id is string => typeof id === "string",
-      );
-      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم التسليم» مع «تراجع» (ت1) عن
-       * التسليم ورفيقه؛ والرجوع إلى شاشة المراجعة بلا رسالة هنا (لها
-       * رسالتها الخاصة — مصدر الحقيقة isReviewReturnPath). */
-      announceSave({
-        text: "delivered",
-        undo: { type: "operations", operationIds: deliverOperationIds },
-        target: backTo(),
-      });
-      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
-       * معرَّفي التسليم ورفيقه (إن وُجد) فتعرض رسالة «تراجع» (ر3). */
-      navigate(withSavedOperations(backTo(), deliverOperationIds, "deliver"));
-    } catch (error) {
-      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات)
-       * — يظهر الحقل والرسالة عنده ويبقى كل ما كُتب؛ التأكيد الثاني
-       * يرسل الاسم مع العملية. */
-      if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
-        setForceNameField(true);
-        setNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
-        setBusy(false);
-        return;
-      }
-      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      setBusy(false);
-    }
-  }
-
-  async function onConfirm(): Promise<void> {
-    if (needsPrice) {
-      if (typedPrice === null || typedPrice <= 0) {
-        setPriceError(t("E-PRICE-REQUIRED"));
-        return;
-      }
-    }
     if (moneyChoice === "part" && (partText.length === 0 || partFils === null)) {
-      setFormError(t("E-AMOUNT"));
+      setPartError(t("E-AMOUNT"));
       return;
     }
     /* P-71 (تدقيق V2): «جزء» أقل من المتبقي — قرار الخادم الحرفي بقراءة
      * حديثة بالمرشَّح نفسه؛ جملة النافذة = المتبقي بعد المرشَّح (الرقم
      * نفسه لا طرح في الواجهة؛ «الكامل» يغطي بحكم تعريفه فلا سؤال له). */
-    if (moneyChoice === "part" && partFils !== null && partFils > 0) {
-      setBusy(true);
+    if (
+      next.fromShortfall !== true &&
+      next.shortfall === undefined &&
+      moneyChoice === "part" &&
+      partFils !== null &&
+      partFils > 0
+    ) {
       try {
         const ctx = await fetchDeliverContext({
           saleId,
@@ -301,18 +366,27 @@ export default function OpDeliverPage() {
           collectFils: partFils,
         });
         setContext(ctx);
-        setBusy(false);
         if (ctx.remainingAfterFils !== null) {
           setStep("shortfall");
           return;
         }
       } catch (error) {
-        setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-        setBusy(false);
+        setStep("form");
+        setFormErrorText(isNetworkFailure(error) ? t("s.not_sent") : manageErrorText(error));
         return;
       }
     }
-    await doDeliver();
+    /* س4: بقي مبلغ بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال، وكل ما
+     * كُتب باقٍ. («لن يُحصَّل» للباقي لا يترك ديناً فلا اسم مطلوباً.) من
+     * خطوة السؤال يعود المستخدم للنموذج والحقل حاضر بمكانه. */
+    if (nameFieldVisible && next.shortfall !== "write_off" && customerName.trim().length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      setStep("form");
+      return;
+    }
+    setNameError(null);
+    intent.current = next.shortfall === undefined ? {} : { shortfall: next.shortfall };
+    void form.submit();
   }
 
   /* P-72 — الزيادة المحصَّلة. */
@@ -341,8 +415,10 @@ export default function OpDeliverPage() {
     );
   }
 
-  /* P-71 — تحصيل أقل من المتبقي (خط واحد: خط بقية هذا الطلب). */
+  /* P-71 — تحصيل أقل من المتبقي (خط واحد: خط بقية هذا الطلب): شاشة قرار
+   * بفعلين؛ وحقيقة الشبكة نصوصها من الكتالوج كما في القالب. */
   if (step === "shortfall") {
+    const unconfirmed = form.saveState.status === "unconfirmed";
     return (
       <div className="micro-manage-sheet" dir="rtl">
         <h1 className="micro-manage-sheet__title">{t("f.prepayment_part")}</h1>
@@ -352,18 +428,43 @@ export default function OpDeliverPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          {formError ? (
+          {form.frame.formError ? (
             <Notice tone="error" role="alert">
-              {formError}
+              {form.frame.formError}
             </Notice>
           ) : null}
-          <Button action="commit" block loading={busy} onClick={() => void doDeliver()}>
-            {t("f.short_remain")}
-          </Button>
-          <Button action="secondary" block loading={busy} onClick={() => void doDeliver("write_off")}>
-            {t("f.short_writeoff")}
-          </Button>
-          <Button action="quiet" block onClick={() => setStep("form")}>
+          {form.saveState.status === "not-sent" ? <Notice tone="error">{t("s.not_sent")}</Notice> : null}
+          {unconfirmed ? <Notice tone="error">{t("s.unconfirmed")}</Notice> : null}
+          {form.saveState.status === "checking" ? (
+            <p className="micro-manage-form__status" role="status">
+              {t("s.checking")}
+            </p>
+          ) : null}
+          {unconfirmed ? (
+            <Button action="commit" block loading={busy} onClick={() => void form.check()}>
+              {t("a.check_now")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                action="commit"
+                block
+                loading={busy}
+                onClick={() => void startDeliver({ fromShortfall: true })}
+              >
+                {t("f.short_remain")}
+              </Button>
+              <Button
+                action="secondary"
+                block
+                loading={busy}
+                onClick={() => void startDeliver({ shortfall: "write_off", fromShortfall: true })}
+              >
+                {t("f.short_writeoff")}
+              </Button>
+            </>
+          )}
+          <Button action="quiet" block onClick={() => setStep("form")} disabled={busy}>
             {t("a.back")}
           </Button>
         </div>
@@ -371,141 +472,143 @@ export default function OpDeliverPage() {
     );
   }
 
+  /* ف9: سؤال واحد — «هل استلمت {amount} الباقية؟»، فإن لم يبق شيء فسؤال
+   * التسليم وحده. */
+  const question =
+    questionVisible && context?.collectFullText != null
+      ? fill("q.deliver", { amount: context.collectFullText })
+      : t("q.deliver_paid");
+  const serverNameError = form.fieldError("name");
+  /* أمر أساس القالب (البند 6): النموذج على القالب المشترك. */
   return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.deliver")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* 2. تاريخ التسليم الفعلي — تعبئة خادمية ولا مستقبل (تدقيق L2:
-         * التسمية f.actual_date فوق C-04 كما في P-70 بند 2). */}
-        <p className="micro-manage-field__label">{t("f.actual_date")}</p>
-        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-deliver-date" />
+    <ManageFormFrame
+      {...form.frame}
+      title={t("a.deliver")}
+      question={question}
+      mainLabel={t("op.deliver")}
+      onMain={() => void startDeliver({})}
+      dirty={dirty}
+      onBack={() => navigate(backTo())}
+      testId="manage-deliver-form"
+    >
+      {/* 2. تاريخ التسليم الفعلي — تعبئة خادمية ولا مستقبل (تدقيق L2:
+       * التسمية f.actual_date فوق C-04 كما في P-70 بند 2). */}
+      <p className="micro-manage-field__label">{t("f.actual_date")}</p>
+      <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-deliver-date" />
 
-        {/* 3. بلا سعر نهائي: إدخاله إجباري (E-PRICE-REQUIRED تسميةً). */}
-        {needsPrice ? (
-          <div className="micro-manage-field">
-            <AmountField
-              label={t("E-PRICE-REQUIRED")}
-              value={priceText}
-              error={priceError ?? undefined}
-              testId="manage-deliver-price"
-              onTextChange={text => {
-                setPriceText(text);
-                setPriceError(null);
-                /* «الكامل» يتبع السعر المرشَّح — رقم خادمي متجدد: يُحدَّث
-                 * السياق (والافتراضي المشتق منه أثناء الرسم) — أما اختيار
-                 * المستخدم الصريح فلا يُمس (DOC-064). */
-                const candidateFils = parseJodInputToFils(text);
-                void fetchDeliverContext({
-                  saleId,
-                  ...(candidateFils === null ? {} : { finalPriceFils: candidateFils }),
+      {/* 3. بلا سعر نهائي: إدخاله إجباري (E-PRICE-REQUIRED تسميةً). */}
+      {needsPrice ? (
+        <div className="micro-manage-field">
+          <AmountField
+            label={t("E-PRICE-REQUIRED")}
+            value={priceText}
+            error={priceError ?? form.fieldError("amount")}
+            testId="manage-deliver-price"
+            onTextChange={text => {
+              setPriceText(text);
+              setPriceError(null);
+              /* «الكامل» يتبع السعر المرشَّح — رقم خادمي متجدد: يُحدَّث
+               * السياق (والافتراضي المشتق منه أثناء الرسم) — أما اختيار
+               * المستخدم الصريح فلا يُمس (DOC-064). */
+              const candidateFils = parseJodInputToFils(text);
+              void fetchDeliverContext({
+                saleId,
+                ...(candidateFils === null ? {} : { finalPriceFils: candidateFils }),
+              })
+                .then(ctx => {
+                  setContext(ctx);
                 })
-                  .then(ctx => {
-                    setContext(ctx);
-                  })
-                  .catch(() => undefined);
-              }}
-            />
-          </div>
-        ) : null}
+                .catch(() => undefined);
+            }}
+          />
+        </div>
+      ) : null}
 
-        {/* 4. سؤال التحصيل الفوري — مخفي إذا الدفعات ≥ السعر. */}
-        {questionVisible ? (
-          <>
-            {/* #54 (المرحلة 2-ج): «بقي {amount}» فوق السؤال برقم الخادم —
-             * ما تبقّى للتحصيل الفوري الكامل (السعر − الدفعات المقدمة). */}
-            {context?.collectFullText != null ? (
-              <p className="micro-manage-card__line" data-testid="manage-deliver-remaining">
-                {t("d.short_remaining").replace("{amount}", context.collectFullText)}
-              </p>
-            ) : null}
-            <ChoiceGroup<MoneyChoice>
-              label={t("t.collected_now")}
-              value={moneyChoice}
-              onChange={choice => {
-                if (choice === "full" && (context?.collectFullFils ?? null) === null) return;
-                setUserMoneyChoice(choice);
+      {/* 4. سؤال التحصيل الفوري — مخفي إذا الدفعات ≥ السعر. */}
+      {questionVisible ? (
+        <>
+          {/* #54 (المرحلة 2-ج): «بقي {amount}» فوق السؤال برقم الخادم —
+           * ما تبقّى للتحصيل الفوري الكامل (السعر − الدفعات المقدمة). */}
+          {context?.collectFullText != null ? (
+            <p className="micro-manage-card__line" data-testid="manage-deliver-remaining">
+              {t("d.short_remaining").replace("{amount}", context.collectFullText)}
+            </p>
+          ) : null}
+          <ChoiceGroup<MoneyChoice>
+            label={t("t.collected_now")}
+            value={moneyChoice}
+            onChange={choice => {
+              if (choice === "full" && (context?.collectFullFils ?? null) === null) return;
+              setUserMoneyChoice(choice);
+              setPartError(null);
+            }}
+            testId="manage-deliver-money"
+            options={[
+              ...((context?.collectFullFils ?? null) !== null
+                ? [
+                    {
+                      value: "full" as const,
+                      label: t("f.prepayment_full"),
+                      testId: "manage-deliver-money-full",
+                    },
+                  ]
+                : []),
+              {
+                value: "part" as const,
+                label: t("f.prepayment_part"),
+                testId: "manage-deliver-money-part",
+              },
+              { value: "none" as const, label: t("f.no"), testId: "manage-deliver-money-none" },
+            ]}
+          />
+          {moneyChoice === "part" ? (
+            /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
+             * للكتابة لحاله عند اختيار «جزء» — نمط باقي النماذج
+             * (OpOwnerPage/OpReturnPage autoFocus). */
+            <AmountField
+              label={t("f.amount")}
+              value={partText}
+              autoFocus
+              error={partError ?? undefined}
+              testId="manage-deliver-part"
+              onTextChange={text => {
+                setPartText(text);
+                setPartError(null);
               }}
-              testId="manage-deliver-money"
-              options={[
-                ...((context?.collectFullFils ?? null) !== null
-                  ? [
-                      {
-                        value: "full" as const,
-                        label: t("f.prepayment_full"),
-                        testId: "manage-deliver-money-full",
-                      },
-                    ]
-                  : []),
-                {
-                  value: "part" as const,
-                  label: t("f.prepayment_part"),
-                  testId: "manage-deliver-money-part",
-                },
-                { value: "none" as const, label: t("f.no"), testId: "manage-deliver-money-none" },
-              ]}
             />
-            {moneyChoice === "part" ? (
-              /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
-               * للكتابة لحاله عند اختيار «جزء» — نمط باقي النماذج
-               * (OpOwnerPage/OpReturnPage autoFocus). */
-              <AmountField
-                label={t("f.amount")}
-                value={partText}
-                autoFocus
-                testId="manage-deliver-part"
-                onTextChange={setPartText}
+          ) : null}
+          {/* 5. C-02 الصندوق (مع مبلغ). */}
+          {moneyChoice !== "none" && twoBoxes ? (
+            <BoxPicker value={box} onChange={setBox} testId="manage-deliver-box" />
+          ) : null}
+          {/* 6. اسم العميل — بس إذا الطلب بدون اسم وبقي مبلغ: حقل إدخال
+           * (P-70 بند 6) يُحفظ مع التسليم في المعاملة نفسها (س1/س3) —
+           * وبلا اسم: «أدخل الاسم» عند الحقل بلا إرسال (س4). */}
+          {nameFieldVisible || serverNameError !== undefined ? (
+            <div className="micro-manage-field">
+              <label className="micro-manage-field__label" htmlFor="manage-deliver-customer">
+                {t("f.customer")}
+              </label>
+              <input
+                id="manage-deliver-customer"
+                data-testid="manage-deliver-customer"
+                type="text"
+                value={customerName}
+                onChange={event => {
+                  setCustomerName(event.target.value);
+                  if (nameError !== null) setNameError(null);
+                }}
+                className="micro-manage-field__input"
               />
-            ) : null}
-            {/* 5. C-02 الصندوق (مع مبلغ). */}
-            {moneyChoice !== "none" && twoBoxes ? (
-              <BoxPicker value={box} onChange={setBox} testId="manage-deliver-box" />
-            ) : null}
-            {/* 6. اسم العميل — بس إذا الطلب بدون اسم وبقي مبلغ: حقل إدخال
-             * (P-70 بند 6) يُحفظ مع التسليم في المعاملة نفسها (س1/س3) —
-             * وبلا اسم: «أدخل الاسم» عند الحقل بلا إرسال (س4). */}
-            {nameFieldVisible ? (
-              <div className="micro-manage-field">
-                <label className="micro-manage-field__label" htmlFor="manage-deliver-customer">
-                  {t("f.customer")}
-                </label>
-                <input
-                  id="manage-deliver-customer"
-                  data-testid="manage-deliver-customer"
-                  type="text"
-                  value={customerName}
-                  onChange={event => {
-                    setCustomerName(event.target.value);
-                    if (nameError !== null) setNameError(null);
-                  }}
-                  className="micro-manage-field__input"
-                />
-                {nameError !== null ? (
-                  <p
-                    className="micro-manage-field__error"
-                    role="alert"
-                    data-testid="manage-deliver-name-error"
-                  >
-                    {nameError}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
-        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("op.deliver")}
-        </Button>
-        <Button action="quiet" block onClick={() => navigate(backTo())}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
+              {nameError !== null || serverNameError !== undefined ? (
+                <p className="micro-manage-field__error" role="alert" data-testid="manage-deliver-name-error">
+                  {nameError ?? serverNameError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </ManageFormFrame>
   );
 }
