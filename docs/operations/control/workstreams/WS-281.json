@@ -1,7 +1,7 @@
 {
   "id": "WS-281",
   "title": "أمر المالك 1/1/2027 — «تقوية «اسأل مايكرو» بعد الدمج» (البنود 1 إلى 7) على fix/ask-hardening",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-083"
   ],
@@ -31,7 +31,7 @@
   "pr": 514,
   "started_at": "2027-01-02",
   "updated_at": "2027-01-02",
-  "next_action": "مراجعة مستقلة للـPR #514 ثم الدمج؛ بعد الدمج MERGED_UNVERIFIED، وبعد التحقق على main فقط VERIFIED. ثلاثة قرارات تنتظر المالك في التقرير (دفع موعد بمبلغ مذكور، البطاقة غير المنتهية عند الخروج، سؤال عدد الزبائن).",
+  "next_action": "منتهٍ على main (a006b13c).",
   "notes": [
     "الفرع fix/ask-hardening من main عند 2173ce71 (وفيه شاشة «اسأل مايكرو» مدموجة بالـPR #512).",
     "الملكية: src/domain/ask وworker/application/ask وملفات «اسأل» في العميل. الكود المشترك خارجها لا يُلمس إلا إذا لم يعمل بند بدونه، ويُذكر في التقرير.",
@@ -52,7 +52,25 @@
       "changed_at": "2027-01-02",
       "actor": "zai-agent-3",
       "reason": "PR #514 إلى main بلا دمج: البنود 1–7 من أمر 1/1/2027 منتهية في التقرير docs/system/reports/ask-hardening-2027-01-01.md؛ 500/500 جملة بلا نتيجة واثقة خاطئة، ومراجعة الفرق مقابل main أُصلحت أخطاؤها."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "PR #514 مدموج في main (a006b13c) والبند بقي IN_REVIEW على main، فأوقف فحص بيانات Operations Control في CI كل PR؛ نقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر) في إغلاق أمر أساس القالب (WS-283)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2027-01-02",
+      "actor": "zai-agent-3",
+      "reason": "PR #514 مدموج في main (a006b13c) وفحوص GitHub check-runs على commit الدمج نفسه خضراء (static وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
+  "verified_on_main_sha": "a006b13ce76794a622d16b6cd7e5fc3d3c910175",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/commit/a006b13ce76794a622d16b6cd7e5fc3d3c910175/checks",
+    "https://github.com/Qays7753/Micro/pull/514"
+  ]
 }

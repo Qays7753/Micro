@@ -6,7 +6,7 @@
  * المدير (expected). الخادم يتحقق منها ثم يكتب بشرط ألا تكون القيمة
  * المخزّنة قد تغيّرت منذ ذلك (ON CONFLICT … WHERE value IS NOT DISTINCT FROM
  * ?) — فإن سبقه أحد إليها لم يُكتب شيء وأُعيد 409 setting_changed مع القيمة
- * الجديدة. والسجل يُكتب في المعاملة نفسها (batch) فلا يوجد تغيير بلا سجل.
+ * الجديدة. والسجل يُكتب في المعاملة نفسها فلا يوجد تغيير بلا سجل.
  *
  * الاسترجاع (البند 2) ليس مساراً خاصاً: «إعادة القيمة السابقة» و«إعادة
  * القيمة الأصلية» حفظان بالقيمة السابقة أو الافتراضية عبر الطريق نفسه،
@@ -15,7 +15,7 @@
  * لا استعلام إضافي على القراءات: قراءة المفاتيح العامة (readControlSwitches)
  * استعلام واحد يُستعمل في رد الجلسة وفي بوابات المسار فقط.
  */
-import type { Db } from "../../db/db.ts";
+import { withDbTransaction, type Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { CONTROL_GROUPS, exposedControlSettings, type ControlSetting } from "./registry.ts";
 import { parseJson } from "./switches.ts";
@@ -290,41 +290,43 @@ export async function saveControlSetting(
     after: value,
     reason,
   };
-  const auditStatement = db
-    .prepare(
-      "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
-        "VALUES (?, 'admin_setting_update', 'network_settings', ?, 'success', ?, ?)",
-    )
-    .bind(actor.identityId, setting.key, now, JSON.stringify(meta));
-
-  let writeStatement;
-  if ((setting.store ?? "network") === "network") {
-    writeStatement = db
+  await withDbTransaction(db, async tx => {
+    let writeStatement;
+    if ((setting.store ?? "network") === "network") {
+      writeStatement = tx
+        .prepare(
+          "INSERT INTO network_settings (key, value_json, updated_at, updated_by) VALUES (?, ?, ?, ?) " +
+            "ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, " +
+            "updated_by = excluded.updated_by WHERE network_settings.value_json IS NOT DISTINCT FROM ?",
+        )
+        .bind(
+          setting.key,
+          JSON.stringify(storedValue),
+          now,
+          actor.identityId,
+          stored.exists ? String(stored.rawText) : null,
+        );
+    } else {
+      writeStatement = tx
+        .prepare(
+          "INSERT INTO mk_settings (key, value) VALUES (?, ?) " +
+            "ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE mk_settings.value IS NOT DISTINCT FROM ?",
+        )
+        .bind(setting.key, storedValue, stored.exists ? stored.rawText : null);
+    }
+    const written = await writeStatement.run();
+    if (Number(written.meta.changes ?? 0) !== 1) {
+      /* سبق أحدٌ إلى الإعداد بعد أن رآه المدير: لا كتابة، والرمي يمنع سطر السجل. */
+      throw new HttpError(409, "conflict", { reason: "setting_changed" });
+    }
+    await tx
       .prepare(
-        "INSERT INTO network_settings (key, value_json, updated_at, updated_by) VALUES (?, ?, ?, ?) " +
-          "ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at, " +
-          "updated_by = excluded.updated_by WHERE network_settings.value_json IS NOT DISTINCT FROM ?",
+        "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
+          "VALUES (?, 'admin_setting_update', 'network_settings', ?, 'success', ?, ?)",
       )
-      .bind(
-        setting.key,
-        JSON.stringify(storedValue),
-        now,
-        actor.identityId,
-        stored.exists ? String(stored.rawText) : null,
-      );
-  } else {
-    writeStatement = db
-      .prepare(
-        "INSERT INTO mk_settings (key, value) VALUES (?, ?) " +
-          "ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE mk_settings.value IS NOT DISTINCT FROM ?",
-      )
-      .bind(setting.key, storedValue, stored.exists ? stored.rawText : null);
-  }
-  const results = await db.batch([writeStatement, auditStatement]);
-  if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
-    /* سبق أحدٌ إلى الإعداد بعد أن رآه المدير: لم يُكتب شيء ولا سُجّل شيء. */
-    throw new HttpError(409, "conflict", { reason: "setting_changed" });
-  }
+      .bind(actor.identityId, setting.key, now, JSON.stringify(meta))
+      .run();
+  });
   return { before, after: value };
 }
 

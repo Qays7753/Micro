@@ -220,6 +220,20 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     expect((await auditRows("ask.enabled")).length).toBe(2);
   });
 
+  it("حفظان في اللحظة نفسها: واحد يُحفظ، والمرفوض لا يترك سطراً في السجل", async () => {
+    const path = "/api/admin/settings/signup.enabled";
+    const before = (await auditRows("signup.enabled")).length;
+    const responses = await Promise.all(
+      Array.from({ length: 6 }, (_, index) =>
+        putSetting(adminCookie, path, { value: false, expected: true, reason: `حفظ متزامن ${index}` }),
+      ),
+    );
+    const statuses = responses.map(response => response.status).sort();
+    expect(statuses).toEqual([200, 409, 409, 409, 409, 409]);
+    expect((await auditRows("signup.enabled")).length).toBe(before + 1);
+    await putSetting(adminCookie, path, { value: true, expected: false, reason: "إعادة بعد الاختبار" });
+  });
+
   it("التأكيد الثاني: «للجميع» للتوصيل مرفوضة بدونه ومقبولة به", async () => {
     const without = await putSetting(adminCookie, "/api/admin/settings/delivery_v2", {
       value: "everyone",

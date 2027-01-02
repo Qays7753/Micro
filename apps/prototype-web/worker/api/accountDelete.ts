@@ -59,7 +59,6 @@ import { sqlOf, withDbTransaction } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
-import { ADMIN_REASON_MIN, requireAdmin } from "../auth/admin.ts";
 import { audit } from "../audit.ts";
 import { DRIVER_UNSETTLED_MONEY_CONDITION, DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE } from "./accountRoles.ts";
 import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
