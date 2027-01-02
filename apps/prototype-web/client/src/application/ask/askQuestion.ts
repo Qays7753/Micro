@@ -51,6 +51,7 @@ import {
   PRESS_CONFIRM_TEXT,
   recordingChoiceAsk,
   outsideOutcome,
+  pageOutcome,
   smalltalkOutcome,
   specialOutcome,
   termOutcome,
@@ -334,6 +335,8 @@ export async function routeUnderstanding(
     return answerUnderstanding(understanding, ctx, api);
   }
   /* ---------- التسجيل (ح4): بطاقة عند المتحكّم؛ وحالاتها الخاصة وتردّدها بنصوص القسم 3. ---------- */
+  /* النسخة الثالثة (ج10): فعل له صفحته يفتحها ولا يُسجَّل من المحادثة. */
+  if (kind === "page") return pageOutcome(understanding);
   if (kind === "record") {
     if (understanding.special) return specialOutcome(understanding.special, spoken, ctx, api);
     if (!understanding.confident && understanding.choice) return recordingChoiceAsk(understanding);
