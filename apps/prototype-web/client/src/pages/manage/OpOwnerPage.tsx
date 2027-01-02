@@ -26,6 +26,7 @@ import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormPar
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -248,20 +249,11 @@ export default function OpOwnerPage() {
   );
   const form = useManageForm<OwnerSaveResult>({
     kind: correctId !== null ? "correct" : side === "deposit" ? "owner-deposit" : "owner-withdrawal",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/owner",
       values: [side, kind, amountText, box, name, dateText, note],
-      restore: values => {
-        setSide(values[0] as typeof side);
-        setKind(values[1] as typeof kind);
-        setAmountText(values[2] as typeof amountText);
-        setBox(values[3] as typeof box);
-        setName(values[4] as typeof name);
-        setDateText(values[5] as typeof dateText);
-        setNote(values[6] as typeof note);
-      },
+      restore: restoreWith([setSide, setKind, setAmountText, setBox, setName, setDateText, setNote]),
     },
     input,
     send,

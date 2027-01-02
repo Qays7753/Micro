@@ -22,6 +22,7 @@ import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -347,8 +348,7 @@ export default function OpExpensePage() {
   );
   const form = useManageForm<ExpenseSaveResult>({
     kind: correctId !== null ? "correct" : "expense",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/expense",
       values: [
@@ -363,18 +363,18 @@ export default function OpExpensePage() {
         dateText,
         note,
       ],
-      restore: values => {
-        setAmountText(values[0] as typeof amountText);
-        setCategory(values[1] as typeof category);
-        setDeliveryText(values[2] as typeof deliveryText);
-        setPayment(values[3] as typeof payment);
-        setPaidText(values[4] as typeof paidText);
-        setPersonal(values[5] as typeof personal);
-        setSource(values[6] as typeof source);
-        setSupplier(values[7] as typeof supplier);
-        setDateText(values[8] as typeof dateText);
-        setNote(values[9] as typeof note);
-      },
+      restore: restoreWith([
+        setAmountText,
+        setCategory,
+        setDeliveryText,
+        setPayment,
+        setPaidText,
+        setPersonal,
+        setSource,
+        setSupplier,
+        setDateText,
+        setNote,
+      ]),
     },
     input,
     send,

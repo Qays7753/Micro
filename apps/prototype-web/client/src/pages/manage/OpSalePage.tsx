@@ -34,6 +34,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { LinePickerStep, LineEditStep } from "@/components/manage/OpSaleLineSteps";
 import {
   BoxPicker,
@@ -463,8 +464,7 @@ export default function OpSalePage() {
   );
   const form = useManageForm<SaleSaveResult>({
     kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/sale",
       values: [
@@ -484,23 +484,23 @@ export default function OpSalePage() {
         registeredText,
         noteText,
       ],
-      restore: values => {
-        setLines(values[0] as typeof lines);
-        setPlannedDate(values[1] as typeof plannedDate);
-        setPriceText(values[2] as typeof priceText);
-        setCustomerName(values[3] as typeof customerName);
-        setTitleInput(values[4] as typeof titleInput);
-        setUserMoneyChoice(values[5] as typeof userMoneyChoice);
-        setPartText(values[6] as typeof partText);
-        setBox(values[7] as typeof box);
-        setPaymentDate(values[8] as typeof paymentDate);
-        setDeliveryText(values[9] as typeof deliveryText);
-        setDeliveryPersonal(values[10] as typeof deliveryPersonal);
-        setDeliverySource(values[11] as typeof deliverySource);
-        setTrackToggle(values[12] as typeof trackToggle);
-        setRegisteredText(values[13] as typeof registeredText);
-        setNoteText(values[14] as typeof noteText);
-      },
+      restore: restoreWith([
+        setLines,
+        setPlannedDate,
+        setPriceText,
+        setCustomerName,
+        setTitleInput,
+        setUserMoneyChoice,
+        setPartText,
+        setBox,
+        setPaymentDate,
+        setDeliveryText,
+        setDeliveryPersonal,
+        setDeliverySource,
+        setTrackToggle,
+        setRegisteredText,
+        setNoteText,
+      ]),
     },
     input,
     ...(mainDelivers || mode === "edit" ? {} : { chain }),

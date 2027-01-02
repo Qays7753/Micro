@@ -14,7 +14,7 @@ import { manageErrorCode } from "@/application/manage/api";
 import { effectLines, manageErrorText } from "@/application/manage/presentation";
 import type { ManageEffect, ManageEffectStep, ManageSaveKind } from "@/application/manage/api";
 import { useManageEffect, type ManageEffectRequest } from "./useManageEffect";
-import { useManageFormDraft } from "./useManageFormDraft";
+import { restoreWith, useManageFormDraft, type ManageFormDraftSpec } from "./useManageFormDraft";
 import { useManageSave, type ManageSave } from "./useManageSave";
 import type { EffectLineState } from "./EffectLine";
 
@@ -53,13 +53,6 @@ export interface ManageFormOptions<T> {
    *  تعيدها إلى حقوله؛ يودعها الخطاف في الذاكرة عند الفك ويستعيدها مرة
    *  واحدة بعد الدخول مجدداً إن كان سبب الفك انتهاء الجلسة. */
   draft?: ManageFormDraftSpec;
-}
-
-export interface ManageFormDraftSpec {
-  /** مفتاح مستقل لكل نموذج (نموذج واحد مفتوح في وقت واحد). */
-  key: string;
-  values: readonly unknown[];
-  restore: (values: readonly unknown[]) => void;
 }
 
 function ignoreDraft(): void {}

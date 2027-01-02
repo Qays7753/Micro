@@ -20,6 +20,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
@@ -91,14 +92,11 @@ export default function BoxSplitPage() {
    * المبلغ فارغاً أو غير صالح (لا أثر قبله). */
   const form = useManageForm({
     kind: "split-boxes",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "boxes/split",
       values: [amountText],
-      restore: values => {
-        setAmountText(values[0] as typeof amountText);
-      },
+      restore: restoreWith([setAmountText]),
     },
     input: () =>
       amountState.fils === null ? null : { requestId: requestId.current, amountFils: amountState.fils },

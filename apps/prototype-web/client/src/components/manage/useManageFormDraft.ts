@@ -34,3 +34,23 @@ export function useManageFormDraft<T extends readonly unknown[]>(
     [active, key],
   );
 }
+
+export interface ManageFormDraftSpec {
+  /** مفتاح مستقل لكل نموذج (نموذج واحد مفتوح في وقت واحد). */
+  key: string;
+  values: readonly unknown[];
+  restore: (values: readonly unknown[]) => void;
+}
+
+/** دالة استعادة جاهزة من مصفوفة المُعيِّنات بالترتيب نفسه كالقيم — تُستعمل مع
+ * useManageFormDraft/useManageForm بخيار draft فيصف النموذج قيمه في سطر. */
+export function restoreWith(
+  setters: ReadonlyArray<(value: never) => void>,
+): (values: readonly unknown[]) => void {
+  return values => {
+    setters.forEach((set, index) => {
+      const value = values[index];
+      if (value !== undefined) set(value as never);
+    });
+  };
+}

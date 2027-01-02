@@ -22,6 +22,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { DateLine } from "@/components/manage/opFormParts";
 import {
   CorrectionRefusedView,
@@ -122,17 +123,11 @@ export default function AddPriorPage() {
   );
   const form = useManageForm<{ operationId: string | null }>({
     kind: correctId !== null ? "correct" : "add-prior-balance",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/prior",
       values: [direction, name, amountText, dateText],
-      restore: values => {
-        setDirection(values[0] as typeof direction);
-        setName(values[1] as typeof name);
-        setAmountText(values[2] as typeof amountText);
-        setDateText(values[3] as typeof dateText);
-      },
+      restore: restoreWith([setDirection, setName, setAmountText, setDateText]),
     },
     input,
     send,

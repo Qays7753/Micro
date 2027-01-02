@@ -33,6 +33,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
 import {
@@ -248,19 +249,18 @@ export default function OpDeliverPage() {
   );
   const form = useManageForm<DeliverSaveResult>({
     kind: "deliver",
-    /* الحالة الخاصة «انتهاء الجلسة» (البند 4): ما كُتب هنا يبقى في الذاكرة
-     * ويُستعاد بعد الدخول مجدداً إن انتهت الجلسة وهو مكتوب. */
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/deliver",
       values: [dateText, priceText, userMoneyChoice, partText, customerName, box],
-      restore: values => {
-        setDateText(values[0] as typeof dateText);
-        setPriceText(values[1] as typeof priceText);
-        setUserMoneyChoice(values[2] as typeof userMoneyChoice);
-        setPartText(values[3] as typeof partText);
-        setCustomerName(values[4] as typeof customerName);
-        setBox(values[5] as typeof box);
-      },
+      restore: restoreWith([
+        setDateText,
+        setPriceText,
+        setUserMoneyChoice,
+        setPartText,
+        setCustomerName,
+        setBox,
+      ]),
     },
     input,
     send,
