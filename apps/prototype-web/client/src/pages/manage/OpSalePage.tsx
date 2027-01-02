@@ -33,7 +33,8 @@ import { Minus, Plus } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
-import { useManageForm } from "@/components/manage/useManageForm";
+import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
+import { useManageEffect } from "@/components/manage/useManageEffect";
 import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { LinePickerStep, LineEditStep } from "@/components/manage/OpSaleLineSteps";
 import {
@@ -462,6 +463,12 @@ export default function OpSalePage() {
       }),
     [saveState, navigate, requestIds],
   );
+  /* مراجعة الـDiff: حين للنموذج زرا حفظ يرى كل زر أثره هو — سطر الأثر
+   * الرئيسي لـ«حفظ وتم التسليم»، وسطر فوق «حفظ فقط» لسلسلته بالخطوات
+   * نفسها التي ستُرسل (البنّاء نفسه). */
+  const showSaveOnly = mode === "new" && !earlyIsFuture;
+  const saveOnlySteps = showSaveOnly ? saleChainSteps(saveState) : null;
+  const saveOnlyEffectState = useManageEffect(saveOnlySteps === null ? null : { steps: saveOnlySteps });
   const form = useManageForm<SaleSaveResult>({
     kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
     /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
@@ -950,8 +957,9 @@ export default function OpSalePage() {
         mode === "edit" ? t("a.save") : mode === "recon" || !isFuture ? t("a.deliver_now") : t("a.save")
       }
       onMain={() => startSave({ deliver: mode !== "edit" && (mode === "recon" || !isFuture) })}
+      secondaryEffect={showSaveOnly ? effectLineStateOf(saveOnlyEffectState) : undefined}
       secondary={
-        mode === "new" && !isFuture
+        showSaveOnly
           ? {
               label: t("a.save_only"),
               onSecondary: () => startSave({ deliver: false }),

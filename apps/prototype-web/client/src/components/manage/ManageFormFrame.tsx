@@ -17,7 +17,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { manageErrorText } from "@/application/manage/presentation";
+import { fill, manageErrorText } from "@/application/manage/presentation";
 import type { ManageSave } from "./useManageSave";
 import { EffectLine, type EffectLineState } from "./EffectLine";
 
@@ -39,6 +39,9 @@ export interface ManageFormFrameProps {
   /** فعل ثانوي مختلف النتيجة (مثل «حفظ فقط» بجانب «حفظ وتم التسليم») —
    *  زر ثانوي تحت الرئيسي بلا كبسة إضافية، ويختفي حين يكون الحفظ مجهولاً. */
   secondary?: { label: string; onSecondary: () => void; testId?: string };
+  /** أثر الفعل الثانوي حين يختلف عن أثر الزر الرئيسي (نموذج له زرا حفظ):
+   *  يُعرض فوق الزر الثانوي بعنوان يسمّيه — كل زر يرى أثره هو. */
+  secondaryEffect?: EffectLineState;
   /** معرّف اختبار زر «إظهار المزيد» (يبقى ثابتاً للنموذج). */
   moreTestId?: string;
   /** الزر الرئيسي معطّل (حقول ناقصة) — الأثر يبقى ظاهراً. */
@@ -68,6 +71,7 @@ export function ManageFormFrame({
   mainLabel,
   onMain,
   secondary,
+  secondaryEffect,
   moreTestId,
   mainDisabled = false,
   final = false,
@@ -178,16 +182,25 @@ export function ManageFormFrame({
           {save.status === "unconfirmed" ? t("a.check_now") : mainLabel}
         </Button>
         {secondary !== undefined && save.status !== "unconfirmed" ? (
-          <Button
-            action="secondary"
-            block
-            loading={busy}
-            disabled={unresolved}
-            onClick={secondary.onSecondary}
-            data-testid={secondary.testId}
-          >
-            {secondary.label}
-          </Button>
+          <>
+            {secondaryEffect !== undefined ? (
+              <EffectLine
+                state={secondaryEffect}
+                caption={fill("s.effect_if", { action: secondary.label })}
+                testId="manage-effect-secondary"
+              />
+            ) : null}
+            <Button
+              action="secondary"
+              block
+              loading={busy}
+              disabled={unresolved}
+              onClick={secondary.onSecondary}
+              data-testid={secondary.testId}
+            >
+              {secondary.label}
+            </Button>
+          </>
         ) : null}
         {backPrompt ? null : (
           <Button

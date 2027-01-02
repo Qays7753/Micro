@@ -951,10 +951,46 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): نموذج �
     /* الزر الرئيسي واحد، و«حفظ فقط» ثانوي تحته بلا كبسة إضافية. */
     expect(screen.getByTestId("manage-form-main").textContent).toBe(MANAGE_STRINGS_AR["a.deliver_now"]);
     expect(screen.getByTestId("manage-sale-save-only").textContent).toBe(MANAGE_STRINGS_AR["a.save_only"]);
+    /* مراجعة الـDiff: كل زر يرى أثره هو — فوق «حفظ فقط» سطر لسلسلته بالخطوات
+     * نفسها التي ستُرسل، بعنوان يسمّي الزر. */
+    await waitFor(() => expect(effectChainApi).toHaveBeenCalled(), { timeout: 4_000 });
+    const saveOnlySteps = effectChainApi.mock.calls.at(-1)![0];
+    expect(saveOnlySteps.map(step => step.kind)).toEqual(["sale-create", "prepayment"]);
+    expect(screen.getByTestId("manage-effect-secondary-caption").textContent).toBe(
+      MANAGE_STRINGS_AR["s.effect_if"].replace("{action}", MANAGE_STRINGS_AR["a.save_only"]),
+    );
+    expect(screen.getByTestId("manage-effect-secondary").textContent).not.toBe("");
     /* الجسم المُرسل هو نفسه جسم الأثر حرفياً (المفتاح نفسه) — فالأثر هو المحفوظ. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
     await waitFor(() => expect(saveDeliveredApi).toHaveBeenCalledTimes(1));
     expect(saveDeliveredApi.mock.calls[0]![0]).toEqual(body);
+  });
+
+  it("مراجعة الـDiff: «حفظ فقط» في بيع اليوم يُرسل الخطوات التي عُرض أثرها فوق الزر الثانوي", async () => {
+    effectChainApi.mockResolvedValue({
+      boxes: [
+        { kind: "cash", before: 300_000, after: 305_000, beforeText: "300.000 د", afterText: "305.000 د" },
+      ],
+      people: [],
+      sales: [],
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    await waitFor(() => expect(effectChainApi).toHaveBeenCalled(), { timeout: 4_000 });
+    const steps = effectChainApi.mock.calls.at(-1)![0];
+    expect(steps.map(step => step.kind)).toEqual(["sale-create", "prepayment"]);
+    fireEvent.click(screen.getByTestId("manage-sale-save-only"));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(prepayApi).toHaveBeenCalledTimes(1));
+    expect(createApi.mock.calls[0]![0]).toEqual(steps[0]!.body);
+    expect(prepayApi.mock.calls[0]![0]).toEqual({ ...steps[1]!.body, saleId: "sale-1" });
+    effectChainApi.mockResolvedValue(NO_EFFECT);
   });
 
   it("الطلب المستقبلي: أثر «حفظ فقط» سلسلة بالخطوات نفسها التي تُرسل، والدفعة والتوصيل تشيران إلى الطلب المنشأ", async () => {
