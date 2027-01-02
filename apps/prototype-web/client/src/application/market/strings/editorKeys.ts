@@ -36,6 +36,13 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.s3.verified_reset",
   "mk.ed.s3.terms_title",
   "mk.ed.s3.terms_version",
+  /* أمر «أقسام خارج نماذج المال» 2/1/2027 (ف33): الخطوة الأولى صفحة لا
+   * ورقة — إغلاقها يبقي ما كُتب على الجهاز ويقول ما ينقص. */
+  "mk.ed.s3.exit_title",
+  "mk.ed.s3.exit_missing",
+  "mk.ed.s3.exit_finish_now",
+  "mk.ed.s3.exit_later",
+  "mk.ed.vendor_removed",
   // ─── الموجة 4: المحرر — الرأس والأزرار (S-05) ───
   "mk.ed.back",
   "mk.ed.close",

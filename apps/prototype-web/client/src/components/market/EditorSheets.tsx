@@ -12,6 +12,13 @@
 import { useEffect, useState } from "react";
 import { t, tf } from "@/application/market/strings";
 import { MarketSheet } from "./MarketSheet";
+import {
+  VendorProfileFields,
+  hasVendorProfileErrors,
+  vendorProfileErrors,
+  type VendorProfileErrors,
+  type VendorProfileValues,
+} from "./VendorProfileFields";
 
 /* ─── VendorProfileSheet: بيانات المورد (S-03) ─── */
 
@@ -50,46 +57,33 @@ export function VendorProfileSheet({
   onSave,
   saveError = null,
 }: VendorProfileSheetProps) {
-  const [displayName, setDisplayName] = useState(
-    initial.displayName !== "" ? initial.displayName : (initial.suggestedDisplayName ?? ""),
-  );
-  const [vendorType, setVendorType] = useState(initial.vendorType ?? "");
-  const [termsAccepted, setTermsAccepted] = useState(initial.termsAccepted);
+  const [values, setValues] = useState<VendorProfileValues>({
+    displayName: initial.displayName !== "" ? initial.displayName : (initial.suggestedDisplayName ?? ""),
+    vendorType: initial.vendorType,
+    termsAccepted: initial.termsAccepted,
+  });
+  const [errors, setErrors] = useState<VendorProfileErrors>({});
   const [termsOpen, setTermsOpen] = useState(false);
-  const [errors, setErrors] = useState<{ displayName?: string; vendorType?: string; termsAccepted?: string }>(
-    {},
-  );
   useEffect(() => {
-    setDisplayName(initial.displayName !== "" ? initial.displayName : (initial.suggestedDisplayName ?? ""));
-    setVendorType(initial.vendorType ?? "");
-    setTermsAccepted(initial.termsAccepted);
+    setValues({
+      displayName: initial.displayName !== "" ? initial.displayName : (initial.suggestedDisplayName ?? ""),
+      vendorType: initial.vendorType,
+      termsAccepted: initial.termsAccepted,
+    });
     setErrors({});
   }, [initial.displayName, initial.vendorType, initial.termsAccepted, initial.suggestedDisplayName]);
 
-  const types: { id: string; label: string }[] = [
-    { id: "manufacturer", label: t("mk.ed.s3.type_manufacturer") },
-    { id: "importer", label: t("mk.ed.s3.type_importer") },
-    { id: "distributor", label: t("mk.ed.s3.type_distributor") },
-    { id: "wholesaler", label: t("mk.ed.s3.type_wholesaler") },
-    { id: "shop", label: t("mk.ed.s3.type_shop") },
-    { id: "local_maker", label: t("mk.ed.s3.type_local_maker") },
-    { id: "service_provider", label: t("mk.ed.s3.type_service_provider") },
-  ];
-
+  /* أمر «أقسام خارج نماذج المال» (ف33): الحقول والتحقق من الوحدة المشتركة
+   * VendorProfileFields — الورقة والخطوة الأولى في المحرر نسخة واحدة. */
   const submit = () => {
-    const nextErrors: typeof errors = {};
-    if (displayName.trim().length < 2 || displayName.trim().length > 60) {
-      nextErrors.displayName = t("mk.ed.s3.display_name_short");
-    }
-    if (vendorType === "") {
-      nextErrors.vendorType = t("mk.ed.s3.vendor_type_pick");
-    }
-    if (!termsAccepted) {
-      nextErrors.termsAccepted = t("mk.ed.s3.terms_required");
-    }
+    const nextErrors = vendorProfileErrors(values);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) {
-      onSave({ displayName: displayName.trim(), vendorType, termsAccepted });
+    if (!hasVendorProfileErrors(nextErrors)) {
+      onSave({
+        displayName: values.displayName.trim(),
+        vendorType: values.vendorType ?? "",
+        termsAccepted: values.termsAccepted,
+      });
     }
   };
 
@@ -103,98 +97,14 @@ export function VendorProfileSheet({
       >
         <div className="market-vendor-profile">
           <p className="market-vendor-profile__body">{t("mk.ed.s3.body")}</p>
-          {/* الموجة 6 (أمر wave-6.md الخطوة 3): صف التوثيق داخل S-3 — يفتح
-           * ورقة S-4 (الحالات الأربع من كتالوج mk.ml.verify_*). */}
-          {verification !== null && verification !== undefined ? (
-            <button
-              type="button"
-              className="market-vendor-profile__verification"
-              onClick={verification.onOpen}
-              data-testid="market-vendor-profile-verification"
-            >
-              <span className="market-vendor-profile__verification-label">{t("mk.ml.verification")}</span>
-              <span className="market-vendor-profile__verification-caption">
-                {t(
-                  verification.status === "verified"
-                    ? "mk.ml.verify_done"
-                    : verification.status === "pending"
-                      ? "mk.ml.verify_pending"
-                      : verification.status === "rejected"
-                        ? "mk.ml.verify_rejected"
-                        : "mk.ml.verify_none",
-                )}
-              </span>
-              <span className="market-vendor-profile__verification-arrow" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : null}
-          <label className="market-field">
-            <span className="market-field__label">{t("mk.ed.s3.display_name")}</span>
-            <input
-              type="text"
-              className="market-field__input"
-              value={displayName}
-              onChange={event => setDisplayName(event.target.value)}
-              data-testid="market-vendor-name-input"
-            />
-            <span className="market-field__hint">{t("mk.ed.s3.display_name_hint")}</span>
-            {/* سوق-65: للموثّق وحده — تغيير الاسم يعيد التوثيق. */}
-            {verifiedVendor ? (
-              <span className="market-field__hint">{t("mk.ed.s3.name_reverifies")}</span>
-            ) : null}
-            {errors.displayName !== undefined ? (
-              <span className="market-field__error" data-testid="market-field-error-displayName">
-                {errors.displayName}
-              </span>
-            ) : null}
-          </label>
-          {verifiedVendor ? (
-            <span className="market-vendor-profile__reset">{t("mk.ed.s3.verified_reset")}</span>
-          ) : null}
-          <fieldset className="market-field">
-            <legend className="market-field__label">{t("mk.ed.s3.vendor_type")}</legend>
-            {types.map(type => (
-              <label key={type.id} className="market-radio">
-                <input
-                  type="radio"
-                  name="market-vendor-type"
-                  value={type.id}
-                  checked={vendorType === type.id}
-                  onChange={() => setVendorType(type.id)}
-                  data-testid={`market-vendor-type-${type.id}`}
-                />
-                <span>{type.label}</span>
-              </label>
-            ))}
-            {errors.vendorType !== undefined ? (
-              <span className="market-field__error" data-testid="market-field-error-vendorType">
-                {errors.vendorType}
-              </span>
-            ) : null}
-          </fieldset>
-          <label className="market-check">
-            <input
-              type="checkbox"
-              checked={termsAccepted}
-              onChange={event => setTermsAccepted(event.target.checked)}
-              data-testid="market-vendor-terms-check"
-            />
-            <span>{t("mk.ed.s3.terms_label")}</span>
-            <button
-              type="button"
-              className="market-vendor-profile__terms-link"
-              onClick={() => setTermsOpen(true)}
-              data-testid="market-terms-open"
-            >
-              {t("mk.ed.s3.terms_read")}
-            </button>
-          </label>
-          {errors.termsAccepted !== undefined ? (
-            <span className="market-field__error" data-testid="market-field-error-termsAccepted">
-              {errors.termsAccepted}
-            </span>
-          ) : null}
+          <VendorProfileFields
+            values={values}
+            onChange={setValues}
+            errors={errors}
+            verifiedVendor={verifiedVendor}
+            verification={verification}
+            onOpenTerms={() => setTermsOpen(true)}
+          />
           {saveError !== null ? (
             /* سوق-10 (المرحلة 1-ب): فشل حفظ الملف من الخادم — يُعلن داخل
              * الورقة والورقة تبقى (كان يُمسك الصمت). */

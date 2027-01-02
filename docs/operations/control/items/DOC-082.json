@@ -7,7 +7,7 @@
  "classification": "BUILD_AFTER_EVIDENCE",
  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
  "owner": "Qays7753 (owner order 1/1/2027) / ZAI (Agent 1, sole implementer under the order)",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "summary": "قياس كل شاشة رئيسية وكل نوع حفظ في مايكرو على ثلاثة مشاريع (200 و5,000 و30,000 عملية) بأداة واحدة متكررة تستدعي النقاط الحقيقية عبر العامل الحقيقي، ثم إصلاح ما يزيد على 7 مللي ثانية أو يكبر عدده مع الصفوف أو يُرجع قائمة بلا حد (بلا رصيد مخزَّن ولا تخزين مؤقت للمال ولا تغيير أي رقم)، ثم فحص الفهارس بـEXPLAIN ANALYZE على المشروع الكبير، وحصر كل ما يوقظ القاعدة وتقليل التكرار، ثم وثيقة بالعربية الفصحى تجيب: كم مستخدمًا نشطًا في اليوم تحمل الخطط المجانية، وأي حد يُبلغ أولًا، وما يراه المستخدم حينها.",
  "root_cause": "لا أحد قاس هل الصفحات العادية تدخل في 10 مللي ثانية معالج لكل طلب على Cloudflare Pages Functions ولا في ساعات Neon المجانية (86 ساعة في كانون الأول من مستخدمين قلائل).",
  "source": {
@@ -56,7 +56,9 @@
   "docs/system/orders/ask-round-2026-12-31.md"
  ],
  "evidence": [
-  "docs/system/reports/free-limits-2027-01-01.md"
+  "docs/system/reports/free-limits-2027-01-01.md",
+  "https://github.com/Qays7753/Micro/commit/5c1de4fd8d66aa175294a66fc22a14e1e96d9687/checks",
+  "https://github.com/Qays7753/Micro/pull/516"
  ],
  "dependencies": [
   "DOC-079"
@@ -82,6 +84,18 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-1",
    "reason": "فتح PR #516 واحدًا إلى main بعد دمج main (072691ab)؛ البنود السبعة منفّذة (البند 3 جزئيًا: ما بقي فوق حد 10 مللي ثانية لا يكفيه الطرق المسموحة قصيرة المدى وخياراته في سجل العمل)؛ حالة CI على آخر commit في الرد."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4f) وبقي IN_REVIEW؛ نُقل وفق جدول تعارض الإغلاق §7 (بنود WS وDOC لوكيل آخر) في إغلاق أمر «أقسام خارج نماذج المال» (WS-285)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4f) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7."
   }
  ],
  "tests_required": [
@@ -97,5 +111,7 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "next_action": "تنفيذ البنود 1 إلى 7 واحداً بعد واحد على perf/free-limits؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر."
+ "next_action": "مُنجز ومتحقَّق منه على main (5c1de4f).",
+ "merge_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+ "verified_on_main_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687"
 }

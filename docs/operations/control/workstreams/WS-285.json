@@ -1,0 +1,68 @@
+{
+ "id": "WS-285",
+ "title": "أمر «أقسام خارج نماذج المال» 2/1/2027 — ست رحلات إلى 7 من 7 على مقياس المرجع: السوق (بحث وإضافة)، والإشعارات، والإعدادات والملف، وبيانات المشروع، والإبلاغ عن مشكلة، ومسارا الصيانة — على feat/flows-sections",
+ "status": "CLAIMED",
+ "items": [
+  "DOC-087"
+ ],
+ "branch": "feat/flows-sections",
+ "base_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+ "areas": [
+  "apps/prototype-web/client/src/pages/market/",
+  "apps/prototype-web/client/src/application/market/",
+  "apps/prototype-web/client/src/components/market/",
+  "apps/prototype-web/client/src/components/problemReports/",
+  "apps/prototype-web/client/src/components/settings/",
+  "apps/prototype-web/client/src/components/profile/",
+  "apps/prototype-web/client/src/application/profile/",
+  "apps/prototype-web/client/src/pages/Settings.tsx",
+  "apps/prototype-web/client/src/pages/Profile.tsx",
+  "apps/prototype-web/client/src/pages/Profile.*.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/SettingsPage.tsx",
+  "apps/prototype-web/client/src/pages/OwnerNotifications.tsx",
+  "apps/prototype-web/client/src/pages/OwnerNotifications.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
+  "apps/prototype-web/client/src/app/MicroRouter.tsx",
+  "apps/prototype-web/client/src/app/navigation.ts",
+  "apps/prototype-web/worker/api/marketVendorV2.ts",
+  "apps/prototype-web/worker/api/marketNotificationsV2.ts",
+  "apps/prototype-web/worker/api/problemReports.ts",
+  "apps/prototype-web/worker/api/projectRestore.ts",
+  "apps/prototype-web/worker/application/controlCenter/gates.ts",
+  "apps/prototype-web/worker/db/migrations-pg/0062_problem_report_number.sql",
+  "apps/prototype-web/worker/tests/market.*.test.ts",
+  "apps/prototype-web/worker/tests/problemReports.*.test.ts",
+  "apps/prototype-web/worker/tests/controlCenter.maintenance.test.ts",
+  "apps/prototype-web/worker/tests/project.restore.*.test.ts",
+  "apps/prototype-web/scripts/seed-market-trial-listings.mjs",
+  "docs/system/reports/flows-sections-2027-01-02.md",
+  "docs/operations/control/items/DOC-087.json",
+  "docs/operations/control/workstreams/WS-285.json",
+  "docs/system/TRACKER.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md"
+ ],
+ "contracts": [],
+ "agent": "ZAI Agent 3 — flows-sections (senior full-stack engineer with a strong eye for clear forms and safe data handling)",
+ "pr": null,
+ "started_at": "2027-01-02",
+ "updated_at": "2027-01-02",
+ "next_action": "البنود 1 إلى 7 واحداً بعد واحد على feat/flows-sections: اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند؛ وقبل البندين 6 و7 يُدمج origin/main (وorigin/feat/flow-base إن لم يكن في main بعد).",
+ "notes": [
+  "المواصفة: docs/system/orders/flows-reference-2027-01-02.md (القالب والأنواع الستة والحالات الخاصة والمقياس من 7 وقائمة الكلمات) والرحلات ف32 وف33 وفف35 وف36 وف37 وف38. أُدرجت كأمر لا كعقد حتى لا تتداخل مطالبة هذا البند مع مطالبة الأساس المشترك (WS-283).",
+  "الوكيل 2 يملك نماذج المال والطلبات وصفحات المالية (feat/flow-base)؛ والوكيل 1 يملك «اسأل مايكرو» وخادمه — قسمه في الإعدادات يُنقل كما هو بلا تغيير. وعند التعارض تُحفظ إضافة الطرفين.",
+  "ترحيل واحد فقط (0062: رقم تلقائي متزايد لبلاغات المشاكل) ولا يُطبَّق على الإنتاج ولا على Neon؛ ولا اعتماد جديد ولا خدمة مدفوعة.",
+  "الإعلانات التجريبية للسوق في بيانات محلية أو اختبارية فقط، ولا تدخل أي ترحيل.",
+  "بلا git add -A ولا force-push ولا rebase ولا حذف ملفات أو فروع أو اختبارات ولا دمج في main."
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "أمر «أقسام خارج نماذج المال» 2/1/2027: مطالبة WS-285 وبند DOC-087 قبل أول سطر كود، كما في AGENTS.md §14."
+  }
+ ],
+ "migration_baseline": false
+}

@@ -11,12 +11,23 @@
 
 const STORAGE_KEY = "micro.market.editor-draft.v1";
 
+/** بيانات الخطوة الأولى (الاسم والهاتف والنوع والموافقة) — أمر «أقسام
+ * خارج نماذج المال» 2/1/2027 (ف33): ما كُتب فيها يبقى على الجهاز حتى
+ * يكتمل الملف، فإغلاق الخطوة الأولى لا يضيع شيئاً. */
+export interface LocalVendorProfileDraft {
+  displayName: string;
+  vendorType: string | null;
+  termsAccepted: boolean;
+}
+
 export interface LocalEditorDraft {
   listingId: string | null;
-  step: 1 | 2 | 3 | 4;
+  /* 0 = الخطوة الأولى (بيانات المورد) قبل إنشاء أي مسودة على الخادم. */
+  step: 0 | 1 | 2 | 3 | 4;
   fields: Record<string, unknown>;
   pendingPhotoIds: string[];
   savedAt: number;
+  profile?: LocalVendorProfileDraft;
 }
 
 export function readLocalEditorDraft(): LocalEditorDraft | null {

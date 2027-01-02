@@ -1,0 +1,101 @@
+{
+ "id": "DOC-087",
+ "title": "أمر «أقسام خارج نماذج المال» 2/1/2027: ست رحلات (ف32 السوق بحث وتواصل، ف33 إضافة إعلان، ف35 الإشعارات، ف36 الإعدادات والملف، ف37 بيانات المشروع، ف38 الإبلاغ عن مشكلة) وصولاً إلى 7 من 7 على مقياس مرجع الرحلات — على feat/flows-sections — PR واحد بلا دمج",
+ "type": "FEATURE",
+ "status": "CLAIMED",
+ "priority": "P1",
+ "stage": "flows-sections-20270102",
+ "classification": "HARDENING",
+ "gate_classification": "NOT_APPLICABLE",
+ "owner": "Qays7753 (owner order 2/1/2027) / ZAI (Agent 3, flows-sections)",
+ "summary": "تنفيذ أمر الوكيل 3 (2/1/2027) للأقسام خارج نماذج المال: إضافة إعلان تبدأ بالاسم والهاتف مرة واحدة ثم الصور والعنوان والقسم ثم السعر والمعاينة والنشر، بمسودة تُحفظ وحدها ولو كانت ناقصة ورسالة خطأ بجانب كل خانة؛ والسوق يُراجع بإعلانات تجريبية متنوعة (البحث والقسم والإعلان والمحفوظ والتواصل) ويُصلَح ما نقص؛ والإشعارات الأحدث أولاً وكل إشعار يفتح صفحته؛ والإعدادات والملف صفحة واحدة بأربع مجموعات واسم مشروع واحد والتقني في صفحة داخلية؛ ونسخة المشروع بزر واحد والاسترجاع بخطوات مسمّاة والمسح نهائي؛ والبلاغ برقم تلقائي من ترحيل 0062 يعمل الكود قبله بلا رقم؛ ومسارا البلاغ والانهيار يمرّان أثناء الصيانة.",
+ "root_cause": "مرجع الرحلات (02/01/2027) وجد أن السوق فُحص فارغاً فقط، وأن ملف المورد يُطلب بعد تعبئة الإعلان والمسودة تفشل برسالة عامة، وأن الإشعارات الفارغة بلا شرح، وأن الإعدادات ثلاث صفحات باسم مشروع مختلف ومعرّفات تقنية ونص خاطئ عن المنازل، وأن نسختي البيانات متشابهتان، وأن البلاغ لا يُعرف ما حدث له بعد الإرسال.",
+ "source": {
+  "report": "أمر الوكيل 3 لأقسام خارج نماذج المال (رسالة المهمة 2/1/2027)",
+  "discovered_at_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+  "evidence": [
+   "docs/system/orders/flows-reference-2027-01-02.md",
+   "docs/system/reports/flows-sections-2027-01-02.md"
+  ]
+ },
+ "acceptance": [
+  "1. ف33 إضافة إعلان: الاسم والهاتف مرة واحدة أولاً (معبآنان من الحساب عند معرفتهما، مع الموافقة القائمة على الشروط)، ثم الصور والعنوان والقسم، ثم السعر والمعاينة والنشر. المسودة تُحفظ وحدها ولو كانت ناقصة. إغلاق الخطوة الأولى يبقي ما كُتب ويشرح ما ينقص. كل خطأ بجانب خانته ويقول ما العمل. القبول: اختبارات لإغلاق الخطوة الأولى، والخروج والعودة، وفشل رفع صورة، وانقطاع الشبكة، بلا ضياع أي حرف.",
+  "2. ف32 السوق: بحث وتواصل: 30 إعلاناً تجريبياً متنوعاً على الأقل في بيانات محلية أو اختبارية فقط (عناوين طويلة، بلا صورة، بلا سعر، مدن متعددة) ولا تُنشأ في ترحيل؛ مراجعة البحث والقسم والإعلان والمحفوظ والتواصل بالهاتف وواتساب، وتقييم صادق وإصلاح كل نقطة مفقودة تطابق المرجع. القبول: 7 من 7 مع سبب كل نقطة.",
+  "3. ف35 الإشعارات: الأحدث أولاً، والصفحة الفارغة تشرح ما سيظهر فيها، وكل نوع إشعار يفتح الصفحة التي يتحدث عنها أو رسالة واضحة إن لم يعد العنصر موجوداً. القبول: اختبار جدولي واحد على كل نوع في الكود.",
+  "4. ف38 الإبلاغ عن مشكلة: ترحيل 0062 يضيف رقماً تلقائياً متزايداً إلى user_problem_report يستطيع مستخدم قاعدة البيانات المحدود الإدراج فيه بلا إذن إضافية؛ بعد الإرسال «وصل بلاغك، ورقمه 12» والرقم نفسه في قائمة الإدارة؛ الكود يعمل قبل تطبيق الترحيل فيقول «وصل بلاغك» بلا رقم؛ وإرسال البلاغ نفسه مرتين يعطي الرقم نفسه. القبول: اختبارات قاعدة مع الترحيل وبدونه.",
+  "5. أثناء الصيانة يستمر إرسال بلاغ مشكلة (api/problem-reports) وبلاغ انهيار (api/client/crash-report): يُضيف المساران POST هذان فقط إلى قائمة worker/application/controlCenter/gates.ts. القبول: اختبار جدول المسارات القائم موسَّع.",
+  "6. ف36 الإعدادات والملف: صفحة واحدة بأربع مجموعات (مشروعي، بياناتي، المساعد، المساعدة)؛ و/settings و/profile و/manage/settings تؤدي إليها وكل رابط قديم يعمل؛ وكل خيار قائم يبقى متاحاً بجدول (الخيار، المكان القديم، المكان الجديد)؛ واسم مشروع واحد في كل مكان (للمسجَّل: الاسم على الخادم)؛ والتفاصيل التقنية (معرّف المالك ونسخة الجهاز) في صفحة داخلية واحدة؛ وتصحيح جملة المنازل في SettingsDataProtectionSection.tsx؛ ولا تمرير أفقي على 360. القبول: اختبار يفتح كل خيار في الجدول، واختبار للاسم الواحد.",
+  "7. ف37 بيانات المشروع: زر واحد «نزّل نسخة من مشروعي»؛ الاسترجاع يعرض ملخص الملف أولاً وإن كان في المشروع بيانات ينزّل نسخة منها ثم يمسح ثم يسترجع وكل خطوة مسمّاة بوضوح، وإن فشل الاسترجاع بعد المسح يُقال للحقيقة وكيفية العودة بالنسخة التي نُزّلت للتو؛ المسح يعرض نسخة أولاً ثم يطلب كتابة اسم المشروع وتظهر «نهائي» قبل الزر؛ وحذف الحساب بقواعده الحالية؛ والمسارات القائمة على الخادم يُعاد استعمالها. القبول: اختبارات قاعدة للاسترجاع إلى مشروع فارغ، والاسترجاع فوق بيانات، وملف معطوب لا يغير شيئاً، وفشل بعد المسح.",
+  "PR واحد إلى main وCI أخضر على آخر commit بلا دمج؛ والترحيل 0062 يطبقه المسؤول قبل الدمج."
+ ],
+ "areas": [
+  "apps/prototype-web/client/src/pages/market/",
+  "apps/prototype-web/client/src/application/market/",
+  "apps/prototype-web/client/src/components/market/",
+  "apps/prototype-web/client/src/components/problemReports/",
+  "apps/prototype-web/client/src/components/settings/",
+  "apps/prototype-web/client/src/components/profile/",
+  "apps/prototype-web/client/src/application/profile/",
+  "apps/prototype-web/client/src/pages/Settings.tsx",
+  "apps/prototype-web/client/src/pages/Profile.tsx",
+  "apps/prototype-web/client/src/pages/Profile.*.test.tsx",
+  "apps/prototype-web/client/src/pages/manage/SettingsPage.tsx",
+  "apps/prototype-web/client/src/pages/OwnerNotifications.tsx",
+  "apps/prototype-web/client/src/pages/OwnerNotifications.dom.test.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.tsx",
+  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
+  "apps/prototype-web/client/src/app/MicroRouter.tsx",
+  "apps/prototype-web/client/src/app/navigation.ts",
+  "apps/prototype-web/worker/api/marketVendorV2.ts",
+  "apps/prototype-web/worker/api/marketNotificationsV2.ts",
+  "apps/prototype-web/worker/api/problemReports.ts",
+  "apps/prototype-web/worker/api/projectRestore.ts",
+  "apps/prototype-web/worker/application/controlCenter/gates.ts",
+  "apps/prototype-web/worker/db/migrations-pg/0062_problem_report_number.sql",
+  "apps/prototype-web/worker/tests/market.*.test.ts",
+  "apps/prototype-web/worker/tests/problemReports.*.test.ts",
+  "apps/prototype-web/worker/tests/controlCenter.maintenance.test.ts",
+  "apps/prototype-web/worker/tests/project.restore.*.test.ts",
+  "apps/prototype-web/scripts/seed-market-trial-listings.mjs",
+  "docs/system/reports/flows-sections-2027-01-02.md",
+  "docs/operations/control/items/DOC-087.json",
+  "docs/operations/control/workstreams/WS-285.json",
+  "docs/system/TRACKER.md",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md"
+ ],
+ "contracts": [],
+ "evidence": [
+  "docs/system/reports/flows-sections-2027-01-02.md"
+ ],
+ "dependencies": [],
+ "related_items": [],
+ "owner_decision": "أمر المالك 2/1/2027 (أقسام خارج نماذج المال): المرجع هو المواصفة؛ وما يحتاج قرار المالك لا يُبنى ويُكتب سؤالاً في التقرير؛ والترحيل 0062 يطبقه المسؤول وحده قبل الدمج.",
+ "updated_at": "2027-01-02",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "أمر «أقسام خارج نماذج المال» 2/1/2027: بند المتابعة DOC-087 ومطالبة WS-285 كما نص الأمر؛ العمل على feat/flows-sections بنداً بعد بند (1 إلى 7)."
+  }
+ ],
+ "tests_required": [
+  "لكل بند: اختبار قبول يفشل قبل التغيير وينجح بعده.",
+  "ف33: إغلاق الخطوة الأولى، والخروج والعودة، وفشل رفع صورة، وانقطاع الشبكة — بلا ضياع أي حرف.",
+  "ف35: اختبار جدولي واحد على كل نوع إشعار في الكود.",
+  "ف38: اختبارات قاعدة مع الترحيل 0062 وبدونه، وإرسال البلاغ نفسه مرتين يعطي الرقم نفسه.",
+  "الصيانة: اختبار جدول المسارات القائم موسَّع بمساري البلاغ والانهيار.",
+  "ف36: اختبار يفتح كل خيار في جدول الخيارات، واختبار لاسم المشروع الواحد.",
+  "ف37: اختبارات قاعدة للاسترجاع إلى مشروع فارغ، وفوق بيانات، وملف معطوب، وفشل بعد المسح."
+ ],
+ "layers": [
+  "client",
+  "server",
+  "database",
+  "documentation",
+  "operations-control"
+ ],
+ "migration_baseline": false,
+ "next_action": "تنفيذ البنود 1 إلى 7 واحداً بعد واحد على feat/flows-sections؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر."
+}
