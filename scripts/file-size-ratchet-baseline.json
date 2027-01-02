@@ -1257,6 +1257,14 @@
     "apps/prototype-web/worker/domain/marketAdminDecision.ts": {
       "nbLoc": 406,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/controlCenter/registry.ts": {
+      "nbLoc": 608,
+      "band": "WATCH"
+    },
+    "scripts/check-a11y-dialog-surfaces.mjs": {
+      "nbLoc": 412,
+      "band": "WATCH"
     }
   }
 }

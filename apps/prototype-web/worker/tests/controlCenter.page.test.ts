@@ -158,7 +158,8 @@ describe("مركز التحكم — البند 1: الصفحة وقاعدتها"
     const entryAfter = after.settings.find(setting => setting.key === "test.made_up");
     expect(entryAfter?.value).toBe(true);
     expect(entryAfter?.history).toEqual([
-      { value: true, actorName: null, at: 1_700_000_000_000, reason: "تجربة الإعداد المصطنع" },
+      /* البند 2: كل سجل في التاريخ يحمل القيمة التي كانت قبل التغيير أيضاً. */
+      { value: true, before: false, actorName: null, at: 1_700_000_000_000, reason: "تجربة الإعداد المصطنع" },
     ]);
     expect(await auditRows("test.made_up")).toEqual([
       { meta: { key: "test.made_up", before: false, after: true, reason: "تجربة الإعداد المصطنع" } },

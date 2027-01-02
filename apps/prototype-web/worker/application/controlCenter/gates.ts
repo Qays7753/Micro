@@ -15,7 +15,7 @@
  */
 import type { Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
-import { readControlSwitches } from "./service.ts";
+import { readControlSwitches } from "./switches.ts";
 
 export const MAINTENANCE_MODE_CODE = "maintenance_mode";
 export const ASK_DISABLED_CODE = "ask_disabled";

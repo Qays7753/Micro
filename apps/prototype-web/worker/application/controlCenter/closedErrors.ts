@@ -6,7 +6,7 @@
  */
 import type { Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
-import { readControlSwitches } from "./service.ts";
+import { readControlSwitches } from "./switches.ts";
 
 export async function deliveryClosedError(db: Db, now: number): Promise<HttpError> {
   const switches = await readControlSwitches(db, now);

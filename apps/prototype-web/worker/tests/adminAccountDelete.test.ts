@@ -241,6 +241,40 @@ describe("البند 7ب — فعل الحذف من الإدارة", () => {
     expect(stillThere!.deleted_at).toBeNull();
 
     await db.prepare("UPDATE delivery_booking SET status = 'cancelled' WHERE id = 'bkg_del'").run();
+    /* بلاغ مفتوح عنه في التوصيل (حالة إدارية غير محلولة محسوبة عليه كصاحب
+     * مشروع) يمنع الحذف مثله كمثال السوق؛ وبعد حلّه يُحذف. */
+    await db
+      .prepare(
+        "INSERT INTO delivery_admin_case (id, booking_id, kind, reporter_identity_id, reporter_side, opened_at, counted_on, created_at) " +
+          "VALUES ('case_del', 'bkg_del', 'problem', ?, 'owner', ?, 'project', ?)",
+      )
+      .bind(plainIdentityId, now, now)
+      .run();
+    const blockedByCase = await adminDelete(targetIdentityId, {
+      reason: "طلب صاحب الحساب",
+      confirm: "حذف الحساب",
+      financialDataConfirmed: true,
+    });
+    expect(blockedByCase.status).toBe(409);
+    const caseError = await errorOf(blockedByCase);
+    expect(caseError.reason).toBe("open_report_blocks_deletion");
+    expect(caseError.message).toContain("في التوصيل");
+    await db.prepare("UPDATE delivery_admin_case SET resolved_at = ? WHERE id = 'case_del'").bind(now).run();
+    /* وإشارة غير متجاهَلة ضده (على مشروعه) تمنع مثله حتى تُتجاهَل الإدارة. */
+    await db
+      .prepare(
+        "INSERT INTO delivery_flag (id, side, project_id, booking_id, kind, created_at) VALUES ('flag_del', 'project', 'prj_del', 'bkg_del', 'late', ?)",
+      )
+      .bind(now)
+      .run();
+    const blockedByFlag = await adminDelete(targetIdentityId, {
+      reason: "طلب صاحب الحساب",
+      confirm: "حذف الحساب",
+      financialDataConfirmed: true,
+    });
+    expect(blockedByFlag.status).toBe(409);
+    expect((await errorOf(blockedByFlag)).reason).toBe("open_report_blocks_deletion");
+    await db.prepare("UPDATE delivery_flag SET ignored_at = ? WHERE id = 'flag_del'").bind(now).run();
     const deleted = await adminDelete(targetIdentityId, {
       reason: "طلب صاحب الحساب بالبريد",
       confirm: "حذف الحساب",

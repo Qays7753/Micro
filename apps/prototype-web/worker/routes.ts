@@ -31,7 +31,7 @@ import type { AuthenticatedContext } from "./auth/session.ts";
 import { command } from "./commands.ts";
 import { errorResponse, HttpError, jsonResponse } from "./http.ts";
 /* مركز التحكم (أمر 2/1/2027 — البند 3أ): رسالة السوق المغلق من المالك مع الرفض. */
-import { readControlSwitches } from "./application/controlCenter/service.ts";
+import { readControlSwitches } from "./application/controlCenter/switches.ts";
 import {
   markNotificationCenterRead,
   notificationCenterCounts,
@@ -72,7 +72,8 @@ import {
   setProjectPhoto,
 } from "./api/accountPhotos.ts";
 import { getNotificationPreferences, saveNotificationPreference } from "./api/notificationPreferences.ts";
-import { adminDeleteIdentity, deleteAccount } from "./api/accountDelete.ts";
+import { deleteAccount } from "./api/accountDelete.ts";
+import { adminDeleteIdentity } from "./api/adminAccountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { runScheduledInternal } from "./api/scheduledRun.ts";

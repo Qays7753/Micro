@@ -50,7 +50,7 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 /* مركز التحكم (أمر 2/1/2027 — البندان 3 و4): المفاتيح العامة داخل رد الجلسة
  * الذي يطلبه التطبيق أصلاً عند البدء (بلا طلب جديد)، وإيقاف التسجيل عند
  * بوابة دخول Google. */
-import { readControlSwitches } from "../application/controlCenter/service.ts";
+import { readControlSwitches } from "../application/controlCenter/switches.ts";
 
 export const SESSION_COOKIE = "micro_session";
 

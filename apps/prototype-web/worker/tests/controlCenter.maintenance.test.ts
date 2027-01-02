@@ -144,6 +144,21 @@ describe("مركز التحكم — البند 5: وضع الصيانة", () => 
     /* تصدير بيانات الشخص (قراءة). */
     const exportResponse = await apiGet(worker, userCookie, "/api/account/mange/export");
     expect(await codeOf(exportResponse)).not.toBe("maintenance_mode");
+    /* الدخول نفسه يعمل أثناء الصيانة (مسارا Google قراءتان): مستخدم حالي
+     * يدخل من جديد وتُفتح له جلسة — فلا ينغلق أحد خارج التطبيق، ومنه المالك
+     * إن انتهت جلسته أثناء الصيانة. */
+    const freshSignIn = await signInAs(worker, {
+      sub: "cc-maint-returning",
+      email: "cc-maint-returning@example.test",
+      name: "عائد في الصيانة",
+    });
+    expect(freshSignIn.cookieHeader).toContain("micro_session=");
+    const freshSession = (await (
+      await apiGet(worker, freshSignIn.cookieHeader, "/api/auth/session")
+    ).json()) as {
+      authenticated: boolean;
+    };
+    expect(freshSession.authenticated).toBe(true);
     /* حفظ من المستخدم: مرفوض برسالة المالك، ولا يُحفظ شيء. */
     const save = await worker.fetch("/api/notification-preferences", {
       method: "POST",

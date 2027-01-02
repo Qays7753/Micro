@@ -7,10 +7,7 @@
  */
 import { useState } from "react";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import {
-  dismissAnnouncement,
-  isAnnouncementDismissed,
-} from "@/application/controlCenter/announcementDismissal";
+import { dismissAnnouncement, isAnnouncementDismissed } from "@/application/controlCenter";
 import { Button, Notice } from "@/components/primitives";
 
 export function AnnouncementBar() {

@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "ad10aa14d05d05ec895dc4658958eb51d094c9d2",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache رابع وعشرون بعد المئتين: 244→245): lazy الخام 1437426→1453645 وgzip 434179→439489، precache 2806954→2827240، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2806954,
-        "swRuntimeRawTotal": 34823
+        "lazyRawTotal": 1453645,
+        "lazyGzipNormTotal": 439489,
+        "precacheBytesTotal": 2827240,
+        "swRuntimeRawTotal": 34887
       },
       "counts": {
-        "lazyJsCount": 188,
+        "lazyJsCount": 189,
         "initialJsCount": 2,
-        "dynamicRootsCount": 118,
-        "precacheEntryCount": 244,
+        "dynamicRootsCount": 119,
+        "precacheEntryCount": 245,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "ad10aa14d05d05ec895dc4658958eb51d094c9d2",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache رابع وعشرون بعد المئتين: 244→245): lazy الخام 1437426→1453645 وgzip 434179→439489، precache 2806954→2827240، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2807044,
-        "swRuntimeRawTotal": 34823
+        "lazyRawTotal": 1453645,
+        "lazyGzipNormTotal": 439489,
+        "precacheBytesTotal": 2827330,
+        "swRuntimeRawTotal": 34887
       },
       "counts": {
-        "lazyJsCount": 188,
+        "lazyJsCount": 189,
         "initialJsCount": 2,
-        "dynamicRootsCount": 118,
-        "precacheEntryCount": 244,
+        "dynamicRootsCount": 119,
+        "precacheEntryCount": 245,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "5db7bea3d8e3342f6bedd9599d82af3cd0786260",
+        "head": "ad10aa14d05d05ec895dc4658958eb51d094c9d2",
         "date": "2027-01-02",
-        "method": "أمر النسخ الليلي المشفّر — الفرع البديل (DOC-081/WS-279، 2/1/2027): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من بطاقة حالة النسخ في صفحة إعدادات الإدارة وخدمة قراءتها ونصَّي الكتالوج: lazy 1435543→1437426 و433424→434179، precache 2805071→2806954 (فرق الهوية +90 كما هو)؛ الأعداد كما هي؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache رابع وعشرون بعد المئتين: 244→245): lazy الخام 1437426→1453645 وgzip 434179→439489، precache 2806954→2827240، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1437426,
-        "lazyGzipNormTotal": 434179,
-        "precacheBytesTotal": 2807044,
-        "swRuntimeRawTotal": 34823
+        "lazyRawTotal": 1453645,
+        "lazyGzipNormTotal": 439489,
+        "precacheBytesTotal": 2827330,
+        "swRuntimeRawTotal": 34887
       },
       "counts": {
-        "lazyJsCount": 188,
+        "lazyJsCount": 189,
         "initialJsCount": 2,
-        "dynamicRootsCount": 118,
-        "precacheEntryCount": 244,
+        "dynamicRootsCount": 119,
+        "precacheEntryCount": 245,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -147,6 +147,7 @@
     "ASK-ASSISTANT-2027-01-01 (01/01/2027، DOC-078/WS-276): إرساء ثلاثي من شجرة feat/ask-assistant فوق fcd75cda بعد إغلاق المراجعة — نمو مقصود: صفحة إدارة المساعد الذكي /admin/ask (كسولة) وخدمتها ونصوصها؛ lazy 1387042/420760 (188)؛ precache 2523207 محلياً و2523297 ببيئتي الهوية؛ swRuntime 34823؛ الأعداد 188/2/118/244/3؛ لا سقف ولا تسامح رُفع.",
     "ASK-ASSISTANT-REVIEW-2027-01-01 (DOC-078/WS-276): إرساء ثلاثي بعد دمج #508 وتصحيحات المراجعة — lazy 1387227/420833؛ precache 2523527 محلياً و2523617 ببيئتي الهوية؛ لا سقف ولا تسامح رُفع.",
     "PROJECT-RESTORE (WS-278/DOC-080, same-PR 01/01/2027): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA at head c1355bfa, after the closing edits moved the screen texts into the profile strings catalog). Growth from the project-restore screen, its client service and 17 catalog strings: initial 223856→224057 raw / 71102→71152 gzipNorm; lazy 1387227→1397991 raw / 420833→423615 gzipNorm; precache 2523527→2534492 (local) and 2534582 (identity builds); counts unchanged; no ceiling or tolerance raised.",
-    "NIGHTLY-BACKUP-V2-2027-01-02 (DOC-081/WS-279، same-PR 2/1/2027): re-anchored on directly measured builds at closing — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed."
+    "NIGHTLY-BACKUP-V2-2027-01-02 (DOC-081/WS-279، same-PR 2/1/2027): re-anchored on directly measured builds at closing — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed.",
+    "DOC-084/WS-282 (مركز التحكم — أمر 2/1/2027، نفس-الـPR): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA). Intended growth: one new lazy chunk for the /admin/control page (+1 lazy JS, +1 dynamic root) and its stylesheet in the PWA precache (+1 entry). Initial surfaces unchanged; no ceiling or tolerance raised."
   ]
 }
