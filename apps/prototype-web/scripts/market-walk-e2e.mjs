@@ -45,6 +45,13 @@ async function snap(page, name, { note = "" } = {}) {
   const metrics = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const scroll = document.documentElement.scrollWidth;
+    const insideScroller = element => {
+      for (let node = element.parentElement; node !== null; node = node.parentElement) {
+        const ox = getComputedStyle(node).overflowX;
+        if (ox === "auto" || ox === "scroll" || ox === "hidden") return true;
+      }
+      return false;
+    };
     const clipped = [...document.querySelectorAll("body *")]
       .filter(element => {
         const box = element.getBoundingClientRect();
@@ -54,11 +61,15 @@ async function snap(page, name, { note = "" } = {}) {
           style.visibility !== "hidden" &&
           style.position !== "fixed" &&
           (box.right > width + 1 || box.left < -1) &&
-          !element.closest("[aria-hidden='true']")
+          !element.closest("[aria-hidden='true']") &&
+          !insideScroller(element)
         );
       })
-      .slice(0, 5)
-      .map(element => `${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]}:${(element.textContent ?? "").slice(0, 40)}`);
+      .slice(0, 8)
+      .map(element => {
+        const style = getComputedStyle(element);
+        return `${element.tagName.toLowerCase()}.${String(element.className).split(" ").slice(0, 2).join(".")}:${(element.textContent ?? "").slice(0, 24)} [L${Math.round(element.getBoundingClientRect().left)} R${Math.round(element.getBoundingClientRect().right)} ws=${style.whiteSpace} minW=${style.minWidth} ox=${style.overflowX}]`;
+      });
     return { scroll, width, clipped };
   });
   const file = join(OUT, `${name}.png`);
@@ -117,13 +128,14 @@ async function main() {
   await snap(page, "02-search-open");
   await page.keyboard.type("كراتين");
   await page.waitForTimeout(1200);
-  await snap(page, "03-search-results");
+  await snap(page, "03-search-suggest");
+  await page.getByText('ابحث عن "كراتين"').click();
+  await page.waitForTimeout(1200);
+  await snap(page, "03b-search-results");
   report.observations.push({ step: "search-cards", cards: await page.getByTestId("market-card").count() });
 
   /* 3. البحث بكلمة غير موجودة */
-  await page.keyboard.press("Control+A");
-  await page.keyboard.type("كلمة غير موجودة تماما");
-  await page.waitForTimeout(1200);
+  await page.goto(`${base}/market/search?q=${encodeURIComponent("كلمة غير موجودة تماما")}`);
   await snap(page, "04-search-empty");
 
   /* 4. الأقسام */
@@ -172,7 +184,8 @@ async function main() {
   await snap(page, "10-listing-long-title", { note: `title length ${long.title.length}` });
 
   /* 8. المحفوظ: احفظ من البطاقة ثم افتح المحفوظ */
-  await page.goto(`${base}/market/search?q=كراتين`);
+  await page.goto(`${base}/market/search?q=${encodeURIComponent("كراتين")}`);
+  await page.getByTestId("market-card").first().waitFor({ state: "visible", timeout: 10000 }).catch(() => undefined);
   const saveButton = page.getByTestId("market-card-save").first();
   if ((await saveButton.count()) > 0) {
     await saveButton.click();
@@ -205,7 +218,12 @@ async function main() {
   await page.addStyleTag({ content: "html{font-size:200%}" });
   await page.goto(`${base}/market`);
   await page.addStyleTag({ content: "html{font-size:200%}" });
+  await page.waitForTimeout(400);
   await snap(page, "16-home-font200");
+  await page.goto(`${base}/market/listing/${long.id}`);
+  await page.addStyleTag({ content: "html{font-size:200%}" });
+  await page.waitForTimeout(400);
+  await snap(page, "17-listing-font200");
 
   writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
   await browser.close();
