@@ -71,6 +71,7 @@
 
 ## ما وجد خارج الأمر
 
+- **CI على PR #515:** وظائف اختبارات التطبيق الثلاث خضراء، وكل خطوات «static» حتى knip خضراء؛ وتتوقف الوظيفة عند خطوة «فحص بيانات Operations Control للـPR» بسبب واحد لا يخص هذا الأمر: `docs/operations/control/workstreams/WS-281.json` (سطر 4 `"status": "IN_REVIEW"` مع السطر 31 `"pr": 514`) — سجل وكيل آخر وصل إلى `main` بهذه الحالة بعد دمج PR #514، فالرسالة «WS-281: PR #514 is merged while Workstream status is IN_REVIEW». الدليل أنه خارج هذا الفرع: الملف على `origin/main` (`a006b13c`) يحمل الحالة نفسها. لم يُصلح هنا (قاعدة §6: خطأ في ملف وكيل آخر يُكتب ولا يُصلح). يزول بإرسال WS-281 (وDOC-083) إلى MERGED_UNVERIFIED ثم VERIFIED في `main`.
 - `rate.limits`: المفتاحان `submissionsPerDay` و`reportsPerDay` لا يقرأهما أي كود في الخادم (القراء الحيون: `imagesPerDay` في `api/media.ts`، و`authStartsPerMinute` في `api/auth.ts`، و`guestReadsPerMinute` و`marketWritesPerMinute` و`deliveryWritesPer10Min` في `ratelimit.ts`). لم يظهرا في المركز (قاعدة «لا مفتاح بلا فعل») وبقيا مقبولين في المسار كما كانا.
 - `mk_settings`: 18 صفاً قديماً من السوق القديم (مثل `market.freshness.*` و`market.listing.active_limit` و`market.search.recent_max`) لا يقرأها كود اليوم، وصف واحد (`market.freshness.last_run_at`) يكتبه ويقرؤه المجدول كطابع زمني لا كحدّ. لا يظهر أي منها في المركز.
 - المسار `PUT /api/admin/settings/:key` صار يطلب `expected` (ما رآه المدير). ستة ملفات اختبار قديمة كانت ترسل بدونه فأُضيف إليها (بقراءة القيمة أولاً كما تفعل الشاشة) بلا تغيير في أي توكيد.
@@ -210,4 +211,4 @@
 ## إغلاق
 
 - دُمج `origin/main` (حتى `a006b13c`، PR #514) في الفرع بتعارضات في ملفات بيانات ووثائق فقط (سجلات Operations Control، راتشة حجم الملفات، أسطح الحزمة، الملفات المولدة) وحُلّت بالاتحاد أو بإعادة التوليد، وأُعيدت كل الفحوص على الشجرة المدمجة.
-- PR #515 مفتوح إلى `main` من `feat/control-center` عند `d013859a` (والتحديث التالي لسجلات الحالة). WS-282 وDOC-084 في IN_REVIEW برقم PR.
+- PR #515 مفتوح إلى `main` من `feat/control-center`. WS-282 وDOC-084 في IN_REVIEW برقم PR، و`base_sha` يساوي رأس `main` المدموج (`a006b13c`).
