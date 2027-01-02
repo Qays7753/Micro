@@ -234,6 +234,29 @@ function editorRoutes(
     if (url === "/api/market/v2/vendor/profile" && method === "GET") {
       return jsonResponse(overrides.profile ?? profilePayload());
     }
+    /* ف33: حفظ الملف من الخطوة الأولى يرد بالمورد المحفوظ. */
+    if (url === "/api/market/v2/vendor/profile" && method === "POST") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { displayName: string; vendorType: string };
+      const current = (overrides.profile ?? profilePayload()) as {
+        vendor: Record<string, unknown> | null;
+        terms: { version: string };
+      };
+      return jsonResponse({
+        vendor: {
+          ...(current.vendor ?? {
+            verifiedStatus: "none",
+            verifiedDocType: null,
+            verifiedReason: null,
+            trustLevel: "new",
+            memberSince: 1,
+          }),
+          displayName: body.displayName,
+          vendorType: body.vendorType,
+          termsVersion: current.terms.version,
+        },
+        termsVersion: current.terms.version,
+      });
+    }
     if (url === "/api/market/v2/categories") return jsonResponse({ categories: CATEGORIES });
     if (url === "/api/market/ref/categories") return jsonResponse(REF_CATEGORIES);
     if (url === "/api/market/ref/cities") return jsonResponse(CITIES);
@@ -652,7 +675,11 @@ describe("S-06 المعاينة والنشر", () => {
 
   it("الحد (S-08): عند بلوغ حد الإعلانات من الملف → «وصلت إلى حد الإعلانات.» و«افتح إعلاناتي»", async () => {
     fetchMock.mockImplementation(editorRoutes({ profile: profilePayload({ activeListings: 50 }) }));
-    await renderEditor();
+    /* ف33 (أمر 2/1/2027): الملف يصل والمحرر جاهز معاً، فالورقة تفتح قبل أن
+     * يبحث المساعد عن العنوان — والعرض يُفحص مباشرة. */
+    wouterState.path = "/market/vendor/new";
+    wouterState.params = {};
+    render(<MarketEditor />);
     expect(await screen.findByTestId("market-limit-sheet", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("وصلت إلى حد الإعلانات.")).toBeTruthy();
     expect(screen.getByText(/لديك 50 إعلاناً فعالاً، وهو الحد/)).toBeTruthy();
@@ -755,10 +782,13 @@ describe("S-07 الخروج وS-03 بيانات المورد", () => {
     expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
   });
 
-  it("S-03: بلا مورد تفتح ورقة البداية — الاسم المقترح والأنواع السبعة والشروط وورقة الشروط بإصدارها", async () => {
+  it("S-03: بلا مورد تفتح الخطوة الأولى — الاسم المقترح والأنواع السبعة والشروط وورقة الشروط بإصدارها", async () => {
+    /* ف33 (أمر «أقسام خارج نماذج المال» 2/1/2027): الخطوة الأولى صفحة في
+     * المحرر لا ورقة تُغلق — كانت ورقةً يغلقها المستخدم فيصل إلى 409. */
     fetchMock.mockImplementation(editorRoutes({ profile: profilePayload({ vendor: null }) }));
     await renderEditor();
-    expect(await screen.findByTestId("market-vendor-profile-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByTestId("market-editor-step-0", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.queryByTestId("market-vendor-profile-sheet")).toBeNull();
     expect(screen.getByText("بيانات المورد")).toBeTruthy();
     expect(screen.getByText("تظهر على كل إعلاناتك.")).toBeTruthy();
     /* الاسم معبأ من المشروع (§14.2). */
@@ -780,16 +810,190 @@ describe("S-07 الخروج وS-03 بيانات المورد", () => {
     expect(await screen.findByTestId("market-terms-sheet", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("شروط السوق")).toBeTruthy();
     expect(screen.getByTestId("market-terms-body").textContent).toContain("الإصدار 2026-12-16");
-    /* بلا شروط: «وافق على الشروط لتنشر.» */
-    fireEvent.click(screen.getByTestId("market-vendor-profile-save"));
+    /* بلا شروط: «وافق على الشروط لتنشر.» بجانب خانتها. */
+    fireEvent.click(screen.getByTestId("market-editor-profile-continue"));
     expect(await screen.findByText("وافق على الشروط لتنشر.", {}, { timeout: 3000 })).toBeTruthy();
-    /* مع النوع والشروط: «تابع» → حفظ الملف ثم تغلق. */
+    expect(screen.queryByTestId("market-editor-step-1")).toBeNull();
+    /* مع النوع والشروط والرقم: «تابع» → حفظ الملف ثم الانتقال إلى الإعلان. */
+    fireEvent.change(screen.getByTestId("market-editor-contact-phone"), { target: { value: "0791234567" } });
     fireEvent.click(screen.getByTestId("market-vendor-type-manufacturer"));
     fireEvent.click(screen.getByTestId("market-vendor-terms-check"));
-    fireEvent.click(screen.getByTestId("market-vendor-profile-save"));
+    fireEvent.click(screen.getByTestId("market-editor-profile-continue"));
     await waitFor(() => {
       expect(postCalls("/api/market/v2/vendor/profile")).toBe(1);
     });
+    await waitFor(() => {
+      expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+    });
+  });
+});
+
+describe("ف33 (أمر «أقسام خارج نماذج المال» 2/1/2027) — الخطوة الأولى وما لا يضيع", () => {
+  const setupWithPhone = {
+    roles: { manageProject: true, vendor: true, driver: false, browser: false },
+    basics: {
+      projectName: "مشروعي الأول",
+      ownerName: "أم كريم",
+      ownerPhone: "0791234567",
+      cityName: null,
+      areaName: null,
+    },
+    setupStep: "done",
+    updatedAt: 1,
+  };
+
+  function deviceDraft(): Record<string, unknown> | null {
+    const raw = sessionStorage.getItem("micro.market.editor-draft.v1");
+    return raw === null ? null : (JSON.parse(raw) as Record<string, unknown>);
+  }
+
+  it("إغلاق الخطوة الأولى يبقي ما كُتب على الجهاز ويقول ما ينقص", async () => {
+    fetchMock.mockImplementation(
+      editorRoutes({ profile: profilePayload({ vendor: null }), setup: setupWithPhone }),
+    );
+    await renderEditor();
+    expect(await screen.findByTestId("market-editor-step-0", {}, { timeout: 3000 })).toBeTruthy();
+    /* المعروف معبأ: الاسم من المشروع والهاتف من الحساب. */
+    expect((screen.getByTestId("market-vendor-name-input") as HTMLInputElement).value).toBe("مشروعي الأول");
+    expect((screen.getByTestId("market-editor-contact-phone") as HTMLInputElement).value).toBe("0791234567");
+    fireEvent.change(screen.getByTestId("market-vendor-name-input"), { target: { value: "مطبخ أم كريم" } });
+    fireEvent.click(screen.getByText("إغلاق"));
+    const sheet = await screen.findByTestId("market-profile-exit-sheet", {}, { timeout: 3000 });
+    expect(sheet.textContent).toContain("ما كتبته محفوظ على هذا الجهاز.");
+    expect(screen.getByTestId("market-profile-exit-missing").textContent).toBe(
+      "ينقص: نوع المورد، والموافقة على الشروط.",
+    );
+    fireEvent.click(screen.getByTestId("market-profile-exit-later"));
+    await waitFor(() => expect(wouterState.path).toBe("/market/vendor"));
+    const draft = deviceDraft();
+    expect(draft?.step).toBe(0);
+    expect((draft?.profile as { displayName: string }).displayName).toBe("مطبخ أم كريم");
+    expect((draft?.fields as { contactPhone: string }).contactPhone).toBe("0791234567");
+    /* لم يُنشأ أي مسودة على الخادم قبل اكتمال الملف. */
+    expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
+  });
+
+  it("الخروج والعودة: ما كُتب في الخطوة الأولى يعود كما هو مع سطر النواقص، ثم «تابع» يحفظ الملف ويبدأ الحفظ الذاتي", async () => {
+    sessionStorage.setItem(
+      "micro.market.editor-draft.v1",
+      JSON.stringify({
+        listingId: null,
+        step: 0,
+        fields: { contactPhone: "0791234567" },
+        pendingPhotoIds: [],
+        savedAt: Date.now(),
+        profile: { displayName: "مطبخ أم كريم", vendorType: null, termsAccepted: false },
+      }),
+    );
+    fetchMock.mockImplementation(
+      editorRoutes({ profile: profilePayload({ vendor: null }), setup: setupWithPhone }),
+    );
+    await renderEditor();
+    expect(await screen.findByTestId("market-editor-step-0", {}, { timeout: 3000 })).toBeTruthy();
+    expect((screen.getByTestId("market-vendor-name-input") as HTMLInputElement).value).toBe("مطبخ أم كريم");
+    expect((screen.getByTestId("market-editor-contact-phone") as HTMLInputElement).value).toBe("0791234567");
+    const notice = screen.getByTestId("market-editor-profile-restored");
+    expect(notice.textContent).toContain("ما كتبته محفوظ على هذا الجهاز.");
+    expect(notice.textContent).toContain("ينقص: نوع المورد، والموافقة على الشروط.");
+    fireEvent.click(screen.getByTestId("market-vendor-type-local_maker"));
+    fireEvent.click(screen.getByTestId("market-vendor-terms-check"));
+    fireEvent.click(screen.getByTestId("market-editor-profile-continue"));
+    await waitFor(() => expect(screen.getByTestId("market-editor-step-1")).toBeTruthy(), { timeout: 3000 });
+    const profileBody = fetchMock.mock.calls.find(
+      ([input, init]) => String(input) === "/api/market/v2/vendor/profile" && init?.method === "POST",
+    )?.[1]?.body;
+    expect(JSON.parse(String(profileBody))).toEqual({
+      displayName: "مطبخ أم كريم",
+      vendorType: "local_maker",
+      termsAccepted: true,
+    });
+    /* الحفظ الذاتي: مسودة على الخادم فيها الرقم، بلا أن يضغط المستخدم حفظاً. */
+    await waitFor(
+      () => {
+        const create = fetchMock.mock.calls.find(
+          ([input, init]) => String(input) === "/api/market/v2/vendor/listings" && init?.method === "POST",
+        );
+        expect(create).toBeTruthy();
+        expect(JSON.parse(String(create?.[1]?.body)).contactPhone).toBe("0791234567");
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("فشل رفع صورة: السبب بجانب الصورة مع «أعد المحاولة»، وما كُتب في العنوان باقٍ، وال retry ينجح", async () => {
+    let mediaFails = true;
+    const base = editorRoutes();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
+        return mediaFails
+          ? jsonResponse({ error: { code: "internal_error" } }, 500)
+          : jsonResponse({ media: { id: "md_new" } });
+      }
+      return base(input, init);
+    });
+    await renderEditor();
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "طاولة خشب جوز مصنوعة يدوياً" },
+    });
+    await pickOnePhoto();
+    expect(screen.getByTestId("market-photo-error").textContent).toContain("تعذّر رفع cover.jpg.");
+    expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toBe(
+      "طاولة خشب جوز مصنوعة يدوياً",
+    );
+    mediaFails = false;
+    fireEvent.click(screen.getByText("أعد المحاولة"));
+    await waitFor(() => expect(screen.queryByTestId("market-photo-error")).toBeNull(), { timeout: 3000 });
+    expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toBe(
+      "طاولة خشب جوز مصنوعة يدوياً",
+    );
+  });
+
+  it("انقطاع الشبكة: ما كُتب يبقى على الجهاز، ويعود عند العودة وهو مقطوع، ويُرفع عند عودة الاتصال", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "طاولة خشب جوز مصنوعة يدوياً" },
+    });
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    window.dispatchEvent(new Event("offline"));
+    fireEvent.change(screen.getByTestId("market-editor-description"), {
+      target: { value: "وصف طويل يكفي عشرين حرفاً بسهولة تامة" },
+    });
+    await waitFor(() => {
+      const draft = deviceDraft();
+      expect((draft?.fields as { title: string }).title).toBe("طاولة خشب جوز مصنوعة يدوياً");
+      expect((draft?.fields as { description: string }).description).toBe(
+        "وصف طويل يكفي عشرين حرفاً بسهولة تامة",
+      );
+    });
+    cleanup();
+    /* العودة والاتصال مقطوع: المحرر يعرض ما كُتب بشعاع الانقطاع. */
+    render(<MarketEditor />);
+    await waitFor(
+      () => {
+        expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toBe(
+          "طاولة خشب جوز مصنوعة يدوياً",
+        );
+        expect((screen.getByTestId("market-editor-description") as HTMLTextAreaElement).value).toBe(
+          "وصف طويل يكفي عشرين حرفاً بسهولة تامة",
+        );
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getByText(/أنت غير متصل/)).toBeTruthy();
+    /* عودة الاتصال: الملف يُقرأ والمسودة تُرفع وحدها. */
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+    window.dispatchEvent(new Event("online"));
+    await waitFor(
+      () => {
+        const create = fetchMock.mock.calls.find(
+          ([input, init]) => String(input) === "/api/market/v2/vendor/listings" && init?.method === "POST",
+        );
+        expect(JSON.parse(String(create?.[1]?.body)).title).toBe("طاولة خشب جوز مصنوعة يدوياً");
+      },
+      { timeout: 3000 },
+    );
   });
 });
 
@@ -811,7 +1015,7 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
 });
 
 describe("M-15 (مراجعة PR #477) — المورد المُزال يرى خانة الموافقة", () => {
-  it("vendor بremoved_at يفتح ورقة S-03 وخانة الموافقة ظاهرة", async () => {
+  it("vendor بremoved_at يفتح الخطوة الأولى وخانة الموافقة ظاهرة", async () => {
     /* مورد حي بإصدار الشروط الحالي نفسه لكنه مُزال — الورقة تفتح له
      * (وإلا لم يرَ خانة الموافقة قط). */
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
@@ -843,7 +1047,9 @@ describe("M-15 (مراجعة PR #477) — المورد المُزال يرى خ�
     });
     window.history.replaceState(null, "", "/market/vendor/new");
     render(<MarketEditor />);
-    expect(await screen.findByTestId("market-vendor-terms-check")).toBeTruthy();
+    /* ف33: الخطوة الأولى لا الورقة — وخانة الموافقة ظاهرة فيها. */
+    expect(await screen.findByTestId("market-editor-step-0", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByTestId("market-vendor-terms-check")).toBeTruthy();
   });
 });
 
@@ -1039,10 +1245,17 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
 
   /* ص7 (أمر 29/12/2026): 409 ملف المورد الناقص يعرض سببه وزر فتح الورقة
    * — كانت تُطوى في «تعذّر رفع» العامة. وبقية الأخطاء تبقى العامة. */
-  it("ص7: رفع صورة بـ409 ملف المورد الناقص يعرض «أكمل ملف المورد أولاً» وزر يفتح ورقة الملف، وبقية الأخطاء تبقى العامة", async () => {
+  it("ص7: رفع صورة بـ409 ملف المورد الناقص يعرض «أكمل ملف المورد أولاً» وزر يفتح الخطوة الأولى، وبقية الأخطاء تبقى العامة", async () => {
+    /* الملف كان مكتملاً عند الفتح، ثم نقص قبل الرفع (أُزيل الاسم مثلاً) —
+     * القراءة الثانية للملف تجده ناقصاً. */
+    let profileReads = 0;
     const base = editorRoutes();
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === "/api/market/v2/vendor/profile" && (init?.method ?? "GET") === "GET") {
+        profileReads += 1;
+        return jsonResponse(profileReads === 1 ? profilePayload() : profilePayload({ vendor: null }));
+      }
       if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
         return jsonResponse({ error: { code: "vendor_profile_required" } }, 409);
       }
@@ -1052,9 +1265,8 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
     await pickOnePhoto();
     expect(screen.getByTestId("market-photo-error").textContent).toContain("أكمل ملف المورد أولاً");
     fireEvent.click(screen.getByTestId("market-photo-open-vendor-profile"));
-    expect(screen.getByTestId("market-vendor-profile-sheet")).toBeTruthy();
-    /* الورقة تفتح، وإغلاقها يبقي البلاطة كما هي. */
-    fireEvent.keyDown(screen.getByTestId("market-vendor-profile-sheet"), { key: "Escape" });
+    /* ف33: الزر يفتح الخطوة الأولى (حيث حقول الملف) لا ورقة تُغلق. */
+    expect(await screen.findByTestId("market-editor-step-0", {}, { timeout: 3000 })).toBeTruthy();
   });
 
   /* ص8 (أمر 29/12/2026): حارس beforeunload المشترك (نمط ت4 في مانج) —

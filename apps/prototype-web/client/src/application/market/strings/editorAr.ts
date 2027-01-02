@@ -38,6 +38,12 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.s3.verified_reset": "تغيير الاسم يعيد التوثيق إلى المراجعة.",
   "mk.ed.s3.terms_title": "شروط السوق",
   "mk.ed.s3.terms_version": "الإصدار {الإصدار}",
+  "mk.ed.s3.exit_title": "ما كتبته محفوظ على هذا الجهاز.",
+  "mk.ed.s3.exit_missing": "ينقص: {النواقص}.",
+  "mk.ed.s3.exit_finish_now": "أكمل الآن",
+  "mk.ed.s3.exit_later": "أكمل لاحقاً",
+  "mk.ed.s3.terms_missing_label": "الموافقة على الشروط",
+  "mk.ed.vendor_removed": "أُزيل دور المورد من حسابك. وافق على الشروط من جديد لتتابع.",
   // ─── الموجة 4: المحرر — الرأس والأزرار (S-05) ───
   "mk.ed.back": "رجوع",
   "mk.ed.close": "إغلاق",

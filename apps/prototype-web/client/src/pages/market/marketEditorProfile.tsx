@@ -10,8 +10,71 @@ import { useState } from "react";
 import { t } from "@/application/market/strings";
 import { putVendorProfile, type VendorProfileViewDto } from "@/application/market";
 import { VendorProfileSheet } from "@/components/market/EditorSheets";
+import {
+  VendorProfileFields,
+  type VendorProfileErrors,
+  type VendorProfileValues,
+} from "@/components/market/VendorProfileFields";
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, Notice } from "@/components/primitives";
+
+/** أخطاء الخطوة الأولى: حقول المورد + رقم الاتصال (في الإعلان لا الملف). */
+export type EditorProfileStepErrors = VendorProfileErrors & { contactPhone?: string };
+
+export interface EditorProfileStepProps {
+  profile: VendorProfileViewDto;
+  values: VendorProfileValues;
+  phone: string;
+  errors: EditorProfileStepErrors;
+  onChange: (values: VendorProfileValues) => void;
+  onPhoneChange: (phone: string) => void;
+  onOpenTerms: () => void;
+}
+
+/** الخطوة الأولى في المحرر (ف33 — أمر «أقسام خارج نماذج المال» 2/1/2027):
+ * الاسم والهاتف أولاً، معبأين من الحساب عند معرفتهما، مع الموافقة على
+ * الشروط القائمة — صفحة داخل المحرر لا ورقة تُغلق، فلا يصل المستخدم إلى
+ * الصور والمسودة قبل اكتمال الملف (كان الإغلاق يؤدي إلى 409 ورسالة عامة). */
+export function EditorProfileStep({
+  profile,
+  values,
+  phone,
+  errors,
+  onChange,
+  onPhoneChange,
+  onOpenTerms,
+}: EditorProfileStepProps) {
+  return (
+    <div className="market-vendor-profile" data-testid="market-editor-step-0">
+      <p className="market-vendor-profile__body">{t("mk.ed.s3.body")}</p>
+      <VendorProfileFields
+        values={values}
+        onChange={onChange}
+        errors={errors}
+        verifiedVendor={profile.vendor?.verifiedStatus === "verified"}
+        onOpenTerms={onOpenTerms}
+      />
+      <label className="market-field">
+        <span className="market-field__label">{t("mk.ed.phone")}</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          dir="ltr"
+          className="market-field__input"
+          value={phone}
+          onChange={event => onPhoneChange(event.target.value)}
+          data-testid="market-editor-contact-phone"
+        />
+        <span className="market-field__hint">{t("mk.ed.phone_placeholder")}</span>
+        {errors.contactPhone !== undefined ? (
+          <span className="market-field__error" data-testid="market-field-error-contactPhone">
+            {errors.contactPhone}
+          </span>
+        ) : null}
+      </label>
+    </div>
+  );
+}
 
 export interface EditorGuestGateProps {
   onSignIn: () => void;

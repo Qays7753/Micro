@@ -31,6 +31,7 @@ import {
 import { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "@/application/market";
 import type { PhotoTile } from "@/components/market/PhotoUploader";
 import type { EditorFieldError } from "@/application/market";
+import { classifySaveFailure, useMarketEditorAutosave, type EditorSaveFailure } from "./marketEditorAutosave";
 
 /** ص7: هل الخطأ 409 ملف المورد الناقص (vendor_profile_required)؟ */
 function isVendorProfileError(error: unknown): boolean {
@@ -39,7 +40,7 @@ function isVendorProfileError(error: unknown): boolean {
   );
 }
 
-export type EditorStep = 1 | 2 | 3 | 4;
+export type EditorStep = 0 | 1 | 2 | 3 | 4;
 
 /** نتيجة الإرسال كما تفهمها الصفحة (الأوراق والانتقالات). */
 export type SubmitOutcome =
@@ -97,12 +98,23 @@ export interface EditorLoad {
   draft: EditorDraftResponse | null;
 }
 
-export function useMarketEditorState(listingId: string | null) {
+export interface EditorStateOptions {
+  /* هل اكتمل ملف المورد؟ الحفظ الذاتي يعمل بعده فقط — قبله يبقى ما كُتب
+   * على الجهاز (مسودة الجهاز) حتى لا يفشل إنشاء المسودة بـ409. */
+  vendorReady?: boolean;
+}
+
+export function useMarketEditorState(listingId: string | null, options: EditorStateOptions = {}) {
+  const vendorReady = options.vendorReady ?? true;
   const [info, setInfo] = useState<EditorDraftInfo | null>(null);
   const [input, setInput] = useState<ListingEditorInput>(EMPTY_INPUT);
   const [photos, setPhotos] = useState<PhotoTile[]>([]);
   const [step, setStep] = useState<EditorStep>(1);
   const [saved, setSaved] = useState(false);
+  /* الحفظ الذاتي (ف33): «saving» أثناء الرفع، و«saveFailed» حين فشل آخر
+   * حفظ لغير سبب الحقول — يُعلن فوق شريط الأزرار ويُعاد عند كل تغيير. */
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState<EditorSaveFailure | null>(null);
   const [dirty, setDirty] = useState(false);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
   const filesByTile = useRef(new Map<string, File>());
@@ -122,8 +134,9 @@ export function useMarketEditorState(listingId: string | null) {
       const local = readLocalEditorDraft();
       if (local === null) return;
       /* سوق-63: النسخة لا تُمسح هنا — تُمسح بعد نجاح الحفظ في الخادم
-       * فقط، فبقاء الانقطاع بعد عودة قصيرة لا يضيعها. */
-      setStep(local.step);
+       * فقط، فبقاء الانقطاع بعد عودة قصيرة لا يضيعها. ف33: مسودة الخطوة
+       * الأولى تُستعاد حقولها ولا تفرض خطوتها (الملف يقررها في الصفحة). */
+      if (local.step !== 0) setStep(local.step);
       setInput(local.fields as ListingEditorInput);
       setDirty(true);
     };
@@ -144,14 +157,21 @@ export function useMarketEditorState(listingId: string | null) {
     if (local === null) return;
     const currentListingId = info?.listingId ?? null;
     if (local.listingId !== currentListingId) return;
+    /* ف33: مسودة الخطوة الأولى (بلا حقول إعلان) تُستعاد حقولها فقط إن
+     * وُجدت — الخطوة 0 يقررها الملف في الصفحة لا هنا. */
+    if (local.step === 0 && local.profile !== undefined) {
+      if (Object.keys(local.fields).length > 0) setInput(local.fields as ListingEditorInput);
+      return;
+    }
     setStep(local.step);
     setInput(local.fields as ListingEditorInput);
     setDirty(true);
   }, []);
 
-  /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */
+  /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع) — وقبل اكتمال
+   * ملف المورد (ف33) مسودة الخطوة الأولى يكتبها صاحبها وحده. */
   useEffect(() => {
-    if (!offline) return;
+    if (!offline || !vendorReady) return;
     writeLocalEditorDraft({
       listingId: info?.listingId ?? null,
       step,
@@ -159,7 +179,7 @@ export function useMarketEditorState(listingId: string | null) {
       pendingPhotoIds: photos.map(photo => photo.fileName),
       savedAt: Date.now(),
     });
-  }, [offline, input, step, info?.listingId, photos]);
+  }, [offline, input, step, info?.listingId, photos, vendorReady]);
 
   /* التحميل: تعديل يقرأ المسودة (فقدانها = غير متاح للتعديل). */
   useEffect(() => {
@@ -315,21 +335,40 @@ export function useMarketEditorState(listingId: string | null) {
     return creating.current;
   }, []);
 
-  /** حفظ المسودة (بلا تحقق) — يحدّث المعرض من استجابة الخادم. */
+  /** حفظ المسودة (بلا تحقق) — يحدّث المعرض من استجابة الخادم. يقرأ آخر
+   * حالة (inputRef) لا قيمة مغلَّقة، فيصلح للحفظ الذاتي وللأزرار معاً. */
   const saveDraft = useCallback(async (): Promise<void> => {
-    const id = await ensureDraft();
-    const response = await putListingDraft(id, input);
-    /* سوق-63: نجاح الحفظ في الخادم هو وحده يمسح نسخة الجهاز. */
-    eraseLocalEditorDraft();
-    if (alive.current) {
-      setSaved(true);
-      setDirty(false);
-      setPhotos(current => {
-        const pending = current.filter(photo => photo.status !== "done");
-        return [...tilesFromGallery(response.gallery), ...pending];
-      });
+    setSaving(true);
+    setSaveFailed(null);
+    try {
+      const id = await ensureDraft();
+      const response = await putListingDraft(id, inputRef.current);
+      /* سوق-63: نجاح الحفظ في الخادم هو وحده يمسح نسخة الجهاز. */
+      eraseLocalEditorDraft();
+      if (alive.current) {
+        setSaved(true);
+        setDirty(false);
+        setPhotos(current => {
+          const pending = current.filter(photo => photo.status !== "done");
+          return [...tilesFromGallery(response.gallery), ...pending];
+        });
+      }
+    } catch (error) {
+      if (alive.current) setSaveFailed(classifySaveFailure(error));
+      throw error;
+    } finally {
+      if (alive.current) setSaving(false);
     }
-  }, [ensureDraft, input]);
+  }, [ensureDraft]);
+
+  /* الحفظ الذاتي (ف33): يعمل بعد اكتمال ملف المورد فقط وقبله تبقى مسودة
+   * الجهاز — الحفظ الحقيقي saveDraft نفسه فوق. */
+  useMarketEditorAutosave({
+    enabled: vendorReady && step !== 0 && !offline,
+    dirty,
+    version: `${step}|${JSON.stringify(input)}|${photos.map(photo => `${photo.tileId}:${photo.status}:${photo.mediaId ?? ""}`).join(",")}`,
+    save: saveDraft,
+  });
 
   /* ─── الصور: التقاط → تصغير على الجهاز → رفع → إلحاق بالترتيب ─── */
 
@@ -509,6 +548,8 @@ export function useMarketEditorState(listingId: string | null) {
   return {
     info,
     input,
+    saving,
+    saveFailed,
     patch,
     seedFromTemplate,
     fillFromAccount,

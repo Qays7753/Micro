@@ -364,6 +364,10 @@
 .market-confirm-sheet button {
   width: 100%;
 }
+.market-exit-sheet__note {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+}
 .market-limit-duplicate p {
   margin: 0;
 }
