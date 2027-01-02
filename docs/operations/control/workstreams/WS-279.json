@@ -2,9 +2,7 @@
   "id": "WS-279",
   "title": "أمر النسخ الليلي المشفّر 1/1/2027 — نسخة مشفّرة من القاعدة والصور كل ليلة في R2 منفصل، مع التشفير والتخزين والتحذير والاستعادة وقياس الكلفة، على feat/nightly-backup",
   "status": "VERIFIED",
-  "items": [
-    "DOC-081"
-  ],
+  "items": ["DOC-081"],
   "branch": "feat/nightly-backup-v2",
   "base_sha": "2173ce71fcb392cf3bb5006e2050c3b08a22fde4",
   "areas": [

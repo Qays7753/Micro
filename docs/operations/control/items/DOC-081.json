@@ -46,10 +46,7 @@
     "docs/system/reports/nightly-backup-2027-01-01.md"
   ],
   "contracts": [],
-  "evidence": [
-    "docs/system/reports/nightly-backup-2027-01-01.md",
-    "docs/operations/backup-runbook.md"
-  ],
+  "evidence": ["docs/system/reports/nightly-backup-2027-01-01.md", "docs/operations/backup-runbook.md"],
   "dependencies": [],
   "related_items": [],
   "owner_decision": "قرار المالك في أمر المهمة 1/1/2027: كل شيء يبقى على الخطط المجانية، والمستودع عام، والمفتاح الخاص لا يوجد على الخادم أبداً، والمالك أو مساعده ينشئ الوعاء والمفتاح ويشغّل المؤقت.",
@@ -97,12 +94,7 @@
     "6: اختبار الاستعادة: يرفض قاعدة فيها بيانات، يستعيد في معاملة واحدة، يعيد ضبط المتتاليات، وطباعة العدود والمجاميع.",
     "7: قياس على قاعدة 50 MB موثّقة بأرقامها في التقرير مع الروابط الرسمية."
   ],
-  "layers": [
-    "worker",
-    "client",
-    "documentation",
-    "operations-control"
-  ],
+  "layers": ["worker", "client", "documentation", "operations-control"],
   "classification": "HARDENING",
   "gate_classification": "NOT_APPLICABLE",
   "owner": "Qays7753 (owner order 1/1/2027) / ZAI Agent 2 (sole implementer of the nightly-backup order)",

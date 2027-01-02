@@ -153,7 +153,9 @@ describe("مركز التحكم — البند 5: وضع الصيانة", () => 
       name: "عائد في الصيانة",
     });
     expect(freshSignIn.cookieHeader).toContain("micro_session=");
-    const freshSession = (await (await apiGet(worker, freshSignIn.cookieHeader, "/api/auth/session")).json()) as {
+    const freshSession = (await (
+      await apiGet(worker, freshSignIn.cookieHeader, "/api/auth/session")
+    ).json()) as {
       authenticated: boolean;
     };
     expect(freshSession.authenticated).toBe(true);
