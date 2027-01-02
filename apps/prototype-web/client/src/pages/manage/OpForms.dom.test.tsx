@@ -1227,7 +1227,7 @@ describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العم�
     await waitFor(() =>
       expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
   });
@@ -1542,7 +1542,7 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
     fireEvent.change(screen.getByTestId("manage-return-date-input"), { target: { value: "2026-11-15" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
     /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));

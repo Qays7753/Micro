@@ -773,7 +773,7 @@ describe("M5.9 — P-77 لن يُحصَّل", () => {
       ),
     ).toBeTruthy();
     expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("30.000");
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() =>
       expect(writeOffApi).toHaveBeenCalledWith(
         expect.objectContaining({ balanceLineId: "line-1", amountFils: 30_000 }),
@@ -849,7 +849,7 @@ describe("#29 (المرحلة 2-ج) — تعديل الشطب: سطر التار
     expect((screen.getByTestId("manage-woff-date-input") as HTMLInputElement).value).toBe("2026-11-10");
     /* تغيير التاريخ يُرسل مع المبلغ في جسم التصحيح. */
     fireEvent.change(screen.getByTestId("manage-woff-date-input"), { target: { value: "2026-11-15" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByTestId("manage-form-main"));
     await waitFor(() => expect(correctOpApi).toHaveBeenCalledTimes(1));
     expect(correctOpApi).toHaveBeenCalledWith(
       expect.objectContaining({
