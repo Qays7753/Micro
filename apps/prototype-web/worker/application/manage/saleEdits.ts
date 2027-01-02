@@ -31,6 +31,8 @@
  */
 import type postgres from "postgres";
 import { OperationRejected } from "../../../../../src/domain/manage/operations/support.js";
+/* أمر أساس القالب (البند 6): تعديل الطلب يفتح معاملة أو نقطة حفظ بحسب موضع الاستدعاء — داخل معاملة الأثر يصير نقطة حفظ فتُرجَع معها، وفي المسار الحقيقي معاملة كما كانت. */
+import { withinTransaction } from "./operationHandler.ts";
 import { saleOpenRemainderFils } from "../../../../../src/domain/manage/operations/debtNameGuard.js";
 import {
   parseSaleDurationMinutes,
@@ -287,7 +289,7 @@ export async function updateSaleFields(
     // Nothing to edit is a malformed request, not a no-op write.
     throw new OperationRejected("E-AMOUNT");
   }
-  const updated = await sql.begin(async tx => {
+  const updated = await withinTransaction(sql, async tx => {
     // ── M-28 (أمر المرحلة 2-أ): الكتابات التي تمس الطلب ولا تمر من
     // applyManageOperation تأخذ القفل نفسه وبالترتيب نفسه — المشروع أولاً،
     // قبل أي قراءة أو كتابة — فتصطف تعديلات الطلب مع العمليات المالية

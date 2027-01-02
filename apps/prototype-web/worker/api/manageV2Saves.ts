@@ -14,7 +14,7 @@ import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.ts";
 import { saleSaveUndo } from "../application/manage/saleSaveUndo.ts";
 import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.ts";
 import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.ts";
-import { SaleNotFound } from "../application/manage/saleEdits.ts";
+import { SaleNotFound, updateSaleFields } from "../application/manage/saleEdits.ts";
 import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
@@ -323,6 +323,34 @@ export const MANAGE_SAVES = {
           : { deliveryCost: context.body.deliveryCost as never }),
       }),
     { conflictAs409: true },
+  ),
+  /* أمر أساس القالب (البند 6 — نموذج البيع في وضع التعديل): تعديل حقول
+   * الطلب R-17 بالدالة نفسها وبالحقول نفسها التي يمرّرها مسار sale-fields
+   * (بلا عملية ولا سجل) — للأثر فقط: لا يُربط بمسار حفظ، فالحفظ الحقيقي
+   * يبقى مسار sale-fields وحده. */
+  "sale-update": composite(
+    async (sql, context) => {
+      const b = context.body;
+      const sale = await updateSaleFields(sql, {
+        projectId: context.projectId,
+        saleId: b.saleId,
+        ...(b.customerName === undefined ? {} : { customerName: b.customerName }),
+        ...(b.title === undefined ? {} : { title: b.title }),
+        ...(b.note === undefined ? {} : { note: b.note }),
+        ...(b.registeredOn === undefined ? {} : { registeredOn: b.registeredOn }),
+        ...(b.tracked === undefined ? {} : { tracked: b.tracked }),
+        ...(b.hiddenFromTracker === undefined ? {} : { hiddenFromTracker: b.hiddenFromTracker }),
+        ...(b.plannedDeliveryOn === undefined ? {} : { plannedDeliveryOn: b.plannedDeliveryOn }),
+        ...(b.finalPriceFils === undefined ? {} : { finalPriceFils: b.finalPriceFils }),
+        ...(b.lines === undefined ? {} : { lines: b.lines as never }),
+        ...(b.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: b.plannedTimeMinutes }),
+        ...(b.plannedDurationMinutes === undefined
+          ? {}
+          : { plannedDurationMinutes: b.plannedDurationMinutes }),
+      });
+      return { outcome: "applied" as const, sale };
+    },
+    { notFoundSurface: "manage_v2_sale" },
   ),
   "sale-delivery-cost": planned(context =>
     planSaleDeliveryCost({
