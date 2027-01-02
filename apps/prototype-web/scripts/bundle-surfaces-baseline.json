@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "4374654b9ae02524824f380610227e4874427bbb",
+        "head": "6b29a4fc52cf9c9b0b4ad37897c58e34d67625a6",
         "date": "2027-01-02",
-        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282) بعد دمج main (PR #514): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache: 244→245): فوق أساس main lazy الخام 1437853→1454072 وgzip 434235→439540، precache 2824368→2844654 (فرق الهوية +90 كما هو)، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «حدود الخطة المجانية» (WS-280/DOC-082، الوكيل 1) عند 6b29a4fc بعد دمج main (072691ab، مركز التحكم): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) — فرق الهوية كما هو موثق. النمو المقصود في precache فقط (+52 بايت خام) لدمج طلبَي الجلسة المتزامنين في العميل (البند 5) فوق إرساء مركز التحكم؛ الحزمة الكسولة والأعداد كما في إرساء مركز التحكم؛ initial كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1454072,
-        "lazyGzipNormTotal": 439540,
-        "precacheBytesTotal": 2844654,
+        "lazyRawTotal": 1454068,
+        "lazyGzipNormTotal": 439524,
+        "precacheBytesTotal": 2844706,
         "swRuntimeRawTotal": 34887
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "4374654b9ae02524824f380610227e4874427bbb",
+        "head": "6b29a4fc52cf9c9b0b4ad37897c58e34d67625a6",
         "date": "2027-01-02",
-        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282) بعد دمج main (PR #514): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache: 244→245): فوق أساس main lazy الخام 1437853→1454072 وgzip 434235→439540، precache 2824368→2844654 (فرق الهوية +90 كما هو)، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «حدود الخطة المجانية» (WS-280/DOC-082، الوكيل 1) عند 6b29a4fc بعد دمج main (072691ab، مركز التحكم): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) — فرق الهوية كما هو موثق. النمو المقصود في precache فقط (+52 بايت خام) لدمج طلبَي الجلسة المتزامنين في العميل (البند 5) فوق إرساء مركز التحكم؛ الحزمة الكسولة والأعداد كما في إرساء مركز التحكم؛ initial كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1454072,
-        "lazyGzipNormTotal": 439540,
-        "precacheBytesTotal": 2844744,
+        "lazyRawTotal": 1454068,
+        "lazyGzipNormTotal": 439524,
+        "precacheBytesTotal": 2844796,
         "swRuntimeRawTotal": 34887
       },
       "counts": {
@@ -72,16 +72,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "4374654b9ae02524824f380610227e4874427bbb",
+        "head": "6b29a4fc52cf9c9b0b4ad37897c58e34d67625a6",
         "date": "2027-01-02",
-        "method": "أمر «مركز التحكم» 2/1/2027 (DOC-084/WS-282) بعد دمج main (PR #514): إرساء على بناءات مقيسة مباشرة — بناء محلي بلا هوية وبناءا هوية 40-hex لـgithub-actions وcloudflare-pages. نمو مقصود من صفحة /admin/control الجديدة (شظية كسولة واحدة: lazyJsCount 188→189، وdynamicRootsCount 118→119) وأنماطها (مدخل precache: 244→245): فوق أساس main lazy الخام 1437853→1454072 وgzip 434235→439540، precache 2824368→2844654 (فرق الهوية +90 كما هو)، وزمن تشغيل عامل الخدمة 34823→34887 (فاتح الإقلاع كما هو). الأعداد مسجلة كما قيست؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر المالك 1/1/2027 «حدود الخطة المجانية» (WS-280/DOC-082، الوكيل 1) عند 6b29a4fc بعد دمج main (072691ab، مركز التحكم): بناء محلي بلا هوية، وبناءان بهوية محاكاة 40-hex (GITHUB_ACTIONS=true GITHUB_SHA، وCF_PAGES=1 CF_PAGES_COMMIT_SHA) — فرق الهوية كما هو موثق. النمو المقصود في precache فقط (+52 بايت خام) لدمج طلبَي الجلسة المتزامنين في العميل (البند 5) فوق إرساء مركز التحكم؛ الحزمة الكسولة والأعداد كما في إرساء مركز التحكم؛ initial كما هي؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 224387,
         "initialGzipNormTotal": 71311,
-        "lazyRawTotal": 1454072,
-        "lazyGzipNormTotal": 439540,
-        "precacheBytesTotal": 2844744,
+        "lazyRawTotal": 1454068,
+        "lazyGzipNormTotal": 439524,
+        "precacheBytesTotal": 2844796,
         "swRuntimeRawTotal": 34887
       },
       "counts": {
@@ -149,6 +149,7 @@
     "PROJECT-RESTORE (WS-278/DOC-080, same-PR 01/01/2027): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA at head c1355bfa, after the closing edits moved the screen texts into the profile strings catalog). Growth from the project-restore screen, its client service and 17 catalog strings: initial 223856→224057 raw / 71102→71152 gzipNorm; lazy 1387227→1397991 raw / 420833→423615 gzipNorm; precache 2523527→2534492 (local) and 2534582 (identity builds); counts unchanged; no ceiling or tolerance raised.",
     "NIGHTLY-BACKUP-V2-2027-01-02 (DOC-081/WS-279، same-PR 2/1/2027): re-anchored on directly measured builds at closing — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the admin backup status card, its read service and two catalog strings in the lazy admin chunk; no ceiling or tolerance changed.",
     "ASK-HARDENING (أمر المالك 1/1/2027 — WS-281/DOC-083، 2/1/2027): re-anchored local from a fresh local build and github-actions from the real CI static build (run on 10f1c545); cloudflare-pages takes the same values per the documented +90 precache identity delta. Intentional growth: Ask understanding rules/vocabulary/periods in the lazy chunk and ask.css in precache. No ceiling or tolerance changed.",
-    "DOC-084/WS-282 (مركز التحكم — أمر 2/1/2027، نفس-الـPR بعد دمج main): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA). Intended growth over main: one new lazy chunk for the /admin/control page (+1 lazy JS, +1 dynamic root) and its stylesheet in the PWA precache (+1 entry). Initial surfaces unchanged; no ceiling or tolerance raised."
+    "DOC-084/WS-282 (مركز التحكم — أمر 2/1/2027، نفس-الـPR بعد دمج main): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA). Intended growth over main: one new lazy chunk for the /admin/control page (+1 lazy JS, +1 dynamic root) and its stylesheet in the PWA precache (+1 entry). Initial surfaces unchanged; no ceiling or tolerance raised.",
+    "FREE-LIMITS (WS-280/DOC-082, same-PR 2027-01-02, after merging main 072691ab): re-anchored on measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages); intentional growth: precache +52 raw for the session-request coalescing in the entry chunk; lazy JS and counts unchanged from the control-center anchor; no ceiling or tolerance raised."
   ]
 }
