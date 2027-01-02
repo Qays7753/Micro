@@ -42,6 +42,7 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.s3.exit_missing",
   "mk.ed.s3.exit_finish_now",
   "mk.ed.s3.exit_later",
+  "mk.ed.s3.terms_missing_label",
   "mk.ed.vendor_removed",
   // ─── الموجة 4: المحرر — الرأس والأزرار (S-05) ───
   "mk.ed.back",

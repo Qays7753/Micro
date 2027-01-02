@@ -60,8 +60,9 @@ export function ChoiceField({ label, value, placeholder, error, onClick, testId 
 /* ─── StepProgress: شريط التقدم الرفيع (S-05 — أربعة أجزاء آخرها المعاينة) ─── */
 
 export interface StepProgressProps {
-  /** 1..4 — الرابع هو المعاينة (ح22: track وbrand-anchor). */
-  current: 1 | 2 | 3 | 4;
+  /* 0 = الخطوة الأولى «بيانات المورد» قبل خطوات الإعلان (ف33) — لا جزء
+   * مكتمل منها؛ 1..4 والرابع المعاينة (ح22: track وbrand-anchor). */
+  current: 0 | 1 | 2 | 3 | 4;
 }
 
 export function StepProgress({ current }: StepProgressProps) {
@@ -71,7 +72,7 @@ export function StepProgress({ current }: StepProgressProps) {
         <span
           key={part}
           className={
-            part <= current
+            current > 0 && part <= current
               ? "market-step-progress__part market-step-progress__part--done"
               : "market-step-progress__part"
           }

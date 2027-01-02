@@ -10,13 +10,7 @@
 import { t } from "@/application/market/strings";
 
 export type VendorType =
-  | "manufacturer"
-  | "importer"
-  | "distributor"
-  | "wholesaler"
-  | "shop"
-  | "local_maker"
-  | "service_provider";
+  "manufacturer" | "importer" | "distributor" | "wholesaler" | "shop" | "local_maker" | "service_provider";
 
 export const VENDOR_TYPES: { id: VendorType; label: string }[] = [
   { id: "manufacturer", label: t("mk.ed.s3.type_manufacturer") },
@@ -66,7 +60,7 @@ export function missingVendorProfileLabels(values: VendorProfileValues, phoneMis
   if (errors.displayName !== undefined) labels.push(t("mk.ed.s3.display_name"));
   if (phoneMissing) labels.push(t("mk.ed.phone"));
   if (errors.vendorType !== undefined) labels.push(t("mk.ed.s3.vendor_type"));
-  if (errors.termsAccepted !== undefined) labels.push(t("mk.ed.s3.terms_label"));
+  if (errors.termsAccepted !== undefined) labels.push(t("mk.ed.s3.terms_missing_label"));
   return labels;
 }
 
@@ -139,7 +133,9 @@ export function VendorProfileFields({
           </span>
         ) : null}
       </label>
-      {verifiedVendor ? <span className="market-vendor-profile__reset">{t("mk.ed.s3.verified_reset")}</span> : null}
+      {verifiedVendor ? (
+        <span className="market-vendor-profile__reset">{t("mk.ed.s3.verified_reset")}</span>
+      ) : null}
       <fieldset className="market-field">
         <legend className="market-field__label">{t("mk.ed.s3.vendor_type")}</legend>
         {VENDOR_TYPES.map(type => (

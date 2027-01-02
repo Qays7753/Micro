@@ -31,6 +31,7 @@ import {
 import { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "@/application/market";
 import type { PhotoTile } from "@/components/market/PhotoUploader";
 import type { EditorFieldError } from "@/application/market";
+import { classifySaveFailure, useMarketEditorAutosave, type EditorSaveFailure } from "./marketEditorAutosave";
 
 /** ص7: هل الخطأ 409 ملف المورد الناقص (vendor_profile_required)؟ */
 function isVendorProfileError(error: unknown): boolean {
@@ -39,23 +40,6 @@ function isVendorProfileError(error: unknown): boolean {
   );
 }
 
-/** سبب فشل الحفظ كما تفهمه الصفحة (ف33): ملف المورد ناقص أو شروطه قديمة
- * ← الخطوة الأولى؛ المورد مُزال ← نصه؛ انقطاع ← نصه؛ غيره ← عام. */
-export type EditorSaveFailure = "vendor_profile" | "terms_outdated" | "vendor_removed" | "offline" | "failed";
-
-export function classifySaveFailure(error: unknown): EditorSaveFailure {
-  if (error instanceof MarketEditorApiError) {
-    if (error.status === 409 && error.code === "vendor_profile_required") return "vendor_profile";
-    if (error.status === 409 && error.code === "terms_outdated") return "terms_outdated";
-    if (error.status === 409 && error.code === "vendor_removed") return "vendor_removed";
-    if (error.status === 400) return "failed";
-    return "failed";
-  }
-  return typeof navigator === "undefined" || !navigator.onLine ? "offline" : "failed";
-}
-
-/* 0 = الخطوة الأولى «بيانات المورد» (الاسم والهاتف والنوع والموافقة) قبل
- * أي مسودة على الخادم — أمر «أقسام خارج نماذج المال» 2/1/2027 (ف33). */
 export type EditorStep = 0 | 1 | 2 | 3 | 4;
 
 /** نتيجة الإرسال كما تفهمها الصفحة (الأوراق والانتقالات). */
@@ -130,7 +114,7 @@ export function useMarketEditorState(listingId: string | null, options: EditorSt
   /* الحفظ الذاتي (ف33): «saving» أثناء الرفع، و«saveFailed» حين فشل آخر
    * حفظ لغير سبب الحقول — يُعلن فوق شريط الأزرار ويُعاد عند كل تغيير. */
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState<EditorSaveFailure>(null);
+  const [saveFailed, setSaveFailed] = useState<EditorSaveFailure | null>(null);
   const [dirty, setDirty] = useState(false);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
   const filesByTile = useRef(new Map<string, File>());
@@ -184,9 +168,10 @@ export function useMarketEditorState(listingId: string | null, options: EditorSt
     setDirty(true);
   }, []);
 
-  /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */
+  /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع) — وقبل اكتمال
+   * ملف المورد (ف33) مسودة الخطوة الأولى يكتبها صاحبها وحده. */
   useEffect(() => {
-    if (!offline) return;
+    if (!offline || !vendorReady) return;
     writeLocalEditorDraft({
       listingId: info?.listingId ?? null,
       step,
@@ -194,7 +179,7 @@ export function useMarketEditorState(listingId: string | null, options: EditorSt
       pendingPhotoIds: photos.map(photo => photo.fileName),
       savedAt: Date.now(),
     });
-  }, [offline, input, step, info?.listingId, photos]);
+  }, [offline, input, step, info?.listingId, photos, vendorReady]);
 
   /* التحميل: تعديل يقرأ المسودة (فقدانها = غير متاح للتعديل). */
   useEffect(() => {
@@ -376,26 +361,14 @@ export function useMarketEditorState(listingId: string | null, options: EditorSt
     }
   }, [ensureDraft]);
 
-  /* الحفظ الذاتي (ف33 — «المسودة تُحفظ وحدها ولو كانت ناقصة»): بعد كل
-   * تغيير وهناك تغيير غير محفوظ وملف المورد مكتمل ولسنا في الخطوة الأولى
-   * ولا انقطاع — بعد مهلة قصيرة. الفشل يُعلن ولا يوقف؛ التغيير التالي
-   * أو عودة الاتصال يعيد المحاولة. */
-  const autosaveRef = useRef<(() => Promise<void>) | null>(null);
-  autosaveRef.current = () => saveDraft();
-  useEffect(() => {
-    if (!vendorReady || !dirty || step === 0 || offline) return;
-    const timer = globalThis.setTimeout(() => {
-      autosaveRef.current?.().catch(() => undefined);
-    }, 700);
-    return () => globalThis.clearTimeout(timer);
-  }, [vendorReady, dirty, step, offline, input, photos]);
-
-  /* عودة الاتصال بعد انقطاع: ما كُتب وهو مقطوع يُرفع فوراً. */
-  useEffect(() => {
-    if (offline || !vendorReady || !dirty || step === 0) return;
-    autosaveRef.current?.().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offline]);
+  /* الحفظ الذاتي (ف33): يعمل بعد اكتمال ملف المورد فقط وقبله تبقى مسودة
+   * الجهاز — الحفظ الحقيقي saveDraft نفسه فوق. */
+  useMarketEditorAutosave({
+    enabled: vendorReady && step !== 0 && !offline,
+    dirty,
+    version: `${step}|${JSON.stringify(input)}|${photos.map(photo => `${photo.tileId}:${photo.status}:${photo.mediaId ?? ""}`).join(",")}`,
+    save: saveDraft,
+  });
 
   /* ─── الصور: التقاط → تصغير على الجهاز → رفع → إلحاق بالترتيب ─── */
 

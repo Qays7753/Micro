@@ -21,6 +21,7 @@ import {
   marketCategoryProperties,
   marketCities,
   fetchVendorProfile,
+  readLocalEditorDraft,
   buildEditorCategoryRefs,
   validateListingEditorStep,
   validateListingForSubmitClient,
@@ -39,9 +40,14 @@ import {
 } from "./marketEditorPreview";
 import { stepOfField } from "./marketEditorMessages";
 import { MarketEditorApiError } from "@/application/market";
-import { EditorGuestGate, EditorProfileSheet } from "./marketEditorProfile";
+import { EditorGuestGate, EditorProfileStep } from "./marketEditorProfile";
 import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { EditorExitSheets, s8Duplicate, s8Limit, type S8SheetState } from "./marketEditorSheets";
+import { TermsSheet } from "@/components/market/EditorSheets";
+import { MarketRowsSkeleton } from "@/components/market/MarketSkeleton";
+import { ProfileExitSheet } from "./marketEditorProfileExit";
+import { useMarketEditorProfileStep } from "./useMarketEditorProfileStep";
+import { classifySaveFailure } from "./marketEditorAutosave";
 import { useMarketEditorState, type SubmitOutcome } from "./marketEditorState";
 import { EditorStepOne, effectiveKind } from "./marketEditorFields";
 import { EditorStepTwo } from "./marketEditorPricing";
@@ -73,7 +79,6 @@ export default function MarketEditor() {
   const search = useSearch();
   const [location, navigate] = useLocation();
   const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
-  const editor = useMarketEditorState(listingId);
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [cities, setCities] = useState<MarketCityDto[]>([]);
 
@@ -96,7 +101,24 @@ export default function MarketEditor() {
 
   const [propertiesByMain, setPropertiesByMain] = useState<Map<number, MarketPropertyRefDto[]>>(new Map());
   const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
-  const [profileSheet, setProfileSheet] = useState(false);
+  const [profileArrived, setProfileArrived] = useState(editMode);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [profileExitOpen, setProfileExitOpen] = useState(false);
+  /* ف33 (أمر «أقسام خارج نماذج المال» 2/1/2027): ملف المورد يكتمل أولاً —
+   * الخطوة الأولى (الاسم والهاتف والموافقة) حين يكون الملف ناقصاً، أو
+   * الشروط أحدث من الموافقة، أو المورد مُزال الدور فيعود بموافقة جديدة.
+   * في وضع التعديل لا يُسأل. وقبل اكتماله لا حفظ ذاتي ولا صور. */
+  const needsProfile =
+    !editMode &&
+    profile !== null &&
+    (profile.vendor === null ||
+      profile.vendor.termsVersion !== profile.terms.version ||
+      (profile.vendor.removedAt ?? null) !== null);
+  const editor = useMarketEditorState(listingId, {
+    vendorReady: editMode || (profile !== null && !needsProfile),
+  });
+  /* الخطوة المعروضة: الأولى حتماً حين يجب إكمال الملف، وإلا خطوة المحرر. */
+  const step = needsProfile ? 0 : editor.step;
 
   /* ثم التعبئة نفسها مرة واحدة — بعد وصول المدن وتحميل ملف المورد (وقالبه
    * المحفوظ) وبيانات الحساب؛ للحقول الفارغة وحدها، والمدينة والمنطقة
@@ -105,7 +127,7 @@ export default function MarketEditor() {
   const accountFillDone = useRef(false);
   useEffect(() => {
     if (accountFillDone.current) return;
-    if (editMode || !accountSetup.arrived || profile === null || cities.length === 0) return;
+    if (editMode || !accountSetup.arrived || profile === null || cities.length === 0 || needsProfile) return;
     accountFillDone.current = true;
     const phone = accountSetup.basics?.ownerPhone ?? "";
     const cityName = accountSetup.basics?.cityName ?? "";
@@ -123,7 +145,7 @@ export default function MarketEditor() {
       ...(matchCity !== undefined ? { cityId: matchCity.id } : {}),
       ...(matchArea !== undefined ? { areaId: matchArea.id } : {}),
     });
-  }, [editMode, accountSetup, profile, cities, editor]);
+  }, [editMode, accountSetup, profile, cities, editor, needsProfile]);
 
   const [exitOpen, setExitOpen] = useState(false);
   const [s8, setS8] = useState<S8SheetState | null>(null);
@@ -142,12 +164,25 @@ export default function MarketEditor() {
   const tierWarned = useRef<string | null>(null);
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
-  dirtyRef.current = editor.dirty;
   /* ص8 (أمر 29/12/2026): تحديث الصفحة في محرر مملوء يمسح المكتوب كلّه
    * بلا تنبيه (المشكلة 8 في تقرير التجربة الحية) — الحارس المشترك نفسه
    * الذي أضافه PR 485 لنماذج مانج: يسجّل beforeunload فقط مع إدخال
    * لم يُحفظ، ويزول بعد الحفظ؛ لا يمس التنقل الداخلي (حارس سوق-55). */
-  useBeforeUnloadGuard(editor.dirty);
+  const profileStep = useMarketEditorProfileStep({
+    active: needsProfile && accountSetup.arrived,
+    profile,
+    accountName: accountSetup.basics?.projectName ?? accountSetup.basics?.ownerName ?? null,
+    accountPhone: accountSetup.basics?.ownerPhone ?? null,
+    listingPhone: editor.input.contactPhone ?? null,
+    patch: editor.patch,
+    onSaved: setProfile,
+    onComplete: () => editor.setStep(1),
+  });
+  /* ما كُتب في الخطوة الأولى لم يُحفظ على الخادم بعد — الحارسان (تحديث
+   * الصفحة ورجوع النظام) يعدّانه تغييرات غير محفوظة. */
+  const unsaved = editor.dirty || (step === 0 && profileStep.typed);
+  dirtyRef.current = unsaved;
+  useBeforeUnloadGuard(unsaved);
   /* سوق-55: المستمع الوحيد يقرأ المراجع — لا يعاد تركيبه أبداً. */
   const exitOpenRef = useRef(false);
   exitOpenRef.current = exitOpen;
@@ -162,9 +197,21 @@ export default function MarketEditor() {
   /* التحميل: الملف والأقسام والمدن وخصائص كل رئيسي — مرة واحدة للجلسة. */
   useEffect(() => {
     if (!session.authenticated) return;
-    fetchVendorProfile()
-      .then(setProfile)
-      .catch(() => setProfile(null));
+    const loadProfile = () =>
+      fetchVendorProfile()
+        .then(next => {
+          setProfile(next);
+          setProfileArrived(true);
+        })
+        .catch(() => {
+          setProfile(null);
+          /* أثناء الانقطاع تبقى حالة التحميل وعودة الاتصال تعيد القراءة —
+           * إلا وكان على الجهاز ما كُتب: يُعرض محفوظاً بشعاع الانقطاع حتى
+           * لا يخفى على كاتبه (ف33: لا يضيع ما كُتب). */
+          if (navigator.onLine || readLocalEditorDraft() !== null) setProfileArrived(true);
+        });
+    loadProfile();
+    window.addEventListener("online", loadProfile);
     browseV2Categories()
       .then(response => {
         setCategories(response.categories);
@@ -182,38 +229,13 @@ export default function MarketEditor() {
     marketCities()
       .then(setCities)
       .catch(() => undefined);
+    return () => window.removeEventListener("online", loadProfile);
   }, [session.authenticated]);
 
-  /* عند البدء: بلا مورد → ورقة S-03 (وضع البداية)؛ وعند الحد → S-08 حد. */
+  /* عند البدء: عند الحد → S-08 حد (الخطوة الأولى تُعرض من needsProfile). */
   useEffect(() => {
-    if (profile === null) return;
-    if (profile.vendor === null && !editMode) {
-      /* تعبئة السوق (أمر phase4-final): انتظر بيانات الحساب أولاً — الاسم
-       * المقترح (المشروع ثم المالك ثم اقتراح الخادم) يُدمج قبل فتح ورقة
-       * S-03؛ تغييره بعد الفتح يمسح ما اختاره المستخدم فيها. */
-      if (!accountSetup.arrived) return;
-      if ((profile.suggestedDisplayName ?? "") === "") {
-        const suggested = accountSetup.basics?.projectName ?? accountSetup.basics?.ownerName ?? "";
-        if (suggested !== "") {
-          setProfile(current =>
-            current === null ? current : { ...current, suggestedDisplayName: suggested },
-          );
-          return; /* الورقة تفتح في الدورة التالية والاسم مدموج */
-        }
-      }
-      setProfileSheet(true);
-    }
-    /* سوق-24 (أمر market-part1): مورد بإصدار شروط قديم والإعلان جديد —
-     * ورقة S-03 للموافقة (تعديل المنشور أو إيقافه لا يفتحها). */
-    else if (
-      !editMode &&
-      profile.vendor !== null &&
-      /* M-15: المورد المُزال يعود بموافقة جديدة — ورقة S-03 تُعرض له
-       * (الخانة داخلها دائماً) وإلا لم يرَ خانة الموافقة قط. */
-      (profile.vendor.termsVersion !== profile.terms.version || (profile.vendor.removedAt ?? null) !== null)
-    ) {
-      setProfileSheet(true);
-    } else if (!editMode && profile.activeListings >= profile.activeListingsLimit) {
+    if (profile === null || editMode || needsProfile) return;
+    if (profile.activeListings >= profile.activeListingsLimit) {
       setS8({
         open: true,
         kind: "limit",
@@ -222,7 +244,7 @@ export default function MarketEditor() {
         duplicateId: null,
       });
     }
-  }, [profile, editMode, accountSetup]);
+  }, [needsProfile, profile?.activeListings, profile?.activeListingsLimit, editMode, profile]);
 
   /* قالب آخر إعلان (قرار 10/§8.5): يُعبأ مرة في حالة المحرر عند أول ملف. */
   useEffect(() => {
@@ -285,7 +307,7 @@ export default function MarketEditor() {
   }, []);
   useEffect(() => {
     const target = new URLSearchParams(search);
-    if (editor.step === 1) target.delete("step");
+    if (editor.step === 0 || editor.step === 1) target.delete("step");
     else target.set("step", String(editor.step));
     const qs = target.toString();
     /* المسار بلا استعلامه القديم (قد يضمه location في بعض البيئات)
@@ -302,7 +324,7 @@ export default function MarketEditor() {
   const completeJumpDone = useRef(false);
   useEffect(() => {
     if (completeJumpDone.current || new URLSearchParams(search).get("complete") !== "1") return;
-    if (editor.info === null || refs.size === 0) return;
+    if (editor.info === null || refs.size === 0 || needsProfile) return;
     completeJumpDone.current = true;
     for (const step of [1, 2, 3] as const) {
       if (validateListingEditorStep(editor.input, refs, donePhotos, step).length > 0) {
@@ -310,11 +332,41 @@ export default function MarketEditor() {
         return;
       }
     }
-  }, [editor.info, refs, editor.input, editor, donePhotos, search]);
+  }, [editor.info, refs, editor.input, editor, donePhotos, search, needsProfile]);
 
   /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
+  /* فشل الحفظ (ف33): سبب الملف يعيد إلى الخطوة الأولى حيث حقوله؛ وانقطاع
+   * أو فشل آخر يُعلن فوق شريط الأزرار — لا رسالة عامة لسبب معروف. */
+  const announceSaveError = (error: unknown) => {
+    const failure = classifySaveFailure(error);
+    if (failure === "vendor_profile" || failure === "terms_outdated" || failure === "vendor_removed") {
+      /* الملف المحلي قديم — اقرأه من جديد فتُفتح الخطوة الأولى حيث الحقول. */
+      fetchVendorProfile()
+        .then(setProfile)
+        .catch(() => undefined);
+      setActionNotice(null);
+      return;
+    }
+    setActionNotice(failure === "offline" ? "offline" : "save-failed");
+  };
+  /* الحفظ الذاتي فشل لسبب الملف نفسه — الملف يُقرأ من جديد (مرة لكل فشل). */
+  const lastAutoFailure = useRef<string | null>(null);
+  useEffect(() => {
+    if (editor.saveFailed === null) return;
+    const key = `${editor.saveFailed}`;
+    if (lastAutoFailure.current === key) return;
+    lastAutoFailure.current = key;
+    if (["vendor_profile", "terms_outdated", "vendor_removed"].includes(key)) {
+      fetchVendorProfile()
+        .then(setProfile)
+        .catch(() => undefined);
+      return;
+    }
+    setActionNotice(key === "offline" ? "offline" : "save-failed");
+  }, [editor.saveFailed]);
+
   const next = async () => {
-    if (editor.step === 4) return;
+    if (editor.step === 4 || editor.step === 0) return;
     const stepErrors = validateListingEditorStep(editor.input, refs, donePhotos, editor.step);
     if (stepErrors.length > 0) {
       setErrors(stepErrors);
@@ -343,7 +395,7 @@ export default function MarketEditor() {
         setErrors(error.errors);
         requestScrollToFirstError();
       } else {
-        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+        announceSaveError(error);
       }
     } finally {
       setSaving(false);
@@ -378,7 +430,7 @@ export default function MarketEditor() {
         setErrors(error.errors);
         requestScrollToFirstError();
       } else {
-        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+        announceSaveError(error);
       }
       return;
     } finally {
@@ -389,7 +441,20 @@ export default function MarketEditor() {
   };
 
   /* رجوع رأس الصفحة: خطوة سابقة أو خروج (بتغييرات → S-07). */
+  /* إغلاق الخطوة الأولى (ف33): ما كُتب فيها محفوظ على الجهاز (بعد كل
+   * تغيير) — فيُقال ذلك وما ينقص في ورقة الخروج؛ ولم يُكتب شيء فيُخرج. */
+  const leaveProfileStep = () => {
+    if (profileStep.typed) {
+      setProfileExitOpen(true);
+      return;
+    }
+    navigate(backTarget);
+  };
   const back = () => {
+    if (step === 0) {
+      leaveProfileStep();
+      return;
+    }
     if (editor.step > 1) {
       editor.setStep(current => (current - 1) as 1 | 2 | 3 | 4);
       setErrors([]);
@@ -433,8 +498,11 @@ export default function MarketEditor() {
     } else if (outcome.kind === "limit") {
       setS8(s8Limit(profile?.activeListings ?? 0));
     } else if (outcome.kind === "terms") {
-      /* سوق-24: إصدار الشروط تغيّر — افتح ورقة الموافقة. */
-      setProfileSheet(true);
+      /* سوق-24: إصدار الشروط تغيّر — الملف يُقرأ من جديد فتُفتح الخطوة
+       * الأولى وفيها الموافقة. */
+      fetchVendorProfile()
+        .then(setProfile)
+        .catch(() => undefined);
     } else if (outcome.kind === "unavailable") {
       setUnavailable(true);
     } else if (outcome.kind === "failed" || outcome.kind === "offline") {
@@ -460,6 +528,34 @@ export default function MarketEditor() {
     return <EditorGuestGate onSignIn={() => signIn(location)} />;
   }
 
+  /* ف33: إعلان جديد ينتظر ملف المورد — مكان المحتوى محجوز بهيكل رمادي
+   * هادئ، فلا تمرّ الخطوة الأولى ثم تُستبدل. */
+  if (!editMode && !profileArrived) {
+    return (
+      <div className="micro-route-loading" role="status" data-testid="market-editor-loading">
+        <MarketRowsSkeleton rows={3} />
+      </div>
+    );
+  }
+  /* الملف لم يصل والاتصال قائم ولا مسودة على الجهاز: يُقال ذلك مع إعادة
+   * المحاولة — لا محرر بلا ملف يفشل حفظه. */
+  if (!editMode && profile === null && navigator.onLine) {
+    return (
+      <ConnectionFailedState
+        title={t("mk.ed.h1_new")}
+        testId="market-editor-profile-failed"
+        onRetry={() => {
+          setProfileArrived(false);
+          fetchVendorProfile()
+            .then(next => {
+              setProfile(next);
+              setProfileArrived(true);
+            })
+            .catch(() => setProfileArrived(true));
+        }}
+      />
+    );
+  }
   /* «لم يعد متاحاً للتعديل» (S-06) — العرض في marketEditorPreview.tsx. */
   if (unavailable) {
     return <EditorUnavailableView onBack={() => navigate("/market/vendor")} />;
@@ -468,8 +564,8 @@ export default function MarketEditor() {
   const stepTitleKey =
     /* سوق-85 (إصلاح مراجعة الكود): سطر الخطوة «الخطوة X من 3» وحده في
      * الوضعين — «عدّل الإعلان» في h1 لا يتكرر تحته. */
-    editor.step === 4 ? "mk.ed.preview" : "mk.ed.step_title";
-  const stepNumber = editor.step === 4 ? "3" : String(editor.step);
+    step === 4 ? "mk.ed.preview" : "mk.ed.step_title";
+  const stepNumber = step === 4 ? "3" : String(step);
   /* سوق-14 (أمر market-part1 — المواصفة 3.3): النشر الفوري للموثوق
    * «ورقم متحقق منه» — أرقام الإعلان الحالية مقابل متحققات المورد من
    * رد الملف؛ أي رقم جديد يعرض «أرسل للمراجعة» مع سطر الاتصال للتحقق. */
@@ -494,7 +590,7 @@ export default function MarketEditor() {
 
   /* بطاقة المعاينة (S-06) — تُبنى من حالة المحرر نفسها (marketEditorPreview). */
   const previewCard =
-    editor.step === 4
+    step === 4
       ? buildPreviewCard({
           input: editor.input,
           photos: editor.photos,
@@ -525,7 +621,7 @@ export default function MarketEditor() {
         setErrors(error.errors);
         requestScrollToFirstError();
       } else {
-        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+        announceSaveError(error);
       }
     } finally {
       setSaving(false);
@@ -540,16 +636,24 @@ export default function MarketEditor() {
         </button>
         <h1 className="market-editor__title">{editMode ? t("mk.ed.h1_edit") : t("mk.ed.h1_new")}</h1>
         {/* سوق-85 (أمر phase4-final): الخطوة نصاً بجانب العنوان بالشكل نفسه. */}
-        <p className="market-editor__step">{tf(stepTitleKey, { العدد: stepNumber })}</p>
+        <p className="market-editor__step">
+          {step === 0 ? t("mk.ed.s3.title") : tf(stepTitleKey, { العدد: stepNumber })}
+        </p>
         <button
           type="button"
           className="market-editor__close"
-          onClick={() => (editor.dirty ? setExitOpen(true) : (editor.closeEditor(), navigate(backTarget)))}
+          onClick={() =>
+            step === 0
+              ? leaveProfileStep()
+              : editor.dirty
+                ? setExitOpen(true)
+                : (editor.closeEditor(), navigate(backTarget))
+          }
           aria-label={t("mk.ed.close")}
         >
           {t("mk.ed.close")}
         </button>
-        <StepProgress current={editor.step} />
+        <StepProgress current={step === 0 ? 0 : step} />
       </header>
 
       {editor.offline ? (
@@ -566,20 +670,59 @@ export default function MarketEditor() {
           {t("mk.ed.terms_updated")}
         </Notice>
       ) : null}
-      {rejectionReason !== null && editor.step === 1 ? (
+      {rejectionReason !== null && step === 1 ? (
         <Notice tone="info" className="market-editor__admin-note">
           {tf("mk.ed.admin_note", { السبب: rejectionReason })}
         </Notice>
       ) : null}
-      {pendingRevision && editor.step === 1 ? (
+      {pendingRevision && step === 1 ? (
         <Notice tone="info" className="market-editor__revision-note">
           {t("mk.ed.published_stays")}
         </Notice>
       ) : null}
       {editor.saved ? <p className="market-editor__saved">{t("mk.ed.saved")}</p> : null}
+      {step === 0 && profileStep.restored ? (
+        <Notice
+          tone="info"
+          className="market-editor__profile-restored"
+          data-testid="market-editor-profile-restored"
+        >
+          {t("mk.ed.s3.exit_title")}
+          {profileStep.missingLine !== null ? ` ${profileStep.missingLine}` : ""}
+        </Notice>
+      ) : null}
+      {step === 0 && (profile?.vendor?.removedAt ?? null) !== null ? (
+        <Notice
+          tone="info"
+          className="market-editor__profile-restored"
+          data-testid="market-editor-vendor-removed"
+        >
+          {t("mk.ed.vendor_removed")}
+        </Notice>
+      ) : null}
 
       <div className="market-editor__body">
-        {editor.step === 1 ? (
+        {step === 0 && profile !== null ? (
+          <EditorProfileStep
+            profile={profile}
+            values={profileStep.values}
+            phone={profileStep.phone}
+            errors={profileStep.errors}
+            onChange={profileStep.setValues}
+            onPhoneChange={profileStep.setPhone}
+            onOpenTerms={() => setTermsOpen(true)}
+          />
+        ) : null}
+        {profileStep.saveError !== null && step === 0 ? (
+          <Notice
+            tone="error"
+            data-testid="market-editor-profile-save-error"
+            className="market-editor__action-notice"
+          >
+            {profileStep.saveError}
+          </Notice>
+        ) : null}
+        {step === 1 ? (
           <EditorStepOne
             input={editor.input}
             patch={editor.patch}
@@ -589,14 +732,18 @@ export default function MarketEditor() {
             onRetryPhoto={tileId => void editor.retryPhoto(tileId)}
             onRemovePhoto={tileId => void editor.removePhoto(tileId)}
             onMovePhoto={(tileId, direction) => void editor.movePhoto(tileId, direction)}
-            onOpenVendorProfile={() => setProfileSheet(true)}
+            onOpenVendorProfile={() => {
+              fetchVendorProfile()
+                .then(setProfile)
+                .catch(() => undefined);
+            }}
             categories={categories}
           />
         ) : null}
-        {editor.step === 2 ? (
+        {step === 2 ? (
           <EditorStepTwo input={editor.input} patch={editor.patch} errors={errors} kind={kind} />
         ) : null}
-        {editor.step === 3 ? (
+        {step === 3 ? (
           <EditorStepThree
             input={editor.input}
             patch={editor.patch}
@@ -606,7 +753,7 @@ export default function MarketEditor() {
             summaryMode={(profile?.lastListingTemplate ?? null) !== null && !editMode}
           />
         ) : null}
-        {editor.step === 4 && previewCard !== null ? (
+        {step === 4 && previewCard !== null ? (
           <EditorPreview card={previewCard} onOpenFull={() => void openPreviewFull()} />
         ) : null}
       </div>
@@ -630,16 +777,30 @@ export default function MarketEditor() {
                   : t("mk.ed.publish_failed")}
           </Notice>
         ) : null}
-        <button
-          type="button"
-          className="market-editor__save-draft"
-          onClick={() => void saveDraftAndClose()}
-          disabled={saving}
-          data-testid="market-editor-save-draft"
-        >
-          {t("mk.ed.save_draft")}
-        </button>
-        {editor.step === 4 ? (
+        {step === 0 ? (
+          /* الخطوة الأولى (ف33): زر واحد «تابع» في مكان الزر الرئيسي نفسه —
+           * يتحقق ثم يحفظ الملف ثم ينقل إلى الإعلان. */
+          <button
+            type="button"
+            className="market-editor__next"
+            onClick={() => void profileStep.submit()}
+            disabled={profileStep.saving}
+            data-testid="market-editor-profile-continue"
+          >
+            {t("mk.ed.s3.continue")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="market-editor__save-draft"
+            onClick={() => void saveDraftAndClose()}
+            disabled={saving}
+            data-testid="market-editor-save-draft"
+          >
+            {t("mk.ed.save_draft")}
+          </button>
+        )}
+        {step === 4 ? (
           <EditorPublishBar
             onPublish={() => void publish()}
             publishNow={canPublishNow}
@@ -663,16 +824,22 @@ export default function MarketEditor() {
       </footer>
 
       {profile !== null ? (
-        <EditorProfileSheet
-          profile={profile}
-          open={profileSheet}
-          onDismiss={() => setProfileSheet(false)}
-          onSaved={next => {
-            setProfileSheet(false);
-            setProfile(next);
-          }}
+        <TermsSheet
+          open={termsOpen}
+          version={profile.terms.version}
+          sections={profile.terms.sections}
+          onDismiss={() => setTermsOpen(false)}
         />
       ) : null}
+      <ProfileExitSheet
+        open={profileExitOpen}
+        missingLine={profileStep.missingLine}
+        onFinishNow={() => setProfileExitOpen(false)}
+        onLeave={() => {
+          setProfileExitOpen(false);
+          navigate(backTarget);
+        }}
+      />
       <EditorExitSheets
         exitOpen={exitOpen}
         onExitDismiss={() => setExitOpen(false)}

@@ -46,7 +46,6 @@ export function EditorProfileStep({
 }: EditorProfileStepProps) {
   return (
     <div className="market-vendor-profile" data-testid="market-editor-step-0">
-      <h2 className="market-editor__step-title">{t("mk.ed.s3.title")}</h2>
       <p className="market-vendor-profile__body">{t("mk.ed.s3.body")}</p>
       <VendorProfileFields
         values={values}
