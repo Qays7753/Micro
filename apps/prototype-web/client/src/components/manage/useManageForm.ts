@@ -43,6 +43,10 @@ export interface ManageFormOptions<T> {
   kind: ManageSaveKind;
   /** جسم الحفظ كما سيُرسل حرفياً، أو null ما دامت الحقول الإلزامية ناقصة. */
   input: () => Record<string, unknown> | null;
+  /** جسم طلب الأثر حين يختلف جاهزيته عن جسم الحفظ: النموذج قد يعرف الجسم
+   *  الذي سيُرسل ويحتاج رقماً من الخادم (كالمبلغ الكامل بعد كتابة السعر)
+   *  قبل أن يصحّ وعدُ الأثر — null حتى يجهز. يسقط على input إن لم يُعطَ. */
+  effectInput?: () => Record<string, unknown> | null;
   /** نموذج يُحفظ بأكثر من طلب (سلسلة): خطوات الأثر بالترتيب نفسه وبالأجسام
    *  نفسها التي ستُرسل — يُحسب أثرها مرة واحدة في الخادم. null = لا أثر بعد. */
   chain?: (input: Record<string, unknown>) => ManageEffectStep[] | null;
@@ -57,17 +61,26 @@ export interface ManageFormOptions<T> {
 
 function ignoreDraft(): void {}
 
-export function useManageForm<T>({ kind, input, chain, send, onSaved, draft }: ManageFormOptions<T>) {
+export function useManageForm<T>({
+  kind,
+  input,
+  effectInput,
+  chain,
+  send,
+  onSaved,
+  draft,
+}: ManageFormOptions<T>) {
   const saveState = useManageSave<T>();
   useManageFormDraft(draft?.key ?? null, draft?.values ?? [], draft?.restore ?? ignoreDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [errorBody, setErrorBody] = useState<unknown>(null);
   const body = useMemo(() => input(), [input]);
+  const effectBody = useMemo(() => (effectInput === undefined ? body : effectInput()), [body, effectInput]);
   const effectRequest = useMemo<ManageEffectRequest | null>(() => {
-    if (body === null) return null;
-    const steps = chain === undefined ? undefined : chain(body);
-    return steps === undefined ? { kind, body } : steps === null ? null : { steps };
-  }, [body, chain, kind]);
+    if (effectBody === null) return null;
+    const steps = chain === undefined ? undefined : chain(effectBody);
+    return steps === undefined ? { kind, body: effectBody } : steps === null ? null : { steps };
+  }, [effectBody, chain, kind]);
   const effectState = useManageEffect(effectRequest);
 
   const submit = useCallback(async (): Promise<void> => {

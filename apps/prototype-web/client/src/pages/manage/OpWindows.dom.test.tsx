@@ -1107,6 +1107,54 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): «تم ال�
     await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
     expect(deliverApi.mock.calls[0]![0]).toEqual(body);
   });
+
+  it("مراجعة الـDiff: طلب بلا سعر محفوظ — لا أثر قبل جواب الخادم عن السعر المكتوب، ثم الأثر بالمبلغ الذي سيُحصَّل فعلاً", async () => {
+    paramsValue = { saleId: "sale-x" };
+    detailsApi.mockResolvedValue(saleDetails({ finalPriceFils: null, prepaymentFils: 0, paidFils: 0 }));
+    deliverCtxApi.mockImplementation(async (query: { finalPriceFils?: number }) =>
+      query.finalPriceFils === undefined
+        ? deliverContext({
+            collectFullFils: null,
+            collectFullText: null,
+            prepaymentsFils: 0,
+            prepaymentsText: "0.000 د",
+          })
+        : deliverContext({
+            collectFullFils: query.finalPriceFils,
+            collectFullText: `${query.finalPriceFils / 1000}.000 د`,
+            prepaymentsFils: 0,
+            prepaymentsText: "0.000 د",
+          }),
+    );
+    effectApi.mockResolvedValue({
+      boxes: [{ kind: "cash", before: 0, after: 25_000, beforeText: "0.000 د", afterText: "25.000 د" }],
+      people: [],
+      sales: [],
+    });
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-price")).toBeTruthy());
+    /* قبل السعر: لا جسم ولا أثر. */
+    expect(effectApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
+    await waitFor(() =>
+      expect(deliverCtxApi).toHaveBeenCalledWith(expect.objectContaining({ finalPriceFils: 25_000 })),
+    );
+    /* كل طلب أثر حمل المبلغ الكامل للسعر المكتوب — لا طلب بمبلغ سابق ولا بلا تحصيل. */
+    await waitFor(
+      () =>
+        expect(effectApi).toHaveBeenCalledWith(
+          "deliver",
+          expect.objectContaining({ collection: { amountFils: 25_000, box: "cash" } }),
+        ),
+      { timeout: 4_000 },
+    );
+    for (const [, body] of effectApi.mock.calls) {
+      expect((body as { collection?: { amountFils: number } }).collection?.amountFils).toBe(25_000);
+    }
+    fireEvent.click(screen.getByTestId("manage-form-main"));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalledTimes(1));
+    expect(deliverApi.mock.calls[0]![0]).toEqual(effectApi.mock.calls.at(-1)![1]);
+  });
 });
 
 describe("أمر أساس القالب (البند 8): «هذا الإجراء نهائي» قبل الزر حيث لا يعكس الخادم", () => {

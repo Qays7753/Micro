@@ -146,6 +146,7 @@ export default function OpDeliverPage() {
       setDetails(sale);
       const ctx = await fetchDeliverContext({ saleId });
       setContext(ctx);
+      setContextPriceFils(null);
       setDateText(ctx.defaultActualOn);
       setPriceText(sale.sale.finalPriceFils === null ? "" : jodInputText(sale.sale.finalPriceFils));
       setPhase("ready");
@@ -174,6 +175,15 @@ export default function OpDeliverPage() {
   const earlyNeedsPrice = earlyStoredPrice === null;
   const earlyPartFils = partText.length === 0 ? null : parseJodInputToFils(partText);
   const earlyFullFils = moneyChoice === "full" ? (context?.collectFullFils ?? null) : earlyPartFils;
+  /* مراجعة الـDiff: السياق (وفيه «الكامل») يُجلب بكتابة السعر؛ لا يُوعد
+   * بأثر قبل أن يصل جواب آخر سعر كُتب — فلا يُعرض مبلغٌ لسعر سابق. */
+  const contextSeq = useRef(0);
+  const [contextPriceFils, setContextPriceFils] = useState<number | null>(null);
+  const contextStale =
+    earlyNeedsPrice &&
+    earlyTypedPrice !== null &&
+    moneyChoice === "full" &&
+    contextPriceFils !== earlyTypedPrice;
   /* أمر أساس القالب (البند 6): جسم التسليم كما يُرسل حرفياً — الإرسال
    * والأثر بالبنّاء نفسه. null ما دام السعر الإلزامي ناقصاً أو «جزء» بلا
    * مبلغ صالح. */
@@ -247,8 +257,13 @@ export default function OpDeliverPage() {
     },
     [earlyFullFils, earlyNeedsPrice, earlyTypedPrice, moneyChoice, saleId, input, box],
   );
+  const effectInput = useCallback(
+    (): Record<string, unknown> | null => (contextStale ? null : input()),
+    [contextStale, input],
+  );
   const form = useManageForm<DeliverSaveResult>({
     kind: "deliver",
+    effectInput,
     /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
     draft: {
       key: "op/deliver",
@@ -526,12 +541,16 @@ export default function OpDeliverPage() {
                * السياق (والافتراضي المشتق منه أثناء الرسم) — أما اختيار
                * المستخدم الصريح فلا يُمس (DOC-064). */
               const candidateFils = parseJodInputToFils(text);
+              /* جواب آخر سعر وحده يُقبل (DOC-064): جواب متأخر لسعر سابق يُسقط. */
+              const seq = ++contextSeq.current;
               void fetchDeliverContext({
                 saleId,
                 ...(candidateFils === null ? {} : { finalPriceFils: candidateFils }),
               })
                 .then(ctx => {
+                  if (seq !== contextSeq.current) return;
                   setContext(ctx);
+                  setContextPriceFils(candidateFils);
                 })
                 .catch(() => undefined);
             }}
