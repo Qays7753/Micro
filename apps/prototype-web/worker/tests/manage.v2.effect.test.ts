@@ -861,3 +861,194 @@ describe("أمر أساس القالب — البند 1: الأثر قبل ال�
     expect(response.status).toBe(400);
   });
 });
+
+describe("أمر أساس القالب — البند 8: الحفظ ثم التراجع يعيد كل رقم لما كان", () => {
+  interface Case {
+    kind: string;
+    save: () => Promise<{ status: number; body: { result?: { operationId?: string } } }>;
+  }
+  const cases: Case[] = [
+    {
+      kind: "OP-RETURN",
+      save: () =>
+        post("/api/manage-v2/return", {
+          requestId: rid(),
+          saleId: saleAForUndo,
+          amountFils: 300,
+          refund: { mode: "now", box: "cash" },
+        }),
+    },
+    {
+      kind: "OP-WRITE-OFF",
+      save: () =>
+        post("/api/manage-v2/write-off", {
+          requestId: rid(),
+          balanceLineId: saleARemainderLineId,
+          amountFils: 200,
+        }),
+    },
+    {
+      kind: "OP-ADD-PRIOR-BALANCE",
+      save: () =>
+        post("/api/manage-v2/add-prior-balance", {
+          requestId: rid(),
+          direction: "to_me",
+          counterpartyName: "ليلى",
+          amountFils: 400,
+        }),
+    },
+    {
+      kind: "OP-SALE-DELIVERY-COST",
+      save: () =>
+        post("/api/manage-v2/sale-delivery-cost", {
+          requestId: rid(),
+          saleId: saleAForUndo,
+          amountFils: 250,
+          source: "cash",
+        }),
+    },
+    {
+      kind: "OP-EXPENSE",
+      save: () =>
+        post("/api/manage-v2/expense", {
+          requestId: rid(),
+          amountFils: 900,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
+        }),
+    },
+    {
+      kind: "OP-COLLECT",
+      save: () =>
+        post("/api/manage-v2/collect", {
+          requestId: rid(),
+          amountFils: 100,
+          box: "cash",
+          balanceLineId: saleARemainderLineId,
+        }),
+    },
+    {
+      kind: "OP-PREPAYMENT",
+      save: () =>
+        post("/api/manage-v2/prepayment", {
+          requestId: rid(),
+          saleId: saleBForUndo,
+          amountFils: 50,
+          box: "cash",
+        }),
+    },
+    {
+      kind: "OP-OWNER-DEPOSIT",
+      save: () =>
+        post("/api/manage-v2/owner-deposit", {
+          requestId: rid(),
+          amountFils: 300,
+          box: "cash",
+          source: { type: "personal" },
+        }),
+    },
+    {
+      kind: "OP-OWNER-WITHDRAWAL",
+      save: () =>
+        post("/api/manage-v2/owner-withdrawal", {
+          requestId: rid(),
+          amountFils: 300,
+          box: "cash",
+          type: { type: "personal" },
+        }),
+    },
+    {
+      kind: "OP-TRANSFER",
+      save: () =>
+        post("/api/manage-v2/transfer", {
+          requestId: rid(),
+          fromBox: "cash",
+          toBox: "account",
+          amountFils: 400,
+        }),
+    },
+    {
+      kind: "OP-PAY",
+      save: () =>
+        post("/api/manage-v2/pay", {
+          requestId: rid(),
+          amountFils: 100,
+          box: "cash",
+          counterpartyName: "كرم",
+        }),
+    },
+  ];
+  let saleAForUndo = "";
+  let saleBForUndo = "";
+  let saleARemainderLineId = "";
+  let productIdForUndo = "";
+  let karmLineId = "";
+
+  beforeAll(async () => {
+    productIdForUndo = crypto.randomUUID();
+    const product = await post("/api/manage-v2/products", {
+      productId: productIdForUndo,
+      name: "كيك",
+      unitLabel: "قطعة",
+      unitPriceFils: 1000,
+      components: [{ name: "دقيق", costFils: 400 }],
+    });
+    expect(product.status, JSON.stringify(product.body)).toBe(200);
+    const a = await post<{ result: { saleId: string } }>("/api/manage-v2/sale-deliver", {
+      requestId: rid(),
+      lines: [{ productId: productIdForUndo, quantityMilli: 3000 }],
+      plannedDeliveryOn: TODAY,
+      finalPriceFils: 3000,
+      customerName: "هند",
+      collection: { amountFils: 1000, box: "cash" },
+    });
+    expect(a.status).toBe(200);
+    saleAForUndo = a.body.result.saleId;
+    const b = await post<{ result: { data?: { saleId?: string } } }>("/api/manage-v2/sale-create", {
+      requestId: rid(),
+      lines: [{ productId: productIdForUndo, quantityMilli: 1000 }],
+      plannedDeliveryOn: TOMORROW,
+      finalPriceFils: 1000,
+      customerName: "هند",
+    });
+    expect(b.status).toBe(200);
+    saleBForUndo = b.body.result.data!.saleId as string;
+    expect(
+      (
+        await post("/api/manage-v2/add-prior-balance", {
+          requestId: rid(),
+          direction: "by_me",
+          counterpartyName: "كرم",
+          amountFils: 600,
+        })
+      ).status,
+    ).toBe(200);
+    saleARemainderLineId = await withSql(async sql => {
+      const rows =
+        await sql`SELECT id FROM balance_line WHERE project_id = ${projectId} AND sale_id = ${saleAForUndo} AND direction = 'to_me'`;
+      return String(rows[0].id);
+    });
+  });
+
+  for (const item of cases) {
+    it(`${item.kind}: الحفظ يغيّر الأرقام ثم «تراجع» يعيدها كما كانت`, async () => {
+      const before = await rawState();
+      const saved = await item.save();
+      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+      const operationId = saved.body.result?.operationId;
+      expect(typeof operationId).toBe("string");
+      const afterSave = await rawState();
+      expect(afterSave).not.toEqual(before);
+      const undone = await post("/api/manage-v2/review-answer-undo", {
+        requestId: rid(),
+        operationIds: [operationId],
+      });
+      expect(undone.status, JSON.stringify(undone.body)).toBe(200);
+      const afterUndo = await rawState();
+      expect(JSON.stringify(afterUndo, [...afterUndo.toMe.keys(), ...afterUndo.byMe.keys()])).toBe(
+        JSON.stringify(before, [...before.toMe.keys(), ...before.byMe.keys()]),
+      );
+    });
+  }
+});

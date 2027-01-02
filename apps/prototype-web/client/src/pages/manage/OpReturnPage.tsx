@@ -159,9 +159,17 @@ export default function OpReturnPage() {
     kind: correctId !== null ? "correct" : "return",
     input,
     send: body => (correctId !== null ? correctOperation(body as never) : returnSale(body as never)),
-    /* أمر «تم الحفظ» مع «تراجع» (ت2): المرتجع «تم الحفظ» وحدها بلا تراجع. */
-    onSaved: () => {
-      announceSave({ text: "saved", target: backTo() });
+    /* أمر أساس القالب (البند 8): المرتجع يعكسه الخادم حقاً — «تم الحفظ»
+     * مع «تراجع» (تعديل المرتجع نفسه «تم الحفظ» وحدها). */
+    onSaved: outcome => {
+      const saved = outcome as { result?: { operationId?: string } };
+      announceSave({
+        text: "saved",
+        ...(correctId === null && saved.result?.operationId !== undefined
+          ? { undo: { type: "operations" as const, operationIds: [saved.result.operationId] } }
+          : {}),
+        target: backTo(),
+      });
       navigate(backTo());
     },
   });

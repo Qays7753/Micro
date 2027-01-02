@@ -935,7 +935,7 @@ describe("M5.9 — P-78 حذف من المتتبّع", () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpTrackerHidePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.hide_tracker"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"]));
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["a.hide_tracker"]).find(el => el.closest("button") !== null)!.closest("button")!);
     await waitFor(() => expect(hideApi).toHaveBeenCalledWith("sale-x"));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x");
   });

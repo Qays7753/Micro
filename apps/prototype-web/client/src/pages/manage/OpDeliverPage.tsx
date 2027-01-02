@@ -373,7 +373,7 @@ export default function OpDeliverPage() {
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("op.deliver")}</h1>
+      <h1 className="micro-manage-sheet__title">{t("a.deliver")}</h1>
       <div className="micro-manage-sheet__body">
         {/* 2. تاريخ التسليم الفعلي — تعبئة خادمية ولا مستقبل (تدقيق L2:
          * التسمية f.actual_date فوق C-04 كما في P-70 بند 2). */}

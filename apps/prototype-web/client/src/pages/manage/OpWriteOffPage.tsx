@@ -150,7 +150,6 @@ export default function OpWriteOffPage() {
     kind: correctId !== null ? "correct" : "write-off",
     input,
     send: body => (correctId !== null ? correctOperation(body as never) : writeOffLine(body as never)),
-    /* أمر «تم الحفظ» مع «تراجع» (ت2): الشطب «تم الحفظ» وحدها بلا تراجع. */
     onSaved: outcome => {
       if (correctId !== null) {
         const corrected = outcome as Awaited<ReturnType<typeof correctOperation>>;
@@ -158,7 +157,15 @@ export default function OpWriteOffPage() {
         navigate(`/manage/activity/${corrected.result.operationId}`, { replace: true });
         return;
       }
-      announceSave({ text: "saved", target: backTo() });
+      /* أمر أساس القالب (البند 8): الشطب يعكسه الخادم — «تم الحفظ» مع «تراجع». */
+      const saved = outcome as { result?: { operationId?: string } };
+      announceSave({
+        text: "saved",
+        ...(saved.result?.operationId !== undefined
+          ? { undo: { type: "operations" as const, operationIds: [saved.result.operationId] } }
+          : {}),
+        target: backTo(),
+      });
       navigate(backTo());
     },
   });

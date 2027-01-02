@@ -54,7 +54,10 @@ import {
 import { activeRefsOfOperations, laterToucherExists, operationIdsOfStoredResponse } from "./undoShared.ts";
 
 /** الأنواع المقبولة حصراً للعكس: عمليات جواب المراجعة الأربع + العمليات
- *  المفردة الأربع من ت1. إلغاء الطلب نهائي (OP-CANCEL-SALE) لا تراجع عنه. */
+ *  المفردة الأربع من ت1، + أمر أساس القالب (البند 8): كل نوع يعكسه
+ *  الخادم حقاً بخطط الإلغاء القائمة (المرتجع والشطب والدين السابق وتكلفة
+ *  التوصيل عكسٌ خالص بـCANCELLABLE_KINDS). إلغاء الطلب نهائي
+ *  (OP-CANCEL-SALE) لا تراجع عنه. */
 const UNDOABLE_KINDS: readonly string[] = [
   "OP-DELIVER",
   "OP-COLLECT",
@@ -64,6 +67,10 @@ const UNDOABLE_KINDS: readonly string[] = [
   "OP-OWNER-WITHDRAWAL",
   "OP-TRANSFER",
   "OP-PREPAYMENT",
+  "OP-RETURN",
+  "OP-WRITE-OFF",
+  "OP-ADD-PRIOR-BALANCE",
+  "OP-SALE-DELIVERY-COST",
 ];
 
 /** مدى البحث عن حجز جواب الطلب (المفتاح) — أوسع قليلاً من مهلة الستين
