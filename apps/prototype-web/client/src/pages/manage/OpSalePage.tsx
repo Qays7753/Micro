@@ -35,7 +35,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
 import { useManageEffect } from "@/components/manage/useManageEffect";
-import { restoreWith } from "@/components/manage/useManageFormDraft";
+import { draftOf } from "@/components/manage/useManageFormDraft";
 import { LinePickerStep, LineEditStep } from "@/components/manage/OpSaleLineSteps";
 import {
   BoxPicker,
@@ -472,43 +472,23 @@ export default function OpSalePage() {
   const form = useManageForm<SaleSaveResult>({
     kind: mode === "edit" ? "sale-update" : mainDelivers ? "sale-deliver" : "sale-create",
     /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
-    draft: {
-      key: "op/sale",
-      values: [
-        lines,
-        plannedDate,
-        priceText,
-        customerName,
-        titleInput,
-        userMoneyChoice,
-        partText,
-        box,
-        paymentDate,
-        deliveryText,
-        deliveryPersonal,
-        deliverySource,
-        trackToggle,
-        registeredText,
-        noteText,
-      ],
-      restore: restoreWith([
-        setLines,
-        setPlannedDate,
-        setPriceText,
-        setCustomerName,
-        setTitleInput,
-        setUserMoneyChoice,
-        setPartText,
-        setBox,
-        setPaymentDate,
-        setDeliveryText,
-        setDeliveryPersonal,
-        setDeliverySource,
-        setTrackToggle,
-        setRegisteredText,
-        setNoteText,
-      ]),
-    },
+    draft: draftOf("op/sale", [
+      [lines, setLines],
+      [plannedDate, setPlannedDate],
+      [priceText, setPriceText],
+      [customerName, setCustomerName],
+      [titleInput, setTitleInput],
+      [userMoneyChoice, setUserMoneyChoice],
+      [partText, setPartText],
+      [box, setBox],
+      [paymentDate, setPaymentDate],
+      [deliveryText, setDeliveryText],
+      [deliveryPersonal, setDeliveryPersonal],
+      [deliverySource, setDeliverySource],
+      [trackToggle, setTrackToggle],
+      [registeredText, setRegisteredText],
+      [noteText, setNoteText],
+    ]),
     input,
     ...(mainDelivers || mode === "edit" ? {} : { chain }),
     send,
