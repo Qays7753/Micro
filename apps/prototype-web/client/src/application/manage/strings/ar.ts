@@ -522,5 +522,6 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "q.pay": "لمن دفعت، وبكم؟",
   "q.correct": "ماذا تغيّر في الحركة؟",
   "q.expense": "على ماذا أنفقت، وبكم؟",
+  "q.owner": "ماذا حدث؟",
   "l.sep": "،",
 };
