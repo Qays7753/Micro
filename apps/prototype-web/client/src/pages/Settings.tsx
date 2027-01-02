@@ -1,9 +1,4 @@
-import {
-  ArrowRight,
-  ChevronLeft,
-  ShieldCheck,
-  Wrench,
-} from "lucide-react";
+import { ArrowRight, ChevronLeft, ShieldCheck, Wrench } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
@@ -166,7 +161,8 @@ export default function SettingsPage() {
    * المرساة قد تتأخر (تحميل المزوّد أو قراءة المشروع) — فيُنتظر وجودها
    * بدل الاعتماد على لحظة التركيب وحدها. */
   const [anchorPending, setAnchorPending] = useState(
-    () => typeof window !== "undefined" && window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`,
+    () =>
+      typeof window !== "undefined" && window.location.hash === `#${SETTINGS_DOWNLOAD_PROJECT_COPY_ANCHOR}`,
   );
   useEffect(() => {
     if (!anchorPending) return;
@@ -917,8 +913,14 @@ export default function SettingsPage() {
         <h1>الإعدادات</h1>
       </div>
 
-      <section className="micro-settings-group" aria-labelledby="settings-group-project-title" data-testid="settings-group-project">
-        <h2 id="settings-group-project-title" className="micro-settings-group-title">مشروعي</h2>
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-project-title"
+        data-testid="settings-group-project"
+      >
+        <h2 id="settings-group-project-title" className="micro-settings-group-title">
+          مشروعي
+        </h2>
         <SettingsProjectDataSection
           projectData={projectData}
           isEditingName={isEditingName}
@@ -998,8 +1000,14 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="micro-settings-group" aria-labelledby="settings-group-me-title" data-testid="settings-group-usage">
-        <h2 id="settings-group-me-title" className="micro-settings-group-title">بياناتي</h2>
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-me-title"
+        data-testid="settings-group-usage"
+      >
+        <h2 id="settings-group-me-title" className="micro-settings-group-title">
+          بياناتي
+        </h2>
         <ProfileSections embedded />
         <SettingsAmountVisibilitySection />
         <SettingsAppearanceSection theme={theme} toggleTheme={toggleTheme} />
@@ -1015,15 +1023,21 @@ export default function SettingsPage() {
             </span>
             <span>
               <b>التفاصيل التقنية</b>
-              <small>معرّف المالك، وجلسات الأجهزة، والسجل الأمني.</small>
+              <small>معرّف المالك، وجلسات الأجهزة، وسجل الأمان.</small>
             </span>
             <ChevronLeft aria-hidden="true" />
           </button>
         </div>
       </section>
 
-      <section className="micro-settings-group" aria-labelledby="settings-group-assistant-title" data-testid="settings-group-assistant">
-        <h2 id="settings-group-assistant-title" className="micro-settings-group-title">المساعد</h2>
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-assistant-title"
+        data-testid="settings-group-assistant"
+      >
+        <h2 id="settings-group-assistant-title" className="micro-settings-group-title">
+          المساعد
+        </h2>
         {/* قسم «اسأل مايكرو» نفسه دون تغيير — انتقل فقط إلى مجموعته. */}
         <SettingsAssistantSection
           state={assistantState}
@@ -1038,8 +1052,14 @@ export default function SettingsPage() {
         />
       </section>
 
-      <section className="micro-settings-group" aria-labelledby="settings-group-help-title" data-testid="settings-group-problem">
-        <h2 id="settings-group-help-title" className="micro-settings-group-title">المساعدة</h2>
+      <section
+        className="micro-settings-group"
+        aria-labelledby="settings-group-help-title"
+        data-testid="settings-group-problem"
+      >
+        <h2 id="settings-group-help-title" className="micro-settings-group-title">
+          المساعدة
+        </h2>
         <div className="micro-settings-list">
           <SettingsProblemReportEntry onOpen={() => setProblemOpen(true)} />
           <button

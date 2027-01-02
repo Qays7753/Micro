@@ -118,8 +118,8 @@ describe("4ج Settings — بوابة «ابدأ من جديد»: مسح الخ�
       formDrafts: { clearAll },
       preferences: new PreferenceService(store, () => NOW),
       profiles: new ProfileService(store, () => NOW),
-    /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
-    ownerProfile: new OwnerProfileService(store),
+      /* ف36: الصفحة الواحدة تركّب «بياناتي» أيضًا — خدمة ملف المالك مطلوبة. */
+      ownerProfile: new OwnerProfileService(store),
       transfers: transfersMock,
       dataVersion: 0,
       notifyDataChanged: vi.fn(),

@@ -2,13 +2,14 @@
  * الصفحة التقنية الداخلية (أمر «أقسام خارج نماذج المال» 2/1/2027، ف36):
  * /settings/technical — التفاصيل التي لا يحتاجها المالك في يومه كلها في صفحة
  * واحدة بدل توزّعها على ثلاث صفحات: حقيقة مكان حفظ البيانات، ومعرّفات هذا
- * الجهاز (المالك والمشروع)، وجلسات الأجهزة، والسجل الأمني. الرجوع إلى
+ * الجهاز (المالك والمشروع)، وجلسات الأجهزة، وسجل الأمان. الرجوع إلى
  * الإعدادات. النصوص هنا هي نفسها القائمة في صفحتي الملف والإعدادات القديمتين.
  */
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
+import { DecisionPanel } from "@/components/presentation/DecisionPanel";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
 
@@ -97,31 +98,23 @@ export default function SettingsTechnicalPage() {
       <div className="micro-page-heading">
         <h1>التفاصيل التقنية</h1>
       </div>
-      <section className="micro-settings-group" aria-labelledby="settings-technical-storage-title">
-        <h2 id="settings-technical-storage-title" className="micro-settings-group-title">
-          مكان حفظ البيانات
-        </h2>
-        <div className="micro-local-truth" aria-label="حقيقة التخزين">
-          <ShieldCheck aria-hidden="true" />
-          <p>
-            <b>مكان حفظ بياناتك:</b> بيانات مشروعك وإعلاناتك وحجوزاتك محفوظة في حسابك على خادم Micro، وحسابات
-            الأدوات محفوظة على هذا الجهاز.
-          </p>
-        </div>
+      {/* حقيقة مكان الحفظ — اللوحة نفسها التي كانت أعلى صفحة الإعدادات
+          القديمة، نقلت كما هي إلى صفحتها التقنية. */}
+      <DecisionPanel
+        label="مكان حفظ البيانات"
+        truth="بيانات مشروعك المالية محفوظة في حسابك. وتبقى حسابات الأدوات وبعض الإعدادات على هذا الجهاز."
+        nextAction="تُفقد البيانات المحفوظة على الجهاز عند مسح بيانات المتصفح. احفظ نسخة منها قبل تغيير الهاتف."
+        tone="warning"
+      />
+      <section
+        className="micro-settings-group"
+        aria-label="معرّفات هذا الجهاز"
+        data-testid="settings-technical-identifiers"
+      >
         <TechnicalIdentifiers />
       </section>
-      <section className="micro-settings-group" aria-labelledby="settings-technical-sessions-title">
-        <h2 id="settings-technical-sessions-title" className="micro-settings-group-title">
-          جلسات الأجهزة
-        </h2>
-        <DeviceSessionsSection onSignedOut={() => undefined} />
-      </section>
-      <section className="micro-settings-group" aria-labelledby="settings-technical-log-title">
-        <h2 id="settings-technical-log-title" className="micro-settings-group-title">
-          السجل الأمني
-        </h2>
-        <SecurityLogSection />
-      </section>
+      <DeviceSessionsSection onSignedOut={() => undefined} />
+      <SecurityLogSection />
     </section>
   );
 }
