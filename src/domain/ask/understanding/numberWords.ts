@@ -6,7 +6,7 @@
  * التركيب: «ميه وخمسه وسبعين ونص» = 175.5. المئة تُضرب بما قبلها («تلات ميه»)،
  * والألف يُضرب بما قبله («عشرين الف»)، والباقي يُجمع.
  */
-import { normalizeArabic, stripClitic, tokenizeArabic, type Token } from "./normalize.js";
+import { normalizeArabic, tokenizeArabic, type Token } from "./normalize.js";
 
 const UNITS: Record<string, number> = {
   صفر: 0,
@@ -162,26 +162,30 @@ const DAY_LOOK_ALIKES = new Set(["الاحد", "الاحدى", "الاثنين",
  * «ال» التعريف وبادئة واحدة تُنزعان قبل البحث: «الثلاثين» و«بالخمسين» و«والعشرين»
  * أعداد (أمر النسخة الثالثة 2/1/2027)؛ وأسماء الأيام التي تشبه الأعداد تبقى أياماً.
  */
+/** الكلمة بعد نزع «ال» التعريف إن بقيت عدداً: «الثلاثين» ← «ثلاثين»؛ وإلا كما هي. */
+function withoutArticle(word: string): string {
+  if (!word.startsWith("ال") || word.length <= 3) return word;
+  return WORDS[word.slice(2)] !== undefined ? word.slice(2) : word;
+}
+
+/** الكلمة بعد نزع بادئة لاصقة واحدة (و/ب/ك/ف/وال/بال/لل): «بالخمسين» ← «الخمسين»، «وسبعين» ← «سبعين». */
+function withoutClitic(word: string): string | null {
+  // «لميت» (حصّلت) فعل، فالبادئة «ل» لا تُنزع هنا.
+  for (const prefix of SHORT_CLITICS) {
+    if (word.length > prefix.length && word.startsWith(prefix)) return word.slice(prefix.length);
+  }
+  return null;
+}
+
 export function numberWordValue(word: string, depth = 0): number | null {
   const direct = WORDS[word];
   if (direct !== undefined) return direct;
   if (depth >= 2 || DAY_LOOK_ALIKES.has(word)) return null;
-  if (word.startsWith("ال") && word.length > 3) {
-    const defined = WORDS[word.slice(2)];
-    if (defined !== undefined) return defined;
-  }
-  // «ونص» و«بنص» أعداد؛ و«لميت» (حصّلت) فعل، فالبادئة «ل» لا تُنزع هنا.
-  const stripped = SHORT_CLITICS.some(prefix => word.startsWith(prefix))
-    ? numberWordValue(stripClitic(word), depth + 1)
-    : null;
-  if (stripped !== null) return stripped;
-  for (const prefix of SHORT_CLITICS) {
-    if (word.length > prefix.length && word.startsWith(prefix)) {
-      const value = numberWordValue(word.slice(prefix.length), depth + 1);
-      if (value !== null) return value;
-    }
-  }
-  return null;
+  const bare = withoutArticle(word);
+  if (bare !== word) return numberWordValue(bare, depth + 1);
+  // «ونص» و«بنص» أعداد.
+  const unprefixed = withoutClitic(word);
+  return unprefixed === null ? null : numberWordValue(unprefixed, depth + 1);
 }
 
 export interface NumberWords {

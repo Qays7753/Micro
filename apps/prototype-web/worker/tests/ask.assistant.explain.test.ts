@@ -692,6 +692,23 @@ describe("ذ6: مسار الشرح", () => {
     expect(Number(usage?.question_count)).toBe(0);
   });
 
+  it("أ4: المحاولة الثانية خارج كتلة البيانات بسبب ثابت، ولا يظهر فيها ما كتبه المستخدم أو النموذج", async () => {
+    const { identityId } = await readyOwner("الثابت");
+    const db = await rawDb(worker);
+    const sent: string[] = [];
+    const binding = {
+      run: async (_model: string, inputs: { messages: Array<{ role: string; content: string }> }) => {
+        sent.push(inputs.messages.at(-1)!.content);
+        return shapeB(sound("ربحك 987654 ديناراً وشخص 9 يدين لك.", { used: [] }));
+      },
+    };
+    const result = await explainAsk(db, { AI: binding }, identityId, { mode: "explain", text: "لماذا انخفض الربح عن 150؟", recent: [], topic: "number_change", requests: [{ type: "measure", measure: "net_profit" }] }, Date.now(), async () => []);
+    expect(result).toEqual({ status: "unavailable", reason: "failed" });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toBe("رفض مايكرو جوابك السابق. السبب: رقم غير مسموح في النص. أعد JSON كاملاً، وصحّح هذا السبب.");
+    for (const written of ["987654", "150", "شخص 9", "انخفض الربح عن"]) expect(sent[1]).not.toContain(written);
+  });
+
   it("البصمة نفسها تعيد same بلا طلب ولا خصم؛ وoutside لا يُحسب؛ وneed يجلب رقماً إضافياً", async () => {
     const { identityId } = await readyOwner("البصمة");
     const db = await rawDb(worker);

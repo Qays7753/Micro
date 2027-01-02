@@ -15,6 +15,7 @@ import {
   type AskMemoryLine,
 } from "../../../../../../src/domain/ask/conversation.js";
 import { isMissingRelationError } from "./settings.ts";
+import { isMemoryOrder } from "./explainCheck.ts";
 
 /** خطأ واضح: الجدول غائب. */
 export class AskMemoryUnavailableError extends Error {
@@ -114,9 +115,10 @@ export async function deleteAskMemoryLine(db: Db, projectId: string, id: string)
   }
 }
 
-/** نص السطر بعد القص: 3–200 حرفاً (قيد القاعدة). */
+/** نص السطر بعد القص: 3–200 حرفاً (قيد القاعدة)، وليس أمراً للمساعد (النسخة الثالثة أ5ج). */
 export function cleanMemoryText(text: string): string | null {
   const trimmed = text.trim().replace(/\s+/g, " ");
   const length = Array.from(trimmed).length;
-  return length >= 3 && length <= ASK_MEMORY_LINE_MAX_CHARS ? trimmed : null;
+  if (length < 3 || length > ASK_MEMORY_LINE_MAX_CHARS) return null;
+  return isMemoryOrder(trimmed) ? null : trimmed;
 }
