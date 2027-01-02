@@ -18,7 +18,7 @@ import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   classifyManageLoadFailure,
   isNetworkFailure,
   splitManageBoxes,
@@ -52,7 +52,7 @@ export default function BoxSplitPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month") });
+      setState({ phase: "ready", figures: await fetchManageFiguresWithoutLists() });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

@@ -16,7 +16,7 @@ import { t } from "@/application/manage/strings";
 import { manageErrorText } from "@/application/manage/presentation";
 import {
   classifyManageLoadFailure,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   type ManageFiguresResponse,
 } from "@/application/manage/api";
 
@@ -36,7 +36,7 @@ export default function SourcesPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      setState({ phase: "ready", figures: await fetchManageFigures("month") });
+      setState({ phase: "ready", figures: await fetchManageFiguresWithoutLists() });
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

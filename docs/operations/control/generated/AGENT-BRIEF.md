@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 6 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 101 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 107 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -47,5 +47,4 @@ python3 scripts/operations-control/validate.py
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-276 | MERGED_UNVERIFIED | `feat/ask-assistant` | 509 | DOC-078 | على المالك: تطبيق الترحيل 0060 على الإنتاج، ثم مراجعة PR #509 ودمجه؛ وبعد الدمج والتحقق على main يُحوَّل إلى MERGED_UNVERIFIED ثم VERIFIED. ثم ربط AI وتشغيل المساعد من صفحة الإدارة. |
-| WS-277 | IN_REVIEW | `feat/ask-screen` | 512 | DOC-079 | تنفيذ ح1 إلى ح9 واحداً بعد واحد على feat/ask-screen (اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند)؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر. |
+| WS-280 | IN_REVIEW | `perf/free-limits` | 516 | DOC-082 | البند 1 (البذرة والأداة) ثم البنود 2 إلى 7 واحداً بعد واحد على perf/free-limits؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند. |

@@ -50,7 +50,7 @@ interface ReadMention {
 }
 
 /** «نصهم» و«نصها»: نصف مبلغ ذُكر قبلها. */
-const RELATIVE_FRACTION = /^نص(هم|هن|ها|ه|ك)$/;
+const RELATIVE_FRACTION = /^ن[ص](ف)?(هم|هن|ها|ه|ك)$/;
 /** «الساعة 5 ونص»: نصف ساعة تضاف إلى الوقت. */
 const HALF_HOUR_WORDS = new Set(["ونص", "ونصف", "والنص", "والنصف"]);
 
@@ -355,6 +355,13 @@ export function readAmounts(text: string, options: ReadAmountsOptions = {}): Num
       (options.products ?? []).flatMap(product => {
         const name = normalizeArabic(product).text;
         return name.startsWith("ال") ? [name, name.slice(2)] : [name];
+      }),
+    ),
+    // «2 كيك شوكولاتة»: الاسم من كلمتين يبدأ بكلمته الأولى.
+    productHeads: new Set(
+      (options.products ?? []).flatMap(product => {
+        const [head = "", ...rest] = normalizeArabic(product).text.split(" ");
+        return rest.length > 0 && head.length > 2 ? [head, head.replace(/^ال/u, "")] : [];
       }),
     ),
   };

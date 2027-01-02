@@ -31,7 +31,7 @@ import { announceSave } from "@/application/manage";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
-  fetchManageFigures,
+  fetchManageFiguresWithoutLists,
   fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
@@ -110,7 +110,7 @@ export default function OpOwnerPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchManageFigures("month");
+      const data = await fetchManageFiguresWithoutLists();
       /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
       fetchNameSuggestions()
         .then(response => setNameSuggestions(response.names))

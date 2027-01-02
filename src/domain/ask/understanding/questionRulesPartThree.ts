@@ -13,6 +13,16 @@ export const RULES_THREE: readonly QuestionRule[] = [
     none: [cleanedGroup("__percent__"), cleanedGroup("__i_owe__")],
   },
   { id: 67, all: [TOPIC.profit, cleanedGroup("__component__"), cleanedGroup("__amount_ba__")] },
+  // «كم يصبح الربح إذا ارتفع سعر الطحين؟»: بلا سعر بعد، فيُسأل عن السعر الجديد.
+  {
+    id: 67,
+    all: [
+      TOPIC.profit,
+      TOPIC.price,
+      union(TOPIC.component, cleanedGroup("__component__")),
+      cleanedGroup("لو|اذا"),
+    ],
+  },
   // «لو صار كيلو الطحين بدينارين»: السعر الجديد أي مبلغ مع المكوّن والربح و«لو».
   {
     id: 67,
@@ -114,6 +124,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
 
   /* الزبائن والمورد */
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid)], none: [OPS.customer] },
+  // «مين أكتر واحد باخد منه»: الأخذ ممن يُعطى بضمير المتكلم («منه») سؤال المورد.
+  { id: 74, all: [cleanedGroup("__from_supplier__"), Q.moreLess, Q.who], none: [OPS.customer] },
   // «أكثر مورد مصاريف»: المورد مع المصروف.
   { id: 74, all: [TOPIC.supplierTopic, union(Q.moreLess, MONEY.paid), union(MONEY.spent, MONEY.money)] },
   { id: 88, all: [Q.what, MONEY.bought, cleanedGroup("__person__")] },
@@ -129,7 +141,8 @@ export const RULES_THREE: readonly QuestionRule[] = [
   { id: 72, all: [OPS.customer, cleanedGroup("__not_ordered__")] },
   // «مين قطعني؟»: من توقف بلا كلمة «زبائن».
   { id: 72, all: [Q.who, TOPIC.stoppedBuying] },
-  { id: 73, all: [OPS.customer, union(TOPIC.repeated, Q.howMuch)] },
+  // «كم زبون؟» عدداً بلا معنى التكرار لا يُجاب بسؤال العائدين.
+  { id: 73, all: [OPS.customer, TOPIC.repeated] },
   // «كم زبون طلب أكتر من مرة؟»: التكرار مع الطلبات.
   { id: 73, all: [OPS.customer, OPS.order, Q.moreLess, cleanedGroup("مره|مرة|مرات")] },
   // «كم زبون رجع اشترى؟»: العودة مع الشراء.
@@ -162,7 +175,12 @@ export const RULES_THREE: readonly QuestionRule[] = [
   },
   { id: 70, all: [OPS.customer, Q.moreLess], none: [Q.howMuch] },
   // «من الزبائن مين بيشتري أكثر؟»: الشراء مع الزبون وصيغة «أكثر».
-  { id: 70, all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess] },
+  // «أكبر طلب كان لمين» أعلى طلب (س28) بسؤال «لِمين»؛ وترتيب الزبائن سؤاله «مين».
+  {
+    id: 70,
+    all: [union(OPS.customer, Q.who), union(MONEY.bought, OPS.order), Q.moreLess],
+    none: [cleanedGroup("لمين|لمن|لحدي|لحدى|لحدا")],
+  },
   // «اي زبون بياخد مني كتير»: كثرة الشراء بلا صيغة مقارنة.
   { id: 70, all: [OPS.customer, MONEY.bought, A_LOT], none: [Q.howMuch] },
 
@@ -195,9 +213,16 @@ export const RULES_THREE: readonly QuestionRule[] = [
   {
     id: 92,
     all: [TOPIC.lastOperation, union(Q.what, cleanedGroup("شي|اشي"))],
-    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.dataGaps, TOPIC.difference],
+    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.dataGaps, TOPIC.difference, TOPIC.loss],
   },
   { id: 92, all: [TOPIC.lastOperation, Q.where] },
+  // «آخر عملية كانت ايمتى»: وقت آخر عملية.
+  {
+    id: 92,
+    all: [TOPIC.lastOperation, Q.when],
+    // «متى آخر مرة دفع سامر»: سؤال عن دفع شخص، لا عن آخر عملية سُجّلت.
+    none: [Q.howMuch, TOPIC.reconcile, cleanedGroup("__person__"), OPS.customer, MONEY.paid, MONEY.received],
+  },
   // «اخر تسجيل عندي»، «اخر عملية بالسجل»، «آخر حركة بالحساب»: الآخر مع الرصيد أو السجل أو الحساب.
   {
     id: 92,
@@ -205,7 +230,7 @@ export const RULES_THREE: readonly QuestionRule[] = [
       TOPIC.lastOperation,
       union(MONEY.balance, MONEY.account, cleanedGroup("سجل|السجل|حساب|الحساب|عملت|عملتها|عملته")),
     ],
-    none: [Q.howMuch, cleanedGroup("__not_recorded__")],
+    none: [Q.howMuch, cleanedGroup("__not_recorded__"), TOPIC.loss],
   },
   { id: 84, all: [TOPIC.dataGaps] },
   // «شو اللي ناقص من تسجيل»: الناقص في التسجيل نقص بيانات، لا آخر عملية.

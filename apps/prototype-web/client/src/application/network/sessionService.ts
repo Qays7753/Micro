@@ -17,8 +17,22 @@ export interface NetworkWorkspace {
   capabilities: { market: boolean; delivery: boolean };
 }
 
+/** المفاتيح العامة من مركز التحكم (أمر 2/1/2027 — البند 3): تصل داخل رد
+ * الجلسة للزائر والمسجل معاً. القرار للخادم؛ هنا عرض فقط. */
+export interface NetworkSwitches {
+  market: { enabled: boolean; message: string };
+  delivery: { mode: "closed" | "testers" | "everyone"; enabled: boolean; message: string };
+  ask: { enabled: boolean; message: string };
+  signup: { enabled: boolean; message: string };
+  maintenance: { enabled: boolean; message: string };
+  /** رسالة المستخدمين النشطة الآن، أو null إن لا رسالة. */
+  announcement: { text: string; startAt: number | null; endAt: number | null } | null;
+}
+
 export interface NetworkSession {
   authenticated: boolean;
+  /** غائبه = خادم أقدم أو تعذرّت قراءته؛ كل قسم يبقى يعمل كما هو. */
+  switches?: NetworkSwitches;
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
   /** M-06 (أمر 27/12/2026): المشروع الواحد — المشروع المشترك للحساب بدل
@@ -40,8 +54,20 @@ export interface NetworkSession {
   } | null;
 }
 
-export async function fetchSession(signal?: AbortSignal): Promise<NetworkSession> {
-  return apiFetch<NetworkSession>("/api/auth/session", { signal });
+/* أمر حدود الخطة المجانية (البند 5): طلبا الجلسة المتزامنان يندمجان في
+ * واحد. عند الإقلاع يسأل الجلسةَ اثنان في اللحظة نفسها (مزوّد الجلسة
+ * وحارس وضع القطع) فكانا يوقظان القاعدة مرتين بلا جديد. الدمج هنا ليس
+ * تخزينًا مؤقتًا: يعيش فقط ما دام الطلب الأول في الطريق، وحين يجيب
+ * الخادم يُنسى تمامًا — كل سؤال لاحق يسأل الخادم من جديد. الطلب بإشارة
+ * إلغاء يبقى مستقلًا كما هو. */
+let sessionInFlight: Promise<NetworkSession> | undefined;
+
+export function fetchSession(signal?: AbortSignal): Promise<NetworkSession> {
+  return signal
+    ? apiFetch<NetworkSession>("/api/auth/session", { signal })
+    : (sessionInFlight ??= apiFetch<NetworkSession>("/api/auth/session").finally(() => {
+        sessionInFlight = undefined;
+      }));
 }
 
 /** جلسة جهاز واحدة كما يحسبها الخادم — بيانات وصفية فقط، لا رمز أبدًا.

@@ -1,5 +1,13 @@
 export { JOD, type Currency, type MoneyMinor, persistedMoneyTextMinor } from "./currency.js";
-export { INVALID_INSTANT_MESSAGE, ammanDateOrNull, epochMsOf, localDateInAmman } from "./businessTime.js";
+/* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): الوقت المكتوب بتوقيت عمّان داخلاً وخارجًا — مالكه الكنوني هنا. */
+export {
+  INVALID_INSTANT_MESSAGE,
+  ammanDateOrNull,
+  ammanWallTimeOrNull,
+  ammanWallTimeToEpochMs,
+  epochMsOf,
+  localDateInAmman,
+} from "./businessTime.js";
 export {
   addSafe,
   assertId,
@@ -49,3 +57,6 @@ export {
   type CommandReceipt,
   type CommandReceiptDecision,
 } from "./commandReceipt.js";
+/* أمر «استرجاع المشروع» (1/1/2027): حد حجم ملف النسخة المسترجع — ثابت واحد
+ * يقرؤه الخادم والهاتف معاً، مشتق من قياس (راجع الملف). */
+export { PROJECT_RESTORE_FILE_MAX_BYTES } from "./projectRestoreFileLimit.js";

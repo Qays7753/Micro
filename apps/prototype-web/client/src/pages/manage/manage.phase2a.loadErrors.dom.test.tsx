@@ -61,6 +61,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     detectAbsence: vi.fn().mockResolvedValue({}),
     fetchManageProject: vi.fn(),
     fetchManageFigures: vi.fn(),
+    fetchManageFiguresWithoutLists: vi.fn(),
     fetchReconciliationLog: vi.fn(),
     fetchManageSaleRows: vi.fn(),
     fetchRecentActivity: vi.fn(),
@@ -69,6 +70,9 @@ vi.mock("@/application/manage/api", async importOriginal => {
 });
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
+ * الجواب نفسه للمحاكاة نفسها. */
+vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
 
 /** مغلّفات الخادم الموحّد كما ترسلها واجهات العامل فعلاً (apiClient). */
 const INTERNAL_MESSAGE = "حدث خطأ غير متوقع. حاول مرة أخرى.";

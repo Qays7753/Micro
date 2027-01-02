@@ -41,7 +41,7 @@
   ],
   [
     "سامر دفعلي 15",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":15000,\"personName\":\"سامر\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice collect_or_sale | {\"type\":\"collect\",\"amountFils\":15000,\"personName\":\"سامر\",\"missing\":[\"box\"]}"
   ],
   ["رنا الحسن دفعت اللي عليها", "غير واثق | unknown"],
   [
@@ -55,7 +55,7 @@
   ["سحبت 100 للبيت", "واثق | record | {\"type\":\"withdrawal\",\"amountFils\":100000,\"missing\":[\"box\"]}"],
   [
     "حطيت 200 بالمشروع من جيبتي",
-    "واثق | record | {\"type\":\"deposit\",\"amountFils\":200000,\"box\":\"cash\"}"
+    "واثق | record | {\"type\":\"deposit\",\"amountFils\":200000,\"missing\":[\"box\"]}"
   ],
   [
     "حولت 50 من الكاش للحساب",
@@ -75,7 +75,7 @@
   ],
   [
     "صرفت 5 مواصلات و 3 قهوة",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":5000,\"category\":\"transport\",\"missing\":[\"box\"]} | {\"type\":\"expense\",\"amountFils\":3000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread قهوة | {\"type\":\"expense\",\"amountFils\":5000,\"category\":\"transport\",\"missing\":[\"box\"]} | {\"type\":\"expense\",\"amountFils\":3000,\"missing\":[\"category\",\"box\"]}"
   ],
   [
     "دفعت 20 كهربا و 10 مي",
@@ -103,7 +103,7 @@
   ],
   [
     "دفعت راتب سارة 250",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":250000,\"category\":\"wages\",\"missing\":[\"box\"]}"
+    "غير واثق | record | unread سارة | {\"type\":\"expense\",\"amountFils\":250000,\"category\":\"wages\",\"missing\":[\"box\"]}"
   ],
   [
     "اشتريت خلاط ب 120",
@@ -154,7 +154,7 @@
   ["كم ربحت هالشهر", "واثق | question | 11 | month 2027-01-01..2027-01-31"],
   ["كم ربحت الشهر الماضي", "واثق | question | 11 | month 2026-12-01..2026-12-31"],
   ["قديش بعت مبارح", "واثق | question | 85 | day 2027-01-14..2027-01-14"],
-  ["قديش بعت الاسبوع الماضي", "واثق | question | 22 | week 2027-01-03..2027-01-09"],
+  ["قديش بعت الاسبوع الماضي", "واثق | question | 85 | week 2027-01-03..2027-01-09"],
   ["كم مصروفي من أول الشهر", "واثق | question | 29 | month 2027-01-01..2027-01-31"],
   [
     "كم صرفت على الكهربا هالسنة",
@@ -219,7 +219,7 @@
   ],
   [
     "سامر عطاني 50 عربون كيكة",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":50000,\"personName\":\"سامر\",\"itemName\":\"كيكة\",\"missing\":[\"box\"]}"
+    "واثق | record | {\"type\":\"order\",\"paidFils\":50000,\"personName\":\"سامر\",\"itemName\":\"كيكة\",\"missing\":[\"amount\",\"date\"]}"
   ],
   [
     "دفعت لسامر 20",
@@ -231,7 +231,7 @@
   ],
   [
     "شحنت الموبايل ب 5",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":5000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread الموبايل | {\"type\":\"expense\",\"amountFils\":5000,\"missing\":[\"category\",\"box\"]}"
   ],
   [
     "كم ربحت هالشهر من غير الايجار",
@@ -255,10 +255,13 @@
     "قديش على رنا الحسن",
     "واثق | question | 42 | {\"personName\":\"رنا الحسن\"} | {\"personName\":\"رنا الحسن\"}"
   ],
-  ["قديش على رنا", "واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"}"],
+  [
+    "قديش على رنا",
+    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | choice which_person"
+  ],
   [
     "بعت لرنا ب 10",
-    "واثق | record | {\"type\":\"sale\",\"amountFils\":10000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"sale\",\"amountFils\":10000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   [
     "دفعت 12 دينار ونص غاز",
@@ -296,20 +299,20 @@
   ],
   [
     "بنفع اشتري سيارة ب 3000",
-    "واثق | advice | {\"newPriceFils\":3000000} | big_purchase | unread بنفع,سياره"
+    "واثق | advice | {\"newPriceFils\":3000000} | big_purchase | unread بنفع,سيارة"
   ],
   ["ممكن اشتري فرن ب 500", "واثق | advice | {\"newPriceFils\":500000} | big_purchase | unread ممكن"],
   [
     "رنا دفعت 20",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   [
     "دفعت لرنا 20",
-    "غير واثق | record | choice debt_or_expense | {\"type\":\"expense\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"expense\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"category\",\"box\"]}"
   ],
   [
     "طلب كيكة لرنا بكرا 10",
-    "غير واثق | record | choice is_record | {\"type\":\"order\",\"amountFils\":10000,\"personName\":\"رنا\",\"itemName\":\"كيكة\",\"effectiveOn\":\"2027-01-16\"}"
+    "غير واثق | record | choice which_person | {\"type\":\"order\",\"amountFils\":10000,\"personName\":\"رنا\",\"itemName\":\"كيكة\",\"effectiveOn\":\"2027-01-16\"}"
   ],
   ["متى دفعت الايجار", "غير واثق | question | {\"category\":\"rent\"}"],
   [
@@ -322,7 +325,7 @@
   ],
   [
     "اشتريت 10 كراتين ب 20",
-    "غير واثق | record | choice is_amount | {\"type\":\"expense\",\"amountFils\":200000,\"unitPriceFils\":20000,\"quantityMilli\":10000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | choice is_amount | {\"type\":\"expense\",\"amountFils\":200000,\"unitPriceFils\":20000,\"quantityMilli\":10000,\"category\":\"materials_packaging\",\"missing\":[\"box\"]}"
   ],
   [
     "بعت 2 كنافة ب 8 و 3 كيكات ب 15 دينار",
@@ -363,11 +366,11 @@
   ],
   [
     "رنا بعتتلي 20 كليك",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"box\":\"account\"}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"box\":\"account\"}"
   ],
   [
     "وصلني 20 من رنا",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   [
     "أجاني 50 من سامر",
@@ -412,7 +415,7 @@
   ],
   [
     "دفعت مصاري للمهندس 35",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":35000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread للمهندس | {\"type\":\"expense\",\"amountFils\":35000,\"missing\":[\"category\",\"box\"]}"
   ],
   [
     "جبت بضاعة ب 85 من أبو علي دين",
@@ -428,11 +431,11 @@
   ],
   [
     "دفعتلي رنا 12 دينار",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":12000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":12000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   [
     "رنا ضل عليها 15",
-    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | unread 15"
+    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | choice which_person | unread 15"
   ],
   [
     "سلمى دفعت كل اللي عليها كاش",
@@ -495,7 +498,7 @@
   ["كم بعت بشهر 12", "واثق | question | 85 | month 2026-12-01..2026-12-31"],
   ["شو أكتر اشي صرفت عليه", "واثق | question | 30"],
   ["مين أكتر زبون بشتري", "غير واثق | question | 70 | unread بشتري"],
-  ["مين لازم أطالبه بالفلوس", "غير واثق | question | 20 | unread اطالبه"],
+  ["مين لازم أطالبه بالفلوس", "غير واثق | question | 20 | unread أطالبه"],
   ["مين بدفع متأخر", "واثق | question | 41"],
   ["كم لي عند سلمى", "غير واثق | question | {\"personName\":\"سلمى\"} | {\"personName\":\"سلمى\"}"],
   ["كم لأبو علي عندي", "واثق | question | 42 | {\"personName\":\"أبو علي\"} | {\"personName\":\"أبو علي\"}"],
@@ -533,10 +536,10 @@
   ["كم عملت توصيل", "واثق | question | 34"],
   ["كم بكلفني التوصيل", "واثق | question | 34"],
   ["بدي ارفع سعر الكيكة شو رأيك", "واثق | advice | {\"productId\":\"p-cake\"} | grow_profit"],
-  ["انصحني كيف أوفر", "غير واثق | question | unread انصحني,اوفر"],
-  ["أفتح فرع جديد؟", "غير واثق | question | unread افتح,فرع"],
+  ["انصحني كيف أوفر", "واثق | advice | cut_expenses"],
+  ["أفتح فرع جديد؟", "غير واثق | question | unread أفتح,فرع"],
   ["أعطي سامر بالدين؟", "واثق | advice | {\"personName\":\"سامر\"} | give_credit"],
-  ["كم الزكاة علي", "واثق | question | 45"],
+  ["كم الزكاة علي", "واثق | question | tax_or_loan"],
   ["احذف آخر عملية", "واثق | edit | delete_data"],
   ["تراجع", "واثق | edit | undo"],
   ["عدل المبلغ ل 20", "غير واثق | unknown | unread عدل,ل"],
@@ -545,8 +548,14 @@
   ["خصم 5 لرنا", "واثق | edit | discount"],
   ["اعطيت رنا خصم 2", "واثق | edit | discount"],
   ["كم خصمت هالشهر", "واثق | question | 27 | month 2027-01-01..2027-01-31"],
-  ["دين رنا كم", "واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"}"],
-  ["شو دين رنا", "واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"}"],
+  [
+    "دين رنا كم",
+    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | choice which_person"
+  ],
+  [
+    "شو دين رنا",
+    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | choice which_person"
+  ],
   ["رنا دفعت ولا لا", "غير واثق | unknown"],
   [
     "سددت فاتورة المي 18",
@@ -554,7 +563,7 @@
   ],
   [
     "دفعت قسط السيارة 120",
-    "واثق | record | {\"type\":\"pay_schedule\",\"amountFils\":120000,\"missing\":[\"box\"]}"
+    "غير واثق | record | unread السيارة | {\"type\":\"pay_schedule\",\"amountFils\":120000,\"missing\":[\"box\"]}"
   ],
   [
     "دفعت ضريبة 40",
@@ -578,7 +587,7 @@
   ],
   [
     "اشتريت ب 20 اغراض للمطبخ",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":20000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread اغراض,للمطبخ | {\"type\":\"expense\",\"amountFils\":20000,\"missing\":[\"category\",\"box\"]}"
   ],
   ["ربحت 50 اليوم", "غير واثق | question | 11 | day 2027-01-15..2027-01-15 | unread 50"],
   ["اليوم بعت", "واثق | question | 85 | day 2027-01-15..2027-01-15"],
@@ -602,7 +611,7 @@
   ["رنا 20", "غير واثق | unknown"],
   [
     "دفعت 25 لتصليح الفرن",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":25000,\"category\":\"equipment\",\"missing\":[\"box\"],\"guessed\":[\"category\"]}"
+    "غير واثق | record | unread لتصليح | {\"type\":\"expense\",\"amountFils\":25000,\"category\":\"equipment\",\"missing\":[\"box\"],\"guessed\":[\"category\"]}"
   ],
   [
     "اشتريت كرتون 12 حبة ب 6",
@@ -624,18 +633,21 @@
     "سامر سدد كل دينه",
     "واثق | record | {\"type\":\"collect\",\"personName\":\"سامر\",\"missing\":[\"box\"]}"
   ],
-  ["سامر اخذ كيكة بالدين ب 12", "غير واثق | unknown"],
+  [
+    "سامر اخذ كيكة بالدين ب 12",
+    "واثق | record | {\"type\":\"sale\",\"amountFils\":12000,\"paidFils\":0,\"personName\":\"سامر\",\"itemName\":\"كيكة\"}"
+  ],
   [
     "رنا الحسن اخذت كنافة ب 9 وما دفعت",
     "واثق | record | {\"type\":\"sale\",\"amountFils\":9000,\"paidFils\":0,\"personName\":\"رنا الحسن\",\"itemName\":\"الكنافة\"}"
   ],
   [
     "قبضت 60 من طلب رنا",
-    "غير واثق | record | choice collect_or_sale | {\"type\":\"collect\",\"amountFils\":60000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":60000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   [
     "استلمت 100 من سلمى كليك",
-    "واثق | record | {\"type\":\"collect\",\"amountFils\":100000,\"personName\":\"سلمى\",\"box\":\"account\"}"
+    "غير واثق | record | choice collect_or_sale | {\"type\":\"collect\",\"amountFils\":100000,\"personName\":\"سلمى\",\"box\":\"account\"}"
   ],
   [
     "دفعت لأبو علي دفعة من الحساب 70",
@@ -693,7 +705,7 @@
     "حولت للمورد 50 من البنك",
     "واثق | record | {\"type\":\"expense\",\"amountFils\":50000,\"box\":\"account\",\"missing\":[\"category\"]}"
   ],
-  ["رجعت لسامر 10", "غير واثق | unknown"],
+  ["رجعت لسامر 10", "واثق | edit | return"],
   [
     "رجعتلي المورد 15",
     "واثق | record | {\"type\":\"collect\",\"amountFils\":15000,\"missing\":[\"person\",\"box\"]}"
@@ -705,17 +717,17 @@
   ["اخذت راتبي 300", "واثق | record | {\"type\":\"withdrawal\",\"amountFils\":300000,\"missing\":[\"box\"]}"],
   [
     "اعطيت مرتي 50",
-    "واثق | record | {\"type\":\"expense\",\"amountFils\":50000,\"missing\":[\"category\",\"box\"]}"
+    "غير واثق | record | unread مرتي | {\"type\":\"expense\",\"amountFils\":50000,\"missing\":[\"category\",\"box\"]}"
   ],
   ["اعطيت سامر 20 دين", "غير واثق | unknown"],
   ["سامر استلف مني 20", "غير واثق | unknown | unread استلف"],
   ["استلفت من أبو علي 200", "غير واثق | unknown | unread استلفت"],
-  ["اخذت قرض 1000", "غير واثق | question | 75 | unread 1000"],
+  ["اخذت قرض 1000", "واثق | question | tax_or_loan"],
   ["كم صرفت بآخر 7 أيام", "واثق | question | 29 | last_days 2027-01-09..2027-01-15"],
   ["كم ربحت آخر 3 شهور", "واثق | question | 11 | range 2026-10-01..2026-12-31"],
   ["كم بعت من 3 ايام", "غير واثق | question | 85 | unread 3 ايام"],
   ["كم بعت يوم الخميس", "واثق | question | 85 | day 2027-01-14..2027-01-14"],
-  ["كم بعت بشهر رمضان", "غير واثق | question | 85 | range 2027-02-08..2027-03-09 | unread بشهر"],
+  ["كم بعت بشهر رمضان", "غير واثق | question | 85 | range 2027-02-08..2027-03-09 | unread بشهر رمضان"],
   ["اي يوم خسرت", "واثق | question | 16"],
   ["هل أنا خسران", "غير واثق | question"],
   ["هل عم بربح", "واثق | question | 11"],
@@ -764,7 +776,7 @@
   ["سداد أبو علي 40", "غير واثق | unknown"],
   [
     "تحصيل 20 من رنا",
-    "غير واثق | record | choice is_record | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
+    "غير واثق | record | choice which_person | {\"type\":\"collect\",\"amountFils\":20000,\"personName\":\"رنا\",\"missing\":[\"box\"]}"
   ],
   ["طلب جديد", "غير واثق | unknown"],
   ["طلب لسامر", "واثق | question | 56 | {\"personName\":\"سامر\"} | {\"personName\":\"سامر\"}"],
@@ -787,7 +799,7 @@
   ["مبيعات آخر 3 شهور كل شهر لحاله", "واثق | question | 85 | month 2026-10-01..2026-10-31"],
   [
     "طلب جديد لرنا كيكة بكرا الساعة 5 مساء ب 18 دينار",
-    "غير واثق | record | choice is_record | {\"type\":\"order\",\"amountFils\":18000,\"personName\":\"رنا\",\"itemName\":\"كيكة\",\"effectiveOn\":\"2027-01-16\",\"timeMinutes\":1020}"
+    "غير واثق | record | choice which_person | {\"type\":\"order\",\"amountFils\":18000,\"personName\":\"رنا\",\"itemName\":\"كيكة\",\"effectiveOn\":\"2027-01-16\",\"timeMinutes\":1020}"
   ],
   ["مرحبا كم ربحت اليوم", "واثق | question | 11 | day 2027-01-15..2027-01-15"],
   ["اهلا كيفك", "واثق | smalltalk"],
@@ -799,5 +811,29 @@
   [
     "دفعت الايجار 250 كاش",
     "واثق | record | {\"type\":\"expense\",\"amountFils\":250000,\"category\":\"rent\",\"box\":\"cash\"}"
+  ],
+  [
+    "سامر دفع 5 من 12",
+    "غير واثق | record | choice collect_or_sale | {\"type\":\"collect\",\"amountFils\":5000,\"personName\":\"سامر\",\"missing\":[\"box\"]}"
+  ],
+  [
+    "سامر عطاني 50 عربون كيكة",
+    "واثق | record | {\"type\":\"order\",\"paidFils\":50000,\"personName\":\"سامر\",\"itemName\":\"كيكة\",\"missing\":[\"amount\",\"date\"]}"
+  ],
+  [
+    "صرفت 20 من 12",
+    "غير واثق | record | unread 12 | {\"type\":\"expense\",\"amountFils\":20000,\"missing\":[\"category\",\"box\"]}"
+  ],
+  [
+    "سامر اخذ كيكة دفع 5 من 12",
+    "واثق | record | {\"type\":\"sale\",\"amountFils\":12000,\"paidFils\":5000,\"personName\":\"سامر\",\"itemName\":\"كيكة\",\"missing\":[\"box\"]}"
+  ],
+  [
+    "دفعت ايجار الشهر 150",
+    "واثق | record | {\"type\":\"expense\",\"amountFils\":150000,\"category\":\"rent\",\"missing\":[\"box\"]}"
+  ],
+  [
+    "قديش على رنا",
+    "غير واثق | question | 42 | {\"personName\":\"رنا\"} | {\"personName\":\"رنا\"} | choice which_person"
   ]
 ]

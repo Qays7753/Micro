@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "7e57a0d931aac19a2701a3d38840225924e9949f",
+  "head": "197f3b062d22baef19b06b05d1dc6b8726a603cc",
   "pages": {
-    "total": 136,
+    "total": 138,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -93,6 +93,7 @@
           "Settings.entries.dom.test.tsx",
           "Settings.googleAccountWarning.dom.test.tsx",
           "Settings.m32.dom.test.tsx",
+          "Settings.projectRestore.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },
@@ -129,6 +130,12 @@
           "pages/admin/AdminAwaiting.step4.dom.test.tsx"
         ]
       },
+      "pages/admin/AdminBackupCard.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminBackupCard.dom.test.tsx"
+        ]
+      },
       "pages/admin/AdminBookingViewPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -136,6 +143,12 @@
           "pages/admin/AdminBookingMoney.dom.test.tsx",
           "pages/admin/AdminMoneyVisibility.dom.test.tsx",
           "pages/admin/AdminSearch.step5.dom.test.tsx"
+        ]
+      },
+      "pages/admin/AdminControlCenterPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminControlCenterPage.dom.test.tsx"
         ]
       },
       "pages/admin/AdminErrorsPage.tsx": {
@@ -153,6 +166,7 @@
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/admin/AdminPersonPage.delete.dom.test.tsx",
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
@@ -322,6 +336,7 @@
       "pages/delivery/DeliveryV2Gate.tsx": {
         "kind": "direct",
         "evidence": [
+          "components/controlCenter/SwitchGate.dom.test.tsx",
           "pages/delivery/DeliveryV2Gate.dom.test.tsx",
           "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
           "pages/delivery/DeliveryV2SoftReread.dom.test.tsx"
@@ -724,7 +739,8 @@
       "pages/manage/StartPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/StartPage.dom.test.tsx"
+          "pages/manage/StartPage.dom.test.tsx",
+          "pages/manage/StartPage.maintenance.dom.test.tsx"
         ]
       },
       "pages/manage/TrackerPage.tsx": {
@@ -1159,6 +1175,10 @@
     "src/domain/ (colocated)": [
       "src/domain/ask/answers/compose.test.ts",
       "src/domain/ask/understanding/amounts.test.ts",
+      "src/domain/ask/understanding/conversation.test.ts",
+      "src/domain/ask/understanding/hardening.known.test.ts",
+      "src/domain/ask/understanding/hardening.review.test.ts",
+      "src/domain/ask/understanding/hardening.test.ts",
       "src/domain/ask/understanding/independent.test.ts",
       "src/domain/ask/understanding/normalize.test.ts",
       "src/domain/ask/understanding/numberWords.test.ts",
@@ -1166,6 +1186,7 @@
       "src/domain/ask/understanding/planning.test.ts",
       "src/domain/ask/understanding/questionForms.test.ts",
       "src/domain/ask/understanding/understand.test.ts",
+      "src/domain/shared/businessTime.test.ts",
       "src/domain/shared/periodSummary.test.ts"
     ]
   }

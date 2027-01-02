@@ -19,11 +19,15 @@ vi.mock("@/app/useNetworkSession", () => ({
 const serviceMocks = vi.hoisted(() => ({
   fetchAdminSetting: vi.fn(),
   updateAdminSetting: vi.fn(),
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): بطاقة النسخ في هذه
+   * الصفحة تقرأ حالتها من الخدمة نفسها؛ الصفحة هنا تُختبر بلا نسخة مُضبوطة. */
+  fetchAdminBackupStatus: vi.fn(),
 }));
 
 vi.mock("@/application/admin", () => ({
   fetchAdminSetting: serviceMocks.fetchAdminSetting,
   updateAdminSetting: serviceMocks.updateAdminSetting,
+  fetchAdminBackupStatus: serviceMocks.fetchAdminBackupStatus,
 }));
 
 const mockedUseNetworkSession = vi.mocked(useNetworkSession);
@@ -32,6 +36,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   serviceMocks.fetchAdminSetting.mockResolvedValue(["tester@example.test"]);
   serviceMocks.updateAdminSetting.mockImplementation(async (_key: string, value: unknown) => value);
+  serviceMocks.fetchAdminBackupStatus.mockResolvedValue({
+    configured: false,
+    lastGood: null,
+    stale: false,
+    checkedAt: 0,
+  });
   mockedUseNetworkSession.mockReturnValue({
     session: { authenticated: true, isAdmin: true },
     loading: false,
@@ -105,6 +115,8 @@ describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
         "delivery_v2_testers",
         ["tester@example.test", "second@example.test"],
         "إضافة مختبِر جديد للتجربة",
+        /* مركز التحكم (البند 1): القيمة التي رآها المدير حين فتح القائمة. */
+        ["tester@example.test"],
       ),
     );
     await waitFor(() => expect(screen.getByTestId("admin-testers-saved")).toBeTruthy());

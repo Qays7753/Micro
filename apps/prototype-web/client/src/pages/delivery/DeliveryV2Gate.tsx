@@ -20,6 +20,8 @@ const LOAD_TIMEOUT_MS = 8_000;
 
 export function DeliveryV2Gate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading" | "closed" | "open" | "error">("loading");
+  /* نص المالك من الخادم إن وُجد (مركز التحكم — البند 3ب)، وإلا جملة الكتالوج. */
+  const [closedMessage, setClosedMessage] = useState<string | null>(null);
   const [, navigate] = useLocation();
 
   /* 6.6 (SYS-47): إعادة القراءة المشتركة — بلا location.reload(): زر
@@ -30,6 +32,8 @@ export function DeliveryV2Gate({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
     fetchDeliveryV2State(controller.signal)
       .then(body => {
+        /* مركز التحكم (البند 3ب): رسالة المالك تصل مع القراءة إن وُجدت. */
+        setClosedMessage(typeof body.message === "string" && body.message.length > 0 ? body.message : null);
         setState(body.enabled ? "open" : "closed");
       })
       .catch(() => {
@@ -61,7 +65,7 @@ export function DeliveryV2Gate({ children }: { children: ReactNode }) {
     return (
       <EmptyState
         title={t("v2.closed.title")}
-        description={t("v2.closed.body")}
+        description={closedMessage ?? t("v2.closed.body")}
         action={
           /* الجزء 4ب (08/12/2026): القائم v1 أُزيل — العودة إلى الرئيسية
            * فقط (لا رابط إلى سطح مزال). */

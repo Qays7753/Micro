@@ -339,7 +339,8 @@ test(
      * وقائمة الأسئلة على التوكنات وحدها؛ نظيف: صفر تحذيرات). الأساس في
      * fixtures/stylelint-runs.json حُدّث بإدخال الملف في موضعه الأبجدي
      * وإعادة أسر الشريحة الخام نفس-الـPR.) */
-    assert.equal(actualGlob.report.length, 29, "the Micro CSS file set must be exactly 29 files");
+    /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): 29→30 — أُضيف styles/control-center.css (أنماط صفحة /admin/control وشريط رسالة المستخدمين؛ نظيف: صفر تحذيرات). الأساس في fixtures/stylelint-runs.json حُدّث بإدخال الملف في موضعه الأبجدي من تقرير stylelint الحي نفسه بلا أي تغيير في بقية الملف.) */
+    assert.equal(actualGlob.report.length, 30, "the Micro CSS file set must be exactly 30 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

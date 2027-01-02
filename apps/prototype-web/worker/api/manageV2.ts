@@ -397,11 +397,25 @@ export function registerManageV2Routes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const sql = rawSqlOf(ctx.env);
       const projectId = await requireProject(sql, auth, undefined);
-      const period = new URL(ctx.request.url).searchParams.get("period") ?? "month";
+      const params = new URL(ctx.request.url).searchParams;
+      const period = params.get("period") ?? "month";
       if (period !== "week" && period !== "month" && period !== "year" && period !== "since_start") {
         throw new HttpError(400, "bad_request", { field: "period" });
       }
-      const figures = await computeManageFigures(sql, projectId, ammanDateString(Date.now()), period);
+      /* أمر حدود الخطة المجانية (البند 3، «أرسل أقل»): `lists=none` يعيد
+       * الأرقام بلا قوائم الطلبات والذمم (الشاشات التي لا تعرضها). النسخ
+       * القديمة لا ترسل المعامل فتأخذ الجواب الكامل كما كان. */
+      const lists = params.get("lists");
+      if (lists !== null && lists !== "none") {
+        throw new HttpError(400, "bad_request", { field: "lists" });
+      }
+      const figures = await computeManageFigures(
+        sql,
+        projectId,
+        ammanDateString(Date.now()),
+        period,
+        lists === "none" ? { lists: false } : {},
+      );
       return jsonResponse(figures);
     }),
   );

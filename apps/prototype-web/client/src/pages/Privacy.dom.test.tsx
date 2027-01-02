@@ -50,8 +50,17 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
     ).toBeTruthy();
     /* أمر «أبلغ عن مشكلة» (30/12/2026): أُضيفت جملة ما يُحفظ من البلاغ ومتى
      * يُحذف، فتقدّم تاريخ آخر تحديث إلى 30 ديسمبر 2026؛ ثم ش4 (31/12/2026 —
-     * تنبيه حساب Google في قسم الدخول) فتقدّم إلى 31 ديسمبر 2026. */
-    expect(screen.getByText("آخر تحديث: 31 ديسمبر 2026.")).toBeTruthy();
+     * تنبيه حساب Google في قسم الدخول) فتقدّم إلى 31 ديسمبر 2026؛ ثم مركز
+     * التحكم (2/1/2027 — جملة حذف الحساب) فتقدّم إلى 2 يناير 2027. */
+    expect(screen.getByText("آخر تحديث: 2 يناير 2027.")).toBeTruthy();
+    /* مركز التحكم (البند 8): جملة حذف الحساب حرفياً كما في الأمر، ولا جملة
+     * «تواصل معنا لحذف بياناتك» بعد الآن. */
+    expect(
+      screen.getByText(
+        /استخدم خيار حذف الحساب في صفحة حسابك\. وإن كان حسابك موقوفاً، فاطلب الحذف عبر البريد الإلكتروني أدناه\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/تواصل معنا عبر البريد الإلكتروني أدناه وسنحذفها/)).toBeNull();
     /* إيميل التواصل بأمر المالك — رابط بريد باتجاه LTR. */
     const mail = screen.getByRole("link", { name: "qays.khalid.1992@gmail.com" });
     expect(mail.getAttribute("href")).toBe("mailto:qays.khalid.1992@gmail.com");
@@ -78,7 +87,7 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
     expect(within(section).getByText(paragraph!)).toBeTruthy();
     /* بقية الأقسام وتاريخ التحديث بلا تغيير. */
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(10);
-    expect(screen.getByText("آخر تحديث: 31 ديسمبر 2026.")).toBeTruthy();
+    expect(screen.getByText("آخر تحديث: 2 يناير 2027.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

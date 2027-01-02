@@ -39,9 +39,20 @@ export function newIdempotencyKey(): string {
 async function parseError(response: Response): Promise<ApiError> {
   let shape: ApiErrorShape = { code: "network_error", message: "تعذر الوصول إلى الخدمة الآن." };
   try {
-    const body = (await response.json()) as { error?: ApiErrorShape };
+    const body = (await response.json()) as {
+      error?: ApiErrorShape & { details?: { message?: unknown } };
+    };
     if (body.error && typeof body.error.code === "string") {
       shape = body.error as ApiErrorShape;
+      /* مركز التحكم (أمر 2/1/2027 — البند 5): في وضع الصيانة نص المالك هو
+       * ما يُعرض على المستخدم (النص العام مكان الاحتياط). */
+      if (
+        body.error.code === "maintenance_mode" &&
+        typeof body.error.details?.message === "string" &&
+        body.error.details.message.length > 0
+      ) {
+        shape = { ...shape, message: body.error.details.message };
+      }
     }
   } catch {
     /* keep the honest fallback */

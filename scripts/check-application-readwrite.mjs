@@ -107,6 +107,8 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * (قراءة GET للقائمة، وإرسال POST صامت للعطل بلا أي كتابة محلية)؛
    * صنّفا في نفس-الـPR الذي أدخلهما (قاعدة الحارس D-04/R10A-F-019). */
   "admin/adminErrorsService.ts",
+  /* أمر النسخ الليلي المشفّر (DOC-081/WS-279): قراءة واحدة لبطاقة حالة النسخ في الإدارة. */
+  "admin/backupService.ts",
   "diagnostics/crashReporter.ts",
   /* أمر «أبلغ عن مشكلة» (30/12/2026، DOC-069/WS-267): خدمة قائمة بلاغات
    * الإدارة ووحدة إرسال بلاغ المستخدم — كلاهما لا يكتب تخزين المتصفح
@@ -240,6 +242,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * `deleteEntry` و`clearAll` من باب المخزن المحقون) فخارج الجسم كالخدمة نفسها. */
   "ask/askHistoryTexts.ts",
   "ask/askSettingsTexts.ts",
+  /* أمر «استرجاع المشروع» (01/01/2027 — WS-278/DOC-080): خدمة العميل
+   * network/projectRestoreService.ts تحويلية (HTTP عبر apiFetch) بلا حساب:
+   * معاينة ملف نسخة بيانات المشروع واسترجاعه وترجمة أسباب الرفض إلى جمل.
+   * الكتابة كلها على الخادم؛ صنّف هنا في نفس-الـPR الذي أدخله (D-04). */
+  "network/projectRestoreService.ts",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): خدمة العميل v1
    * deliveryService.ts غادرت الشجرة بملفها مع صفحات v1 السبع — الخدمة
    * كانت قارئة خادمية (HTTP) فأُدرجت هنا عند ولادتها؛ بيت ديليفري الحي
@@ -518,6 +525,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * تخزين، ولا يُحفظ نص البحث على الجهاز. صنّف في نفس الـPR وفق قاعدة
    * D-04/R10A-F-019. */
   "searchText.ts",
+  /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): بيت مركز التحكم في العميل —
+   * علامة إغلاق رسالة المستخدمين على الجهاز تُقرأ من localStorage مباشرة
+   * (مسجل في حارس التخزين) بلا أي فعل كتابة على منفذ المخزن؛ حفظ الإعدادات
+   * نفسه أمر خادمي مدقق من بيت admin (controlCenterService.ts). صنّف في
+   * نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "controlCenter/announcementDismissal.ts",
+  "controlCenter/index.ts",
   "security/index.ts",
   "time/clock.ts",
   "time/index.ts",

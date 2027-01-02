@@ -98,8 +98,9 @@ const THOUSAND_BASES = new Set(["الف", "الاف"]);
 const FUSED_HUNDREDS: Record<string, number> = {};
 for (const [unit, value] of Object.entries(UNITS)) {
   if (value < 1000 || value > 9000) continue;
-  for (const base of ["مائه", "مئه", "ميه"]) {
-    FUSED_HUNDREDS[`${unit}${base}`] = value * 100;
+  for (const base of ["مائه", "مئه", "ميه", "مئة"]) {
+    // المفتاح منظَّف كالنص: «خمسمائة» و«خمسمئة» صورتان للحرف نفسه بعد التنظيف.
+    FUSED_HUNDREDS[normalizeArabic(`${unit}${base}`).text] = value * 100;
   }
 }
 

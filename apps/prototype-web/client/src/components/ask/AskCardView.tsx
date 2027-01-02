@@ -233,6 +233,19 @@ export function AskCardView({
         </div>
       ) : null}
 
+      {view.occurrence && !view.question ? (
+        <div className="micro-ask-card__review" data-testid="ask-card-occurrence">
+          <p className="micro-ask-turn__text">{view.occurrence.text}</p>
+          <div className="micro-ask-turn__actions">
+            {view.occurrence.buttons.map(label => (
+              <Button action="secondary" key={label} onClick={() => on.cardReview(turn.id, label)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {view.question ? (
         <div className="micro-ask-card__question" data-testid="ask-card-question">
           <p className="micro-ask-turn__text">{view.question.text}</p>

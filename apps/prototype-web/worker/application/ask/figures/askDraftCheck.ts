@@ -116,9 +116,11 @@ function duplicateOf(call: AskCall, draft: AskOperationDraft, now: number): AskD
   /* الاسم بعد توحيده؛ بلا اسم في الاثنين يتطابق أيضاً. الغرض («طحين») ليس
    * اسم شخص، فلا يمنع التطابق. */
   const person = nameKey(draft.personName);
-  if (kind === null || amount === null || draft.effectiveOn === null) return null;
+  /* بلا تاريخ: البطاقة تُسجَّل بتاريخ اليوم، فيُقارن باليوم. */
+  const day = draft.effectiveOn ?? call.today;
+  if (kind === null || amount === null) return null;
   for (const op of call.d.operations) {
-    if (op.kind !== kind || op.effective_on !== draft.effectiveOn) continue;
+    if (op.kind !== kind || op.effective_on !== day) continue;
     /* الملغاة ليست مسجَّلة: من ألغى عملية ليعيد إدخالها لا يُنبَّه. */
     if (op.status !== "active") continue;
     if (op.sale_id !== null && saleOfId(call.d, op.sale_id)?.cancelled_on) continue;

@@ -26,7 +26,8 @@ export interface Parts {
   mentions: NumberMention[];
 }
 
-const WORD = /^[\p{Script=Arabic}\d]/u;
+/** كلمة عربية أو رقماً أو رمزاً لاتينياً («jd»): الرمز اللاتيني يبقى ليُعلَم غير مفهوم. */
+const WORD = /^[\p{Script=Arabic}\p{Script=Latin}\d]/u;
 const NEGATION = new Set(["ما", "وما", "لسا", "مو", "مش", "غير", "والغير", "وغير", "لم", "بانتظار", "بلا"]);
 
 /** كلمات النص بعد التنظيف. */
@@ -34,6 +35,17 @@ export function wordsOf(text: string): string[] {
   return tokenizeArabic(normalizeArabic(text).text)
     .map(token => token.text)
     .filter(word => WORD.test(word));
+}
+
+/** «بعت كيك»: أول كلمة من اسم منتج معروف («كيك شوكولاتة») ذكر عام للمنتج لا كلمة مجهولة. */
+function productHeadIndexes(words: readonly string[], names: AskNamesResponse): number[] {
+  const heads = new Set(names.products.map(product => normalizeArabic(product.name).text.split(" ")[0]));
+  return words.flatMap((word, index) => (heads.has(word) ? [index] : []));
+}
+
+/** كلمات النص كما كتبها المستخدم (بلا تنظيم)، بنفس ترتيب `wordsOf`: لعرض المجهول بصيغته الأصلية. */
+export function originalWordsOf(text: string): string[] {
+  return wordRanges(text).map(range => text.slice(range.start, range.end));
 }
 
 /** موضع كل كلمة في النص الأصلي `[start, end)`، بنفس ترتيب `wordsOf`. */
@@ -70,6 +82,14 @@ function negationBefore(words: readonly string[], ...groups: ReadonlySet<string>
   return words.findIndex(
     (word, index) => NEGATION.has(word) && groups.some(group => inGroupBare(group, words[index + 1] ?? "")),
   );
+}
+
+/** «لم تُبع»: «تبع» بلا نفي حرف لا فعل بيع، فلا تدخل المعجم العام. */
+const NOT_SOLD_VERBS = cleanedGroup("تبع|يبع|تباع|يباع");
+
+/** «المصاريف اليومية»: صفة لما قبلها لا أجرة عامل («دفعت يومية 10»). */
+function isDailyAdjective(words: readonly string[], index: number): boolean {
+  return words[index] === "اليوميه" && (words[index - 1] ?? "").startsWith("ال");
 }
 
 const LONG_AGO = cleanedGroup("زمان|قديم|بدايه|سنين");
@@ -128,6 +148,8 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
     (word, index) =>
       word === "من" &&
       !periodWords.has(index) &&
+      // «من أول الشهر» و«من أول واحد بلش»: «أول» بعدها ليست سؤالاً عن الشخص.
+      words[index + 1] !== "اول" &&
       words[index + 1] !== undefined &&
       !/^\d/.test(words[index + 1] ?? "") &&
       !inGroup(OPS.customer, words[index + 1] ?? "") &&
@@ -141,9 +163,13 @@ function fromWhoIndex(words: readonly string[], periodWords: ReadonlySet<number>
 
 /** «رنا عليها كم»، «قديش على سلمى»: «علي» ملاصقة لاسم شخص. */
 function personOwed(words: readonly string[], persons: readonly number[]): number {
-  const ON = new Set(["علي", "عليها", "عليهم"]);
+  // «رنا عليها كم»، و«كم لأبو علي عندي»: المال عندهم.
+  const ON = new Set(["علي", "عليها", "عليهم", "عندي"]);
+  // كلمة «علي» داخل الاسم نفسه («أبو علي») ليست حرف جر.
   return (
-    persons.find(person => [person - 1, person + 1, person + 2].some(at => ON.has(words[at] ?? ""))) ?? -1
+    persons.find(person =>
+      [person - 1, person + 1, person + 2].some(at => !persons.includes(at) && ON.has(words[at] ?? "")),
+    ) ?? -1
   );
 }
 
@@ -157,7 +183,26 @@ function oweCustomerIndex(words: readonly string[]): number {
   );
 }
 
+/** «باخد منه»، «بشتري منهم»: الأخذ ممن يُعطى بضمير المتكلم. */
+const TAKE_FROM = cleanedGroup("باخد|ياخذ|ياخد|باخد|اخذ|اخذت|بشتري|اشتري|بجيب|اجيب|جبت");
+
+/** «رنا» حين في المشروع «رنا الحسن»: الاسمان يحتملان. */
+function personOptionsOf(
+  words: readonly string[],
+  people: readonly NameHit[],
+  names: AskNamesResponse,
+): string[] {
+  const all = names.people.map(person => person.name);
+  return people.flatMap(hit => [
+    hit.name,
+    ...all.filter(other => other !== hit.name && other.startsWith(`${hit.name} `)),
+  ]);
+}
+
+/** «في الكاش وفي الحساب»: الصندوقان معاً، فلا تصفية بأحدهما. */
 function boxOf(words: readonly string[]): AskFilter["box"] {
+  const both = [MONEY.account, MONEY.cash].every(group => words.some(word => inGroup(group, word)));
+  if (both) return undefined;
   if (words.some(word => inGroup(MONEY.account, word))) return "account";
   if (words.some(word => inGroup(MONEY.cash, word))) return "cash";
   return undefined;
@@ -193,7 +238,7 @@ function factsOf(
     percentIndex: indexOf(percent),
     amountAfterBaIndex: indexOf(afterBa),
     notPaidIndex: notPaid,
-    notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells),
+    notSoldIndex: negationBefore(words, MONEY.sold, TOPIC.sells, NOT_SOLD_VERBS),
     notOutIndex: negationBefore(words, Q.upDown),
     notOrderedIndex: negationBefore(words, OPS.order),
     notRecordedIndex: negationBefore(words, cleanedGroup("سجل|سجلت|دخلت|حفظت|سجلنا")),
@@ -217,6 +262,12 @@ function factsOf(
     oweCustomerIndex: oweCustomerIndex(words),
     personOwedIndex: -1,
     orderNumberIndex: indexOf(orderNumber),
+    fromSupplierIndex: words.findIndex(
+      (word, index) =>
+        inGroup(TAKE_FROM, word) && inGroup(cleanedGroup("منه|منهم|منهن"), words[index + 1] ?? ""),
+    ),
+    personToIndex: -1,
+    personOptions: [],
     periodKinds: relativeKinds(readings, today),
     periodCount: readings.length,
   };
@@ -289,16 +340,18 @@ export function readParts(
   names: AskNamesResponse,
   today: string,
 ): Parts {
-  const people = findNames(
-    words,
-    names.people.map(person => person.name),
-  );
   const products = findNames(
     words,
     names.products.map(product => product.name),
   );
   const components = findNames(words, names.components);
-  const category = findCategory(words);
+  const found = findCategory(words);
+  const category = found && !isDailyAdjective(words, found.index) ? found : null;
+  // «مصروف الكهرباء» وفي المشروع مورد اسمه «كهرباء»: الكلمة نوع المصروف لا الشخص.
+  const people = findNames(
+    words,
+    names.people.map(person => person.name),
+  ).filter(hit => hit.indexes.length > 1 || hit.indexes[0] !== category?.index);
   const mentions = readAmounts(text, { products: names.products.map(product => product.name) });
   const readings = readPeriods(text, today);
   const ranges = wordRanges(text);
@@ -308,10 +361,16 @@ export function readParts(
   }
   const facts = factsOf(words, ranges, mentions, readings, today, periodWords);
   const known = new Set([...hitIndexes(people), ...hitIndexes(products), ...hitIndexes(components)]);
+  for (const index of productHeadIndexes(words, names)) known.add(index);
   for (const index of periodWords) known.add(index);
   addAmountWords(known, ranges, words, mentions);
   facts.persons = [...hitIndexes(people)];
   facts.personOwedIndex = personOwed(words, facts.persons);
+  // «سددت لابو علي»: الاسم مسبوق بـ«ل».
+  facts.personToIndex = people.findIndex(hit =>
+    /^ل[\p{Script=Arabic}]/u.test(words[hit.indexes[0] ?? -1] ?? ""),
+  );
+  facts.personOptions = personOptionsOf(words, people, names);
   facts.products = [...hitIndexes(products)];
   facts.components = [...hitIndexes(components)];
   // اسم منتج أو مكوّن («علبة البقلاوة»، «الطحين») ليس نوع مصروف، وإن تشابهت الكلمة.

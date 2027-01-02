@@ -21,6 +21,7 @@ import {
 import { readMedia, removeMedia, uploadMedia } from "./api/media.ts";
 import {
   getAdminSetting,
+  listAdminSettings,
   listMyNotifications,
   markNotificationsRead,
   putAdminSetting,
@@ -29,7 +30,8 @@ import { createWorkspace } from "./api/workspace.ts";
 import type { AuthenticatedContext } from "./auth/session.ts";
 import { command } from "./commands.ts";
 import { errorResponse, HttpError, jsonResponse } from "./http.ts";
-import { isGlobalModuleEnabled } from "./db/db.ts";
+/* مركز التحكم (أمر 2/1/2027 — البند 3أ): رسالة السوق المغلق من المالك مع الرفض. */
+import { readControlSwitches } from "./application/controlCenter/switches.ts";
 import {
   markNotificationCenterRead,
   notificationCenterCounts,
@@ -60,6 +62,7 @@ import { registerAskAssistantRoutes } from "./api/askAssistant.ts";
 import { registerAskAdminRoutes } from "./api/askAdmin.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { registerProjectRestoreRoutes } from "./api/projectRestore.ts";
 import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
 import {
   getAccountPhotos,
@@ -70,6 +73,7 @@ import {
 } from "./api/accountPhotos.ts";
 import { getNotificationPreferences, saveNotificationPreference } from "./api/notificationPreferences.ts";
 import { deleteAccount } from "./api/accountDelete.ts";
+import { adminDeleteIdentity } from "./api/adminAccountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { runScheduledInternal } from "./api/scheduledRun.ts";
@@ -98,6 +102,7 @@ import {
   suspendIdentity,
 } from "./api/adminPanel.ts";
 import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
+import { adminBackupStatus } from "./api/backupAdmin.ts";
 /* لوحة الإدارة — الخطوة 4 (أ.4): نقطة «بانتظارك» — قراءة موحدة للطوابير
  * القائمة، بلا جدول جديد وبلا استلام وبلا تأجيل. */
 import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
@@ -152,10 +157,11 @@ export function moduleGated(
   handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>,
 ): RouteHandler {
   return authedRoute(async (ctx, auth) => {
-    const enabled = await isGlobalModuleEnabled(ctx.env.DB);
-    if (!enabled) {
+    const market = (await readControlSwitches(ctx.env.DB, nowMs())).market;
+    if (!market.enabled) {
       throw new HttpError(503, "module_globally_disabled", {
         reason: `module_${module}_disabled_globally`,
+        message: market.message,
       });
     }
     return handler(ctx, auth);
@@ -342,6 +348,13 @@ export function buildRouter(): ApiRouter {
       return jsonResponse(counts);
     }),
   );
+  /* مركز التحكم (أمر 2/1/2027 — البند 1): القائمة الواحدة بقيمها وتاريخها —
+   * قراءة واحدة للمدير وحده، والصفحة تُرسم منها. */
+  router.get("api/admin/settings", async ctx => {
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!auth) return errorResponse("unauthorized", 401);
+    return listAdminSettings(ctx.env.DB, auth);
+  });
   router.get("api/admin/settings/:key", async ctx => {
     const auth = await authenticate(ctx.env.DB, ctx.request);
     if (!auth) return errorResponse("unauthorized", 401);
@@ -408,6 +421,9 @@ export function buildRouter(): ApiRouter {
       authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
     ),
   );
+  // أمر «استرجاع المشروع» (1/1/2027): معاينة نسخة بيانات المشروع واسترجاعها —
+  // المساران مسجلان في ملف واحد بجوار التنزيل والمسح.
+  registerProjectRestoreRoutes(router);
   // M-12 + د3 + «الإعداد مرة واحدة» (أمر 27/12/2026): إعدادات الحساب —
   // الأدوار والبيانات الأساسية والخطوة في جدول واحد؛ تفضيل فقط لا صلاحية.
   router.get(
@@ -544,6 +560,15 @@ export function buildRouter(): ApiRouter {
       authedRoute((ctx, auth) => suspendIdentity(ctx, auth)),
     ),
   );
+  /* مركز التحكم (أمر 2/1/2027 — البند 7): حذف حساب موقوف بطلب من صاحبه —
+   * بعد تحقق الإدارة، بالكود والعوائق نفسها، وبتأكيد صريح عن البيانات المالية. */
+  router.post(
+    "api/admin/panel/identities/:id/delete",
+    command(
+      "admin-identity-delete",
+      authedRoute((ctx, auth) => adminDeleteIdentity(ctx, auth)),
+    ),
+  );
   // Owner supplement §10.1-2 (2026-11-22): the audited Admin lift of an
   // identity suspension — reason + Admin identity + timestamp recorded;
   // restores access only through roles that remain active/approved.
@@ -599,6 +624,11 @@ export function buildRouter(): ApiRouter {
   router.post(
     "api/problem-reports",
     authedRoute((ctx, auth) => reportProblem(ctx, auth)),
+  );
+  /* أمر النسخ الليلي المشفّر 1/1/2027 (WS-279 — بند 5): حالة آخر نسخة جيدة للإدارة. */
+  router.get(
+    "api/admin/backup-status",
+    authedRoute((ctx, auth) => adminBackupStatus(ctx, auth)),
   );
   router.get(
     "api/admin/problem-reports",

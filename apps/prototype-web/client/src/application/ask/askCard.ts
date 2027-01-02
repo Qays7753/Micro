@@ -56,6 +56,20 @@ export interface AskCard {
   failure: string | null;
   /** بعد حفظ جزء من العمليات: المحفوظ والباقي لنص «حُفظ جزء». */
   partial: { saved: number; remaining: number } | null;
+  /** موعد دفع مفتوح بنوع المصروف نفسه (أمر 1/1/2027، البند 5): يُعرض خياراً غير محدد، ولا يُربط إلا باختيار الصاحب. */
+  occurrence: ExpenseOccurrence | null;
+  /** اختار الصاحب ربط المصروف بالموعد المقترح. */
+  linkOccurrence: boolean;
+  /** أجاب عن خيار الموعد (ربط أو متابعة دون ربط) فلا يُسأل ثانية. */
+  occurrenceAnswered: boolean;
+}
+
+/** دفعة مفتوحة مقترحة لنموذج المصروف (القراءة نفسها في `fetchExpenseOccurrenceSuggestion`). */
+export interface ExpenseOccurrence {
+  scheduleId: string;
+  name: string;
+  dueOn: string;
+  amountText: string;
 }
 
 /** صف في عرض البطاقة: حقل بقيمته، و«تأكّد منه» إن كان مستنتجاً. */
@@ -124,10 +138,14 @@ export function newCard(
     notConfident: !confident,
     reviewed: false,
     phase: "asking",
-    unitAnswered: operations.map(() => false),
+    /* فهم واثق بمبلغ: حُسم قبل البطاقة أهو للمجموع أم للوحدة، فلا يُسأل مرة ثانية. */
+    unitAnswered: operations.map(draft => confident && draft.amountFils !== null),
     accepted: { second: false, newName: false },
     failure: null,
     partial: null,
+    occurrence: null,
+    linkOccurrence: false,
+    occurrenceAnswered: false,
   };
 }
 
@@ -319,12 +337,15 @@ export function setField(
   switch (field) {
     case "amount":
       next.amountFils = amountOf(value);
+      /* سعر الوحدة القديم لا يطابق المبلغ الجديد: يُسأل عنه من جديد. */
+      next.unitPriceFils = null;
       break;
     case "paid":
       next.paidFils = amountOf(value);
       break;
     case "quantity":
       next.quantityMilli = quantityOf(value);
+      next.unitPriceFils = null;
       break;
     case "time":
       next.timeMinutes = timeOf(value);
@@ -361,6 +382,11 @@ export function setField(
   return {
     ...card,
     operations,
+    unitAnswered: card.unitAnswered.map((answered, index) =>
+      index === operation && (field === "amount" || field === "quantity") ? false : answered,
+    ),
+    /* قبول التكرار أو الاسم الجديد كان لما قبل التعديل. */
+    accepted: { second: false, newName: field === "person" ? false : card.accepted.newName },
     checks: card.checks.map((check, index) => (index === operation ? null : check)),
   };
 }

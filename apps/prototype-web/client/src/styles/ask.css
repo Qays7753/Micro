@@ -244,6 +244,14 @@
   border-radius: var(--vf-radius-control);
   background: var(--vf-surface);
 }
+/* بطاقة على 360 (أمر 1/1/2027، البند 7): نص الملاحظة (انقطاع أثناء الحفظ، «حُفظ جزء») وزرّها
+   كانا يُضغطان عمودين متجاورين فيصير الزر بحرف واحد؛ فالنص سطراً كاملاً والزر تحته. */
+.micro-ask-card .micro-prim-notice {
+  flex-wrap: wrap;
+}
+.micro-ask-card .micro-prim-notice > span {
+  flex: 1 1 100%;
+}
 .micro-ask-card__operation {
   display: grid;
   gap: var(--space-2);

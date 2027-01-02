@@ -31,6 +31,9 @@ import type { ApiRouter } from "../router.ts";
 import { ensureAccountProject, listProjects, validateProjectName } from "../application/delivery/projects.ts";
 import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
 import { deliveryV2Access, readDeliveryV2Settings } from "../application/delivery/settings.ts";
+/* مركز التحكم (أمر 2/1/2027 — البند 3ب): رسالة التوصيل المغلق من المالك. */
+import { readControlSwitches } from "../application/controlCenter/switches.ts";
+import { deliveryClosedError } from "../application/controlCenter/closedErrors.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "../application/market/freshness.ts";
 
@@ -42,7 +45,7 @@ function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext
   return authedRoute(async (ctx, auth) => {
     const access = await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId);
     if (!access.enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+      throw await deliveryClosedError(ctx.env.DB, nowMs());
     }
     return handler(ctx, auth);
   });
@@ -59,9 +62,11 @@ export async function getDeliveryV2State(
   db: Parameters<typeof readDeliveryV2Settings>[0],
   auth: AuthenticatedContext | null,
 ): Promise<Response> {
-  const [settings, access] = await Promise.all([
+  const [settings, access, switches] = await Promise.all([
     readDeliveryV2Settings(db),
     deliveryV2Access(db, auth?.email ?? null, auth?.identityId),
+    /* مركز التحكم (البند 3ب): رسالة الإغلاق التي يكتبها المالك تصل في القراءة نفسها. */
+    readControlSwitches(db, nowMs()),
   ]);
   // `enabled` is THIS account's effective state (public flag OR allowlist);
   // `publicEnabled` stays the owner's switch, so the client can never infer
@@ -72,6 +77,7 @@ export async function getDeliveryV2State(
     publicEnabled: access.publicEnabled,
     accessSource: access.source,
     settings,
+    message: switches.delivery.message,
   };
   if (auth === null) {
     const { testers: omitted, ...visitorSettings } = settings;

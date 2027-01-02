@@ -22,6 +22,8 @@ export type NumberKind = "amount" | "quantity" | "unit_price" | "percent" | "ord
 export interface AmountContext {
   tokens: readonly Token[];
   products: ReadonlySet<string>;
+  /** الكلمة الأولى من أسماء المنتجات ذات الكلمتين فأكثر. */
+  productHeads: ReadonlySet<string>;
 }
 
 /** الكلمة نفسها أو نواتها بعد نزع البادئة اللاصقة: «بدينار»، «بالميه». */
@@ -67,20 +69,23 @@ function percentAfter(n: Neighbors): boolean {
   return n.next === "في" && n.next2 !== null && inSet(PERCENT_WORDS, n.next2);
 }
 
-/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». */
+/** ما قبل الرقم ويجعله تاريخاً: يوم، أو شهر، أو «آخر»، أو «من». «دفع 5 من 12»: بعد مبلغٍ يكون «من» نصيباً منه لا تاريخاً. */
 function dateBefore(n: Neighbors, previous: NumberKind | null): boolean {
   if (n.prev === null) return false;
   if (inSet(WEEKDAY_WORDS, n.prev) || inSet(DURATION_WORDS, n.prev)) return true;
-  if (n.prev === "اخر" || n.prev === "من") return true;
+  // «من تاريخ 12»، «تاريخ 12»: تاريخ صريح.
+  if (n.prev === "اخر" || n.prev === "تاريخ") return true;
+  if (n.prev === "من") return previous !== "amount";
   return RANGE_WORDS.has(n.prev) && previous === "date";
 }
 
-/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد»: «يوم» ليست مدة. */
+/** ما بعد الرقم ويجعله تاريخاً: اسم شهر، أو مدة. «200 يوم الأحد» و«كهربا 10 يوم 5/1»: «يوم» تقدم تاريخاً لا مدة. */
 function dateAfter(n: Neighbors): boolean {
   if (n.next === null) return false;
   if (inSet(MONTH_HEADS, n.next)) return true;
   const weekdayFollows = n.next2 !== null && inSet(WEEKDAY_WORDS, n.next2);
-  return inSet(DURATION_WORDS, n.next) && !weekdayFollows;
+  const dateFollows = n.next2 !== null && /^[\d]/u.test(n.next2);
+  return inSet(DURATION_WORDS, n.next) && !weekdayFollows && !dateFollows;
 }
 
 /** «الساعة 5» و«7:30 م» و«5 صباحا». */
@@ -93,7 +98,7 @@ function timeAround(n: Neighbors): boolean {
 function quantityAfter(context: AmountContext, n: Neighbors, lastWord: string | null): boolean {
   // «نص دينار كيس»: الدينار داخل الرقم، فهو مبلغ لا كمية أكياس.
   if (n.next === null || currencyOf(lastWord ?? "") !== null) return false;
-  return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next);
+  return inSet(COUNT_NOUNS, n.next) || context.products.has(n.next) || context.productHeads.has(n.next);
 }
 
 /** «ب 5»: مبلغ؛ و«كل وحدة بـ3» سعر وحدة؛ وبعد كمية بلا «دينار» («100 علبة ب 2.5») سعر وحدة. */

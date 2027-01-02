@@ -19,6 +19,7 @@ import {
 import { withReturnTo } from "@/app/navigationContract";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { AnnouncementBar } from "@/components/controlCenter/AnnouncementBar";
 import { resolveActiveSurface, saveActiveSurface, type ActiveSurface } from "@/application/session";
 import { driverSurfaceHome } from "@/application/delivery";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
@@ -118,9 +119,10 @@ function SaveNoticeBar({
   if (notice === null || hiddenOnForm) return null;
   const current: SaveNoticeState = notice;
 
+  /* بطاقة بعمليات عدة تقول ما أعاده «تراجع» («تم التراجع عن البيع والتحصيل»)؛ وغيرها النص العام. */
   const text =
     current.phase === "undone"
-      ? t("a.undone")
+      ? (current.undo?.undoneText ?? t("a.undone"))
       : current.phase === "failed"
         ? (current.error ?? "")
         : current.text === "delivered"
@@ -169,6 +171,7 @@ async function runSaveNoticeUndo(notice: SaveNoticeState, onUndone: () => void):
         requestId,
         saleId: notice.undo.saleId,
         requestIds: notice.undo.requestIds,
+        ...(notice.undo.operationIds === undefined ? {} : { operationIds: notice.undo.operationIds }),
       });
     }
     resolveSaveNoticeUndo(requestId, { ok: true });
@@ -373,14 +376,19 @@ function ShellContent({ location, children }: { location: string; children: Reac
         /* أمر «شاشة اسأل مايكرو» 31/12/2026 (ح1): الزر في صفحات المالية
          * وحدها، ويفتح /ask راجعًا إلى الصفحة التي جاء منها عبر حارس
          * التنقل نفسه. */
+        /* مركز التحكم (أمر 2/1/2027 — البند 3ج): «اسأل مايكرو» متوقف عن
+         * الخادم فلا زر له (والخادم يرفض مساراته كذلك). */
         askEntry={
-          showsAskEntry(pathname)
+          showsAskEntry(pathname) && session.switches?.ask?.enabled !== false
             ? {
                 onOpen: () => requestNavigation(withReturnTo("/ask", pathname)),
               }
             : null
         }
       />
+      {/* مركز التحكم (أمر 2/1/2027 — البند 4): رسالة المستخدمين مرة واحدة
+          أعلى التطبيق؛ نصها ونشاطها من الخادم وإغلاقها على هذا الجهاز. */}
+      <AnnouncementBar />
       <main
         className="micro-main"
         data-route-kind={routeKind}

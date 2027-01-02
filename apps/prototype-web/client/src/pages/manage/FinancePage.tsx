@@ -72,7 +72,7 @@ export default function FinancePage() {
       setState({ phase: "loading" });
       try {
         const [figures, activityResponse] = await Promise.all([
-          fetchManageFigures(kind),
+          fetchManageFigures(kind, { lists: false }),
           fetchRecentActivity(),
         ]);
         setState({ phase: "ready", figures, activity: activityResponse.activity });
