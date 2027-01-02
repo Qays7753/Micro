@@ -91,7 +91,17 @@ export function useManageForm<T>({ kind, input, chain, send, onSaved, draft }: M
 
   const check = useCallback(async (): Promise<void> => {
     const outcome = await saveState.check();
-    if (outcome.status === "saved") onSaved(outcome.result as T);
+    if (outcome.status === "saved") {
+      onSaved(outcome.result as T);
+      return;
+    }
+    /* مراجعة الـdiff (وكيل مستقل): الفحص قد ينتهي برفض مؤكد — يُعرض كما
+     * يُعرض رفض الإرسال، لا أن يعود الزر إلى نصه بصمت. */
+    if (outcome.status === "refused") {
+      setErrorBody(outcome.error);
+      const code = manageErrorCode(outcome.error);
+      if (code === null || FIELD_OF_CODE[code] === undefined) setFormError(manageErrorText(outcome.error));
+    }
   }, [onSaved, saveState.check]);
 
   const fieldError = useCallback(

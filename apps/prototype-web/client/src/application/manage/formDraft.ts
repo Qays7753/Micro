@@ -42,7 +42,7 @@ export function takeFormDraft(route: string): FormDraft | null {
   return { values: draft.values };
 }
 
-/** اختبارات فقط: مسح كل شيء. */
+/** مسح كل المسودات: حين يصبح المسجَّل على التبويب شخصاً آخر، وفي الاختبارات. */
 export function clearFormDrafts(): void {
   drafts.clear();
   sessionExpiredAt = null;
