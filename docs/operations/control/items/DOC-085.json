@@ -7,7 +7,7 @@
  "classification": "HARDENING",
  "gate_classification": "NOT_APPLICABLE",
  "owner": "Qays7753 (owner order 2/1/2027) / ZAI (Agent 3, sole implementer under the order)",
- "status": "IN_REVIEW",
+ "status": "MERGED_UNVERIFIED",
  "summary": "الأساس المشترك لقالب رحلات مايكرو (المرجع 2/1/2027): مسار أثر للقراءة فقط يشغّل العملية الحقيقية بمحرك الحفظ نفسه داخل معاملة تُرجَع دائماً، وثلاث حالات صادقة لانقطاع الشبكة بلا حفظ مزدوج، وقائمة الكلمات المعتمدة، وقالب نموذج واحد (سؤال، أثر فوق الزر، زر واحد، رجوع بمكان واحد، خطأ بجانب خانته)، وأزرار بأسمائها، ورسالة واحدة بعد الحفظ مع «تراجع» لكل ما يُعكس و«نهائي» لما لا يُعكس.",
  "root_cause": "لا يظهر للمستخدم ما سيتغير قبل الحفظ؛ ويقال «لم يُحفظ شيء» عند كل انقطاع حتى لو وصل الطلب وخُزّن؛ وكل صفحة تحمل نسختها من الرسالة والخطأ والرجوع؛ وتظهر كلمتان للشيء الواحد بين مانج واسأل مايكرو والمالية.",
  "source": {
@@ -111,6 +111,12 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "PR #517 (feat/flow-base) مدموج في main عند 882db63a فنُقل إلى MERGED_UNVERIFIED في دمج origin/main بأمر النسخة الثالثة (الوكيل 1) لتفادي تداخل مساحات نشط مع WS-284؛ VERIFIED على main للوكيل 3 بعد الاختبار."
   }
  ],
  "tests_required": [
@@ -124,7 +130,7 @@
   "operations-control"
  ],
  "migration_baseline": false,
- "merge_sha": "",
+ "merge_sha": "882db63a",
  "verified_on_main_sha": "",
- "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main."
+ "next_action": "مدموج في main (882db63a) عبر PR #517؛ VERIFIED بعد الاختبار على main."
 }

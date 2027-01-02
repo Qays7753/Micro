@@ -1,7 +1,7 @@
 {
  "id": "WS-283",
  "title": "أمر المالك 2/1/2027 — «أساس قالب النماذج المشترك وكل نماذج مانج عليه» (البنود 1 إلى 8) على feat/flow-base",
- "status": "IN_REVIEW",
+ "status": "MERGED_UNVERIFIED",
  "items": [
   "DOC-085"
  ],
@@ -65,7 +65,7 @@
  "pr": 517,
  "started_at": "2027-01-02",
  "updated_at": "2027-01-02",
- "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main.",
+ "next_action": "مدموج في main (882db63a) عبر PR #517؛ VERIFIED بعد الاختبار على main.",
  "notes": [
   "الفرع feat/flow-base من main عند a006b13c وفيه مرجع الرحلات (docs/flows-reference) مدموجاً.",
   "الملكية: operationHandler.ts وملفات أفعال الحفظ (saveDeliveredSale.ts وsaleSaveUndo.ts وreviewAnswerUndo.ts وpayScheduleOccurrences.ts) في سطر فتح المعاملة وحده؛ وملفات مسارات manageV2*.ts في استخراج بناء المخطط وحده؛ والتطبيق application/manage وcomponents/manage وصفحات Op*.tsx.",
@@ -91,9 +91,16 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "PR #517 (feat/flow-base) مدموج في main عند 882db63a فنُقل إلى MERGED_UNVERIFIED في دمج origin/main بأمر النسخة الثالثة (الوكيل 1): بقاءه IN_REVIEW يُوقف فحص Operations Control (تداخل مساحات نشط مع WS-284). VERIFIED على main للوكيل 3 بعد الاختبار."
   }
  ],
  "migration_baseline": false,
+ "merge_sha": "882db63a",
  "evidence": [
   "docs/system/reports/flow-base-2027-01-02.md",
   "https://github.com/Qays7753/Micro/pull/517"
