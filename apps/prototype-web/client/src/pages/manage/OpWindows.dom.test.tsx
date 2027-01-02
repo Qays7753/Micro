@@ -351,7 +351,38 @@ describe("M5.9 — P-70 تم التسليم", () => {
     expect(
       screen.getByText(MANAGE_STRINGS_AR["d.short_remaining"].replace("{amount}", "10.000 د")),
     ).toBeTruthy();
-    /* «لن يُحصَّل» = التحصيل + Q17 بالباقي في العملية نفسها. */
+    /* مراجعة الـDiff: أثر قرار «لن يُحصَّل» يُطلب بجسمه نفسه (مع قرار النقص)
+     * ويُعرض فوق زره، وأثر «الباقي يبقى ديناً» فوق زره. */
+    effectApi.mockResolvedValue({
+      boxes: [],
+      netProfit: { before: 50_000, after: 40_000, beforeText: "50.000 د", afterText: "40.000 د" },
+      people: [],
+      sales: [],
+    });
+    await waitFor(
+      () =>
+        expect(effectApi).toHaveBeenCalledWith(
+          "deliver",
+          expect.objectContaining({
+            saleId: "sale-x",
+            collection: { amountFils: 30_000, box: "cash", shortfall: "write_off" },
+          }),
+        ),
+      { timeout: 4_000 },
+    );
+    const writeOffBody = effectApi.mock.calls.at(-1)![1];
+    await waitFor(() =>
+      expect(screen.getByTestId("manage-effect-writeoff").textContent).toContain(
+        MANAGE_STRINGS_AR["fx.profit"].replace("{amount}", "40.000 د"),
+      ),
+    );
+    expect(screen.getByTestId("manage-effect-writeoff-caption").textContent).toBe(
+      MANAGE_STRINGS_AR["s.effect_if"].replace("{action}", MANAGE_STRINGS_AR["f.short_writeoff"]),
+    );
+    expect(screen.getByTestId("manage-effect-remain-caption").textContent).toBe(
+      MANAGE_STRINGS_AR["s.effect_if"].replace("{action}", MANAGE_STRINGS_AR["f.short_remain"]),
+    );
+    /* «لن يُحصَّل» = التحصيل + Q17 بالباقي في العملية نفسها — بالجسم الذي عُرض أثره. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
@@ -361,6 +392,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
         }),
       ),
     );
+    expect(deliverApi.mock.calls[0]![0]).toEqual(writeOffBody);
   });
 
   it("س4 (29/12/2026): جزء أقل من المتبقي بلا اسم — «أدخل الاسم» عند الحقل بلا إرسال ثم النجاح به في الطلب الواحد", async () => {

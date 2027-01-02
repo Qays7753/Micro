@@ -489,6 +489,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "s.not_sent": "لم يُحفظ. ما كتبته باقٍ.",
   "s.checking": "نتأكد من الحفظ…",
   "s.unconfirmed": "لم نتأكد بعد. لا تُعد التسجيل.",
+  "s.effect_if": "إن اخترت «{action}»:",
   "a.check_now": "تحقّق الآن",
   /* أمر أساس القالب 2/1/2027 (flow-base، البند 4): سطر الأثر فوق الزر،
    * و«نهائي» قبل الزر، وتنبيه الرجوع حين كُتب شيء. */

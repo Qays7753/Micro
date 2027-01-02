@@ -61,6 +61,15 @@ export interface ManageFormOptions<T> {
 
 function ignoreDraft(): void {}
 
+/** حالة طلب الأثر ← ما يعرضه سطر الأثر (النمط الواحد لكل النماذج). */
+export function effectLineStateOf(state: ReturnType<typeof useManageEffect>): EffectLineState {
+  return {
+    status: state.status,
+    lines: state.effect === null ? [] : effectLines(state.effect as ManageEffect),
+    errorText: state.error === null ? undefined : manageErrorText(state.error),
+  };
+}
+
 export function useManageForm<T>({
   kind,
   input,
@@ -126,11 +135,7 @@ export function useManageForm<T>({
     [errorBody],
   );
 
-  const effect: EffectLineState = {
-    status: effectState.status,
-    lines: effectState.effect === null ? [] : effectLines(effectState.effect as ManageEffect),
-    errorText: effectState.error === null ? undefined : manageErrorText(effectState.error),
-  };
+  const effect = effectLineStateOf(effectState);
 
   const frame = useMemo(
     () => ({

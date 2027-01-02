@@ -463,6 +463,7 @@ export const MANAGE_STRING_KEYS = [
   "s.not_sent",
   "s.checking",
   "s.unconfirmed",
+  "s.effect_if",
   "a.check_now",
   /* أمر أساس القالب 2/1/2027 (flow-base): قالب النموذج وسطر الأثر (البند 4). */
   "fx.loading",

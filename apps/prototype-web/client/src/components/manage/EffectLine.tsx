@@ -15,39 +15,37 @@ export interface EffectLineState {
   errorText?: string | null;
 }
 
-export function EffectLine({ state }: { state: EffectLineState }) {
-  if (state.status === "loading") {
-    return (
-      <p
-        className="micro-manage-effect micro-manage-effect--loading"
-        role="status"
-        data-testid="manage-effect"
-      >
+/** caption: سطر صغير يسمّي الفعل الذي يصفه الأثر حين يكون في الشاشة فعلان. */
+export function EffectLine({
+  state,
+  caption,
+  testId = "manage-effect",
+}: {
+  state: EffectLineState;
+  caption?: string;
+  testId?: string;
+}) {
+  const captionNode =
+    caption === undefined ? null : (
+      <p className="micro-manage-effect__caption" data-testid={`${testId}-caption`}>
+        {caption}
+      </p>
+    );
+  const body =
+    state.status === "loading" ? (
+      <p className="micro-manage-effect micro-manage-effect--loading" role="status" data-testid={testId}>
         {t("fx.loading")}
       </p>
-    );
-  }
-  if (state.status === "failed") {
-    return (
-      <p className="micro-manage-effect micro-manage-effect--failed" data-testid="manage-effect">
+    ) : state.status === "failed" ? (
+      <p className="micro-manage-effect micro-manage-effect--failed" data-testid={testId}>
         {t("fx.failed")}
       </p>
-    );
-  }
-  if (state.status === "refused") {
-    return (
-      <p
-        className="micro-manage-effect micro-manage-effect--refused"
-        role="alert"
-        data-testid="manage-effect"
-      >
+    ) : state.status === "refused" ? (
+      <p className="micro-manage-effect micro-manage-effect--refused" role="alert" data-testid={testId}>
         {state.errorText ?? ""}
       </p>
-    );
-  }
-  if (state.status === "ready") {
-    return (
-      <div className="micro-manage-effect" data-testid="manage-effect">
+    ) : state.status === "ready" ? (
+      <div className="micro-manage-effect" data-testid={testId}>
         {state.lines.map((line, index) => (
           <p
             key={index}
@@ -61,14 +59,20 @@ export function EffectLine({ state }: { state: EffectLineState }) {
           </p>
         ))}
       </div>
+    ) : (
+      /* idle: المكان محجوز بلا محتوى — لا صفر ولا «لا يوجد». */
+      <div
+        className="micro-manage-effect micro-manage-effect--empty"
+        aria-hidden="true"
+        data-testid={testId}
+      />
     );
-  }
-  /* idle: المكان محجوز بلا محتوى — لا صفر ولا «لا يوجد». */
-  return (
-    <div
-      className="micro-manage-effect micro-manage-effect--empty"
-      aria-hidden="true"
-      data-testid="manage-effect"
-    />
+  return captionNode === null ? (
+    body
+  ) : (
+    <>
+      {captionNode}
+      {body}
+    </>
   );
 }

@@ -240,6 +240,35 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     expect(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"])).toBeTruthy();
     /* الحفظ لم يتم بعد — السؤال قبل التسجيل. */
     expect(collectApi).not.toHaveBeenCalled();
+    /* مراجعة الـDiff: أثر قرار «لن يُحصَّل» يُطلب بجسمه نفسه (مع قرار النقص)
+     * ويُعرض فوق زره، ثم يُرسل الجسم الذي عُرض أثره. */
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [],
+      netProfit: { before: 50_000, after: 45_000, beforeText: "50.000 د", afterText: "45.000 د" },
+      people: [],
+      sales: [],
+    } as never);
+    await waitFor(() => expect(screen.getByTestId("manage-effect-writeoff")).toBeTruthy(), {
+      timeout: 4_000,
+    });
+    await waitFor(
+      () =>
+        expect(effectApi).toHaveBeenCalledWith(
+          "collect",
+          expect.objectContaining({ shortfall: "write_off", amountFils: 15_000 }),
+        ),
+      { timeout: 4_000 },
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("manage-effect-writeoff").textContent).toContain(
+        MANAGE_STRINGS_AR["fx.profit"].replace("{amount}", "45.000 د"),
+      ),
+    );
+    const writeOffBody = effectApi.mock.calls.at(-1)![1];
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    expect(collectApi.mock.calls[0]![0]).toEqual(writeOffBody);
+    effectApi.mockRestore();
   });
 
   it("تحصيل بالاسم لمن له سطر واحد مفتوح: يرسل سطره فيظهر الرقم نفسه ولا رسالة فارغة", async () => {

@@ -32,7 +32,9 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
-import { useManageForm } from "@/components/manage/useManageForm";
+import { effectLineStateOf, useManageForm } from "@/components/manage/useManageForm";
+import { useManageEffect } from "@/components/manage/useManageEffect";
+import { EffectLine } from "@/components/manage/EffectLine";
 import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
@@ -261,6 +263,18 @@ export default function OpDeliverPage() {
     (): Record<string, unknown> | null => (contextStale ? null : input()),
     [contextStale, input],
   );
+  /* مراجعة الـDiff: قرار «لن يُحصَّل» يغيّر الربح وما لك، فله أثره الخاص
+   * المطلوب من الخادم بجسمه نفسه (البنّاء نفسه + قرار النقص) ويُعرض على
+   * شاشة القرار فوق زره. */
+  const writeOffBody = useCallback((): Record<string, unknown> | null => {
+    const body = effectInput();
+    const collection = body?.collection as { amountFils: number; box: string } | undefined;
+    if (body === null || collection === undefined) return null;
+    return { ...body, collection: { ...collection, shortfall: "write_off" as const } };
+  }, [effectInput]);
+  const writeOffEffectState = useManageEffect(
+    step === "shortfall" && writeOffBody() !== null ? { kind: "deliver", body: writeOffBody()! } : null,
+  );
   const form = useManageForm<DeliverSaveResult>({
     kind: "deliver",
     effectInput,
@@ -476,6 +490,12 @@ export default function OpDeliverPage() {
             </Button>
           ) : (
             <>
+              {/* أثر كل قرار بجسمه نفسه: الباقي ديناً، أو «لن يُحصَّل». */}
+              <EffectLine
+                state={form.effect}
+                caption={fill("s.effect_if", { action: t("f.short_remain") })}
+                testId="manage-effect-remain"
+              />
               <Button
                 action="commit"
                 block
@@ -484,6 +504,11 @@ export default function OpDeliverPage() {
               >
                 {t("f.short_remain")}
               </Button>
+              <EffectLine
+                state={effectLineStateOf(writeOffEffectState)}
+                caption={fill("s.effect_if", { action: t("f.short_writeoff") })}
+                testId="manage-effect-writeoff"
+              />
               <Button
                 action="secondary"
                 block
