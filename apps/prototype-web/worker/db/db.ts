@@ -44,6 +44,105 @@ export interface Db {
 }
 
 /**
+ * Parse a PostgreSQL array literal (`{1,2}`, `{"a,b","c\"d",NULL}`, nested
+ * `{{1,2},{3,4}}`) into a JS array — the same walk postgres.js applies to
+ * array columns (it hands the parser the text after the opening brace;
+ * quoted elements with backslash escapes, comma separator, nested arrays).
+ * `item` turns one raw element into its JS value; a NULL element arrives as
+ * the text `NULL` exactly as postgres.js hands it over.
+ */
+function parsePgArray<T>(text: string, item: (raw: string) => T): T[] {
+  // One shared cursor across nesting levels — exactly how postgres.js walks
+  // (the inner level's last character is what the outer level sees next).
+  const s = { index: 0, char: "", str: "", quoted: false, last: 0, previous: "" };
+  const walk = (): T[] => {
+    const out: T[] = [];
+    for (; s.index < text.length; s.index += 1) {
+      s.char = text[s.index]!;
+      if (s.quoted) {
+        if (s.char === "\\") {
+          s.index += 1;
+          s.str += text[s.index] ?? "";
+        } else if (s.char === '"') {
+          out.push(item(s.str));
+          s.str = "";
+          s.quoted = text[s.index + 1] === '"';
+          s.last = s.index + 2;
+        } else {
+          s.str += s.char;
+        }
+      } else if (s.char === '"') {
+        s.quoted = true;
+      } else if (s.char === "{") {
+        s.index += 1;
+        s.last = s.index;
+        out.push(walk() as T);
+      } else if (s.char === "}") {
+        s.quoted = false;
+        if (s.last < s.index) out.push(item(text.slice(s.last, s.index)));
+        s.last = s.index + 1;
+        break;
+      } else if (s.char === "," && s.previous !== "}" && s.previous !== '"') {
+        out.push(item(text.slice(s.last, s.index)));
+        s.last = s.index + 1;
+      }
+      s.previous = s.char;
+    }
+    return out;
+  };
+  const result = walk();
+  if (s.last < s.index) result.push(item(text.slice(s.last, s.index + 1)));
+  return result;
+}
+
+/**
+ * أمر «حدود الخطة المجانية» (البند 3): أنواع أعمدة المصفوفات في مخطط مايكرو
+ * — INT[] وTEXT[] في الأعمدة (يحرسها freeLimits.dbTypes.test.ts على
+ * الترحيلات) وUUID[] في معاملات ANY($n)؛ ومعها مُسلسِل المصفوفة لأن
+ * postgres.js كان يعتمد على ما يجلبه لتسلسل معاملات المصفوفات.
+ * postgres.js كان يجلب مع كل اتصال جديد كل أنواع المصفوفات من pg_type
+ * (استعلام إضافي ونحو 380 صفاً لا يقرأها أحد)، والعامل يفتح اتصالًا لكل
+ * طلب، فكان كل طلب يلامس القاعدة يدفعها معالجًا وصفوفًا. يعطَّل الجلب
+ * (`fetch_types: false`) ويُعطى النوعان المستعملان فعلًا محلّلهما، فتبقى
+ * أجوبة السوق كما هي حرفيًا.
+ */
+/** Serialize a JS array as a PostgreSQL array literal — the same shape
+ * postgres.js produces for array parameters (`{"a","b"}`, `{1,2}`, `null`
+ * for a NULL element). `item` turns one element into its text form. */
+function serializePgArray<T>(xs: T[], item: (value: T) => string): string {
+  if (xs.length === 0) return "{}";
+  const quoted = xs.map(x => {
+    if (x === null || x === undefined) return "null";
+    return `"${item(x).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  });
+  return `{${quoted.join(",")}}`;
+}
+
+const ARRAY_TYPES = {
+  /* int4[] — عمودا INT[] في السوق ومعامل int[] في استعلاماتها. */
+  int4Array: {
+    to: 1007,
+    from: [1007],
+    parse: (text: string): number[] => parsePgArray(text.slice(1), Number),
+    serialize: (xs: number[]): string => serializePgArray(xs, String),
+  },
+  /* text[] — عمود payment_methods ومعامل text[] في استعلامات السوق. */
+  textArray: {
+    to: 1009,
+    from: [1009],
+    parse: (text: string): string[] => parsePgArray(text.slice(1), raw => raw),
+    serialize: (xs: string[]): string => serializePgArray(xs, raw => raw),
+  },
+  /* uuid[] — معامل ANY($n) في التصحيح ومسودة البيع وتفاصيل الطلب. */
+  uuidArray: {
+    to: 2951,
+    from: [2951],
+    parse: (text: string): string[] => parsePgArray(text.slice(1), raw => raw),
+    serialize: (xs: string[]): string => serializePgArray(xs, raw => raw),
+  },
+};
+
+/**
  * Resolve a REQUEST-SCOPED Db from the `DB` binding. Production: a Hyperdrive
  * binding (`.connectionString`). The client is created fresh per request and
  * closed by the worker entry after dispatch — workerd forbids reusing
@@ -60,6 +159,7 @@ export function dbOf(env: { DB: PgDatabaseBinding | Db }): Db {
         idle_timeout: 20,
         connect_timeout: 10,
         max_lifetime: 60 * 30,
+        fetch_types: false,
         types: {
           bigint: {
             to: 20,
@@ -67,6 +167,7 @@ export function dbOf(env: { DB: PgDatabaseBinding | Db }): Db {
             parse: (value: string): number => Number(value),
             serialize: (value: number | bigint): string => String(value),
           },
+          ...ARRAY_TYPES,
         },
       }),
     );

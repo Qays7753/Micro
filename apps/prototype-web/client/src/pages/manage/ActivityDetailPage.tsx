@@ -89,7 +89,7 @@ export default function ActivityDetailPage() {
   const load = useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      const figures = await fetchManageFigures("month");
+      const figures = await fetchManageFigures("month", { lists: false });
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       if (id.startsWith("group-")) {
         const groupId = decodeURIComponent(id.slice("group-".length));

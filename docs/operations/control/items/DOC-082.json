@@ -1,0 +1,89 @@
+{
+ "id": "DOC-082",
+ "title": "أمر المالك 1/1/2027: «حدود الخطة المجانية» — قياس كل شاشة وحفظ على مشروع صغير ومتوسط وكبير، وإصلاح الثقيل بلا تغيير رقم، والجواب: كم مستخدمًا تحمل الخطط المجانية؟",
+ "type": "FEATURE",
+ "priority": "P1",
+ "stage": "free-limits-20270101",
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "owner": "Qays7753 (owner order 1/1/2027) / ZAI (Agent 1, sole implementer under the order)",
+ "status": "CLAIMED",
+ "summary": "قياس كل شاشة رئيسية وكل نوع حفظ في مايكرو على ثلاثة مشاريع (200 و5,000 و30,000 عملية) بأداة واحدة متكررة تستدعي النقاط الحقيقية عبر العامل الحقيقي، ثم إصلاح ما يزيد على 7 مللي ثانية أو يكبر عدده مع الصفوف أو يُرجع قائمة بلا حد (بلا رصيد مخزَّن ولا تخزين مؤقت للمال ولا تغيير أي رقم)، ثم فحص الفهارس بـEXPLAIN ANALYZE على المشروع الكبير، وحصر كل ما يوقظ القاعدة وتقليل التكرار، ثم وثيقة بالعربية الفصحى تجيب: كم مستخدمًا نشطًا في اليوم تحمل الخطط المجانية، وأي حد يُبلغ أولًا، وما يراه المستخدم حينها.",
+ "root_cause": "لا أحد قاس هل الصفحات العادية تدخل في 10 مللي ثانية معالج لكل طلب على Cloudflare Pages Functions ولا في ساعات Neon المجانية (86 ساعة في كانون الأول من مستخدمين قلائل).",
+ "source": {
+  "report": "docs/system/reports/free-limits-2027-01-01.md",
+  "discovered_at_sha": "2173ce71",
+  "evidence": [
+   "docs/system/reports/free-limits-2027-01-01.md",
+   "docs/operations/free-plan-capacity.md"
+  ]
+ },
+ "acceptance": [
+  "البند 1: أمر واحد متكرر يملأ قاعدة الاختبار بثلاثة مشاريع (200 و5,000 و30,000 عملية، لكل منها طلبات وديون ومنتجات وصندوقان وسنتان) ويسجل لكل نقطة المعالج والاستعلامات والصفوف وحجم الجواب والزمن الفعلي؛ وقياسان متتاليان يعطيان عدد الاستعلامات والصفوف نفسه والمعالج ضمن 20%.",
+  "البند 2: جدول واحد مرتَّب بالمعالج لكل الشاشات والحفظ مع خط الـ10 مللي، وبيان فرق الجهاز عن Cloudflare.",
+  "البند 3: قبل وبعد لكل إصلاح، واختبار يثبت تطابق الجواب مع القديم على المشاريع الثلاثة إلى آخر فلس.",
+  "البند 4: EXPLAIN ANALYZE على المشروع الكبير؛ ترحيل 0062 واحد إضافي فقط إن لزم، ولا يُطبَّق إلا على قاعدة الاختبار.",
+  "البند 5: حصر ما يوقظ القاعدة، وعدّ نداءات القاعدة لزيارة خمس دقائق قبل وبعد.",
+  "البند 6: docs/operations/free-plan-capacity.md بالعربية الفصحى: كم مستخدمًا، وأي حد أولًا، وما يراه المستخدم، والعلامة المبكرة، مع حساب وحد أدنى وأعلى وروابط رسمية.",
+  "البند 7: حارس خفيف يفشل حين تزيد استعلامات نقطة رئيسية عن رقمها المسجَّل.",
+  "PR واحد إلى main وCI أخضر على آخر commit، بلا دمج وبلا ترحيل على الإنتاج."
+ ],
+ "areas": [
+  "apps/prototype-web/scripts/perf/",
+  "apps/prototype-web/worker/db/db.ts",
+  "apps/prototype-web/worker/application/manage/readModel.ts",
+  "apps/prototype-web/worker/application/manage/",
+  "apps/prototype-web/worker/api/manageV2*.ts",
+  "apps/prototype-web/worker/api/askFigures.ts",
+  "apps/prototype-web/worker/routes.manage.ts",
+  "apps/prototype-web/worker/tests/freeLimits.*.test.ts",
+  "apps/prototype-web/worker/db/migrations-pg/0062*",
+  "apps/prototype-web/client/src/application/network/",
+  "apps/prototype-web/client/src/components/layout/OwnerNotificationsBell.tsx",
+  "apps/prototype-web/client/src/pages/manage/",
+  "apps/prototype-web/client/src/pages/SurfaceRootPage.tsx",
+  "apps/prototype-web/client/src/app/",
+  "docs/operations/free-plan-capacity.md",
+  "docs/system/reports/free-limits-2027-01-01.md",
+  "docs/operations/current-state.md",
+  "docs/operations/control/items/DOC-082.json",
+  "docs/operations/control/workstreams/WS-280.json",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "package.json"
+ ],
+ "contracts": [
+  "docs/system/orders/ask-round-2026-12-31.md"
+ ],
+ "evidence": [
+  "docs/system/reports/free-limits-2027-01-01.md"
+ ],
+ "dependencies": [
+  "DOC-079"
+ ],
+ "related_items": [],
+ "owner_decision": "أمر المالك 1/1/2027 (حدود الخطة المجانية): الخطط المجانية فقط؛ لا رصيد مخزَّن ولا جدول ملخص ولا تخزين مؤقت للمال ولا إظهار قديم كأنه جديد ولا إضعاف لتجزئة كلمة المرور أو أي فحص دخول؛ وحين لا تتسع نقطة لـ10 مللي بالطرق المسموحة تُذكر الأرقام والخيارات ولا يُبنى أي منها.",
+ "updated_at": "2027-01-02",
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-1",
+   "reason": "أمر حدود الخطة المجانية 1/1/2027: بند المتابعة DOC-082 ومطالبة WS-280 كما نص الأمر؛ العمل على perf/free-limits بنداً بعد بند (1 إلى 7)."
+  }
+ ],
+ "tests_required": [
+  "لكل بند: اختبار قبول يفشل قبل التغيير وينجح بعده (قاعدة الاختبار المضمنة والعامل الحقيقي عبر Miniflare).",
+  "البند 3: اختبار تطابق الجواب مع القديم على المشاريع الثلاثة إلى آخر فلس.",
+  "البند 7: حارس يعدّ الاستعلامات لا الوقت."
+ ],
+ "layers": [
+  "server",
+  "client",
+  "database",
+  "documentation",
+  "operations-control"
+ ],
+ "migration_baseline": false,
+ "next_action": "تنفيذ البنود 1 إلى 7 واحداً بعد واحد على perf/free-limits؛ ثم الإغلاق بدمج origin/main والفحوص ومراجعة الـdiff وPR واحد وCI أخضر."
+}

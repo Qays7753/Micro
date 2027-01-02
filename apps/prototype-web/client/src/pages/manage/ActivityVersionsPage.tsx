@@ -25,7 +25,7 @@ export default function ActivityVersionsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchManageFigures(), fetchOperationDetails(operationId)])
+    Promise.all([fetchManageFigures("month", { lists: false }), fetchOperationDetails(operationId)])
       .then(([figures, details]) => {
         if (!active) return;
         setTwoBoxes(figures.boxes.filter(box => box.status === "active").length > 1);

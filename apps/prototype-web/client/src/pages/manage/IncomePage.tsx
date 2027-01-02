@@ -57,7 +57,7 @@ export default function IncomePage() {
     const seq = ++requestSeq.current;
     setState({ phase: "loading" });
     try {
-      const figures = await fetchManageFigures(periodOf(search));
+      const figures = await fetchManageFigures(periodOf(search), { lists: false });
       if (seq !== requestSeq.current) return;
       setState({ phase: "ready", figures });
     } catch (error) {
