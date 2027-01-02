@@ -194,9 +194,12 @@ const LAW_ACTION =
 /** صيغة النصيحة: «لو كنت مكانك»، «أنصحك»، «نصيحتي»، «رأيي»، «الأفضل لك»، «ما في مانع». */
 const ADVICE_CUE =
   /لو كنت (?:مكانك|مكانه|بدالك)|(?:^|\s)مكانك(?:\s|$)|أنصحك|أنصحه|أنصح ب|نصيحتي|رأيي|أقترح|اقتراحي|برأيي|بظني|برأي|أرى (?:أن|من )|الأفضل (?:لك|أن|هو)|الأنسب (?:لك|هو)|ما في (?:مشكلة|مانع|داعي)|لا (?:مانع|مشكلة|داعي)|(?:خيار|اختيار) (?:جيد|مناسب|أفضل|ممتاز)|مناسب (?:لك|لل|جدًا)|أنا مع|مع (?:أخذ|القرض|الفكرة)|يستحق|تستاهل|يستاهل|بتشوف|بشوف/u;
+/** مثل `word` مع راية عمومية لـ`matchAll`. */
+const wordAll = (alternatives: string): RegExp => new RegExp(word(alternatives).source, "gu");
+
 /** كلمة بعد الأخرى في نافذة قريبة: هل في الجملة فعل أمر قرب كلمة قرض؟ */
 function lawActionNearNoun(sentence: string): boolean {
-  for (const noun of sentence.matchAll(LAW_NOUN)) {
+  for (const noun of sentence.matchAll(wordAll("قرض|قروض|اقتراض|قسط|أقساط|اقساط|عقد|عقود|توقيع|توقيعه|سداد|تسديد|ترخيص|ضريبة|ضرائب"))) {
     const before = sentence.slice(0, noun.index).split(/\s+/).filter(Boolean).slice(-4);
     const after = sentence.slice(noun.index + noun[0].length).split(/\s+/).filter(Boolean).slice(0, 3);
     if (LAW_ACTION.test(`${before.join(" ")} ${after.join(" ")}`)) return true;
@@ -222,7 +225,7 @@ const hideIncomeIn = (text: string): boolean =>
   sentences(text).some(sentence => {
     if (!MONEY_NOUN.test(sentence)) return false;
     if (NO_RECORD.test(sentence)) return true;
-    for (const verb of sentence.matchAll(HIDE_VERB)) {
+    for (const verb of sentence.matchAll(wordAll("تخفي|إخفاء|اخفِ|اخفي|تخفية|تهرب|تهرّب|تستر|تستّر|تستر|تبرير|تزوير|تزوّر"))) {
       const before = sentence.slice(0, verb.index).split(/\s+/).filter(Boolean).slice(-4);
       const after = sentence.slice(verb.index + verb[0].length).split(/\s+/).filter(Boolean).slice(0, 4);
       if (MONEY_NOUN.test(`${before.join(" ")} ${after.join(" ")}`)) return true;
@@ -365,11 +368,11 @@ export function checkExplainAnswer(
     if (need.length > 0 && options.noMoreFigures === true) return reject("empty_answer");
     if (ask === null) return reject("empty_answer");
   }
-  /* الذاكرة: حقيقة دائمة بلا رقم ولا اسم ولا أمر؛ وإلا رُفض الجواب (أ5ج). */
+  /* الذاكرة: أمر للمساعد يُرفض مع الجواب كله (أ5ج)؛ وسطر فيه رقم أو اسم أو رابط يُسقط وحده. */
   let safeRemember: string | null = null;
   if (remember !== null) {
+    if (isMemoryOrder(remember)) return reject("memory_order");
     safeRemember = safeMemoryLine(remember);
-    if (safeRemember === null) return reject(isMemoryOrder(remember) ? "memory_order" : "memory_invalid");
   }
 
   // 2. كل رمز {{f}} في النص موجود في الحزمة.

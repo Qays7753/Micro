@@ -18,6 +18,8 @@ import type { AskPeriod } from "../../../../../../src/domain/ask/contract.js";
 import { localDateMonthEnd, localDatePlusDays, localDatePlusMonthsClamped } from "../../../../../../src/domain/shared/index.js";
 import { localDateWeekdayIndex } from "../../../../../../src/domain/shared/numeric.js";
 import { readPeriods } from "../../../../../../src/domain/ask/understanding/periods.js";
+import { MONTH_NAMES } from "../../../../../../src/domain/ask/understanding/periodWords.js";
+import { normalizeArabic } from "../../../../../../src/domain/ask/understanding/normalize.js";
 
 /** أسماء الشهور كما تُكتب في سطر الشهر المذكور (بهمزاتها). */
 export const AMMAN_MONTH_NAMES: readonly string[] = [
@@ -48,6 +50,12 @@ const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
 export function contextDay(date: string): string | null {
   const index = localDateWeekdayIndex(date);
   return index === null ? null : `${WEEKDAY_SHORT[index]} ${date}`;
+}
+
+/** اليوم بين قوسين بعد تاريخه: `2027-01-15 (Fri)`، أو التاريخ وحده إن كان غير صالح. */
+export function contextToday(date: string): string {
+  const index = localDateWeekdayIndex(date);
+  return index === null ? date : `${date} (${WEEKDAY_SHORT[index]})`;
 }
 
 const shift = (date: string, days: number): string => localDatePlusDays(date, days) ?? date;
@@ -101,11 +109,11 @@ export function draftLine(no: number, draft: AskOperationDraft): string {
 /** سطر سؤال المساعد: `advisor asked (big_purchase): كم القسط الشهري؟` */
 export function advisorLine(advisor: AskAdvisorQuestion | null): string | null {
   if (advisor === null) return null;
-  const question = advisor.question.replace(/[【】\n\r]/g, " ").trim().slice(0, 200);
+  const question = advisor.question.replace(/[【】]/g, "").replace(/[\n\r]+/g, " ").trim().slice(0, 200);
   return `advisor asked (${advisor.topic}): ${question}`;
 }
 
-/** تقويم الأسبوع والشهر والسنة حول يوم محلي: الحالي والسابق (الأسبوع من السبت إلى الجمعة). */
+/** تقويم الأسبوع والشهر والسنة حول يوم محلي: الحالي والسابق (الأسبوع من الأحد إلى السبت، كما في شكل الطلب). */
 export function calendarOf(today: string): {
   today: string;
   yesterday: string;
@@ -122,7 +130,7 @@ export function calendarOf(today: string): {
   lastYearEnd: string;
 } {
   const weekdayIndex = localDateWeekdayIndex(today) ?? 0;
-  const weekStart = shift(today, -((weekdayIndex + 1) % 7));
+  const weekStart = shift(today, -weekdayIndex);
   const monthStart = `${today.slice(0, 7)}-01`;
   const lastMonthStart = localDatePlusMonthsClamped(monthStart, -1) ?? monthStart;
   const year = Number(today.slice(0, 4));
@@ -148,7 +156,6 @@ export function calendarOf(today: string): {
  * وحده (لا لحظة ولا منصة زمنية)، فالنتيجة واحدة لكل يوم بتوقيت عمّان.
  */
 export function understandContextLines(input: UnderstandContextInput): string[] {
-  const todayDay = contextDay(input.today);
   const lastDays: string[] = [];
   for (let offset = -6; offset <= -1; offset += 1) {
     const day = contextDay(shift(input.today, offset));
@@ -162,7 +169,7 @@ export function understandContextLines(input: UnderstandContextInput): string[] 
   const calendar = calendarOf(input.today);
   const lines = [
     "CONTEXT",
-    `today ${todayDay}; yesterday ${calendar.yesterday}; tomorrow ${calendar.tomorrow}`,
+    `today ${contextToday(input.today)}; yesterday ${calendar.yesterday}; tomorrow ${calendar.tomorrow}`,
     `last days: ${lastDays.join(", ")}`,
     `next days: ${nextDays.join(", ")}`,
     `this week ${rangeText(calendar.weekStart, shift(calendar.weekStart, 6))}; last week ${rangeText(calendar.lastWeekStart, shift(calendar.lastWeekStart, 6))}`,
@@ -202,8 +209,15 @@ export function contextRanges(input: Pick<UnderstandContextInput, "today" | "nam
   return ranges;
 }
 
-/** الشهر الذي ذكره المستخدم في نصه وقرأه مايكرو (فهم مايكرو نفسه)، أو null. */
+/** هل في النص اسم شهر مكتوب (تشرين الثاني، أيلول، يناير…)؟ «هالشهر» و«الشهر الماضي» ليست اسماً. */
+function mentionsMonthName(text: string): boolean {
+  const folded = normalizeArabic(text).text;
+  return MONTH_NAMES.some(({ tokens }) => tokens.every(token => folded.includes(token)));
+}
+
+/** الشهر الذي سمّاه المستخدم في نصه وقرأه مايكرو (فهم مايكرو نفسه)، أو null. */
 export function namedMonthIn(text: string, today: string): { name: string; from: string; to: string } | null {
+  if (!mentionsMonthName(text)) return null;
   for (const reading of readPeriods(text, today)) {
     const { period } = reading;
     if (period.kind !== "month" || period.from === null || reading.approximate || reading.sameLastYear) continue;

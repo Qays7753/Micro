@@ -60,7 +60,7 @@ export interface EvalContext {
 
 async function callModel(
   context: EvalContext,
-  task: keyof typeof ASK_TIMEOUTS_MS,
+  task: keyof typeof ASK_TEMPERATURES,
   messages: AskMessage[],
   schema: JsonSchema,
   maxOutputTokens: number,

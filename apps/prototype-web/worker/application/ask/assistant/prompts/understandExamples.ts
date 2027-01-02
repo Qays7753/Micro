@@ -5,7 +5,7 @@
  * نفسها التي تُبنى لطلب حقيقي، فتُرسل الأمثلة رسائل بالشكل نفسه (messages.ts).
  * ليست من جمل الاختبار.
  */
-import type { AskOperationDraft } from "../../../../../src/domain/ask/conversation.js";
+import type { AskOperationDraft } from "../../../../../../../src/domain/ask/conversation.js";
 import type { UnderstandContextInput } from "../context.ts";
 
 export interface UnderstandExample {

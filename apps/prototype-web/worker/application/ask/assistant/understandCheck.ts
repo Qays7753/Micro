@@ -16,10 +16,9 @@ import {
   type AskOperationDraft,
   type AskOperationType,
   type AskPage,
-  type AskPeriod,
   type AskUnderstanding,
 } from "../../../../../../src/domain/ask/conversation.js";
-import type { AskCompare } from "../../../../../../src/domain/ask/contract.js";
+import type { AskCompare, AskPeriod } from "../../../../../../src/domain/ask/contract.js";
 import { ASK_QUESTIONS } from "../../../../../../src/domain/ask/questions.js";
 import { EXPENSE_CATEGORIES } from "../../../../../../src/domain/manage/ledger/accounts.js";
 import { addFils, mulFilsByQuantityMilli } from "../../../../../../src/domain/manage/money/fils.js";
@@ -381,11 +380,13 @@ export function checkUnderstanding(json: unknown, context: UnderstandCheckContex
     } else if (toBox !== null) draft.guessed.push("to_box");
     const date = isoDateOrNull(operation.date);
     if (date !== null) {
-      draft.effectiveOn = date;
-      /* التاريخ بلا أصل في كلام المستخدم ولا في سطور CONTEXT: «تأكّد منه». */
-      if (!dates.has(date)) draft.guessed.push("date");
-      /* موعد الطلب يكون قادماً؛ وغيره تسجيل لما حدث فلا يكون قادماً. */
-      else if (draft.type !== "order" && date > context.input.today) draft.guessed.push("date");
+      /* موعد الطلب يكون قادماً؛ وغيره تسجيل لما حدث، فالتاريخ القادم لا يُقبل ويُسأل عنه. */
+      if (draft.type !== "order" && date > context.input.today) draft.guessed.push("date");
+      else {
+        draft.effectiveOn = date;
+        /* التاريخ بلا أصل في كلام المستخدم ولا في سطور CONTEXT: «تأكّد منه». */
+        if (!dates.has(date)) draft.guessed.push("date");
+      }
     } else if (stringOrNull(operation.date) !== null) draft.guessed.push("date");
     draft.timeMinutes = timeMinutesOrNull(operation.time);
     if (draft.timeMinutes === null && stringOrNull(operation.time) !== null) draft.guessed.push("time");
