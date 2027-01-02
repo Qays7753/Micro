@@ -1108,3 +1108,18 @@ describe("أمر أساس القالب 2/1/2027 (البند 6 و8): «تم ال�
     expect(deliverApi.mock.calls[0]![0]).toEqual(body);
   });
 });
+
+describe("أمر أساس القالب (البند 8): «هذا الإجراء نهائي» قبل الزر حيث لا يعكس الخادم", () => {
+  it("تصحيح السعر: الجملة تسبق الزر الرئيسي مباشرة في شريط الحفظ", async () => {
+    paramsValue = { saleId: "sale-x" };
+    render(<OpPriceCorrectionPage />);
+    const finalText = await screen.findByText(MANAGE_STRINGS_AR["d.final"]);
+    const main = screen.getByTestId("manage-form-main");
+    const saveBar = finalText.closest(".micro-manage-sheet__save");
+    expect(saveBar).not.toBeNull();
+    expect(saveBar!.contains(main)).toBe(true);
+    expect(
+      (finalText as HTMLElement).compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

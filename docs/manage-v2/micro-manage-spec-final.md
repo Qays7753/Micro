@@ -1296,6 +1296,7 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | q.expense | على ماذا أنفقت، وبكم؟ |
 | q.owner | ماذا حدث؟ |
 | q.prior | من، وكم، ومنذ متى؟ |
+| q.price_correction | ما السعر الجديد للطلب؟ |
 | l.sep | ، |
 
 ## 11. Error messages (Arabic, use verbatim)

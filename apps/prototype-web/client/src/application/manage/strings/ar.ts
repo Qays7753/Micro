@@ -524,5 +524,6 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "q.expense": "على ماذا أنفقت، وبكم؟",
   "q.owner": "ماذا حدث؟",
   "q.prior": "من، وكم، ومنذ متى؟",
+  "q.price_correction": "ما السعر الجديد للطلب؟",
   "l.sep": "،",
 };
