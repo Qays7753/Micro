@@ -429,6 +429,17 @@ function itemsOf(words: readonly string[], names: AskNamesResponse) {
   };
 }
 
+/** «بالصندوق» و«عالصندوق»: مكان الإيداع، لا كمية صناديق. */
+const INTO_BOX = cleanedGroup("بالصندوق|عالصندوق|للصندوق|فالصندوق|وبالصندوق|صندوق");
+
+/** «حطيت من جيبتي 100 بالصندوق»: في الإيداع الرقم قبل «بالصندوق» مبلغ لا كمية (أمر النسخة الثالثة). */
+function depositAmountFromBox(verbType: AskOperationType, words: readonly string[], money: Money): void {
+  if (verbType !== "deposit" || money.amount !== null || money.quantityMilli === null || !has(words, INTO_BOX))
+    return;
+  money.amount = money.quantityMilli;
+  money.quantityMilli = null;
+}
+
 /** «دفعت الايجار كاش» بلا مبلغ، وله موعد بهذا الاسم: المبلغ مبلغ الموعد (دفع موعد لا مصروف). */
 function detectedType(
   verbType: AskOperationType,
@@ -472,6 +483,7 @@ function contextOf(
   if (!verbType) return null;
   const segmentText = words.join(" ");
   const money = readMoney(segmentText, words, products);
+  depositAmountFromBox(verbType, words, money);
   const category = findCategory(words);
   const named = namesOf(words, names);
   const schedule = named.schedule;

@@ -15,6 +15,7 @@ export type AskIntentKind =
   | "question"
   | "record"
   | "edit"
+  | "page"
   | "followup"
   | "howto"
   | "term"
@@ -23,6 +24,19 @@ export type AskIntentKind =
   | "smalltalk"
   | "outside"
   | "unknown";
+
+/** صفحة يفتحها مايكرو لفعل له صفحته ولا يُسجَّل من المحادثة (النسخة الثالثة 2/1/2027). */
+export const ASK_PAGES = [
+  "return",
+  "discount",
+  "cancel_order",
+  "deliver_order",
+  "write_off",
+  "future_payment",
+  "delete",
+] as const;
+
+export type AskPage = (typeof ASK_PAGES)[number];
 
 /** موضوع الشرح أو الاستشارة. يحدد حزمة الأرقام. */
 export const ASK_TOPICS = [
@@ -59,6 +73,8 @@ export type AskDraftField =
 /** عملية جاهزة للمراجعة. لا تُحفظ إلا من زر «تأكيد». */
 export interface AskOperationDraft {
   type: AskOperationType;
+  /** رقم المسودة المفتوحة التي تصحّحها عملية «تعديل»؛ 1 لأول مسودة في الطلب. */
+  draftNo?: number;
   amountFils: number | null;
   unitPriceFils: number | null;
   quantityMilli: number | null;
@@ -137,6 +153,8 @@ export interface AskUnderstanding {
   special?: AskSpecialCase | null;
   /** عدة فترات لسؤال واحد («آخر 3 شهور كل شهر لحاله»). أضافها الوكيل الثاني. */
   periods?: AskPeriod[];
+  /** الصفحة التي يفتحها النوع `page` (النسخة الثالثة 2/1/2027)، أو null. */
+  page?: AskPage | null;
 }
 
 /** حالات لا يجيب عنها رقم: توجيه إلى صفحة أو نص معتمد. */
@@ -176,12 +194,30 @@ export interface AskAssistantStatus {
   adviceLimit: number;
 }
 
+/** سؤال المساعد الأخير الذي يجيب عنه المستخدم (النسخة الثالثة). */
+export interface AskAdvisorQuestion {
+  topic: AskTopic;
+  question: string;
+}
+
+/** السؤال السابق الذي أجاب عنه مايكرو، حين يكون الرسالة تتمة له («والشهر اللي راح؟»). */
+export interface AskPreviousQuestion {
+  id: number;
+  period: AskPeriod | null;
+}
+
 /** POST /api/ask/understand */
 export interface AskUnderstandBody {
   workspaceId?: string;
   text: string;
   /** آخر رسالتين من المستخدم، الأقدم أولاً. */
   recent: string[];
+  /** المسودات المفتوحة على الهاتف، بأرقامها 1..N بالترتيب؛ تمكّن «تعديل» و«لا هي بعشرة». */
+  drafts?: AskOperationDraft[];
+  /** سؤال المساعد الأخير؛ رسالة المستخدم قد تكون جوابه. */
+  advisor?: AskAdvisorQuestion | null;
+  /** السؤال السابق الذي أجاب عنه مايكرو. */
+  previousQuestion?: AskPreviousQuestion | null;
 }
 
 export type AskUnderstandResponse =
@@ -205,6 +241,9 @@ export interface AskExplainBody {
    * حقل اختياري أضافه الوكيل الثالث (أمر المساعد 31/12/2026): المحادثة على
    * الهاتف، فلا يعرف الخادم العدد إلا منه. */
   asksUsed?: number;
+  /** سؤال المساعد الأخير («سؤالك السابق») حين تكون رسالة المستخدم جوابه المكتوب أو المختار
+   * (النسخة الثالثة 2/1/2027). */
+  advisorQuestion?: string | null;
 }
 
 export type AskExplainResponse =

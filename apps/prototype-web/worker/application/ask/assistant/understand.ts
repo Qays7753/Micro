@@ -14,7 +14,7 @@ import type {
 import { isKnownWord } from "../../../../../../src/domain/ask/understanding/lexicon.js";
 import { normalizeArabic } from "../../../../../../src/domain/ask/understanding/normalize.js";
 import { askGate } from "./gate.ts";
-import { createNameTokenizer, stripPhones } from "./privacy.ts";
+import { createNameTokenizer, stripContacts, stripPhones } from "./privacy.ts";
 import { understandMessages } from "./messages.ts";
 import { UNDERSTAND_MAX_OUTPUT_TOKENS, UNDERSTAND_SCHEMA } from "./schemas.ts";
 import { UNDERSTAND_PROMPT_VERSION } from "./prompts/understand.ts";
@@ -23,6 +23,7 @@ import { AskProviderError } from "./provider.ts";
 import { askUserCounterOf, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
 import { ammanDayStartMs } from "./clock.ts";
 import { checkUnderstanding } from "./understandCheck.ts";
+import { namedMonthIn, type UnderstandContextInput } from "./context.ts";
 
 export { UNDERSTAND_MAX_OUTPUT_TOKENS } from "./schemas.ts";
 
@@ -87,17 +88,33 @@ export async function understandAsk(
   let names: ReturnType<typeof createNameTokenizer>;
   let cleanText: string;
   let cleanRecent: string[];
+  let input: UnderstandContextInput;
   let messages: ReturnType<typeof understandMessages>;
   try {
     names = createNameTokenizer(await registeredNames(db, gate.projectId));
-    const clean = (text: string): string => names.clean(stripPhones(text));
+    const clean = (text: string): string => names.clean(stripContacts(stripPhones(text)));
     cleanText = clean(body.text);
     cleanRecent = body.recent.map(clean);
-    messages = understandMessages(JSON.stringify(UNDERSTAND_SCHEMA), {
-      today: ammanDateString(now),
-      recent: cleanRecent,
+    const today = ammanDateString(now);
+    /* المسودات المفتوحة تُرقَّم 1..N، وأسماؤها رموز قبل أن تصل النموذج. */
+    const drafts = (body.drafts ?? []).map(draft => ({
+      ...draft,
+      personName: draft.personName === null ? null : (names.tokenOf(draft.personName) ?? null),
+      itemName: draft.itemName === null ? null : clean(draft.itemName),
+    }));
+    input = {
+      today,
+      namedMonth: namedMonthIn(cleanText, today),
+      previousQuestion: body.previousQuestion ?? null,
+      drafts,
+      advisor:
+        body.advisor === undefined || body.advisor === null
+          ? null
+          : { topic: body.advisor.topic, question: clean(body.advisor.question) },
+      recent: cleanRecent.at(-1) ?? null,
       text: cleanText,
-    });
+    };
+    messages = understandMessages(input);
   } catch (error) {
     await release();
     return { status: "unavailable", reason: unavailableReasonOf(error) };
@@ -132,6 +149,6 @@ export async function understandAsk(
   }
   return {
     status: "ok",
-    understanding: checkUnderstanding(json, { cleanText, cleanRecent, today: ammanDateString(now), names }),
+    understanding: checkUnderstanding(json, { cleanText, cleanRecent, input, names }),
   };
 }

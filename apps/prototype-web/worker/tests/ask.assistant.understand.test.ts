@@ -108,7 +108,21 @@ describe("ذ5: تنظيف الخصوصية", () => {
 
 describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
   const names = createNameTokenizer(["محمود"]);
-  const context = { cleanText: "حاسب محمود", cleanRecent: [], today: "2026-12-31", names };
+  const contextOf = (cleanText: string) => ({
+    cleanText,
+    cleanRecent: [],
+    input: {
+      today: "2026-12-31",
+      namedMonth: null,
+      previousQuestion: null,
+      drafts: [],
+      advisor: null,
+      recent: null,
+      text: cleanText,
+    },
+    names,
+  });
+  const context = contextOf("حاسب محمود");
 
   it("مبلغ بلا أصل: يبقى مع guessed وconfident = false", () => {
     const result = checkUnderstanding(
@@ -142,7 +156,7 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
         question_ids: [],
         operations: [{ type: "collect", amount: "5", person: "سالم" }],
       },
-      { ...context, cleanText: "قبضت 5" },
+      contextOf("قبضت 5"),
     );
     expect(invented.operations[0]?.personName).toBeNull();
     expect(invented.operations[0]?.guessed).toEqual(["person"]);
@@ -155,7 +169,7 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
         question_ids: [],
         operations: [{ type: "collect", amount: "5", person: "شخص 1" }],
       },
-      { ...context, cleanText: "قبضت 5 من شخص 1" },
+      contextOf("قبضت 5 من شخص 1"),
     );
     expect(known.operations[0]?.personName).toBe("محمود");
     expect(known.operations[0]?.guessed).toEqual([]);
@@ -168,7 +182,7 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
         question_ids: [],
         operations: [{ type: "collect", amount: "5", person: "محمود" }],
       },
-      { ...context, cleanText: "قبضت 5" },
+      contextOf("قبضت 5"),
     );
     expect(notMentioned.confident).toBe(true);
     expect(notMentioned.operations[0]?.guessed).toEqual([]);
@@ -182,7 +196,7 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
         question_ids: [],
         operations: [{ type: "expense", amount: "5", category: "gas", date: "2027-01-05" }],
       },
-      { ...context, cleanText: "دفع 5" },
+      contextOf("دفع 5"),
     );
     expect(future.operations[0]?.effectiveOn).toBeNull();
     expect(future.operations[0]?.guessed).toEqual(["date"]);
@@ -194,7 +208,7 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
         question_ids: [],
         operations: [{ type: "expense", amount: "5", category: "gas", date: "2026-12-31" }],
       },
-      { ...context, cleanText: "دفع 5" },
+      contextOf("دفع 5"),
     );
     expect(today.operations[0]?.effectiveOn).toBe("2026-12-31");
     expect(today.confident).toBe(true);
@@ -215,20 +229,31 @@ describe("ذ5: فحص الفهم — المزوّد يخترع", () => {
     expect(result.questionIds).toEqual([1]);
     expect(result.filter).toEqual({});
     expect(result.confident).toBe(false);
-    // «period» في guessed تظهر في guessedOther (خارج حقول البطاقة) والثقة كما قال النموذج.
+    // فترة لا تطابق سطراً في CONTEXT: تبقى مع «تأكّد منه» (خارج حقول البطاقة) وبلا ثقة؛
+    // وفترة تطابق «هالشهر» مقبولة. حقل guessed من النموذج لا يُقرأ.
     const period = checkUnderstanding(
       {
         kind: "question",
         confidence: "high",
         question_ids: [85],
         period: { from: "2026-10-01", to: "2026-12-31" },
-        guessed: ["period"],
       },
       context,
     );
     expect(period.period).toEqual({ kind: "range", from: "2026-10-01", to: "2026-12-31" });
     expect(period.guessedOther).toEqual(["period"]);
-    expect(period.confident).toBe(true);
+    expect(period.confident).toBe(false);
+    const month = checkUnderstanding(
+      {
+        kind: "question",
+        confidence: "high",
+        question_ids: [85],
+        period: { from: "2026-12-01", to: "2026-12-31" },
+      },
+      context,
+    );
+    expect(month.guessedOther).toBeUndefined();
+    expect(month.confident).toBe(true);
   });
 });
 
@@ -240,7 +265,7 @@ describe("ذ5: مسار /api/ask/understand", () => {
       kind: "record",
       confidence: "high",
       question_ids: [],
-      operations: [{ type: "collect", amount: "1500000", person: "شخص 1", box: "cash" }],
+      operations: [{ type: "collect", amount: "1500000", person: "شخص 1" }],
     });
     const body = await understand(cookie, "قبضت من محمود 1500000 دينار اتصل بي 079-123-4567 او ٠٧٩١٢٣٤٥٦٧");
     expect(body.status).toBe("ok");
@@ -256,7 +281,14 @@ describe("ذ5: مسار /api/ask/understand", () => {
     expect(understanding.operations[0]?.personName).toBe("محمود");
     expect(understanding.operations[0]?.amountFils).toBe(1_500_000_000);
     // الرسالة المرسلة: لا رقم هاتف فيها بأي شكل، والمبلغ والرمز فيها.
-    const inputs = aiMock.calls[0]!.inputs as { messages: Array<{ role: string; content: string }> };
+    const inputs = aiMock.calls[0]!.inputs as {
+      temperature: number;
+      max_tokens: number;
+      messages: Array<{ role: string; content: string }>;
+    };
+    // النسخة الثالثة: حرارة الفهم صفر، وحدّ الخرج 600.
+    expect(inputs.temperature).toBe(0);
+    expect(inputs.max_tokens).toBe(600);
     // أمثلة التعليمات الثابتة تذكر أسماء تعليمية (من المواصفة)؛ الفحص على الجزء
     // المتغير من الرسالة، وهو ما يحمل نص المستخدم.
     const sent = inputs.messages.at(-1)!.content;
@@ -305,7 +337,7 @@ describe("ذ5: مسار /api/ask/understand", () => {
       task: "understand",
       outcome: "ok",
       model: "@cf/ibm-granite/granite-4.0-h-micro",
-      prompt_version: "understand-1",
+      prompt_version: "understand-3",
     });
   });
 

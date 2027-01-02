@@ -12,7 +12,8 @@ import { readNumberWords, type NumberWords } from "./numberWords.js";
 import { currencyOf, isDinar, isMoney, isSubUnit, type Currency } from "./currencies.js";
 import { parseDigits, type ParsedDigits } from "./digits.js";
 import { classify, inSet, tokenText, type AmountContext, type NumberKind } from "./classify.js";
-import { MERIDIEM_AM, MERIDIEM_PM } from "./vocabulary.js";
+import { DURATION_WORDS, MERIDIEM_AM, MERIDIEM_PM } from "./vocabulary.js";
+import { WEEKDAY_WORDS } from "./vocabulary.js";
 
 export type { NumberKind } from "./classify.js";
 
@@ -181,6 +182,12 @@ function readDigitMention(
     value = scaled.value;
     last = scaled.last;
     unit = scaled.unit;
+    /* «5 إلا ربع»: 5000 − 250 = 4750 فلس = 4.75 دينار (قيمة الرقم المكتوب بالفلس). */
+    const minus = value === null ? null : minusFraction(context.tokens, last + 1);
+    if (minus !== null && value !== null) {
+      value = value - minus.milli;
+      last = minus.end - 1;
+    }
   }
   const { start, end } = originRange(context.tokens, index, last, origins);
   return {
@@ -227,6 +234,25 @@ function fractionAfter(tokens: readonly Token[], cursor: number): NumberWords | 
   return more && more.milli < 1000 && more.end - cursor <= 2 ? more : null;
 }
 
+/** «ليرتين إلا ربع» و«خمسة إلا نص»: كسر بعد «إلا» يُطرح من الرقم الذي قبله. */
+function minusFraction(tokens: readonly Token[], cursor: number): NumberWords | null {
+  if (tokenText(tokens, cursor) !== "الا") return null;
+  return fractionAfter(tokens, cursor + 1);
+}
+
+/** اسم مثنى بلا عدد قبله: «صينيتين» و«علبتين» كميتها 2 (أمر النسخة الثالثة). المدد وأسماء الأيام ليست كميات،
+ * ومثنى منتج معروف يُقرأ في بطاقة البيع (itemsOf) فلا يُكرَّر هنا. */
+const DUAL_NOUN = /^([\p{Script=Arabic}]{3,})ت(ين|ان)$/u;
+function dualQuantityOf(word: string, context: AmountContext): string | null {
+  const match = DUAL_NOUN.exec(word);
+  if (match === null || DURATION_WORDS.has(word) || WEEKDAY_WORDS.has(word)) return null;
+  const stem = match[1]!;
+  const singular = `${stem}ه`;
+  if (context.products.has(singular) || context.products.has(stem) || context.productHeads.has(stem))
+    return null;
+  return singular;
+}
+
 interface ResolvedCurrency {
   currency: Currency | null;
   unit: string | null;
@@ -253,21 +279,23 @@ function initialCount(expression: NumberWords | null, resolved: ResolvedCurrency
   return resolved.currency && resolved.currency.count > 0 ? resolved.currency.count * 1000 : 0;
 }
 
-/** يختم القراءة: العدد، والكسر الذي بعد العملة، وآخر رمز دخل فيه. */
+/** يختم القراءة: العدد، والكسر الذي بعد العملة أو بعد «إلا»، وآخر رمز دخل فيه. */
 function finishExpression(
   resolved: ResolvedCurrency,
   countMilli: number,
   fraction: NumberWords | null,
+  minus: NumberWords | null = null,
 ): WordExpression {
+  const end = minus ? minus.end : fraction ? fraction.end : resolved.cursor;
   return {
     countMilli: countMilli + (fraction?.milli ?? 0),
     unitFils: resolved.currency?.fils ?? 1000,
     unit: resolved.unit,
-    last: (fraction ? fraction.end : resolved.cursor) - 1,
+    last: end - 1,
   };
 }
 
-/** كلمات عددية بعملة أو بلاها: «خمس دنانير»، «دينارين ونص»، «شلن»، «مية». */
+/** كلمات عددية بعملة أو بلاها: «خمس دنانير»، «دينارين ونص»، «شلن»، «مية»، «ليرتين إلا ربع». */
 function readWordExpression(tokens: readonly Token[], index: number): WordExpression | null {
   const word = tokens[index]?.text ?? "";
   const expression = readNumberWords(tokens, index);
@@ -275,7 +303,9 @@ function readWordExpression(tokens: readonly Token[], index: number): WordExpres
   if (!expression && !resolved.currency) return null;
   const countMilli = initialCount(expression, resolved);
   const fraction = resolved.currency ? fractionAfter(tokens, resolved.cursor) : null;
-  return finishExpression(resolved, countMilli, fraction);
+  /* «إلا ربع»: يُطرح من الرقم؛ حساب يدوي: ليرتين 2000 فلس − ربع 250 = 1750 فلس = 1.75 دينار. */
+  const minus = fraction ? null : minusFraction(tokens, resolved.cursor);
+  return finishExpression(resolved, countMilli - (minus?.milli ?? 0), fraction, minus);
 }
 
 function wordValue(kind: NumberKind, expression: WordExpression, money: number | null): number | null {
@@ -320,7 +350,28 @@ function readWordMention(
   const word = context.tokens[index]?.text ?? "";
   if (RELATIVE_FRACTION.test(word)) return relativeMention(context, index, origins, input);
   const expression = readWordExpression(context.tokens, index);
-  if (!expression) return null;
+  if (!expression) {
+    /* «صينيتين» و«علبتين»: الكمية في كلمة المثنى نفسها، 2 بلا مبلغ. */
+    const dual = dualQuantityOf(word, context);
+    if (dual === null) return null;
+    const { start, end } = originRange(context.tokens, index, index, origins);
+    return {
+      last: index,
+      mention: {
+        kind: "quantity",
+        fils: null,
+        value: 2000,
+        start,
+        end,
+        raw: input.slice(start, end),
+        ambiguous: false,
+        alternatives: null,
+        unit: dual,
+        relative: false,
+        afterBa: false,
+      },
+    };
+  }
   const kind = classify(context, index, expression.last, false, previous);
   const scaled = expression.countMilli * expression.unitFils;
   const money = scaled % 1000 === 0 ? scaled / 1000 : null;

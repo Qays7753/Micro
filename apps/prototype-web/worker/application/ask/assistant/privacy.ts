@@ -58,6 +58,19 @@ export function hasPhone(text: string): boolean {
   return new RegExp(PHONE_SOURCE).test(guarded);
 }
 
+/** بريد إلكتروني، أو رابط (http/https/www)، أو رمز قوسين مزدوج `{{…}}` يدّعي رمز رقم. */
+const CONTACT_SOURCE = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|www\.\S+|\{\{[^{}]*\}\}`;
+
+/** حذف البريد والروابط ورموز `{{}}` من نص قبل إرساله — تُحذف ولا تُستبدل. */
+export function stripContacts(text: string): string {
+  return text.replace(new RegExp(CONTACT_SOURCE, "gi"), "");
+}
+
+/** هل في النص بريد أو رابط أو رمز `{{}}`؟ */
+export function hasContact(text: string): boolean {
+  return new RegExp(CONTACT_SOURCE, "i").test(text);
+}
+
 export interface NameTokenizer {
   /** النص بعد استبدال الأسماء المسجّلة برموزها. */
   clean(text: string): string;

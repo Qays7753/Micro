@@ -23,15 +23,20 @@ import {
   reserveNeuronsFor,
 } from "../application/ask/assistant/pricing.ts";
 import {
-  EXPLAIN_EXAMPLES,
+  EXPLAIN_CLOSING,
   EXPLAIN_PROMPT_VERSION,
+  EXPLAIN_RETRY_PREFIX,
+  EXPLAIN_RETRY_SUFFIX,
   EXPLAIN_SYSTEM_TEXT,
 } from "../application/ask/assistant/prompts/explain.ts";
+import { EXPLAIN_EXAMPLES } from "../application/ask/assistant/prompts/explainExamples.ts";
 import {
-  UNDERSTAND_EXAMPLES,
+  UNDERSTAND_CLOSING,
   UNDERSTAND_PROMPT_VERSION,
-  UNDERSTAND_SYSTEM_TEXT,
+  UNDERSTAND_SYSTEM_HEAD,
+  UNDERSTAND_SYSTEM_TAIL,
 } from "../application/ask/assistant/prompts/understand.ts";
+import { UNDERSTAND_EXAMPLES } from "../application/ask/assistant/prompts/understandExamples.ts";
 import {
   ASK_DATA_CLOSE,
   ASK_DATA_OPEN,
@@ -40,7 +45,13 @@ import {
   understandQuestionsList,
   type AskMessage,
 } from "../application/ask/assistant/messages.ts";
-import { EXPLAIN_SCHEMA, UNDERSTAND_SCHEMA } from "../application/ask/assistant/schemas.ts";
+import {
+  ASK_TEMPERATURES,
+  EXPLAIN_MAX_OUTPUT_TOKENS,
+  EXPLAIN_SCHEMA,
+  UNDERSTAND_MAX_OUTPUT_TOKENS,
+  UNDERSTAND_SCHEMA,
+} from "../application/ask/assistant/schemas.ts";
 import {
   ASK_TIMEOUTS_MS,
   AskProviderError,
@@ -55,6 +66,7 @@ import {
 import { normalizeDigits } from "../application/ask/assistant/privacy.ts";
 import { ASK_QUESTIONS } from "../../../../src/domain/ask/questions.js";
 
+/** أمر النسخة الثالثة (2/1/2027): النصان المعتمدان. */
 const SPEC = readFileSync(
   path.join(
     import.meta.dirname,
@@ -63,34 +75,18 @@ const SPEC = readFileSync(
     "..",
     "..",
     "docs",
-    "ask",
-    "spec-2026-12-31",
-    "4-AI-INSTRUCTIONS.md",
+    "system",
+    "orders",
+    "ask-ai-v3-2027-01-02.md",
   ),
   "utf8",
 );
 
-/** كتلة الكود رقم n في المواصفة. */
+/** كتلة الكود رقم n في الأمر (```text أو ```
+). */
 function specCodeBlock(index: number): string {
-  const blocks = [...SPEC.matchAll(/```\n([\s\S]*?)```/g)].map(match => match[1]!);
+  const blocks = [...SPEC.matchAll(/```(?:text)?\n([\s\S]*?)```/g)].map(match => match[1]!);
   return blocks[index]!;
-}
-
-/** صفوف جدول يبدأ بعنوانه. */
-function specTable(headerStart: string): string[][] {
-  const lines = SPEC.slice(SPEC.indexOf(headerStart)).split("\n");
-  const rows: string[][] = [];
-  for (const line of lines.slice(2)) {
-    if (!line.startsWith("|")) break;
-    rows.push(
-      line
-        .trim()
-        .replace(/^\||\|$/g, "")
-        .split("|")
-        .map(cell => cell.trim()),
-    );
-  }
-  return rows;
 }
 
 const GRANITE = "@cf/ibm-granite/granite-4.0-h-micro";
@@ -102,116 +98,131 @@ const MESSAGES: AskMessage[] = [
   { role: "user", content: "رسالة" },
 ];
 
-describe("ذ4: النصوص حرفياً من المواصفة", () => {
-  it("نصا التعليمات والأمثلة تطابق المواصفة حرفياً، ولكل نص رقم نسخة", () => {
-    expect(UNDERSTAND_SYSTEM_TEXT).toBe(specCodeBlock(0));
-    expect(EXPLAIN_SYSTEM_TEXT).toBe(specCodeBlock(1));
-    const understandRows = specTable("| المستخدم | JSON المختصر |");
-    expect(UNDERSTAND_EXAMPLES.map(example => [example.user, example.json])).toEqual(
-      understandRows.map(row => [row[0], row[1]!.replace(/^`|`$/g, "")]),
+describe("النسخة الثالثة: النصوص حرفياً من الأمر", () => {
+  it("نصّا التعليمات والخاتمتان ورسالة المحاولة الثانية تطابق الأمر حرفياً، ولكل نص رقم نسخته", () => {
+    /* نص الأمر حتى «# EXAMPLES» هو النظام؛ والأمثلة تُرسل رسائل (اختبار لاحق). */
+    const systemInSpec = specCodeBlock(0).split("\n# EXAMPLES")[0]!;
+    expect(`${UNDERSTAND_SYSTEM_HEAD}${understandQuestionsList()}\n\n${UNDERSTAND_SYSTEM_TAIL}`).toBe(
+      `${systemInSpec.trimEnd()}\n`,
     );
-    const explainRows = specTable("| الحزمة | الجواب |");
-    expect(EXPLAIN_EXAMPLES.map(example => [example.pack, example.json])).toEqual(
-      explainRows.map(row => [row[0], row[1]!.replace(/^`|`$/g, "")]),
-    );
-    expect(UNDERSTAND_PROMPT_VERSION).toBe("understand-1");
-    expect(EXPLAIN_PROMPT_VERSION).toBe("explain-1");
+    expect(EXPLAIN_SYSTEM_TEXT).toBe(`${specCodeBlock(3).split("\n# أمثلة")[0]!.trimEnd()}\n`);
+    expect(EXPLAIN_CLOSING).toBe(specCodeBlock(4).trim());
+    expect(`${EXPLAIN_RETRY_PREFIX}{سبب ثابت}${EXPLAIN_RETRY_SUFFIX}`).toBe(specCodeBlock(5).trim());
+    const requestShape = specCodeBlock(1);
+    expect(UNDERSTAND_CLOSING).toBe(requestShape.trim().split("\n").at(-1));
+    expect(UNDERSTAND_PROMPT_VERSION).toBe("understand-3");
+    expect(EXPLAIN_PROMPT_VERSION).toBe("explain-3");
+  });
+
+  it("الإعدادات: الحرارة 0 للفهم و0.3 للشرح، وحدّا الطول 600 و800", () => {
+    expect(ASK_TEMPERATURES).toEqual({ understand: 0, explain: 0.3, consult: 0.3 });
+    expect(UNDERSTAND_MAX_OUTPUT_TOKENS).toBe(600);
+    expect(EXPLAIN_MAX_OUTPUT_TOKENS).toBe(800);
   });
 });
 
-describe("ذ4: لقطة كل رسالة مرسلة", () => {
-  it("الفهم: النظام (النص + قائمة الأسئلة + المخطط)، ثم 7 أمثلة بترتيبها، ثم المتغير آخراً داخل حدود", () => {
-    const schema = JSON.stringify(UNDERSTAND_SCHEMA);
-    const messages = understandMessages(schema, {
-      today: "2026-12-31",
-      recent: ["كم الربح؟", "وهل المصاريف كثيرة؟"],
+const specLines = specCodeBlock(0).trim().split("\n");
+
+describe("النسخة الثالثة: لقطة كل رسالة مرسلة", () => {
+  it("الفهم: النظام (النص حول قائمة الأسئلة المولَّدة)، ثم 27 مثالاً بالشكل الحقيقي، ثم الطلب", () => {
+    const messages = understandMessages({
+      today: "2027-01-15",
+      namedMonth: null,
+      previousQuestion: null,
+      drafts: [],
+      advisor: null,
+      recent: null,
       text: "شو الوضع",
     });
     expect(messages).toHaveLength(1 + UNDERSTAND_EXAMPLES.length * 2 + 1);
-    expect(messages[0]).toEqual({
-      role: "system",
-      content: `${UNDERSTAND_SYSTEM_TEXT}\nالأسئلة المعروفة (الرقم والعنوان):\n${understandQuestionsList()}\nالمخطط:\n${schema}`,
-    });
+    expect(UNDERSTAND_EXAMPLES).toHaveLength(27);
+    expect(messages[0]!.content).toBe(`${specCodeBlock(0).split("\n# EXAMPLES")[0]!.trimEnd()}\n`);
     // قائمة الأسئلة كاملة: 92 سؤالاً برقمها وعنوانها، أولها وأخرها كما في العقد.
     expect(ASK_QUESTIONS).toHaveLength(92);
     expect(messages[0]!.content).toContain(`\n1. ${ASK_QUESTIONS[0]!.title}\n`);
     expect(messages[0]!.content).toContain(`\n${ASK_QUESTIONS[91]!.id}. ${ASK_QUESTIONS[91]!.title}\n`);
-    // الأمثلة: مستخدم ثم مساعد، بهذا الترتيب حرفياً.
+    // الأمثلة: مستخدم ثم مساعد، بهذا الترتيب حرفياً، ورسالة كل مثال بالشكل الحقيقي نفسه.
     const examplePairs = messages.slice(1, -1);
     expect(examplePairs.map(message => message.role)).toEqual(
       UNDERSTAND_EXAMPLES.flatMap(() => ["user", "assistant"]),
     );
-    expect(examplePairs[0]).toEqual({ role: "user", content: "شو الوضع بالبيع من أول تشرين لليوم" });
-    expect(examplePairs[1]).toEqual({
-      role: "assistant",
-      content:
-        '{"kind":"question","question_ids":[85],"period":{"from":"2026-10-01","to":"2026-12-31"},"guessed":["period"],"confidence":"high"}',
-    });
-    // المتغير آخراً، داخل الحدود، اليوم أولاً ثم السابقتان ثم الرسالة.
-    expect(messages.at(-1)).toEqual({
-      role: "user",
-      content:
-        `${ASK_DATA_OPEN}\n` +
-        "تاريخ اليوم: «2026-12-31»\n" +
-        "الرسالة السابقة 1: «كم الربح؟»\n" +
-        "الرسالة السابقة 2: «وهل المصاريف كثيرة؟»\n" +
-        "رسالة المستخدم: «شو الوضع»\n" +
-        ASK_DATA_CLOSE,
-    });
+    expect(examplePairs[0]!.content).toContain(
+      "【بيانات】\nرسالة المستخدم: «قديش راح علي كهربا بتشرين ثاني»\n【نهاية البيانات】\nClassify the last user message. Return JSON only.",
+    );
+    expect(examplePairs[0]!.content).toContain("تشرين ثاني 2026-11-01..2026-11-30");
+    expect(examplePairs[1]).toEqual({ role: "assistant", content: UNDERSTAND_EXAMPLES[0]!.json });
+    // المتغير آخراً: سطور CONTEXT ثم الرسالة داخل الحدود.
+    const last = messages.at(-1)!.content;
+    expect(
+      last.startsWith("CONTEXT\ntoday 2027-01-15 (Fri); yesterday 2027-01-14; tomorrow 2027-01-16\n"),
+    ).toBe(true);
+    expect(
+      last.endsWith(
+        `${ASK_DATA_OPEN}\nرسالة المستخدم: «شو الوضع»\n${ASK_DATA_CLOSE}\nClassify the last user message. Return JSON only.`,
+      ),
+    ).toBe(true);
   });
 
-  it("الشرح: النظام (النص + المخطط)، ثم 3 أمثلة، ثم الحزمة والذاكرة ونقص البيانات والسؤال آخراً", () => {
-    const schema = JSON.stringify(EXPLAIN_SCHEMA);
-    const messages = explainMessages(schema, {
-      today: "2026-12-31",
-      pack: ["{{f1}} ربح صافي هذه الفترة: 1250.000 د (اتجاه: ارتفع 12%)"],
+  it("الشرح: النظام كما هو، ثم 7 أمثلة بالشكل الحقيقي، ثم الطلب؛ والمحاولة الثانية خارج كتلة البيانات", () => {
+    const messages = explainMessages({
+      task: "شرح، حتى 4 جمل",
+      noMoreFigures: false,
+      previousAsk: null,
+      figures: ["{{f1}} ربح صافي هذه الفترة: 1250.000 د (ارتفع)"],
       notes: [],
       memory: ["لا أعمل يوم الجمعة"],
       gaps: ["آخر تسجيل 2026-12-20"],
-      mode: "explain",
       text: "لماذا؟",
-      recent: [],
-      rejectionReason: null,
     });
     expect(messages).toHaveLength(1 + EXPLAIN_EXAMPLES.length * 2 + 1);
-    expect(messages[0]).toEqual({ role: "system", content: `${EXPLAIN_SYSTEM_TEXT}\nالمخطط:\n${schema}` });
+    expect(EXPLAIN_EXAMPLES).toHaveLength(7);
+    expect(messages[0]).toEqual({ role: "system", content: EXPLAIN_SYSTEM_TEXT });
     expect(messages[1]).toEqual({
       role: "user",
       content:
-        "السؤال: «لماذا؟». الربح {{f1}} انخفض {{f2}}. المبيعات {{f3}} ثابتة. مواد وتغليف {{f4}} ارتفعت {{f5}}",
+        "المطلوب: شرح، حتى 4 جمل\n" +
+        `${ASK_DATA_OPEN}\nالأرقام:\n{{f1}} صافي الربح من 2026-12-01 إلى 2026-12-31: 190.000 د (انخفض)\n{{f2}} صافي الربح في الفترة السابقة من 2026-11-01 إلى 2026-11-30: 275.000 د\n{{f3}} صافي المبيعات من 2026-12-01 إلى 2026-12-31: 610.000 د (لم يتغير)\n{{f4}} مقدار التغيّر — مواد وتغليف: 85.000 د (ارتفع)\nنقص البيانات: لا شيء\nملاحظات العمليات: لا شيء\nالذاكرة: لا شيء\nرسالة المستخدم: ليش نزل الربح؟\n${ASK_DATA_CLOSE}\n${EXPLAIN_CLOSING}`,
     });
     expect(messages.at(-1)).toEqual({
       role: "user",
       content:
-        `${ASK_DATA_OPEN}\n` +
-        "تاريخ اليوم: «2026-12-31»\n" +
-        "الوضع: «explain»\n" +
-        "حزمة الأرقام: «{{f1}} ربح صافي هذه الفترة: 1250.000 د (اتجاه: ارتفع 12%)»\n" +
-        "ملاحظات العمليات: «لا شيء»\n" +
-        "الذاكرة: «لا أعمل يوم الجمعة»\n" +
-        "نقص البيانات: «آخر تسجيل 2026-12-20»\n" +
-        "رسالة المستخدم: «لماذا؟»\n" +
-        ASK_DATA_CLOSE,
+        "المطلوب: شرح، حتى 4 جمل\n" +
+        `${ASK_DATA_OPEN}\nالأرقام:\n{{f1}} ربح صافي هذه الفترة: 1250.000 د (ارتفع)\nنقص البيانات: آخر تسجيل 2026-12-20\nملاحظات العمليات: لا شيء\nالذاكرة: لا أعمل يوم الجمعة\nرسالة المستخدم: لماذا؟\n${ASK_DATA_CLOSE}\n${EXPLAIN_CLOSING}`,
     });
-    // المحاولة الثانية: سبب الرفض آخر سطر في البيانات.
-    const second = explainMessages(schema, {
-      today: "2026-12-31",
-      pack: [],
-      notes: ["فاتورة مواد شهرية", "دفعت كهرباء"],
-      memory: [],
-      gaps: [],
-      mode: "consult",
-      text: "آخذ محلاً؟",
-      recent: [],
-      rejectionReason: "رقم خارج الحزمة: 1500",
-    });
-    expect(
-      second.at(-1)!.content.endsWith("سبب رفض الجواب السابق: «رقم خارج الحزمة: 1500»\n" + ASK_DATA_CLOSE),
-    ).toBe(true);
-    expect(second.at(-1)!.content).toContain(
-      "حزمة الأرقام: «لا شيء»\nملاحظات العمليات: «فاتورة مواد شهرية\nدفعت كهرباء»\n",
+    // المحاولة الثانية: الطلب نفسه، ثم الجواب المرفوض، ثم رسالة ثابتة خارج الحدود.
+    const second = explainMessages(
+      {
+        task: "استشارة، حتى 6 جمل",
+        noMoreFigures: true,
+        previousAsk: "كم القسط؟",
+        figures: [],
+        notes: [],
+        memory: [],
+        gaps: [],
+        text: "آخذ محلاً؟",
+      },
+      { refusedAnswer: '{"answer":"خذ {{f9}}"}', reason: "رمز غير موجود في الحزمة" },
     );
-    expect(second.slice(0, -1).some(message => message.content.includes("دفعت كهرباء"))).toBe(false);
+    expect(second).toHaveLength(1 + EXPLAIN_EXAMPLES.length * 2 + 3);
+    expect(second.slice(0, -2)).toEqual(
+      explainMessages({
+        task: "استشارة، حتى 6 جمل",
+        noMoreFigures: true,
+        previousAsk: "كم القسط؟",
+        figures: [],
+        notes: [],
+        memory: [],
+        gaps: [],
+        text: "آخذ محلاً؟",
+      }),
+    );
+    expect(second.at(-2)).toEqual({ role: "assistant", content: '{"answer":"خذ {{f9}}"}' });
+    expect(second.at(-1)).toEqual({
+      role: "user",
+      content: "رفض مايكرو جوابك السابق. السبب: رمز غير موجود في الحزمة. أعد JSON كاملاً، وصحّح هذا السبب.",
+    });
+    expect(second.at(-1)!.content).not.toContain(ASK_DATA_OPEN);
+    expect(second.at(-3)!.content).toContain("لا توجد أرقام أخرى\nسؤالك السابق: كم القسط؟\n");
   });
 });
 
@@ -247,6 +258,7 @@ describe("ذ4: شكل الطلب لكل نموذج", () => {
       messages: MESSAGES,
       max_tokens: 300,
       response_format: { type: "json_schema", json_schema: UNDERSTAND_SCHEMA },
+      temperature: 0,
     });
     expect("max_completion_tokens" in request).toBe(false);
     expect("chat_template_kwargs" in request).toBe(false);
@@ -263,6 +275,7 @@ describe("ذ4: شكل الطلب لكل نموذج", () => {
           json_schema: { name: "ask_micro_answer", schema: UNDERSTAND_SCHEMA, strict: true },
         },
         chat_template_kwargs: { enable_thinking: false },
+        temperature: 0,
       });
       expect("max_tokens" in request).toBe(false);
     }

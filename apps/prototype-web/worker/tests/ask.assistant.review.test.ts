@@ -73,16 +73,12 @@ describe("طلبات كل موضوع", () => {
     }
   });
 
-  it("الرقم الناقص الذي يطلبه النموذج: باسم صاحبه، والاسم المجهول لا يُجاب برقم الجميع", () => {
-    const asked = needRequestsOf(
-      [
-        { measure: "receivables", report: null, person: "شخص 1" },
-        { measure: "receivables", report: null, person: "شخص 9" },
-      ],
-      body("general", { period: DECEMBER }),
-      token => (token === "شخص 1" ? "سارة" : null),
-    );
-    expect(asked).toEqual([{ type: "measure", measure: "receivables", filter: { personName: "سارة" } }]);
+  it("الرقم الناقص الذي يطلبه النموذج: مقياس من القائمة بفترة السؤال حيث تُقبل، وبلا فترة حيث لا تُقبل", () => {
+    const asked = needRequestsOf(["net_profit", "balance"], body("general", { period: DECEMBER }));
+    expect(asked).toEqual([
+      { type: "measure", measure: "net_profit", period: DECEMBER },
+      { type: "measure", measure: "balance" },
+    ]);
   });
 });
 
@@ -164,13 +160,27 @@ describe("فحص الجواب", () => {
     notes: [],
     gaps,
   });
+  /* الحقول الثمانية إلزامية في النسخة الثالثة: الاختبار يملأ ما لم يذكره. */
   const check = (json: Record<string, unknown>, gaps?: string[], sent?: string) =>
-    checkExplainAnswer(json, packOf(gaps), {
-      mode: "consult",
-      question: "كيف أزيد الربح؟",
-      maxSentences: 6,
-      sent,
-    });
+    checkExplainAnswer(
+      {
+        used: [],
+        reasoning: "",
+        need: [],
+        ask: null,
+        ask_options: [],
+        remember: null,
+        outside: false,
+        ...json,
+      },
+      packOf(gaps),
+      {
+        mode: "consult",
+        question: "كيف أزيد الربح؟",
+        maxSentences: 6,
+        sent,
+      },
+    );
 
   it("جواب سليم بالفصحى يُقبل", () => {
     for (const answer of [
@@ -197,9 +207,9 @@ describe("فحص الجواب", () => {
 
   it("جواب فارغ بلا سؤال ولا طلب رقم يُرفض، وطلب الرقم وحده يُقبل", () => {
     expect(check({ answer: "" })).toMatchObject({ ok: false, code: "empty_answer" });
-    expect(check({ answer: "", need: [{ measure: "balance" }] }, ["المصاريف: غير متاح"])).toMatchObject({
+    expect(check({ answer: "", need: ["balance"] }, ["المصاريف: غير متاح"])).toMatchObject({
       ok: true,
-      need: [{ measure: "balance", report: null, person: null }],
+      need: ["balance"],
     });
     expect(check({ answer: "", ask: "كم يكلفك المنتج؟" }, ["المصاريف: غير متاح"])).toMatchObject({
       ok: true,
@@ -216,8 +226,21 @@ describe("فحص الفهم", () => {
   const names = createNameTokenizer(["رنا"]);
   const check = (cleanText: string, json: Record<string, unknown>) =>
     checkUnderstanding(
-      { confidence: "high", question_ids: [], ...json },
-      { cleanText, cleanRecent: [], today: TODAY, names },
+      { confidence: "high", ...json },
+      {
+        cleanText,
+        cleanRecent: [],
+        input: {
+          today: TODAY,
+          namedMonth: null,
+          previousQuestion: null,
+          drafts: [],
+          advisor: null,
+          recent: null,
+          text: cleanText,
+        },
+        names,
+      },
     );
   const record = (text: string, operation: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
     check(text, { kind: "record", operations: [operation], ...extra });
@@ -231,13 +254,14 @@ describe("فحص الفهم", () => {
     ).toEqual(["amount"]);
   });
 
-  it("تخمين النموذج العام يصل إلى حقل البطاقة", () => {
+  it("حقل guessed من النموذج يُهمل: مايكرو وحده يحدد ما يحتاج «تأكّد منه»، ونوع المصروف من المشترى مسموح", () => {
     const result = record(
       "دفعت 5 غاز",
       { type: "expense", amount: "5", category: "gas" },
       { guessed: ["category"] },
     );
-    expect(result.operations[0]?.guessed).toEqual(["category"]);
+    expect(result.operations[0]?.guessed).toEqual([]);
+    expect(result.confident).toBe(true);
   });
 
   it("الناقص بشروط فهم مايكرو: طلب بلا موعد، وبيع بالدين بلا اسم", () => {

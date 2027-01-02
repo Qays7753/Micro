@@ -1,9 +1,11 @@
 /**
- * الشرح والاستشارة (أمر خادم المساعد الذكي 31/12/2026 — ذ6): حزمة الأرقام حسب
- * الموضوع ← الطلب ← الفحوص الـ11 ← وضع الأرقام والأسماء. فشل الفحص: محاولة
- * ثانية يُذكر فيها سبب الرفض، ثم `failed`. `need`: حتى طلبين إضافيين للأرقام
- * ثم جواب بما توفر. `same`: بصمة مطابقة تعيد الجواب المحفوظ بلا طلب ولا خصم.
- * المساعد لا يصل إلى SQL بيانات المشروع: الأرقام من `AskFigureSource` وحده.
+ * الشرح والاستشارة (أمر خادم المساعد الذكي 31/12/2026 — ذ6، والنسخة الثالثة
+ * 2/1/2027): حزمة الأرقام حسب الموضوع ← الطلب ← الفحص ← وضع الأرقام والأسماء.
+ * فشل الفحص: محاولة ثانية واحدة فيها الجواب المرفوض ثم رسالة ثابتة بسبب ثابت
+ * (أ4)، ثم «تعذّر الشرح الآن». `need`: حتى طلبين إضافيين للأرقام ثم يُكتب «لا
+ * توجد أرقام أخرى»، فلا يُعرض جواب فارغ بعدها (أ5د). `same`: بصمة مطابقة تعيد
+ * الجواب المحفوظ بلا طلب ولا خصم. المساعد لا يصل إلى SQL بيانات المشروع: الأرقام
+ * من `AskFigureSource` وحده.
  */
 import type { Db } from "../../../db/db.ts";
 import type { Env } from "../../../env.ts";
@@ -13,20 +15,9 @@ import type {
   AskExplainResponse,
   AskTopic,
 } from "../../../../../../src/domain/ask/conversation.js";
-import {
-  ASK_MONEY_MEASURES,
-  ASK_ORDER_MEASURES,
-  ASK_POSITION_MEASURES,
-  ASK_PRODUCT_MEASURES,
-  ASK_REPORT_FACTS,
-  ASK_SCHEDULE_MEASURES,
-  type AskFigureAnswer,
-  type AskFigureRequest,
-  type AskMeasure,
-  type AskReportName,
-} from "../../../../../../src/domain/ask/contract.js";
+import type { AskFigureRequest } from "../../../../../../src/domain/ask/contract.js";
 import { askGate } from "./gate.ts";
-import { createNameTokenizer, stripPhones, type NameTokenizer } from "./privacy.ts";
+import { createNameTokenizer, stripContacts, stripPhones, type NameTokenizer } from "./privacy.ts";
 import {
   appendAnswerToPack,
   buildAskPack,
@@ -37,13 +28,18 @@ import {
 import { HttpError } from "../../../http.ts";
 import { rawSqlOf } from "../../../db/db.ts";
 import { answerAskRequests } from "../figures/askFigures.js";
-import { explainMessages } from "./messages.ts";
-import { EXPLAIN_MAX_OUTPUT_TOKENS, EXPLAIN_SCHEMA } from "./schemas.ts";
+import { explainMessages, explainTaskLine, type ExplainRequestInput, type ExplainRetry } from "./messages.ts";
+import { EXPLAIN_MAX_OUTPUT_TOKENS, EXPLAIN_SCHEMA, type ExplainNeedMeasure } from "./schemas.ts";
 import { EXPLAIN_PROMPT_VERSION } from "./prompts/explain.ts";
 import { runAskModelWithFallback } from "./call.ts";
 import { askUserCounterOf, recordAskRejection, releaseAskUserCount, reserveAskUserCount } from "./limits.ts";
 import { ammanDayStartMs } from "./clock.ts";
-import { checkExplainAnswer, type ExplainCheckOptions, type ExplainCheckResult } from "./explainCheck.ts";
+import {
+  EXPLAIN_REJECTION_REASONS,
+  checkExplainAnswer,
+  type ExplainCheckOptions,
+  type ExplainCheckResult,
+} from "./explainCheck.ts";
 import { registeredNames, unavailableReasonOf } from "./understand.ts";
 import { listAskMemory } from "./memory.ts";
 
@@ -82,43 +78,14 @@ export async function askPackHash(input: {
     .join("");
 }
 
-const KNOWN_MEASURES: ReadonlySet<string> = new Set<string>([
-  ...ASK_MONEY_MEASURES,
-  ...ASK_POSITION_MEASURES,
-  ...ASK_SCHEDULE_MEASURES,
-  ...ASK_ORDER_MEASURES,
-  ...ASK_PRODUCT_MEASURES,
-]);
-const KNOWN_REPORTS: ReadonlySet<string> = new Set<string>(Object.keys(ASK_REPORT_FACTS));
-
-/** طلب رقم من `need` إلى طلب عقد (بفترة السؤال إن ذُكرت، وباسم الشخص إن طُلب).
- * الاسم الذي يخترعه النموذج وليس في قوائم العقد يُسقط — فيُجاب بما توفر، ولا
- * يُرفض الطلب. والرصيد وأمثاله بلا فترة: تُحذف الفترة بدل أن يُرفض الطلب كله. */
+/** طلبات الأرقام من `need`: مقياس من القائمة بفترة السؤال إن قُبلت، وبلا فترة وإلا. */
 export function needRequestsOf(
-  needs: Array<{ measure: string | null; report: string | null; person?: string | null }>,
+  needs: readonly ExplainNeedMeasure[],
   body: AskExplainBody,
-  personNameOf: (token: string) => string | null = () => null,
 ): AskFigureRequest[] {
   const out: AskFigureRequest[] = [];
-  for (const need of needs) {
-    const person = need.person ?? null;
-    const personName = person === null ? null : personNameOf(person);
-    /* شخص غير معروف: رقم الجميع ليس رقمه، فلا يُطلب. */
-    if (person !== null && personName === null) continue;
-    let base: AskFigureRequest;
-    if (need.measure !== null && KNOWN_MEASURES.has(need.measure)) {
-      base = {
-        type: "measure",
-        measure: need.measure as AskMeasure,
-        ...(personName === null ? {} : { filter: { personName } }),
-      };
-    } else if (need.measure === null && need.report !== null && KNOWN_REPORTS.has(need.report)) {
-      base = {
-        type: "report",
-        report: need.report as AskReportName,
-        ...(personName === null ? {} : { params: { personName } }),
-      };
-    } else continue;
+  for (const measure of needs) {
+    const base: AskFigureRequest = { type: "measure", measure };
     const dated = body.period ? { ...base, period: body.period } : base;
     const accepted = [dated, base].find(requestAccepted);
     if (accepted !== undefined) out.push(accepted);
@@ -150,7 +117,7 @@ async function prepare(
   today: string,
 ): Promise<Prepared> {
   const names = createNameTokenizer(await registeredNames(db, projectId));
-  const clean = (value: string): string => names.clean(stripPhones(value));
+  const clean = (value: string): string => names.clean(stripContacts(stripPhones(value)));
   return {
     names,
     text: clean(body.text),
@@ -205,23 +172,25 @@ export async function explainAsk(
   const release = async (): Promise<void> => releaseAskUserCount(db, identityId, windowStart, counter);
   /** النموذج الذي أجاب آخر نداء (الأساسي أو الاحتياطي) — لسجل الرفض. */
   let answeredBy = gate.settings.modelExplain;
-  const call = async (rejectionReason: string | null): Promise<unknown> => {
-    const messages = explainMessages(JSON.stringify(EXPLAIN_SCHEMA), {
-      today,
-      pack: pack.lines,
-      notes: pack.notes,
-      memory,
-      gaps: pack.gaps,
-      mode: body.mode,
-      text,
-      recent,
-      rejectionReason,
-    });
+  /** «لا توجد أرقام أخرى»: بعد جولات طلب الأرقام يُكتب في الطلب (أ5د). */
+  let noMoreFigures = false;
+  const requestInput = (): ExplainRequestInput => ({
+    task: explainTaskLine(body.mode),
+    noMoreFigures,
+    previousAsk: body.advisorQuestion ?? null,
+    figures: pack.lines,
+    notes: pack.notes,
+    memory,
+    gaps: pack.gaps,
+    text,
+  });
+  /** نداء واحد: بلا محاولة ثانية، أو بالجواب المرفوض وسببه الثابت (أ4). */
+  const call = async (retry: ExplainRetry | null): Promise<{ json: unknown; text: string }> => {
     const result = await runAskModelWithFallback(db, env.AI!, {
       task: body.mode,
       primaryModel: gate.settings.modelExplain,
       fallbackModel: gate.settings.modelFallback,
-      messages,
+      messages: explainMessages(requestInput(), retry),
       schema: EXPLAIN_SCHEMA,
       promptVersion: EXPLAIN_PROMPT_VERSION,
       maxOutputTokens: EXPLAIN_MAX_OUTPUT_TOKENS,
@@ -230,7 +199,7 @@ export async function explainAsk(
     });
     if (!result.ok) throw new CapacityError();
     answeredBy = result.model;
-    return result.value.json;
+    return { json: result.value.json, text: result.value.text };
   };
   /* كل جواب يرفضه الفحص يُوسَم في السجل برمز الرفض (بلا نص الجواب). */
   const logRejection = (rejected: Extract<ExplainCheckResult, { ok: false }>): Promise<void> =>
@@ -248,28 +217,31 @@ export async function explainAsk(
     question: text,
     maxSentences: body.mode === "explain" ? 4 : 6,
     sent: [text, ...recent, ...memory, ...pack.lines, ...pack.notes, ...pack.gaps].join("\n"),
+    noMoreFigures,
   });
 
   try {
-    let json = await call(null);
-    // need: حتى طلبين إضافيين للأرقام، ثم جواب بما توفر.
-    for (let round = 0; round < ASK_NEED_ROUNDS_MAX; round++) {
-      const probe = checkExplainAnswer(json, pack, checkOptions());
+    let last = await call(null);
+    // need: حتى طلبين إضافيين للأرقام، ثم يُكتب «لا توجد أرقام أخرى».
+    for (let round = 0; round < ASK_NEED_ROUNDS_MAX; round += 1) {
+      const probe = checkExplainAnswer(last.json, pack, checkOptions());
       if (!probe.ok || probe.need.length === 0) break;
-      const requests = needRequestsOf(probe.need, body, token => {
-        const name = names.restore(token.trim());
-        return names.names.includes(name) ? name : null;
-      });
+      const requests = needRequestsOf(probe.need, body);
       if (requests.length === 0) break;
       const answers = await figures(requests);
       requests.forEach((request, index) => appendAnswerToPack(pack, request, answers[index]!, names));
-      json = await call(null);
+      last = await call(null);
     }
-    let checked: ExplainCheckResult = checkExplainAnswer(json, pack, checkOptions());
+    noMoreFigures = true;
+    let checked: ExplainCheckResult = checkExplainAnswer(last.json, pack, checkOptions());
     if (!checked.ok) {
       await logRejection(checked);
-      json = await call(checked.reason);
-      checked = checkExplainAnswer(json, pack, checkOptions());
+      /* محاولة ثانية واحدة: الجواب المرفوض كما كتبه النموذج، ثم رسالة ثابتة بسبب ثابت. */
+      last = await call({
+        refusedAnswer: last.text.slice(0, REFUSED_ANSWER_MAX_CHARS),
+        reason: EXPLAIN_REJECTION_REASONS[checked.code],
+      });
+      checked = checkExplainAnswer(last.json, pack, checkOptions());
     }
     if (!checked.ok) {
       await logRejection(checked);
@@ -303,5 +275,8 @@ export async function explainAsk(
     };
   }
 }
+
+/** أقصى طول للجواب المرفوض يُعاد إرساله في المحاولة الثانية. */
+export const REFUSED_ANSWER_MAX_CHARS = 2_000;
 
 class CapacityError extends Error {}

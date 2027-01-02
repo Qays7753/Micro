@@ -8,7 +8,8 @@ import { readAmounts, type NumberMention } from "./amounts.js";
 import { inGroup, MONEY } from "./lexicon.js";
 import { cleanedGroup } from "./lexiconWords.js";
 export const RECORD_CASH = cleanedGroup("كاش|نقد|نقدي|درج|جيب|محفظه");
-const PERSONAL = cleanedGroup("جيبي|جيبتي|جيبك|الخاص|الشخصي|خاصتي");
+/** «من جيبي» و«من مالي الخاص»: مصروف من المال الشخصي لا من صندوق المشروع. */
+export const PERSONAL = cleanedGroup("جيبي|جيبتي|جيبك|الخاص|الشخصي|خاصتي");
 /** بالدين أو لم يُدفع بعد. */
 export const CREDIT = cleanedGroup("بالدين|عالدفتر|لبعدين|اجل|لسا|ما دفعت|ما دفع|ما دفعوا");
 /** «دفعت 30»، «دفعلي»، «عربون»: رقم المدفوع داخل البيع. */
