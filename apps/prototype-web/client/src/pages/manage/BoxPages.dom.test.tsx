@@ -173,10 +173,12 @@ describe("M5.5 — P-37 الصناديق", () => {
     expect(screen.getByText("40 د")).toBeTruthy();
     /* الأزرار: تحويل ودمج (صندوقان) + ابدأ المطابقة (دائمًا)؛ لا إضافة ولا فصل. */
     expect(screen.getByText(MANAGE_STRINGS_AR["op.transfer"])).toBeTruthy();
-    expect(screen.getByText(MANAGE_STRINGS_AR["a.merge"])).toBeTruthy();
+    expect(screen.getAllByText(MANAGE_STRINGS_AR["a.merge"])[0]).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"])).toBeTruthy();
     expect(screen.queryByText(MANAGE_STRINGS_AR["a.add_box"])).toBeNull();
-    expect(screen.queryByText(MANAGE_STRINGS_AR["a.split"])).toBeNull();
+    expect(
+      screen.queryAllByText(MANAGE_STRINGS_AR["a.split"]).filter(el => el.closest("button") !== null),
+    ).toEqual([]);
     /* كبسة المطابقة ← P-50. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"]));
     expect(navigate).toHaveBeenCalledWith("/manage/reconcile?from=%2Fmanage%2Fboxes");
@@ -202,7 +204,9 @@ describe("M5.5 — P-37 الصناديق", () => {
     render(<BoxesPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.add_box"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["op.transfer"])).toBeNull();
-    expect(screen.queryByText(MANAGE_STRINGS_AR["a.merge"])).toBeNull();
+    expect(
+      screen.queryAllByText(MANAGE_STRINGS_AR["a.merge"]).filter(el => el.closest("button") !== null),
+    ).toEqual([]);
     /* تحت الصندوق المعروف السالب: w.negative_box. */
     expect(screen.getByText(MANAGE_STRINGS_AR["w.negative_box"])).toBeTruthy();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_box"]));
@@ -236,7 +240,7 @@ describe("M5.5 — P-37 الصناديق", () => {
       }),
     );
     const view = render(<BoxesPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.split"])).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.split"])[0]).toBeTruthy());
     /* الحساب المدموج ليس صفًّا فعّالًا — صف واحد فقط. */
     expect(screen.queryByText("0 د")).toBeNull();
     view.unmount();
@@ -343,6 +347,40 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
 /* ── P-39 دمج الصندوقين ──────────────────────────────────────────────── */
 
 describe("M5.5 — P-39 دمج الصندوقين", () => {
+  it("أمر أساس القالب (البند 6): سطر الأثر لجسم الدمج نفسه يُسأل من الخادم قبل الحفظ", async () => {
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        {
+          kind: "cash",
+          before: 120_000,
+          after: 160_000,
+          beforeText: "120.000 د",
+          afterText: "160.000 د",
+        },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<BoxMergePage />);
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "merge-boxes",
+          expect.objectContaining({ requestId: expect.any(String) }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "160.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    /* ما دام الرصيد معروفاً لا يُعاد السؤال بلا سبب. */
+    expect(effectApi).toHaveBeenCalledTimes(1);
+    effectApi.mockRestore();
+  });
+
   it("جملة «سيصبح رصيد النقد» بالرصيد الإجمالي؛ التأكيد → OP-MERGE-BOXES ← P-37", async () => {
     mergeApi.mockResolvedValue({
       outcome: "applied",
@@ -358,7 +396,12 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
     await waitFor(() =>
       expect(screen.getByText(MANAGE_STRINGS_AR["d.merge"].replace("{amount}", "160 د"))).toBeTruthy(),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.merge"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     await waitFor(() => expect(mergeApi).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/manage/boxes");
   });
@@ -369,7 +412,9 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
     );
     render(<BoxMergePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-MERGE-UNKNOWN"])).toBeTruthy());
-    expect(screen.queryByText(MANAGE_STRINGS_AR["a.confirm"])).toBeNull();
+    expect(
+      screen.queryAllByText(MANAGE_STRINGS_AR["a.merge"]).filter(el => el.closest("button") !== null),
+    ).toEqual([]);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"]));
     expect(navigate).toHaveBeenCalledWith("/manage/reconcile?from=%2Fmanage%2Fboxes");
   });
@@ -379,8 +424,13 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
       new ApiError(400, { code: "e-box-state", message: "دولة", details: { code: "E-BOX-STATE" } }),
     );
     render(<BoxMergePage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.merge"])[0]).toBeTruthy());
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.merge"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-BOX-STATE"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalledWith("/manage/boxes");
   });
@@ -389,6 +439,40 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
 /* ── P-40 فصل الصندوقين ──────────────────────────────────────────────── */
 
 describe("M5.5 — P-40 فصل الصندوقين", () => {
+  it("أمر أساس القالب (البند 6): لا أثر والمبلغ فارغ، ثم سطر الأثر بجسم الفصل نفسه (amountFils)", async () => {
+    const effectApi = vi.spyOn(api, "fetchManageEffect").mockResolvedValue({
+      boxes: [
+        {
+          kind: "cash",
+          before: 120_000,
+          after: 80_000,
+          beforeText: "120.000 د",
+          afterText: "80.000 د",
+        },
+      ],
+      people: [],
+      sales: [],
+    } as never);
+    render(<BoxSplitPage />);
+    await waitFor(() => expect(screen.getByText("نقد: 120 د")).toBeTruthy());
+    expect(effectApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-box-split-amount"), { target: { value: "40.000" } });
+    await waitFor(
+      () => {
+        expect(effectApi).toHaveBeenCalledWith(
+          "split-boxes",
+          expect.objectContaining({ requestId: expect.any(String), amountFils: 40_000 }),
+        );
+        expect(screen.getByTestId("manage-effect").textContent).toContain(
+          MANAGE_STRINGS_AR["fx.box"]
+            .replace("{box}", MANAGE_STRINGS_AR["f.cash"])
+            .replace("{amount}", "80.000 د"),
+        );
+      },
+      { timeout: 4_000 },
+    );
+    effectApi.mockRestore();
+  });
   it("«نقد» برصيده + «مبلغ الحساب» (صفر مقبول) → OP-SPLIT-BOXES ← P-37", async () => {
     splitApi.mockResolvedValue({
       outcome: "applied",
@@ -402,7 +486,10 @@ describe("M5.5 — P-40 فصل الصندوقين", () => {
     });
     render(<BoxSplitPage />);
     await waitFor(() => expect(screen.getByText("نقد: 120 د")).toBeTruthy());
-    const save = screen.getByText(MANAGE_STRINGS_AR["a.confirm"]).closest("button")!;
+    const save = screen
+      .getAllByText(MANAGE_STRINGS_AR["a.split"])
+      .find(el => el.closest("button") !== null)!
+      .closest("button")!;
     /* الفارغ يعطّل؛ الصفر مقبول. */
     expect(save.getAttribute("disabled")).not.toBeNull();
     fireEvent.change(screen.getByTestId("manage-box-split-amount"), { target: { value: "0" } });
@@ -417,9 +504,14 @@ describe("M5.5 — P-40 فصل الصندوقين", () => {
       new ApiError(400, { code: "e-split-amount", message: "مبلغ", details: { code: "E-SPLIT-AMOUNT" } }),
     );
     render(<BoxSplitPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["a.split"])[0]).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-box-split-amount"), { target: { value: "500" } });
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(
+      screen
+        .getAllByText(MANAGE_STRINGS_AR["a.split"])
+        .find(el => el.closest("button") !== null)!
+        .closest("button")!,
+    );
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-SPLIT-AMOUNT"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalledWith("/manage/boxes");
   });
@@ -451,7 +543,9 @@ describe("M5.5 — P-40 فصل الصندوقين", () => {
     );
     render(<BoxSplitPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-MERGE-UNKNOWN"])).toBeTruthy());
-    expect(screen.queryByText(MANAGE_STRINGS_AR["a.confirm"])).toBeNull();
+    expect(
+      screen.queryAllByText(MANAGE_STRINGS_AR["a.split"]).filter(el => el.closest("button") !== null),
+    ).toEqual([]);
     expect(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"])).toBeTruthy();
   });
 });

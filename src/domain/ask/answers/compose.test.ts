@@ -249,7 +249,7 @@ it("أسئلة التسجيل (القسم 3) وحقول البطاقة تحيل 
   const where: RecordingKey = "أين المال";
   expect(composeRecording(where)).toEqual({
     text: "أين وضعت المبلغ؟",
-    buttons: ["الكاش", "الحساب", "لم يُدفع بعد"],
+    buttons: ["نقد", "الحساب", "لم يُدفع بعد"],
   });
   expect(askForField("amount")).toEqual({ text: "كم المبلغ؟", buttons: [] });
   expect(askForField("category")).toEqual({
@@ -259,7 +259,7 @@ it("أسئلة التسجيل (القسم 3) وحقول البطاقة تحيل 
   expect(askForField("box")).toEqual(composeRecording(where));
   expect(askForField("to_box")).toEqual({
     text: "من أي صندوق إلى أي صندوق؟",
-    buttons: ["من الكاش إلى الحساب", "من الحساب إلى الكاش"],
+    buttons: ["من النقد إلى الحساب", "من الحساب إلى النقد"],
   });
   expect(askForField("person", "collect")?.text).toBe("ممن حصّلت؟");
   expect(askForField("person", "pay_debt")?.text).toBe("لمن دفعت؟");
@@ -280,11 +280,11 @@ it("أسئلة التسجيل (القسم 3) وحقول البطاقة تحيل 
 
 it("سؤال الصندوق بحسب نوع العملية", () => {
   // «من أين دفعت؟» لما يخرج، و«أين وضعت المبلغ؟» لما يدخل؛ والأزرار ما يقبله الحفظ وحده.
-  expect(askForField("box", "expense")?.buttons).toEqual(["الكاش", "الحساب", "من مالي الخاص", "لم أدفع بعد"]);
-  expect(askForField("box", "pay_debt")).toEqual({ text: "من أين دفعت؟", buttons: ["الكاش", "الحساب"] });
+  expect(askForField("box", "expense")?.buttons).toEqual(["نقد", "الحساب", "من مالي الشخصي", "لم أدفع بعد"]);
+  expect(askForField("box", "pay_debt")).toEqual({ text: "من أين دفعت؟", buttons: ["نقد", "الحساب"] });
   expect(askForField("box", "collect")).toEqual({
     text: "أين وضعت المبلغ؟",
-    buttons: ["الكاش", "الحساب"],
+    buttons: ["نقد", "الحساب"],
   });
 });
 

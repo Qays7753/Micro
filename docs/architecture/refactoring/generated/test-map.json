@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "197f3b062d22baef19b06b05d1dc6b8726a603cc",
+  "head": "61ea6f7e1f6bbcdeef38b555c9bb2cf151d07627",
   "pages": {
     "total": 138,
     "map": {
@@ -1099,7 +1099,10 @@
         "curated": [
           "apps/prototype-web/client/src/AskMicro.noFinancialDraft.dom.test.tsx",
           "apps/prototype-web/client/src/AskMicro.noFinancialDraft.scan.test.ts",
-          "apps/prototype-web/client/src/application/drafts/formDraftService.test.ts"
+          "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
+          "apps/prototype-web/client/src/application/drafts/formDraftService.test.ts",
+          "apps/prototype-web/client/src/application/manage/formDraft.test.ts",
+          "apps/prototype-web/client/src/components/manage/useManageFormDraft.dom.test.tsx"
         ]
       },
       "37-local-app-lock-contract.md": {

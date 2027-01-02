@@ -271,7 +271,7 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
         ),
       ).toBeTruthy(),
     );
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.transfer"]));
     await waitFor(() => expect(finishApi).toHaveBeenCalledTimes(1));
     /* رصيد البدء = لحظة أول «التالي» (300/50) — التحويل حرّك المسجَّل
      * (290/60) ولا يُعتمد. */
@@ -484,7 +484,7 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
     expect(screen.queryByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeNull();
   });
 
-  it("بعد انقطاع: E-OFFLINE ولا حفظ؛ إعادة المحاولة بمفتاح الطلب نفسه (لا تكرار Q19) وبالجسم نفسه", async () => {
+  it("بعد انقطاع: الفحص بالطلب نفسه بمفتاحه وجسمه (لا تكرار Q19) فينجح بلا إعادة تسجيل", async () => {
     diffApi.mockResolvedValue(
       diffResponse([
         { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 },
@@ -499,12 +499,10 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
-    expect(screen.queryByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeNull();
-    /* إعادة المحاولة: مفتاح الطلب نفسه (R-25/T55) والجسم نفسه. */
-    finishApi.mockResolvedValueOnce(appliedOutcome("OP-RECONCILE", 5_000));
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
+    /* أمر أساس القالب (البند 2): ضاع الرد فيُعاد الطلب نفسه فوراً بمفتاحه
+     * (R-25/T55) وجسمه — فلا تكرار Q19 ولا إعادة تسجيل من المستخدم. */
     await waitFor(() => expect(finishApi).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
     const first = finishApi.mock.calls[0]![0];
     const second = finishApi.mock.calls[1]![0];
     expect(second.requestId).toBe(first.requestId);

@@ -535,6 +535,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "security/index.ts",
   "time/clock.ts",
   "time/index.ts",
+  /* أمر أساس قالب النماذج المشترك (2/1/2027 — DOC-085/WS-283): صياغة سطر
+   * «ماذا سيتغير» من جواب الخادم (presentation/effectText.ts) ومشغّل الحفظ
+   * الصادق لانقطاع الشبكة (saveRunner.ts) — ذاكرة وحدها والشبكة عبر باب api،
+   * بلا أي كتابة تخزين محلي. صنّف في نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "manage/presentation/effectText.ts",
+  "manage/saveRunner.ts",
 ];
 
 /** D-04: هل الملف (مساره النسبي من application/) داخل نطاق المُسند؟

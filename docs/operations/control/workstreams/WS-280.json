@@ -1,7 +1,7 @@
 {
  "id": "WS-280",
  "title": "أمر «حدود الخطة المجانية» 1/1/2027 — قياس الشاشات والحفظ على الخطط المجانية وإصلاح الثقيل وصياغة سعة الخطة المجانية على perf/free-limits",
- "status": "IN_REVIEW",
+ "status": "VERIFIED",
  "items": [
   "DOC-082"
  ],
@@ -32,7 +32,7 @@
  "pr": 516,
  "started_at": "2027-01-02",
  "updated_at": "2027-01-02",
- "next_action": "البند 1 (البذرة والأداة) ثم البنود 2 إلى 7 واحداً بعد واحد على perf/free-limits؛ اختبار قبول يفشل ثم ينجح، ثم commit وpush بعد كل بند.",
+ "next_action": "لا شيء — مدموج في main (5c1de4fd) وفحوصه خضراء.",
  "notes": [
   "الفرع perf/free-limits من origin/main عند 2173ce71.",
   "مطالبة WS-280 وبند DOC-082 قبل أول سطر كود كما في القواعد المشتركة (docs/system/orders/ask-round-2026-12-31.md القسم 5).",
@@ -53,7 +53,25 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-1",
    "reason": "فتح PR #516 واحدًا إلى main بعد دمج main (072691ab)؛ البنود السبعة منفّذة (البند 3 جزئيًا: ما بقي فوق حد 10 مللي ثانية لا يكفيه الطرق المسموحة قصيرة المدى وخياراته في سجل العمل)؛ حالة CI على آخر commit في الرد."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4fd) وبقي IN_REVIEW، فأوقف فحص بيانات Operations Control في CI (تداخل مساحات مع WS-283 على client/src/pages/manage/ وworker/api/manageV2.ts)؛ نُقل وفق جدول تعارض الإغلاق §7 من القواعد المشتركة (بنود WS وDOC لوكيل آخر)."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #516 مدموج في main (5c1de4fd) وCI أخضر على commit الدمج نفسه (6 فحوص ناجحة عبر GitHub check-runs: checks وstatic وapp-tests-1/2/3 وCloudflare Pages)؛ VERIFIED بـSHA ثابت وفق جدول الإغلاق §7 من القواعد المشتركة."
   }
  ],
- "migration_baseline": false
+ "migration_baseline": false,
+ "evidence": [
+  "https://github.com/Qays7753/Micro/pull/516",
+  "https://github.com/Qays7753/Micro/commit/5c1de4fd8d66aa175294a66fc22a14e1e96d9687/checks"
+ ],
+ "merge_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687",
+ "verified_on_main_sha": "5c1de4fd8d66aa175294a66fc22a14e1e96d9687"
 }

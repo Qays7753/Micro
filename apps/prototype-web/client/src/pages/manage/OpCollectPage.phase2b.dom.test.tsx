@@ -33,10 +33,13 @@ vi.mock("@/application/manage/api", async importOriginal => {
     collectPayment: vi.fn(),
     payDebt: vi.fn(),
     fetchOperationDetails: vi.fn(),
+    fetchManageEffect: vi.fn(),
   };
 });
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
+/* أمر أساس القالب (البند 6): سطر الأثر يُطلب من الخادم بجسم الحفظ نفسه. */
+const effectApi = vi.mocked(api.fetchManageEffect);
 /* أمر حدود الخطة المجانية: الشاشات بلا قوائم تستدعي الاسم الثاني، وهو هنا
  * الجواب نفسه للمحاكاة نفسها. */
 vi.mocked(api.fetchManageFiguresWithoutLists).mockImplementation((...args) => figuresApi(...args));
@@ -129,6 +132,7 @@ function collectContext(): CollectContextResponse {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  effectApi.mockResolvedValue({ boxes: [], people: [], sales: [] });
   searchValue = "";
   figuresApi.mockResolvedValue(baseFigures());
   collectCtxApi.mockResolvedValue(collectContext());
@@ -184,5 +188,41 @@ describe("#8 (المرحلة 2-ب) — سؤال «هل سددت التزاماً
       counterpartyName: "أبو خالد",
     });
     expect(payApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("أمر أساس القالب 2/1/2027 (البند 6): «تحصيل» على القالب المشترك", () => {
+  it("سؤال واحد أعلى الصفحة، وسطر الأثر بجسم التحصيل نفسه، و«الملاحظة» حقل نادر تحت «إظهار المزيد»", async () => {
+    searchValue =
+      "?recon=1&box=cash&amount=" + encodeURIComponent("10.000 د") + "&from=%2Fmanage%2Freconcile";
+    effectApi.mockResolvedValue({
+      boxes: [{ kind: "cash", before: 0, after: 10_000, beforeText: "0.000 د", afterText: "10.000 د" }],
+      people: [],
+      sales: [],
+    });
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["q.collect"])).toBeTruthy());
+    /* الملاحظة مخفية حتى يطلبها المستخدم — حقل واحد، لا كبسة إضافية للحفظ. */
+    expect(screen.queryByTestId("manage-collect-note")).toBeNull();
+    fireEvent.click(screen.getByTestId("manage-collect-more"));
+    expect(screen.getByTestId("manage-collect-note")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("manage-collect-name"), { target: { value: "سامي" } });
+    await waitFor(() => expect(effectApi).toHaveBeenCalledWith("collect", expect.anything()), {
+      timeout: 4_000,
+    });
+    await waitFor(() => expect(screen.getByTestId("manage-effect").textContent).toContain("10.000 د"), {
+      timeout: 4_000,
+    });
+    const [, body] = effectApi.mock.calls.at(-1)!;
+    expect(body).toMatchObject({
+      requestId: expect.any(String),
+      amountFils: 10_000,
+      box: "cash",
+      counterpartyName: "سامي",
+    });
+    expect(screen.getByTestId("manage-form-main").textContent).toBe(MANAGE_STRINGS_AR["a.save"]);
+    fireEvent.click(screen.getByTestId("manage-form-main"));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    expect(collectApi.mock.calls[0]![0]).toEqual(body);
   });
 });
