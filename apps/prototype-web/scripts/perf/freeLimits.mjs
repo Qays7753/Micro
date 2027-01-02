@@ -202,6 +202,12 @@ function endpointsFor(ctx) {
     ["home: POST /api/manage-v2/absence-detect", "POST", "/api/manage-v2/absence-detect", {}],
     ["home: GET /api/manage-v2/project", "GET", "/api/manage-v2/project", null],
     ["home: GET /api/manage-v2/figures?period=month", "GET", "/api/manage-v2/figures?period=month", null],
+    [
+      "home: GET /api/manage-v2/figures?period=month&lists=none",
+      "GET",
+      "/api/manage-v2/figures?period=month&lists=none",
+      null,
+    ],
     ["home: GET /api/manage-v2/reconciliations", "GET", "/api/manage-v2/reconciliations", null],
     ["home: GET /api/manage-v2/sale-rows", "GET", "/api/manage-v2/sale-rows", null],
     ["home: GET /api/manage-v2/payment-dates", "GET", "/api/manage-v2/payment-dates", null],
