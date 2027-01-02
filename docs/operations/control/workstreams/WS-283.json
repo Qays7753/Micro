@@ -1,7 +1,7 @@
 {
  "id": "WS-283",
  "title": "أمر المالك 2/1/2027 — «أساس قالب النماذج المشترك وكل نماذج مانج عليه» (البنود 1 إلى 8) على feat/flow-base",
- "status": "IN_PROGRESS",
+ "status": "IN_REVIEW",
  "items": [
   "DOC-085"
  ],
@@ -30,7 +30,22 @@
   "apps/prototype-web/client/src/pages/AskMicro.record.dom.test.tsx",
   "apps/prototype-web/client/src/pages/AskMicro.start.dom.test.tsx",
   "apps/prototype-web/client/src/styles/manage.css",
+  "apps/prototype-web/client/src/styles/manage-op.css",
+  "apps/prototype-web/client/src/app/RequireNetworkSession.drafts.dom.test.tsx",
+  "apps/prototype-web/client/src/app/routeParamRegistry.exe016.test.ts",
   "apps/prototype-web/client/src/index.css",
+  "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+  "scripts/application-door-surfaces-baseline.json",
+  "scripts/application-house-edges-census.json",
+  "scripts/check-application-readwrite.mjs",
+  "scripts/check-application-readwrite.test.mjs",
+  "scripts/check-diagnostics-storage.test.mjs",
+  "docs/operations/current-state.md",
+  "docs/operations/current-state-log.md",
+  "docs/manage-v2/TRACKER.md",
+  "docs/system/TRACKER.md",
+  "docs/operations/control/items/DOC-082.json",
+  "docs/operations/control/workstreams/WS-280.json",
   "src/domain/ask/",
   "docs/ask/spec-2026-12-31/1-TEXTS.md",
   "docs/manage-v2/micro-manage-spec-final.md",
@@ -47,10 +62,10 @@
   "docs/contracts/05-financial-p0-policies.md"
  ],
  "agent": "ZAI Agent 3 — flow-base (sole implementer under the owner's order 2/1/2027)",
- "pr": null,
+ "pr": 517,
  "started_at": "2027-01-02",
  "updated_at": "2027-01-02",
- "next_action": "الفحوص النهائية (الملفات المولّدة، سلسلة static، فحص الأسرار على النطاق)، ثم جولة متصفح واحدة على 360 بالوضعين، ثم مراجعة الـdiff وفتح PR واحد إلى main.",
+ "next_action": "مراجعة المنسق على PR #517 وCI أخضر على آخر التزام؛ بعد الدمج: MERGED_UNVERIFIED ثم VERIFIED على main.",
  "notes": [
   "الفرع feat/flow-base من main عند a006b13c وفيه مرجع الرحلات (docs/flows-reference) مدموجاً.",
   "الملكية: operationHandler.ts وملفات أفعال الحفظ (saveDeliveredSale.ts وsaleSaveUndo.ts وreviewAnswerUndo.ts وpayScheduleOccurrences.ts) في سطر فتح المعاملة وحده؛ وملفات مسارات manageV2*.ts في استخراج بناء المخطط وحده؛ والتطبيق application/manage وcomponents/manage وصفحات Op*.tsx.",
@@ -70,7 +85,17 @@
    "changed_at": "2027-01-02",
    "actor": "zai-agent-3",
    "reason": "العمل جارٍ على feat/flow-base: البنود 1 إلى 8 منفّذة كلٌّ باختبار قبول والتزام، ودُمج origin/main (072691ab ثم 5c1de4fd) مع حفظ إضافة الطرفين عند التعارض؛ تبقّى الفحوص النهائية والجولة في المتصفح ومراجعة الـdiff ثم فتح PR."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2027-01-02",
+   "actor": "zai-agent-3",
+   "reason": "PR #517 إلى main مفتوح ولا يُدمج من هذا الأمر؛ البنود 1 إلى 8 منفّذة على feat/flow-base وسجل الأمر docs/system/reports/flow-base-2027-01-02.md يحمل جدول النماذج وعشرة التقييمات والأسئلة للمالك؛ CI تُتابع حتى الاخضرار على آخر التزام."
   }
  ],
- "migration_baseline": false
+ "migration_baseline": false,
+ "evidence": [
+  "docs/system/reports/flow-base-2027-01-02.md",
+  "https://github.com/Qays7753/Micro/pull/517"
+ ]
 }
