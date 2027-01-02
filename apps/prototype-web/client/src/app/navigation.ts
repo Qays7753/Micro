@@ -144,6 +144,8 @@ export function getNavigationLabel(pathname: string) {
    * تحل محل اللوحة القديمة، وأقسام السوق والتوصيل داخل الإطار. */
   if (pathname === "/admin/audit" || pathname.startsWith("/admin/audit/")) return "السجل";
   if (pathname === "/admin/settings" || pathname.startsWith("/admin/settings/")) return "إعدادات الإدارة";
+  /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282): تسمية صفحة «مركز التحكم» داخل الإطار الإداري. */
+  if (pathname === "/admin/control" || pathname.startsWith("/admin/control/")) return "مركز التحكم";
   /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2): الشاشة الجديدة
    * /admin/market — والموجة 8 (الخطوة 1): مسار المراجعة القديمة صار
    * إحالة دائمة فسقطت تسميته الميتة (نمط v1: التسمية تسقط مع صفحتها). */

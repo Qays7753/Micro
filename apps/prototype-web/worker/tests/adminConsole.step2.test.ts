@@ -807,6 +807,8 @@ describe("أ.12.10 — الإعدادات: القيمة قبل وبعد والس
   it("التحديث بلا سبب مرفوض (400 — أ.14.4 أصبح إلزامياً في الخطوة 3)، ومع السبب قبل/after صادقة", async () => {
     const first = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 30,
+      /* مركز التحكم (البند 1): القيمة التي رآها المدير — لا صف بعد. */
+      expected: null,
       reason: "ضبط مبدئي للاختبار",
     });
     expect(first.status).toBe(200);
@@ -826,6 +828,7 @@ describe("أ.12.10 — الإعدادات: القيمة قبل وبعد والس
     expect(shortReason.status).toBe(400);
     const third = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 60,
+      expected: 30,
       reason: "زيادة مدة الاحتفاظ للفحص",
     });
     expect(third.status).toBe(200);
@@ -849,6 +852,7 @@ describe("أ.12.7 — GET /api/admin/audit: الفلاتر والترقيم وا
     /* بذر أحداث متنوعة: إعداد + إيقاف هوية. */
     await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 45,
+      expected: null,
       reason: "حدث فحص",
     });
     const target = await signInAs(worker, { sub: "step2-suspend", email: "step2-suspend@example.test" });

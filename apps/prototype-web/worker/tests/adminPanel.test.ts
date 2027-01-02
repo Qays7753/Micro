@@ -809,7 +809,7 @@ describe("G02 admin panel: الحدّ الموحّد لطول السبب الإ�
         "x-micro-api": "1",
         cookie: adminCookie,
       },
-      body: JSON.stringify({ value: 30, reason: "ضبط" }),
+      body: JSON.stringify({ value: 30, expected: null, reason: "ضبط" }),
     });
     expect(setting.status).toBe(200);
     // السبب القصير المقبول يُسجَّل كما هو في سجل التدقيق — لا اقتطاع ولا تغيير.

@@ -68,10 +68,6 @@ import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateVi
  * من وجود الجدول قبل الحذف حتى لا يفشل الحذف كله عند غياب ترحيل 0058. */
 import { problemReportsTableExists } from "../application/problemReports.ts";
 
-function db(ctx: RouteContext): Db {
-  return ctx.env.DB;
-}
-
 /** The explicit confirmation token — the same phrase the UI's field shows. */
 export const ACCOUNT_DELETE_CONFIRM_TOKEN = "حذف حسابي";
 
@@ -149,14 +145,62 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       message: "للتأكيد، اكتب عبارة «حذف حسابي» كما هي.",
     });
   }
-  const identityId = auth.identityId;
-  const now = nowMs();
-  const database = db(ctx);
   const mangeExportDigest =
     typeof body.mangeExportDigest === "string" && body.mangeExportDigest.length > 0
       ? body.mangeExportDigest
       : null;
+  const result = await deleteIdentityData(ctx.env, {
+    identityId: auth.identityId,
+    mangeExportDigest,
+    requireExport: true,
+    actor: { identityId: auth.identityId, action: "account_deleted", reason: "owner_confirmed" },
+    now: nowMs(),
+  });
+  return jsonResponse({
+    ok: true,
+    deleted: result.counts,
+    retained: {
+      sharedBookingRecords: Number(result.retainedRows?.shared_bookings ?? 0),
+      counterpartyMask: "مستخدم سابق",
+      auditHistory: true,
+      mediaReferencedBySharedRecords: Number(result.retainedRows?.shared_media ?? 0) > 0,
+      identityTombstone:
+        "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
+      deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",
+    },
+    deletedAt: result.now,
+  });
+}
 
+/**
+ * مركز التحكم (أمر 2/1/2027 — البند 7): الكود الواحد لحذف هوية بكل
+ * بياناتها — يستدعيه مسار صاحب الحساب (deleteAccount أعلاه) ومسار الإدارة
+ * لحساب موقوف (adminDeleteIdentity) فلا يوجد حذف ثانٍ ولا عوائق ثانية:
+ * الحجز الجاري، ومال السائق غير المسوّى، وهضم تصدير مانج إن طُلب — كلها
+ * داخل المعاملة الواحدة كما كانت. الفرق الوحيد بين المسارين في الخيارات:
+ * من يطلب التصدير أولاً، ومن يُسجَّل فاعلاً في التدقيق وبأي سبب.
+ */
+export interface DeleteIdentityOptions {
+  identityId: string;
+  mangeExportDigest: string | null;
+  /** مسار صاحب الحساب: لا حذف بيانات مالية إلا بهضم تصدير حال. الإدارة
+   * تؤكد بدلاً منه أن صاحب الحساب لا يريد نسخة أو استلمها (البند 7ج). */
+  requireExport: boolean;
+  actor: { identityId: string; action: "account_deleted" | "admin_account_deleted"; reason: string };
+  now: number;
+}
+
+export async function deleteIdentityData(
+  env: RouteContext["env"],
+  options: DeleteIdentityOptions,
+): Promise<{
+  counts: DeleteCounts;
+  retainedRows: { shared_bookings: number; shared_media: number } | null;
+  now: number;
+}> {
+  const { identityId, now } = options;
+  const database = env.DB;
+  const mangeExportDigest = options.mangeExportDigest;
   /* أمر «اسأل مايكرو» (31/12/2026): جدول أسئلة التحسين غائب قبل ترحيل 0060. */
   const askTables = {
     ask_improvement_question: await askTableExists(database, "ask_improvement_question"),
@@ -213,7 +257,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
      * حية والمستخدم يستطيع التصدير وإعادة المحاولة فوراً. */
     const manageProjectRows = await txSql`SELECT id FROM project WHERE owner_account_id = ${identityId}`;
     const manageProjectId = manageProjectRows[0] as { id: string } | undefined;
-    if (manageProjectId !== undefined && mangeExportDigest === null) {
+    if (options.requireExport && manageProjectId !== undefined && mangeExportDigest === null) {
       throw new HttpError(409, "conflict", {
         reason: "export_required",
         message: "لديك بيانات مالية محفوظة في حسابك. نزّل نسخة منها أولاً، ثم أكّد الحذف.",
@@ -428,12 +472,12 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       await audit(
         txDb,
         {
-          actorIdentityId: identityId,
-          action: "account_deleted",
+          actorIdentityId: options.actor.identityId,
+          action: options.actor.action,
           objectType: "network_identity",
           objectId: identityId,
           result: "success",
-          meta: { reason: "owner_confirmed" },
+          meta: { reason: options.actor.reason },
         },
         now,
       );
@@ -462,20 +506,6 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   });
 
   /* مراجعة PR #479 (الخطأ 2): ملفات R2 بعد المعاملة — الفشل مسجَّل بلا يُفشل الحذف. */
-  await deleteAccountPhotoObjects(ctx.env, photoR2Keys);
-
-  return jsonResponse({
-    ok: true,
-    deleted: counts,
-    retained: {
-      sharedBookingRecords: Number(retainedRows?.shared_bookings ?? 0),
-      counterpartyMask: "مستخدم سابق",
-      auditHistory: true,
-      mediaReferencedBySharedRecords: Number(retainedRows?.shared_media ?? 0) > 0,
-      identityTombstone:
-        "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
-      deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",
-    },
-    deletedAt: now,
-  });
+  await deleteAccountPhotoObjects(env, photoR2Keys);
+  return { counts, retainedRows, now };
 }

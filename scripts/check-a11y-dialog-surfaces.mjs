@@ -224,6 +224,19 @@ const CLASSIFIED_DIALOG_SURFACES = [
       "none by design — ورقة سبب قرارات إيقاف صفحة الشخص أ.6 inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
   {
+    /* مركز التحكم (أمر 2/1/2027 — DOC-084/WS-282، البند 1، نفس-الـPR): ورقة
+     * «غيّر {الاسم}؟» لتأكيد تغيير إعداد داخل صفحة /admin/control — سطح
+     * inline واحد بنمط micro-confirm-box القائم: role="alertdialog" مصرحة بلا
+     * aria-modal، وزرا تراجع/تنفيذ متاحان دائمًا، ولا فخ تركيز بقرار OD-A11Y
+     * لغير المودال. */
+    file: "components/controlCenter/ControlSettingSheet.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة تأكيد تغيير إعداد مركز التحكم inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
     /* أمر «تذكير الدين وملخص الطلب على واتساب» 30/12/2026 (DOC-072، نفس-الـPR):
        ورقة الرسالة المشتركة في مانج — تصرح بحوارها في السطح نفسها (role/aria-modal)
        فوق غطاء micro-dialog-overlay القائم؛ التركيز يدخلها عند الفتح وEscape يغلقها

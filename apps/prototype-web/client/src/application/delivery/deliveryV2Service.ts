@@ -21,6 +21,8 @@ export interface DeliveryV2Settings {
 export interface DeliveryV2State {
   enabled: boolean;
   settings: DeliveryV2Settings;
+  /** رسالة الإغلاق التي يكتبها المالك (مركز التحكم — البند 3ب). */
+  message?: string;
 }
 
 export interface DeliveryV2Project {
