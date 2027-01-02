@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -56,6 +57,12 @@ export default function OpCancelOperationPage() {
   }, [nameFieldShown, customerName, operationId, requestId]);
   const form = useManageForm({
     kind: "cancel-operation",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/cancel-operation",
+      values: [customerName],
+      restore: restoreWith([setCustomerName]),
+    },
     input,
     send: body => cancelOperation(body as never),
     /* أمر «تم الحفظ» مع «تراجع» (ت2): إلغاء العملية «تم الحفظ» وحدها. */

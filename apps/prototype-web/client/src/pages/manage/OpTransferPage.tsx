@@ -17,6 +17,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { DateLine, boxLabel, type BoxKind } from "@/components/manage/opFormParts";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -136,6 +137,12 @@ export default function OpTransferPage() {
   }, [amountFils, fromBox, toBox, dateText, correctId, requestId]);
   const form = useManageForm({
     kind: correctId !== null ? "correct" : "transfer",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/transfer",
+      values: [fromBox, amountText, dateText],
+      restore: restoreWith([setFromBox, setAmountText, setDateText]),
+    },
     input,
     send: body =>
       correctId !== null ? correctOperation(body as never) : transferBetweenBoxes(body as never),

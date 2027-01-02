@@ -14,6 +14,7 @@ import { manageErrorCode } from "@/application/manage/api";
 import { effectLines, manageErrorText } from "@/application/manage/presentation";
 import type { ManageEffect, ManageEffectStep, ManageSaveKind } from "@/application/manage/api";
 import { useManageEffect, type ManageEffectRequest } from "./useManageEffect";
+import { restoreWith, useManageFormDraft, type ManageFormDraftSpec } from "./useManageFormDraft";
 import { useManageSave, type ManageSave } from "./useManageSave";
 import type { EffectLineState } from "./EffectLine";
 
@@ -48,10 +49,17 @@ export interface ManageFormOptions<T> {
   send: (input: Record<string, unknown>) => Promise<T>;
   /** بعد نجاح الحفظ: يعلن النموذج وينتقل (قبل أن تُحسم الحالة). */
   onSaved: (result: T) => void;
+  /** الحالة الخاصة «انتهاء الجلسة» (البند 4): قيم النموذج كما هي الآن ودالة
+   *  تعيدها إلى حقوله؛ يودعها الخطاف في الذاكرة عند الفك ويستعيدها مرة
+   *  واحدة بعد الدخول مجدداً إن كان سبب الفك انتهاء الجلسة. */
+  draft?: ManageFormDraftSpec;
 }
 
-export function useManageForm<T>({ kind, input, chain, send, onSaved }: ManageFormOptions<T>) {
+function ignoreDraft(): void {}
+
+export function useManageForm<T>({ kind, input, chain, send, onSaved, draft }: ManageFormOptions<T>) {
   const saveState = useManageSave<T>();
+  useManageFormDraft(draft?.key ?? null, draft?.values ?? [], draft?.restore ?? ignoreDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [errorBody, setErrorBody] = useState<unknown>(null);
   const body = useMemo(() => input(), [input]);

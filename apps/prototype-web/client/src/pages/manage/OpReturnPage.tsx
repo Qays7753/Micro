@@ -13,6 +13,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -157,6 +158,12 @@ export default function OpReturnPage() {
   }, [amountFils, refund, box, dateText, correctId, saleId, requestId]);
   const form = useManageForm({
     kind: correctId !== null ? "correct" : "return",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/return",
+      values: [amountText, refund, box, dateText],
+      restore: restoreWith([setAmountText, setRefund, setBox, setDateText]),
+    },
     input,
     send: body => (correctId !== null ? correctOperation(body as never) : returnSale(body as never)),
     /* أمر أساس القالب (البند 8): المرتجع يعكسه الخادم حقاً — «تم الحفظ»

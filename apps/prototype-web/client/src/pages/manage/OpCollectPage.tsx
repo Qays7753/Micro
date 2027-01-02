@@ -37,6 +37,7 @@ import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormPar
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -451,6 +452,12 @@ export default function OpCollectPage() {
   );
   const form = useManageForm<CollectSaveResult>({
     kind: correctId !== null ? "correct" : direction === "to_me" ? "collect" : "pay",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/collect",
+      values: [direction, name, prior, amountText, box, dateText, note],
+      restore: restoreWith([setDirection, setName, setPrior, setAmountText, setBox, setDateText, setNote]),
+    },
     input,
     send,
     onSaved: result => {

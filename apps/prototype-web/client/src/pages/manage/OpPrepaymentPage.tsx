@@ -21,6 +21,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -183,6 +184,12 @@ export default function OpPrepaymentPage() {
   );
   const form = useManageForm<PrepaymentSaveResult>({
     kind: correctId !== null ? "correct" : "prepayment",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/prepayment",
+      values: [choice, partText, box, dateText],
+      restore: restoreWith([setChoice, setPartText, setBox, setDateText]),
+    },
     input,
     send,
     onSaved: result => {

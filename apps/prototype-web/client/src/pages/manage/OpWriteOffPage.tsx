@@ -12,6 +12,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { DateLine } from "@/components/manage/opFormParts";
 import {
   CorrectionRefusedView,
@@ -148,6 +149,12 @@ export default function OpWriteOffPage() {
   }, [amountFils, correctId, dateText, lineId, requestId]);
   const form = useManageForm({
     kind: correctId !== null ? "correct" : "write-off",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/write-off",
+      values: [lineId, amountText, dateText],
+      restore: restoreWith([setLineId, setAmountText, setDateText]),
+    },
     input,
     send: body => (correctId !== null ? correctOperation(body as never) : writeOffLine(body as never)),
     onSaved: outcome => {

@@ -22,6 +22,7 @@ import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components
 import { NameField } from "@/components/manage/NameField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import {
   CorrectionRefusedView,
   blockingOperationsOf,
@@ -347,6 +348,34 @@ export default function OpExpensePage() {
   );
   const form = useManageForm<ExpenseSaveResult>({
     kind: correctId !== null ? "correct" : "expense",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/expense",
+      values: [
+        amountText,
+        category,
+        deliveryText,
+        payment,
+        paidText,
+        personal,
+        source,
+        supplier,
+        dateText,
+        note,
+      ],
+      restore: restoreWith([
+        setAmountText,
+        setCategory,
+        setDeliveryText,
+        setPayment,
+        setPaidText,
+        setPersonal,
+        setSource,
+        setSupplier,
+        setDateText,
+        setNote,
+      ]),
+    },
     input,
     send,
     onSaved: result => {

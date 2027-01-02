@@ -21,6 +21,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { t } from "@/application/manage/strings";
 import { announceSave } from "@/application/manage";
 import { jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
@@ -76,6 +77,12 @@ export default function OpPriceCorrectionPage() {
   const send = useCallback(async (body: Record<string, unknown>) => correctPrice(body as never), []);
   const form = useManageForm({
     kind: "price-correction",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/price-correction",
+      values: [priceText, customerName],
+      restore: restoreWith([setPriceText, setCustomerName]),
+    },
     input,
     send,
     onSaved: () => {

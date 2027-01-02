@@ -21,6 +21,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { ManageFormFrame } from "@/components/manage/ManageFormFrame";
 import { useManageForm } from "@/components/manage/useManageForm";
+import { restoreWith } from "@/components/manage/useManageFormDraft";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { announceSave } from "@/application/manage";
 import { jodInputText, parseJodInputToFils } from "@/application/manage/presentation";
@@ -128,6 +129,12 @@ export default function OpCancelSalePage() {
 
   const form = useManageForm({
     kind: "cancel-sale",
+    /* «انتهاء الجلسة» (البند 4): ما كُتب هنا يُستعاد بعد الدخول مجدداً. */
+    draft: {
+      key: "op/cancel-sale",
+      values: [prepayChoice, keepText, dateText, refund, box],
+      restore: restoreWith([setPrepayChoice, setKeepText, setDateText, setRefund, setBox]),
+    },
     input,
     send: body => cancelSale(body as never),
     /* أمر «تم الحفظ» (ت2): إلغاء الطلب نهائي — «تم الحفظ» بلا تراجع. */
