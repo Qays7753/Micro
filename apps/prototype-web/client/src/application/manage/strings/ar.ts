@@ -528,5 +528,6 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "q.merge": "هل تدمج الصندوقين في صندوق واحد؟",
   "q.split": "كم تضع في الصندوق الثاني؟",
   "q.schedule": "ماذا ستدفع، وكم، ومتى؟",
+  "q.delivery_cost": "كم دفعت لتوصيل هذا الطلب؟",
   "l.sep": "،",
 };

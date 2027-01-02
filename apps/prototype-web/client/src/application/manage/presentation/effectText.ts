@@ -85,12 +85,16 @@ export function effectLines(effect: ManageEffect): string[] {
   });
   const sales = effect.sales.map(sale => {
     const parts: string[] = [];
-    const status = sale.status?.after ?? "";
-    parts.push(
-      sale.status?.before === ""
-        ? `${t("fx.new_order")}: ${statusName(status)}`
-        : fill("fx.sale_status", { status: statusName(status) }),
-    );
+    /* حالة الطلب تُذكر حين يغيّرها الفعل فقط: الدفعة المقدمة مثلاً تُغيّر
+     * الباقي ولا تُغيّر الحالة، فلا يُقال «الطلب يصبح ،». */
+    if (sale.status !== undefined) {
+      const status = sale.status.after;
+      parts.push(
+        sale.status.before === ""
+          ? `${t("fx.new_order")}: ${statusName(status)}`
+          : fill("fx.sale_status", { status: statusName(status) }),
+      );
+    }
     if (sale.remaining !== undefined) {
       parts.push(
         sale.remaining.after === null

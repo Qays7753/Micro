@@ -501,6 +501,7 @@ export const MANAGE_STRING_KEYS = [
   "q.merge",
   "q.split",
   "q.schedule",
+  "q.delivery_cost",
   "l.sep",
 ] as const;
 

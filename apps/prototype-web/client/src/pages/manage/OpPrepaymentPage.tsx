@@ -286,6 +286,7 @@ export default function OpPrepaymentPage() {
       {/* 2. «المبلغ كاملاً» (نص الخادم) أو «جزء» (+ C-01). */}
       <ChoiceGroup<MoneyChoice>
         label={t("f.prepayment_q")}
+        labelHidden={correctId === null}
         value={choice}
         onChange={setChoice}
         testId="manage-prepay-choice"

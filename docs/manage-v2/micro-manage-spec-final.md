@@ -1300,6 +1300,7 @@ A `workspaceId` the caller does not hold is the same 404. Nothing here writes, a
 | q.merge | هل تدمج الصندوقين في صندوق واحد؟ |
 | q.split | كم تضع في الصندوق الثاني؟ |
 | q.schedule | ماذا ستدفع، وكم، ومتى؟ |
+| q.delivery_cost | كم دفعت لتوصيل هذا الطلب؟ |
 | l.sep | ، |
 
 ## 11. Error messages (Arabic, use verbatim)
